@@ -289,7 +289,7 @@ window.EL = window.EL || {};
       const form = (EL.MAGE_FORMS && EL.MAGE_FORMS[d.id]) || d.tower || {};
       const ed = (EL.ELEMENT_DEFS && EL.ELEMENT_DEFS[d.id]) || d;
       const lines = ['id: ' + d.id, 'colour: ' + toHex(colorNum(d)), 'EP cost: ' + (ed.power != null ? ed.power : '-'),
-        'unlock wave: ' + (ed.unlock != null ? ed.unlock : '-'), ed.desc || ''];
+        ed.desc || ''];
       Object.keys(form).forEach(k => {
         if (typeof form[k] === 'number' || typeof form[k] === 'boolean') lines.push(k + ': ' + form[k]);
       });
@@ -331,12 +331,12 @@ window.EL = window.EL || {};
         i._orig = v; i._init = i.value; return i;
       };
       f.power = num(def.power != null ? def.power : 50, 0, 9999, 1);
-      f.unlock = num(def.unlock || 0, 0, 99, 1);
+      f.unlockKeep = def.unlock || 0; // no UI: the game ignores unlock, keep the stored value
       f.desc = mk('input', { type: 'text', value: def.desc || '' });
 
       let r = mk('div', { className: 'row' }); r.appendChild(field('Id', f.id)); r.appendChild(field('Name', f.name)); r.appendChild(field('Colour', f.color)); e.appendChild(r);
       if (!base) { r = mk('div', { className: 'row' }); r.appendChild(field('Ingredient A', f.a)); r.appendChild(field('Ingredient B', f.b)); e.appendChild(r); }
-      r = mk('div', { className: 'row' }); r.appendChild(field('EP cost', f.power)); r.appendChild(field('Unlock wave', f.unlock)); e.appendChild(r);
+      r = mk('div', { className: 'row' }); r.appendChild(field('EP cost', f.power)); e.appendChild(r);
       e.appendChild(field('Description', f.desc));
 
       const checks = (title, chosen) => {
@@ -572,7 +572,7 @@ window.EL = window.EL || {};
       const out = {
         id: f.id.value.trim(), name: f.name.value.trim(), color: f.color.value, recipe: [f.a.value, f.b.value],
         power: Math.max(0, Math.round(parseFloat(f.power.value) || 0)),
-        unlock: Math.max(0, Math.round(parseFloat(f.unlock.value) || 0)),
+        unlock: f.unlockKeep || 0,
         desc: f.desc.value, strongVs: pick(f.strong), weakVs: pick(f.weak), tower, tile
       };
       if (this.baseDef) { // locked fields come straight from the base definition

@@ -402,7 +402,9 @@ Building and upgrading any structure, **the Core included**, costs Matter, never
 - `EL.Elements.allowed(scene, el)` → true | reason (base-builder), e.g. 'Needs a Water or Fire Core' (list the
   base elements in the ancestry), 'Needs a level 2 Core'. Used by `plan()` (tower combine) and
   `canCombineTile`/`planTile`. `EL.Tech.ancestry(id)` → set of base element ids (base-builder, techtree.js).
-- Compounds still respect their own `unlock` (waves cleared).
+- **No element is ever locked by waves cleared** (v10.1): only the Core level/type locks elements. `unlock` on
+  element definitions is ignored by the game (all built-ins set it to 0); Dev Mode no longer shows it for elements.
+  Structures may still use `unlock`.
 
 ### Structure limits by Core level
 `STRUCTURES[type].limit = [L1, L2, L3]` (max living count per Core level; absent = unlimited; Mage Towers keep

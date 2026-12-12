@@ -8,7 +8,7 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
 
 | | What | Paid with |
 |---|---|---|
-| **Elements** | Water, Air, Earth, Fire, Aether, plus compound elements made from two of them (Steam, Splash, Mud, Flame, Dust, Sunbeam, Sand, Grass, Stream, and any you create in Dev Mode). Infused into a structure; Water, Air, Earth and Fire can also be placed as tiles. | **Elemental Power**: earned from defeated minions, first wave clears and building/upgrading Elemental Conduits |
+| **Elements** | Water, Air, Earth, Fire, Aether, plus compound elements made from two of them (Steam, Splash, Mud, Flame, Dust, Sunbeam, Sand, Grass, Stream, Mirage, and any you create in Dev Mode). Infused into a structure; Water, Air, Earth and Fire can also be placed as tiles. | **Elemental Power**: earned from defeated minions, first wave clears and building/upgrading Elemental Conduits |
 | **Structures** | Elemental Core, Mage Tower, Elemental Cistern, Elemental Conduit. Placed and upgraded. | **Elemental Matter**: trickles in between waves (stops during a wave), capped by Core level plus Cisterns |
 | **Minions** | The raiders. They come only when you call the wave. | — |
 
@@ -36,7 +36,7 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
 - **Combining:** infuse an already-infused Mage Tower with a second element to turn it into the compound
   of that recipe. It keeps its level.
   The same works on map tiles: drop Water on a Fire Patch for a Steam Cloud, Fire on an Earth Block for a Sandstone Block.
-  Each compound can be usable in a tower, on the map, or both (Dust, Sand, Grass and Stream are map-only).
+  Each compound can be usable in a tower, on the map, or both (Dust, Sand, Grass, Stream and Mirage are map-only).
 
 | Recipe | Compound | Tower | Tile |
 |---|---|---|---|
@@ -49,10 +49,12 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
 | Fire + Earth | Sand | — | Sandstone Block: a tough block |
 | Earth + Aether | Grass | — | Grass: placeholder, no effect yet |
 | Aether + Water | Stream | — | Stream: slows and pushes back the way they came |
+| Air + Aether | Mirage | — | Mirage Field: blinds walkers for 4 s, no damage |
 
 **Blindness:** a blinded minion is disoriented. It stops chasing its target and wanders in random directions
 until it wears off, then is immune for a moment. Bosses stay blind for less time.
-- All five base elements, Aether included, are available from the start.
+- No element is locked by waves: all five base elements are available from the start, and compounds are
+  locked only by the Core's level and type.
 - **Element tiles:** Water, Air, Earth and Fire can also be placed straight onto an empty tile (cheap, paid with Power):
 
 | Tile | Effect |
@@ -89,7 +91,7 @@ Main menu → **Dev Mode**. The left side shows the tech tree (base elements, th
 with lines from each ingredient). The right side is the editor:
 
 1. **New**, then fill in id, name, colour, the two ingredients (any base or compound element),
-   EP cost, unlock wave, description, strong vs / weak vs. Then switch on **Usable in a Mage Tower**
+   EP cost, description, strong vs / weak vs. Then switch on **Usable in a Mage Tower**
    (tower stats: damage, range, fire rate, splash, slow, burn, chain, lob, anti-air bonus, HP…) and/or
    **Placeable on the map** (ground tile or block: EP cost, damage per second, slow, HP for blocks,
    per-minion-element multipliers, whether flyers are affected, which minion elements pass through blocks).
@@ -99,7 +101,7 @@ with lines from each ingredient). The right side is the editor:
 3. **Play test** starts a game where the new recipe already works.
 
 **Base elements** (Water, Air, Earth, Fire, Aether) can be edited too: click one in the tree, change its
-EP cost, unlock wave, description, tower stats and tile stats, then **Save**. Its name, colour, matchups
+EP cost, description, tower stats and tile stats, then **Save**. Its name, colour, matchups
 and tower/tile availability stay fixed. Edited elements show a `*` in the tree. **Reset to default** (Del)
 puts one element back.
 

@@ -98,7 +98,7 @@ window.EL = window.EL || {};
     pick(scene, cat, type) {
       const s = scene.state;
       let unlocked, need;
-      if (cat === 'element') { unlocked = EL.Elements.isUnlocked(scene, type); need = elDef(type).unlock; }
+      if (cat === 'element') { unlocked = true; need = 0; }
       else { unlocked = EL.Structures.isUnlocked(scene, type); need = EL.STRUCTURES[type].unlock; }
       if (!unlocked) {
         EL.Hud.banner(scene, 'Unlocks after wave ' + need);
@@ -181,9 +181,9 @@ window.EL = window.EL || {};
         const isEl = sl.cat === 'element';
         const picked = s.pick && s.pick.cat === sl.cat && s.pick.type === sl.type;
         sl.bg.setTexture(picked ? 'btnSel' : 'btn').setDisplaySize(74, 60);
-        const unlocked = isEl ? EL.Elements.isUnlocked(scene, sl.type) : S.isUnlocked(scene, sl.type);
+        const unlocked = isEl ? true : S.isUnlocked(scene, sl.type);
         if (!unlocked) {
-          const need = isEl ? elDef(sl.type).unlock : EL.STRUCTURES[sl.type].unlock;
+          const need = EL.STRUCTURES[sl.type].unlock;
           sl.icon.setAlpha(0.25);
           sl.lock.setVisible(true);
           sl.cost.setText('Wave ' + need).setColor(GREY).setX(sl.icon.x);

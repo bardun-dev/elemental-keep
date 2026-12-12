@@ -7,7 +7,7 @@ EL.Elements = {
 
   isUnlocked(scene, el) {
     const d = this.def(el);
-    return !!d && (d.unlock || 0) <= ((scene.state && scene.state.cleared) || 0);
+    return !!d; // v10: no element is locked by waves cleared
   },
 
   // true, or a reason: base elements always; compounds need a level 2+ Core whose type is in the recipe ancestry.
@@ -37,19 +37,16 @@ EL.Elements = {
         const hn = (this.def(have) || {}).name || have;
         if (!c || !this.def(c)) return 'No recipe for ' + hn + ' + ' + d.name;
         const cd = this.def(c);
-        if (!this.isUnlocked(scene, c)) return 'Unlocks after wave ' + cd.unlock;
         const al = this.allowed(scene, c);
         if (al !== true) return al;
         if (!EL.MAGE_FORMS[c]) return cd.name + ' cannot go in a tower';
         return { target: c, d: cd };
       }
       if (d.compound) return 'Combine two elements to make ' + d.name;
-      if (!this.isUnlocked(scene, el)) return 'Unlocks after wave ' + d.unlock;
       return { target: el, d };
     }
     if (b.kind === 'core') {
       if (d.compound) return 'The Core takes base elements only';
-      if (!this.isUnlocked(scene, el)) return 'Unlocks after wave ' + d.unlock;
       if (b.level > 1) return 'Core type is already chosen';
       return { target: el, d, matter: this.coreMatter() };
     }
@@ -119,7 +116,6 @@ EL.Elements = {
     const d = this.def(el);
     if (!d) return 'Unknown element';
     if (!d.tile) return d.name + ' cannot be placed on the map';
-    if (!this.isUnlocked(scene, el)) return 'Unlocks after wave ' + d.unlock;
     if (!EL.Structures.inGrid(c, r)) return 'Outside the grid';
     if (scene.state.grid[r][c] || this.terrainAt(scene, c, r)) return 'Tile is taken';
     if (scene.state.power < d.tile.power) return 'Not enough power';
@@ -183,7 +179,6 @@ EL.Elements = {
     const cd = c ? this.def(c) : null;
     if (!cd) return 'No recipe for ' + hn + ' + ' + d.name;
     if (!cd.tile) return cd.name + ' cannot be placed on the map';
-    if (!this.isUnlocked(scene, c)) return 'Unlocks after wave ' + cd.unlock;
     const al = this.allowed(scene, c);
     if (al !== true) return al;
     return { target: c, d: cd };

@@ -229,6 +229,7 @@ EL.Tech = (function () {
     if (typeof def.color !== 'string' || !/^#[0-9a-f]{6}$/i.test(def.color)) return 'Colour must be like #aabbcc';
     for (const k of ['power', 'unlock']) {
       const v = def[k], l = lim(k);
+      if (k === 'unlock' && v === undefined) continue;
       if (typeof v !== 'number' || !isFinite(v) || v < l.min || v > l.max) return k + ' must be ' + l.min + '-' + l.max;
     }
     const t = def.tower, tl = def.tile;

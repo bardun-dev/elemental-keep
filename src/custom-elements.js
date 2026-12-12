@@ -1,4 +1,4 @@
-// custom-elements.js - OWNER: base-builder (data exported from Dev Mode)
+﻿// custom-elements.js - OWNER: base-builder (data exported from Dev Mode)
 // Built-in compound elements. Dev Mode > Export produces this whole file's content.
 window.EL = window.EL || {};
 EL.CUSTOM_ELEMENTS = [
@@ -31,7 +31,7 @@ EL.CUSTOM_ELEMENTS = [
     "color": "#9fd8ff",
     "recipe": ["air", "water"],
     "power": 55,
-    "unlock": 1,
+    "unlock": 0,
     "desc": "Bursting spray that slows and shoves",
     "strongVs": ["fire"],
     "weakVs": ["earth"],
@@ -81,7 +81,7 @@ EL.CUSTOM_ELEMENTS = [
     "color": "#ff9f1c",
     "recipe": ["air", "fire"],
     "power": 75,
-    "unlock": 1,
+    "unlock": 0,
     "desc": "Rapid flickers that scorch, even flyers",
     "strongVs": ["air"],
     "weakVs": ["water"],
@@ -106,7 +106,7 @@ EL.CUSTOM_ELEMENTS = [
     "color": "#c8b48a",
     "recipe": ["air", "earth"],
     "power": 60,
-    "unlock": 1,
+    "unlock": 0,
     "desc": "Choking cloud that slows and shoves",
     "strongVs": ["air"],
     "weakVs": ["water"],
@@ -127,7 +127,7 @@ EL.CUSTOM_ELEMENTS = [
     "color": "#ffe066",
     "recipe": ["fire", "aether"],
     "power": 110,
-    "unlock": 3,
+    "unlock": 0,
     "desc": "Long-range searing beam",
     "strongVs": ["aether"],
     "weakVs": ["water"],
@@ -152,7 +152,7 @@ EL.CUSTOM_ELEMENTS = [
     "color": "#e3c27a",
     "recipe": ["fire", "earth"],
     "power": 70,
-    "unlock": 2,
+    "unlock": 0,
     "desc": "Lobbed sand that slows",
     "strongVs": ["air"],
     "weakVs": ["water"],
@@ -172,7 +172,7 @@ EL.CUSTOM_ELEMENTS = [
     "color": "#5cbf4a",
     "recipe": ["earth", "aether"],
     "power": 10,
-    "unlock": 3,
+    "unlock": 0,
     "desc": "Placeholder: no effect yet",
     "strongVs": [],
     "weakVs": [],
@@ -192,7 +192,7 @@ EL.CUSTOM_ELEMENTS = [
     "color": "#4fd1c5",
     "recipe": ["aether", "water"],
     "power": 95,
-    "unlock": 3,
+    "unlock": 0,
     "desc": "Chaining current that pushes back",
     "strongVs": ["fire"],
     "weakVs": ["earth"],
@@ -204,6 +204,27 @@ EL.CUSTOM_ELEMENTS = [
       "slow": 0.15, "slowMult": { "other": 1 }, "slowFlyers": false,
       "hp": 80, "resist": {}, "passBy": [],
       "push": 25, "pushDir": "back", "pushFlyers": false
+    }
+  },
+  {
+    "id": "mirage",
+    "name": "Mirage",
+    "color": "#e8d5ff",
+    "recipe": ["air", "aether"],
+    "power": 55,
+    "unlock": 0,
+    "desc": "Shimmering air that confuses",
+    "strongVs": [],
+    "weakVs": [],
+    "tower": null,
+    "tile": {
+      "name": "Mirage Field", "kind": "terrain", "power": 12,
+      "desc": "Long blindness for walkers; no damage",
+      "dps": 0, "dpsMult": { "other": 1 }, "dpsFlyers": false,
+      "slow": 0, "slowMult": { "other": 1 }, "slowFlyers": false,
+      "hp": 80, "resist": {}, "passBy": [],
+      "push": 0, "pushDir": "away", "pushFlyers": false,
+      "blind": 4000, "blindFlyers": false
     }
   }
 ];
