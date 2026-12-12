@@ -8,7 +8,7 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
 
 | | What | Paid with |
 |---|---|---|
-| **Elements** | Water, Air, Earth, Fire, Aether, plus compound elements made from two of them (Steam, Magma, Storm, and any you create in Dev Mode). Infused into a structure; Water, Earth and Fire can also be placed as tiles. | **Elemental Power**: earned from defeated minions, cleared waves and Power Wells |
+| **Elements** | Water, Air, Earth, Fire, Aether, plus compound elements made from two of them (Steam, Storm, Mud, Flame, Dust, Sunbeam, Sand, Grass, Stream, and any you create in Dev Mode). Infused into a structure; Water, Air, Earth and Fire can also be placed as tiles. | **Elemental Power**: earned from defeated minions, cleared waves and Power Wells |
 | **Structures** | Elemental Core, Mage Tower, Power Well. Placed and upgraded. | **Elemental Matter**: trickles in between waves (stops during a wave), capped by Core level |
 | **Minions** | The raiders. They come only when you call the wave. | — |
 
@@ -17,15 +17,28 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
 - The **Core** (4x4) reaches level 2 when you infuse any element into it, and level 3 with Matter.
   Its level sets the hard limit on Mage Towers: 4 / 6 / 9.
 - **Combining:** infuse an already-infused Mage Tower with a second element to turn it into the compound
-  of that recipe (Fire + Water = Steam, Earth + Fire = Magma, Air + Water = Storm). It keeps its level.
-  The same works on map tiles: drop Water on a Fire Patch for a Steam Cloud, Fire on an Earth Block for a Lava Pool.
-  Each compound can be usable in a tower, on the map, or both (Storm is tower-only).
+  of that recipe. It keeps its level.
+  The same works on map tiles: drop Water on a Fire Patch for a Steam Cloud, Fire on an Earth Block for a Sandstone Block.
+  Each compound can be usable in a tower, on the map, or both (Storm is tower-only, Grass map-only).
+
+| Recipe | Compound | Tower | Tile |
+|---|---|---|---|
+| Fire + Water | Steam | Splash that slows | Steam Cloud: slows and scalds, flyers too |
+| Air + Water | Storm | Lightning that chains, x2 vs flyers | — |
+| Water + Earth | Mud | Splash with a strong slow (ground only) | Mud Pit: heavy slow |
+| Air + Fire | Flame | Rapid fire that burns | Flame Vent: burns and jostles |
+| Air + Earth | Dust | Wide splash that slows and scatters foes | Dust Cloud: slows and jostles, flyers too |
+| Fire + Aether | Sunbeam | Long-range heavy beam that burns | Sunspot: burns, flyers too |
+| Fire + Earth | Sand | Lobbed splash that slows (ground only) | Sandstone Block: a tough block |
+| Earth + Aether | Grass | — | Grass: placeholder, no effect yet |
+| Aether + Water | Stream | Chains and pushes foes back the way they came | Stream: slows and pushes back |
 - Power Wells unlock after wave 2, Aether after wave 3.
-- **Element tiles:** Water, Earth and Fire can also be placed straight onto an empty tile (cheap, paid with Power):
+- **Element tiles:** Water, Air, Earth and Fire can also be placed straight onto an empty tile (cheap, paid with Power):
 
 | Tile | Effect |
 |---|---|
 | Water Pool (12 EP) | Slows ground minions 40%; Earth minions resist (10%); Fire minions take damage |
+| Gust Field (10 EP) | Weak random gusts jostle every minion on it, flyers included |
 | Earth Block (8 EP, 80 HP) | A cheap wall block; Air minions pass through it; Water minions deal half damage to it |
 | Fire Patch (18 EP) | 10 damage/s to every minion over it, flyers included; Water minions take half, Air minions 1.5x |
 

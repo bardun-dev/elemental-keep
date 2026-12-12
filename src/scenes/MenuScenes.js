@@ -59,7 +59,7 @@ window.EL = window.EL || {};
         'A Mage Tower does nothing until you infuse it with an element.\n' +
         'Combine elements on towers or on map tiles (Fire + Water = Steam).\n' +
         'Minions attack only when YOU call the wave (Space).\n' +
-        'Water, Earth and Fire can also be placed on the map as pools, blocks and fire patches.', 18, '#e8ecff');
+        'Water, Air, Earth and Fire can also be placed on the map as pools, gust fields, blocks and fire patches.', 18, '#e8ecff');
       const nS = (EL.STRUCTURE_ORDER || []).length, nE = (EL.ELEMENT_ORDER || EL.ELEMENTS).length;
       txt(this, EL.W / 2, 552,
         '1-' + nS + ' structures  •  ' + (nS + 1) + '-' + (nS + nE) + ' elements  •  Click / Enter: build, infuse or select  •  Arrows / WASD: move cursor\n' +

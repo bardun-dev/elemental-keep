@@ -187,6 +187,25 @@ window.EL = window.EL || {};
       g.fillStyle(0x86c25a, 1); g.fillRect(22, 16, 4, 1.5);
     });
 
+    // Air "Gust Field": pale windswept ground patch with gust streaks
+    make(scene, 'tile_air', T, T, g => {
+      g.fillStyle(0x7f9bb0, 0.5);  g.fillRoundedRect(1, 3, 46, 42, 15);   // soft shadow rim
+      g.fillStyle(0xaec4d4, 1);    g.fillRoundedRect(3, 4, 42, 40, 13);
+      g.fillStyle(0xd8e6f0, 1);    g.fillRoundedRect(5, 6, 38, 34, 11);
+      g.fillStyle(0xf2f8fc, 0.9);  g.fillRoundedRect(8, 8, 32, 11, 6);
+      g.lineStyle(2, 0xffffff, 0.95);
+      g.beginPath(); g.moveTo(9, 17); g.lineTo(26, 17); g.strokePath();
+      g.beginPath(); g.arc(28, 21, 4, -1.57, 1.8); g.strokePath();
+      g.beginPath(); g.moveTo(12, 28); g.lineTo(31, 28); g.strokePath();
+      g.beginPath(); g.arc(33, 32, 4.5, -1.57, 1.8); g.strokePath();
+      g.lineStyle(1.5, 0x8fd0f0, 0.9);
+      g.beginPath(); g.moveTo(14, 23); g.lineTo(34, 23); g.strokePath();
+      g.beginPath(); g.moveTo(10, 35); g.lineTo(26, 35); g.strokePath();
+      g.beginPath(); g.arc(14, 12, 3, 3.1, 6.0); g.strokePath();
+      g.fillStyle(0xffffff, 1);
+      g.fillRect(36, 12, 3, 1.5); g.fillRect(8, 31, 2, 1.5); g.fillCircle(38, 37, 1.2);
+    });
+
     // --- other buildings ----------------------------------------------------
     make(scene, 'well', T, T, g => {
       g.fillStyle(0x000000, 0.25); g.fillEllipse(24, 40, 40, 10);
@@ -398,7 +417,7 @@ window.EL = window.EL || {};
     // tile_<id>: base tiles (water/earth/fire) are never touched.
     const baseIds = ['water', 'air', 'earth', 'fire', 'aether'];
     const tkey = 'tile_' + id;
-    if (id === 'water' || id === 'earth' || id === 'fire') return;
+    if (id === 'water' || id === 'air' || id === 'earth' || id === 'fire') return;
     if (tileKind === 'terrain') {
       const rim = mix(col, 0x000000, 0.4), mid = mix(col, 0x000000, 0.15), hi = mix(col, 0xffffff, 0.4);
       redo(tkey, T, T, g => {

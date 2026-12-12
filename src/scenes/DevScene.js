@@ -87,8 +87,11 @@ window.EL = window.EL || {};
       defs.forEach(d => { const t = tier(d.id); (cols[t] = cols[t] || []).push(d); });
       for (let i = 0; i < cols.length; i++) cols[i] = cols[i] || [];
       const T = cols.length, pos = {}; this.order = [];
+      const side = c => Math.min(78, 560 / Math.max(1, c.length)) < 72;   // crowded: label to the right
+      const anyCrowded = cols.some(side);
+      const xMax = anyCrowded ? TREE_W - 112 : TREE_W - 56;
       cols.forEach((col, t) => {
-        const x = T === 1 ? TREE_W / 2 : 56 + t * ((TREE_W - 112) / (T - 1));
+        const x = T === 1 ? TREE_W / 2 : 40 + t * ((xMax - 40) / (T - 1));
         const gap = Math.min(78, 560 / Math.max(1, col.length));
         col.forEach((d, i) => {
           const y = 390 + (i - (col.length - 1) / 2) * gap;
@@ -108,11 +111,13 @@ window.EL = window.EL || {};
         if (idx === this.cursor && !isInput()) { g.lineStyle(2, 0xffd34d, 1); g.strokeCircle(p.x, p.y, 29); }
         g.fillStyle(c, 1); g.fillCircle(p.x, p.y, 19);
         g.lineStyle(2, 0x0b0d16, 1); g.strokeCircle(p.x, p.y, 19);
-        const t = this.add.text(p.x, p.y + 30, (p.d.name || id) + (p.d.modified ? ' *' : ''), {
+        const crowded = anyCrowded && side(cols[tier(id)] || []);
+        const t = this.add.text(crowded ? p.x + 33 : p.x, crowded ? p.y : p.y + 30, (p.d.name || id) + (p.d.modified ? ' *' : ''), {
           fontFamily: EL.FONT, fontSize: '12px', color: selected ? '#ffffff' : '#c9d0ee',
           fontStyle: selected ? 'bold' : 'normal', stroke: '#0b0d16', strokeThickness: 3
-        }).setOrigin(0.5, 0);
-        const z = this.add.zone(p.x, p.y + 6, 80, 62).setInteractive({ useHandCursor: true });
+        }).setOrigin(crowded ? 0 : 0.5, crowded ? 0.5 : 0);
+        const z = crowded ? this.add.zone(p.x + 34, p.y, 90, 44).setInteractive({ useHandCursor: true })
+          : this.add.zone(p.x, p.y + 6, 80, 62).setInteractive({ useHandCursor: true });
         z.on('pointerdown', () => { this.cursor = idx; this.select(id); });
         this.treeObjs.push(t, z);
       });

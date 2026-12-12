@@ -70,7 +70,14 @@ EL.ELEMENT_DEFS = {
       dps: 8, dpsMult: { fire: 1, other: 0 }, dpsFlyers: false,
       slow: 0.4, slowMult: { earth: 0.25, other: 1 }, slowFlyers: false,
       hp: 0, resist: { other: 1 }, passBy: [] } },
-  air:    { name: 'Air',    category: 'element', power: 35, unlock: 0, desc: 'Rapid fire, x2 vs flyers' },
+  air:    { name: 'Air',    category: 'element', power: 35, unlock: 0, desc: 'Rapid fire, x2 vs flyers',
+    // Gust Field (v7): a utility tile, no damage. 10 EP (between Earth Block 8 and Water Pool 12)
+    // because a 15 px random jostle every tilePulse (900 ms) only delays a little; it also hits flyers.
+    tile: { name: 'Gust Field', kind: 'terrain', power: 10, desc: 'Weakly and randomly pushes enemies around',
+      dps: 0, dpsMult: { other: 1 }, dpsFlyers: false,
+      slow: 0, slowMult: { other: 1 }, slowFlyers: false,
+      hp: 0, resist: { other: 1 }, passBy: [],
+      push: 15, pushDir: 'random', pushFlyers: true } },
   earth:  { name: 'Earth',  category: 'element', power: 50, unlock: 0, desc: 'Big splash, ground only',
     // Cheapest tile: a cheap block (80 hp, a few minion hits); Water minions erode it at half speed.
     tile: { name: 'Earth Block', kind: 'block', power: 8, desc: 'Cheap block; Air minions pass through',

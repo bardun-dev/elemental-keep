@@ -249,6 +249,32 @@ Combat (combat-engineer) calls it from `Combat.apply` when `p.push > 0`. The til
 tiles that push. Dev Mode shows a push strength input and a direction select in the tower section and the tile
 section, plus "Flyers pushed" for tiles.
 
+## v7: Air tile and seven new compounds
+
+### Air can be placed on the map
+`EL.ELEMENT_DEFS.air.tile` (balance-designer): **Gust Field**, terrain, cheap (~10 EP), no dps, no slow,
+`push` small (~15 px), `pushDir: 'random'`, `pushFlyers: true`. Desc e.g. "Gusts jostle minions about".
+It jostles minions randomly and weakly every `EL.PUSH.tilePulse`. Texture `tile_air` (art-director): a pale
+swirl/wind patch drawn like the other base tiles. Air's tower is unchanged. Water/earth/fire/air now have tiles;
+only aether has none. Nothing else is hard-coded: the bar, cursor and HUD already read `ELEMENT_DEFS[el].tile`.
+
+### New built-in compounds (`src/custom-elements.js`, base-builder)
+Magma is **removed**; Sand takes Fire + Earth. Steam and Storm stay. Suggested values (keep inside
+TECH_LIMITS / TECH_TILE_LIMITS; base-builder may round):
+
+| id / name | recipe | colour | EP / unlock | strong / weak | Tower | Tile |
+|---|---|---|---|---|---|---|
+| mud / Mud | water + earth | #6b4f2a | 65 / 0 | fire / air | dmg 12, rate 1100, range 160, splash 50, slow 0.5 2000ms, hitsAir false | **Mud Pit** terrain 16 EP: slow 0.55, slowMult {earth 0.5}, ground only |
+| flame / Flame | air + fire | #ff9f1c | 75 / 1 | air / water | dmg 8, rate 450, range 170, burn 6 2500ms, airBonus 1.5 | **Flame Vent** terrain 22 EP: dps 12, flyers too, push 15 random |
+| dust / Dust | air + earth | #c8b48a | 60 / 1 | air / water | dmg 7, rate 900, range 170, splash 60, slow 0.2 1000ms, push 25 random | **Dust Cloud** terrain 14 EP: slow 0.3 (flyers too), push 15 random (flyers too) |
+| sunbeam / Sunbeam | fire + aether | #ffe066 | 110 / 3 | aether / water | dmg 40, rate 1600, range 260, projSpeed 800, burn 5 2000ms | **Sunspot** terrain 30 EP: dps 14, flyers too |
+| sand / Sand | fire + earth | #e3c27a | 70 / 2 | air / water | lob, dmg 18, rate 1500, range 190, minRange 50, splash 60, slow 0.35 1500ms, hitsAir false | **Sandstone Block** block 14 EP: hp 160, resist {water 1.5, air 0.75} |
+| grass / Grass | earth + aether | #5cbf4a | 10 / 3 | – / – | none (`tower: null`) | **Grass** terrain 1-5 EP: all zero. Desc "Placeholder: no effect yet" |
+| stream / Stream | aether + water | #4fd1c5 | 95 / 3 | fire / earth | dmg 12, rate 900, range 180, chain 2 chainRange 100, push 30 back | **Stream** terrain 20 EP: slow 0.15, push 25 back, ground only |
+
+Grass is a placeholder: placeable, does nothing (no tower; tile has dps 0, slow 0, push 0).
+Old browser saves that still hold a user-edited Magma on Fire + Earth: settle() drops the conflicting one; fine.
+
 ## Other structures
 - Stone Wall `wall` (kind `'wall'`), Power Well `well` (kind `'well'`, gives `income` EP/s per level during waves).
   Both cost EM, upgrade with `upgradeMatter`, do **not** count toward the tower limit.

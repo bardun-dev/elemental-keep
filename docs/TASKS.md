@@ -50,6 +50,9 @@ Status: `[ ]` open · `[~]` in progress · `[x]` done
 - [x] F5 Elements as towers and/or map tiles (2026-12-12), contract docs/DESIGN.md "v5" — lead: contract, GameScene tile combining + cursor, tests; balance-designer: generic tile schema for base tiles, TECH_TILE_LIMITS; art-director: tile_<id> for any element; base-builder: optional tower/tile, canCombineTile/combineTile, Steam Cloud/Lava Pool; enemy-engineer: minions read only the generic schema; ui-engineer: Dev Mode switches + tile section, HUD combine/tile texts.
 - [x] F6 Editable base elements + push (2026-12-12), contract docs/DESIGN.md "v6" — lead: contract, browser tests; balance-designer: TECH_LIMITS.push, TECH_TILE_LIMITS.push, PUSH_DIRS, PUSH {time 220, bossMult 0.3, tilePulse 900}; base-builder: base overrides (saveBase/resetBase/isBaseModified/baseDefault, key elemental-keep-basestats-v1, BASE_ELEMENT_OVERRIDES export), push fields; combat-engineer: push in payload + Combat.apply; enemy-engineer: Minions.push knockback, tile push pulse; ui-engineer: Dev Mode base editing, push controls, reset button, HUD push text (fixed multiplier `other` loss found in test).
 
+- [x] F7 Air tile + seven compounds (2026-12-12), contract docs/DESIGN.md "v7" — lead: contract, tests; balance-designer: Gust Field (10 EP, push 15 random); art-director: tile_air; base-builder: Mud, Flame, Dust, Sunbeam, Sand (replaces Magma), Grass (placeholder), Stream; ui-engineer: title text, tech tree labels beside nodes when crowded.
+- [ ] Grass is a placeholder with no effect — give it a role later.
+
 ## Ideas noted during F2
 - [ ] Elemental Power has no sink once towers are infused (it piles up by wave 8+). Partly addressed by F3 element tiles; watch in play-tests — balance-designer.
 - [ ] A minion parked at a Core corner out of tower range stalls a wave. Idea: the Core gets a short-range pulse once infused — combat-engineer.
