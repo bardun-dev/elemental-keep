@@ -137,6 +137,48 @@ EL.Minions = {
     this.push(scene, e, cx, cy, td.push, td.pushDir || 'away');
   },
 
+  // Random-heading walk while blind; never into structures/blocks or out of the battlefield.
+  blindWalk(scene, e, dt, mul, bc) {
+    e.headT = (e.headT || 0) - dt;
+    if (e.headT <= 0 || e.bhx === undefined) {
+      e.headT = bc.turn;
+      const a = Math.random() * Math.PI * 2; e.bhx = Math.cos(a); e.bhy = Math.sin(a);
+    }
+    const step = e.speed * mul * dt / 1000;
+    const nx = e.x + e.bhx * step, ny = e.y + e.bhy * step;
+    const x0 = EL.GRID_X + 1, x1 = EL.GRID_X + EL.COLS * EL.TILE - 1;
+    const y0 = EL.GRID_Y + 1, y1 = EL.GRID_Y + EL.ROWS * EL.TILE - 1;
+    let bad = nx < x0 || nx > x1 || ny < y0 || ny > y1;
+    if (!bad) {
+      const cur = EL.Structures.tileAt(e.x, e.y), tl = EL.Structures.tileAt(nx, ny);
+      if (tl && (!cur || tl.c !== cur.c || tl.r !== cur.r)) {
+        const b = EL.Structures.at(scene, tl.c, tl.r);
+        if (b && !b.dead) {
+          const bd = b.kind === 'block' ? this.tileDef(b) : null;
+          const passes = !!(bd && Array.isArray(bd.passBy) && bd.passBy.includes(e.element));
+          if (b.kind === 'core' || (!e.flying && !passes)) bad = true;
+        }
+      }
+    }
+    if (bad) { e.headT = 0; return; }   // re-roll next frame
+    e.x = nx; e.y = ny;
+    if (Math.abs(e.bhx) > 0.1) e.sprite.setFlipX(e.bhx < 0);
+  },
+
+  // Small floating icon above a blind minion.
+  blindIcon(scene, e) {
+    if (e.blindT > 0) {
+      if (!e.blindFx) {
+        if (scene.textures.exists('fx_blind')) e.blindFx = scene.add.image(e.x, e.y, 'fx_blind');
+        else e.blindGrey = true;
+      }
+      if (e.blindFx) e.blindFx.setPosition(e.x, e.y - e.size - (e.flying ? 28 : 12)).setDepth(e.y + 3000).setVisible(true);
+    } else {
+      if (e.blindFx) { e.blindFx.destroy(); e.blindFx = null; }
+      e.blindGrey = false;
+    }
+  },
+
   update(scene, dt) {
     const s = scene.state;
     for (const e of s.minions) {
@@ -171,9 +213,26 @@ EL.Minions = {
         this.tilePush(scene, e, td, EL.GRID_X + (tl.c + 0.5) * EL.TILE, EL.GRID_Y + (tl.r + 0.5) * EL.TILE, dt);
       }
 
+      // blindness: applied by terrain, then a short immunity
+      const bc = EL.BLIND || { turn: 500, immune: 1500, bossMult: 0.4 };
+      if (e.immuneT > 0) e.immuneT -= dt;
+      if (td && td.blind > 0 && (!e.flying || td.blindFlyers) && !(e.blindT > 0) && !(e.immuneT > 0)) {
+        e.blindT = td.blind * (e.def.boss ? bc.bossMult : 1);
+        e.headT = 0;
+      }
+
       const shoved = this.stepKnock(scene, e, dt);
-      if (!shoved && (!e.target || e.target.dead)) e.target = this.findTarget(scene, e);
-      const t = shoved ? null : e.target;
+      let blind = false;
+      if (e.blindT > 0) {
+        if (!shoved) {
+          e.blindT -= dt;
+          if (e.blindT <= 0) { e.blindT = 0; e.target = null; e.immuneT = bc.immune; }
+          else { blind = true; this.blindWalk(scene, e, dt, mul, bc); }
+        }
+      }
+      this.blindIcon(scene, e);
+      if (!shoved && !blind && (!e.target || e.target.dead)) e.target = this.findTarget(scene, e);
+      const t = (shoved || blind) ? null : e.target;
       if (t) {
         const half = t.size * EL.TILE / 2;
         const dx = t.x - e.x, dy = t.y - e.y, dist = Math.hypot(dx, dy);
@@ -226,7 +285,9 @@ EL.Minions = {
       const lift = e.flying ? 18 + Math.sin(e.bob) * 3 : Math.abs(Math.sin(e.bob)) * 2;
       e.sprite.setPosition(e.x, e.y - lift).setDepth(e.y + (e.flying ? 2000 : 0));
       e.shadow.setPosition(e.x, e.y + e.size * 0.6).setDepth(e.y - 1);
+      if (e.blindFx) e.blindFx.setPosition(e.x, e.y - lift - e.size - 10).setDepth(e.y + 3000);
       if (e.flashT > 0) { e.flashT -= dt; e.sprite.setTint(0xffffff); }
+      else if (e.blindGrey) e.sprite.setTint(0x999999);
       else if (e.slowT > 0) e.sprite.setTint(0x8fd0ff);
       else if (e.burnT > 0 || onFire) e.sprite.setTint(0xffb27a);
       else e.sprite.clearTint();
@@ -251,5 +312,6 @@ EL.Minions = {
     EL.Combat.floatText(scene, e.x, e.y - 24, '+' + d.reward, '#ffd34d');
     e.sprite.destroy();
     e.shadow.destroy();
+    if (e.blindFx) { e.blindFx.destroy(); e.blindFx = null; }
   }
 };

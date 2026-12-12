@@ -138,6 +138,17 @@ window.EL = window.EL || {};
       g.fillStyle(0xffffff, 0.8); g.fillTriangle(6, 7, 9, 7, 8, 12);
     });
 
+    // v8 blindness marker: dust swirl with two stars
+    make(scene, 'fx_blind', 18, 12, g => {
+      g.lineStyle(3, 0x3b3226, 0.6); g.beginPath(); g.arc(9, 7, 4, 0.3, 5.0); g.strokePath();
+      g.lineStyle(1.6, 0xd8c79a, 1); g.beginPath(); g.arc(9, 7, 4, 0.3, 5.0); g.strokePath();
+      g.fillStyle(0xb9a77c, 1); g.fillCircle(9, 7, 1.6);
+      g.fillStyle(0x3b3226, 0.6); g.fillTriangle(3, 0, 5, 3, 1, 3); g.fillTriangle(15, 0, 17, 3, 13, 3);
+      g.fillStyle(0xfff3b0, 1);
+      g.fillTriangle(3, 0.5, 4.5, 3, 1.5, 3); g.fillTriangle(15, 0.5, 16.5, 3, 13.5, 3);
+      g.fillTriangle(3, 5, 4.5, 2.5, 1.5, 2.5); g.fillTriangle(15, 5, 16.5, 2.5, 13.5, 2.5);
+    });
+
     // --- element tiles (v3): placed straight on the grass ----------------------
     make(scene, 'tile_water', T, T, g => {
       g.fillStyle(0x1f6fb5, 1);   g.fillRoundedRect(1, 2, 46, 44, 14);   // wet bank

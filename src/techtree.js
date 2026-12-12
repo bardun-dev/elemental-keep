@@ -26,7 +26,8 @@ EL.Tech = (function () {
     hp: { min: 50, max: 1000, step: 10, default: 220 },
     push: { min: 0, max: 120, step: 5, default: 0 }
   };
-  const BASE_STORAGE_KEY = 'elemental-keep-basestats-v1';
+  const RETIRED = ['magma', 'storm'];   // built-ins that no longer exist; stale saved copies are dropped
+  const BASE_STORAGE_KEY ='elemental-keep-basestats-v1';
   function pushDirs() {
     return Array.isArray(EL.PUSH_DIRS) && EL.PUSH_DIRS.length ? EL.PUSH_DIRS : ['away', 'toward', 'random', 'back'];
   }
@@ -56,7 +57,8 @@ EL.Tech = (function () {
     slow: { min: 0, max: 0.9, step: 0.05, default: 0 },
     hp: { min: 20, max: 400, step: 5, default: 80 },
     mult: { min: 0, max: 3, step: 0.05, default: 1 },
-    push: { min: 0, max: 80, step: 5, default: 0 }
+    push: { min: 0, max: 80, step: 5, default: 0 },
+    blind: { min: 0, max: 6000, step: 250, default: 0 }
   };
   function tlim(k) {
     const L = EL.TECH_TILE_LIMITS && EL.TECH_TILE_LIMITS[k];
@@ -152,7 +154,9 @@ EL.Tech = (function () {
       passBy: idList(t.passBy).filter(x => ids.indexOf(x) >= 0),
       push: tclamp('push', t.push),
       pushDir: normDir(t.pushDir),
-      pushFlyers: t.pushFlyers === undefined ? true : !!t.pushFlyers
+      pushFlyers: t.pushFlyers === undefined ? true : !!t.pushFlyers,
+      blind: tclamp('blind', t.blind),
+      blindFlyers: !!t.blindFlyers
     };
     return out;
   }
@@ -239,7 +243,7 @@ EL.Tech = (function () {
     if (hasL) {
       if (tl.kind !== 'terrain' && tl.kind !== 'block') return 'Tile kind must be terrain or block';
       if (tl.pushDir !== undefined && pushDirs().indexOf(tl.pushDir) < 0) return 'Bad tile pushDir';
-      for (const k of ['power', 'dps', 'slow', 'hp', 'push']) {
+      for (const k of ['power', 'dps', 'slow', 'hp', 'push', 'blind']) {
         const v = tl[k], l = tlim(k);
         if (v === undefined) continue;
         if (typeof v !== 'number' || !isFinite(v) || v < l.min || v > l.max) return 'tile ' + k + ' must be ' + l.min + '-' + l.max;
@@ -280,9 +284,14 @@ EL.Tech = (function () {
     } catch (e) { return memStore; }
   }
   function writeStore() {
+    // Only genuine user changes are stored, so built-in updates always reach every browser.
     const arr = [];
-    for (const id in compounds) arr.push(compounds[id]);
-    for (const b of builtIn) if (b && b.id && !compounds[b.id]) arr.push({ id: b.id, deleted: true });
+    const bi = loadBuiltIns();
+    for (const id in compounds) {
+      if (bi[id] && same(bi[id], compounds[id])) continue;
+      arr.push(Object.assign({}, compounds[id], { edited: true }));
+    }
+    for (const id in bi) if (!compounds[id]) arr.push({ id, deleted: true });
     memStore = arr;
     try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(arr)); } catch (e) { /* in memory only */ }
   }
@@ -317,9 +326,9 @@ EL.Tech = (function () {
     return JSON.stringify(v);
   }
   const same = (a, b) => stable(a) === stable(b);
-  const TILE_NUM = ['power', 'dps', 'slow', 'hp', 'push'];
+  const TILE_NUM = ['power', 'dps', 'slow', 'hp', 'push', 'blind'];
   const TILE_MAPS = ['dpsMult', 'slowMult', 'resist'];
-  const TILE_BOOL = ['dpsFlyers', 'slowFlyers'];
+  const TILE_BOOL = ['dpsFlyers', 'slowFlyers', 'blindFlyers'];
 
   function takeSnapshots() {
     if (snaps) return;
@@ -493,6 +502,8 @@ EL.Tech = (function () {
     if (src.tile) {
       tile = clone(src.tile);
       if (tile.push === undefined) tile.push = 0;
+      if (tile.blind === undefined) tile.blind = 0;
+      tile.blindFlyers = !!tile.blindFlyers;
       tile.pushDir = normDir(tile.pushDir);
       if (tile.pushFlyers === undefined) tile.pushFlyers = true;
     }
@@ -528,15 +539,33 @@ EL.Tech = (function () {
       builtIn = Array.isArray(EL.CUSTOM_ELEMENTS) ? JSON.parse(JSON.stringify(EL.CUSTOM_ELEMENTS)) : [];
       const map = loadBuiltIns();
       const stored = readStore();
+      let dropped = false;
       if (stored) {
+        const biKey = {};
+        for (const id in map) biKey[id] = map[id].recipe.slice().sort().join('+');
+        const kept = [];
         for (const s of stored) {
-          if (!s || typeof s.id !== 'string') continue;
-          if (s.deleted) delete map[s.id];
-          else map[s.id] = normalize(s);
+          if (!s || typeof s.id !== 'string') { dropped = true; continue; }
+          const retired = RETIRED.indexOf(s.id) >= 0;
+          if (s.deleted) {
+            if (retired) { dropped = true; continue; }
+            delete map[s.id];
+            continue;
+          }
+          if (!s.edited && (retired || (biKey[s.id] !== undefined))) { dropped = true; continue; }
+          const n = normalize(s);
+          const key = n.recipe.slice().sort().join('+');
+          let clash = false;
+          for (const id in biKey) if (id !== n.id && biKey[id] === key) clash = true;
+          if (clash) { dropped = true; continue; }
+          map[n.id] = n;
+          kept.push(n.id);
         }
-      }
-      settle(map);
+        settle(map);
+        for (const id of kept) if (!map[id]) dropped = true;
+      } else settle(map);
       compounds = map;
+      if (dropped) writeStore();
       baseStored = readBase();
       this.registerAll();
       applyBase();

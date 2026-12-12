@@ -184,6 +184,7 @@ window.EL = window.EL || {};
         const sm = EL.Hud.tileSummary(td);
         if (elDef(b.type).compound && sm) lines.push(sm);
         const pt = EL.Hud.pushText(td); if (pt) lines.push(pt);
+        const bt = EL.Hud.blindText(td); if (bt) lines.push(bt);
         if (s.pick && s.pick.cat === 'element') lines.push(EL.Hud.tileCombineText(scene, s.pick.type, b));
         h.info.setText(lines.join('\n'));
         h.sellBtn.txt.setText('Remove +' + Math.floor((EL.SELL_REFUND || 0) * (b.spentPower || 0)) + ' EP [X]');
@@ -236,7 +237,7 @@ window.EL = window.EL || {};
           h.info.setText(EL.Hud.tileCombineText(scene, el, cur0));
         } else if (tile) {
           h.title.setText(elName(el) + ' - infuse ' + elCost(el) + ' | tile ' + (tile.power || 0) + ' EP');
-          const pt = EL.Hud.pushText(tile);
+          const pt = [EL.Hud.pushText(tile), EL.Hud.blindText(tile)].filter(Boolean).join(' • ');
           h.info.setText(cut(EL.Hud.matchText(el), 38) + '\n' + cut(tile.desc || '', 38) +
             (pt ? '\n' + pt : '') + '\nTower/Core: infuse - empty tile: place');
         } else {
@@ -295,6 +296,12 @@ window.EL = window.EL || {};
       if (!o || !(o.push > 0)) return '';
       const w = { away: 'away', toward: 'toward', random: 'randomly', back: 'back' }[o.pushDir || 'away'] || 'away';
       return 'Pushes ' + Math.round(o.push) + 'px ' + w;
+    },
+
+    // 'Blinds for 2.5s (flyers too)' for anything with blind > 0, else ''
+    blindText(o) {
+      if (!o || !(o.blind > 0)) return '';
+      return 'Blinds for ' + (Math.round(o.blind / 100) / 10) + 's' + (o.blindFlyers ? ' (flyers too)' : '');
     },
 
     tileSummary(td) {

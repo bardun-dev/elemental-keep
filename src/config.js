@@ -100,7 +100,14 @@ EL.TECH_TILE_LIMITS = {
   slow:  { min: 0,  max: 0.9, step: 0.05, default: 0.4 },   // base 0-0.4
   hp:    { min: 10, max: 400, step: 10,   default: 80 },    // base block 80
   mult:  { min: 0,  max: 3,   step: 0.25, default: 1 },
-  push:  { min: 0,  max: 80,  step: 5,    default: 0 }      // px shoved per tile pulse (base tiles: 0)
+  push:  { min: 0,  max: 80,  step: 5,    default: 0 },     // px shoved per tile pulse (base tiles: 0)
+  blind: { min: 0,  max: 6000, step: 250, default: 0 }      // ms of blindness per hit (base tiles: none)
+};
+// v8 Blindness: blinded minions wander in random directions.
+EL.BLIND = {
+  turn: 500,     // ms between random heading changes while blind
+  immune: 1500,  // ms of immunity after blindness ends (prevents perma-blind)
+  bossMult: 0.4  // bosses are blinded for only 40% of the duration
 };
 EL.ELEMENT_ORDER = ['water', 'air', 'earth', 'fire', 'aether'];
 

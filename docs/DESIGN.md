@@ -275,6 +275,51 @@ TECH_LIMITS / TECH_TILE_LIMITS; base-builder may round):
 Grass is a placeholder: placeable, does nothing (no tower; tile has dps 0, slow 0, push 0).
 Old browser saves that still hold a user-edited Magma on Fire + Earth: settle() drops the conflicting one; fine.
 
+## v8: Splash replaces Storm, tile-only Stream/Dust/Sand, blindness, saves that follow the built-ins
+
+### Built-in compound changes (`src/custom-elements.js`, base-builder)
+- **Storm is removed.** **Splash** (id `splash`, Air + Water, colour #9fd8ff, 55 EP, unlock 1, strong fire / weak earth)
+  replaces it. Tower: dmg 9, rate 1000, range 160, splash 70, slow 0.2 1200ms, push 20 away. Tile **Splash Puddle**:
+  terrain 12 EP, slow 0.25, push 20 away, ground only (pushFlyers false).
+- **Stream, Dust and Sand: `tower: null`** (map only; combining them into a tower is refused as for Grass).
+- **Dust Cloud** tile: slow 0.3 (flyers too), push 0, **blind 2500 ms**, `blindFlyers: false`.
+- Sand already replaced Magma (v7); keep it that way.
+
+### Local Dev Mode saves must not freeze the built-in set
+Today `writeStore()` writes every compound, so one Dev Mode save in a browser freezes that browser on the built-ins
+of that day (old Storm/Magma come back, and they clash with new recipes). New rule:
+- `elemental-keep-techtree-v1` keeps the same key, but `writeStore()` stores **only** entries that differ from the
+  current built-in (deep compare after normalize) plus `{id, deleted:true}` for removed built-ins. Unchanged built-ins
+  are never stored.
+- On load, a stored entry that equals a built-in or a **retired** built-in id (`magma`, `storm`) is dropped, unless
+  the user really changed it. For old full-copy saves, treat a stored entry whose id is a built-in or retired id as an
+  old snapshot and drop it, except when it was edited by the user. Old saves have no edit marker, so
+  **drop them all**. New saves write `edited: true` on entries the user saved.
+  User-created ids (not built-in, not retired) are always kept.
+- If a stored entry's recipe clashes with a built-in's recipe, the **built-in wins** and the stored one is dropped.
+- Net effect: every browser (localhost, file, GitHub Pages, the Claude artifact) shows the same built-in elements,
+  plus only that browser's own genuine edits.
+- Saved games (`EL.Save`) holding a tower whose element no longer has a tower form (storm, dust, stream, sand) load as
+  an un-infused Mage Tower. Tiles of a removed element (magma) are dropped. Never crash on unknown elements.
+
+### Blindness (generic tile stat)
+New optional tile fields, default off:
+```
+blind: 0,           // ms of blindness given to a minion that walks onto the tile (0 = none)
+blindFlyers: false  // are flying minions blinded?
+```
+- A blinded minion is disoriented: it stops chasing its target and walks in a random direction, choosing a new random
+  heading every `EL.BLIND.turn` ms, at its normal (slowed) speed. It doesn't attack while blind. It never walks into
+  structures or blocks it can't pass (pick a new heading instead) and stays inside the battlefield.
+- Applied when a minion is on such a terrain tile and isn't blind; after blindness ends it is immune for
+  `EL.BLIND.immune` ms so it can't be blinded forever. Bosses get `EL.BLIND.bossMult` x the duration.
+- When it ends, `e.target = null` (re-pick).
+- Visual: a small `fx_blind` icon (art-director, e.g. grey swirl or "?" stars) floats above a blinded minion.
+- Config (balance-designer): `EL.TECH_TILE_LIMITS.blind = {min 0, max 6000, step 250, default 0}`,
+  `EL.BLIND = { turn, immune, bossMult }`.
+- Dev Mode tile section: "Blind (ms)" number and "Flyers blinded" checkbox. Info panel: "Blinds for 2.5s".
+- Only tiles have blindness for now (not towers).
+
 ## Other structures
 - Stone Wall `wall` (kind `'wall'`), Power Well `well` (kind `'well'`, gives `income` EP/s per level during waves).
   Both cost EM, upgrade with `upgradeMatter`, do **not** count toward the tower limit.

@@ -8,7 +8,7 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
 
 | | What | Paid with |
 |---|---|---|
-| **Elements** | Water, Air, Earth, Fire, Aether, plus compound elements made from two of them (Steam, Storm, Mud, Flame, Dust, Sunbeam, Sand, Grass, Stream, and any you create in Dev Mode). Infused into a structure; Water, Air, Earth and Fire can also be placed as tiles. | **Elemental Power**: earned from defeated minions, cleared waves and Power Wells |
+| **Elements** | Water, Air, Earth, Fire, Aether, plus compound elements made from two of them (Steam, Splash, Mud, Flame, Dust, Sunbeam, Sand, Grass, Stream, and any you create in Dev Mode). Infused into a structure; Water, Air, Earth and Fire can also be placed as tiles. | **Elemental Power**: earned from defeated minions, cleared waves and Power Wells |
 | **Structures** | Elemental Core, Mage Tower, Power Well. Placed and upgraded. | **Elemental Matter**: trickles in between waves (stops during a wave), capped by Core level |
 | **Minions** | The raiders. They come only when you call the wave. | — |
 
@@ -19,19 +19,22 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
 - **Combining:** infuse an already-infused Mage Tower with a second element to turn it into the compound
   of that recipe. It keeps its level.
   The same works on map tiles: drop Water on a Fire Patch for a Steam Cloud, Fire on an Earth Block for a Sandstone Block.
-  Each compound can be usable in a tower, on the map, or both (Storm is tower-only, Grass map-only).
+  Each compound can be usable in a tower, on the map, or both (Dust, Sand, Grass and Stream are map-only).
 
 | Recipe | Compound | Tower | Tile |
 |---|---|---|---|
 | Fire + Water | Steam | Splash that slows | Steam Cloud: slows and scalds, flyers too |
-| Air + Water | Storm | Lightning that chains, x2 vs flyers | — |
+| Air + Water | Splash | Wide splash that slows and pushes foes away | Splash Puddle: slows and pushes away (ground only) |
 | Water + Earth | Mud | Splash with a strong slow (ground only) | Mud Pit: heavy slow |
 | Air + Fire | Flame | Rapid fire that burns | Flame Vent: burns and jostles |
-| Air + Earth | Dust | Wide splash that slows and scatters foes | Dust Cloud: slows and jostles, flyers too |
+| Air + Earth | Dust | — | Dust Cloud: slows (flyers too) and **blinds** walkers for 2.5 s |
 | Fire + Aether | Sunbeam | Long-range heavy beam that burns | Sunspot: burns, flyers too |
-| Fire + Earth | Sand | Lobbed splash that slows (ground only) | Sandstone Block: a tough block |
+| Fire + Earth | Sand | — | Sandstone Block: a tough block |
 | Earth + Aether | Grass | — | Grass: placeholder, no effect yet |
-| Aether + Water | Stream | Chains and pushes foes back the way they came | Stream: slows and pushes back |
+| Aether + Water | Stream | — | Stream: slows and pushes back the way they came |
+
+**Blindness:** a blinded minion is disoriented. It stops chasing its target and wanders in random directions
+until it wears off, then is immune for a moment. Bosses stay blind for less time.
 - Power Wells unlock after wave 2, Aether after wave 3.
 - **Element tiles:** Water, Air, Earth and Fire can also be placed straight onto an empty tile (cheap, paid with Power):
 

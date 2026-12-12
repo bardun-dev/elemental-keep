@@ -26,21 +26,29 @@ EL.CUSTOM_ELEMENTS = [
     }
   },
   {
-    "id": "storm",
-    "name": "Storm",
-    "color": "#7a8cff",
+    "id": "splash",
+    "name": "Splash",
+    "color": "#9fd8ff",
     "recipe": ["air", "water"],
-    "power": 85,
-    "unlock": 4,
-    "desc": "Lightning that arcs and downs flyers",
+    "power": 55,
+    "unlock": 1,
+    "desc": "Bursting spray that slows and shoves",
     "strongVs": ["fire"],
-    "weakVs": ["aether"],
+    "weakVs": ["earth"],
     "tower": {
-      "damage": 9, "range": 190, "rate": 600, "projSpeed": 600, "hitsAir": true, "airBonus": 2,
-      "splash": 0, "slow": 0, "slowTime": 0, "burn": 0, "burnTime": 0,
-      "chain": 3, "chainRange": 110, "lob": false, "minRange": 0, "hp": 220
+      "damage": 9, "range": 160, "rate": 1000, "projSpeed": 440, "hitsAir": true, "airBonus": 1,
+      "splash": 70, "slow": 0.2, "slowTime": 1200, "burn": 0, "burnTime": 0,
+      "chain": 0, "chainRange": 0, "lob": false, "minRange": 0, "hp": 220,
+      "push": 20, "pushDir": "away"
     },
-    "tile": null
+    "tile": {
+      "name": "Splash Puddle", "kind": "terrain", "power": 12,
+      "desc": "Wet ground that slows and shoves walkers",
+      "dps": 0, "dpsMult": { "other": 1 }, "dpsFlyers": false,
+      "slow": 0.25, "slowMult": { "other": 1 }, "slowFlyers": false,
+      "hp": 80, "resist": {}, "passBy": [],
+      "push": 20, "pushDir": "away", "pushFlyers": false
+    }
   },
   {
     "id": "mud",
@@ -102,19 +110,15 @@ EL.CUSTOM_ELEMENTS = [
     "desc": "Choking cloud that slows and shoves",
     "strongVs": ["air"],
     "weakVs": ["water"],
-    "tower": {
-      "damage": 7, "range": 170, "rate": 900, "projSpeed": 440, "hitsAir": true, "airBonus": 1,
-      "splash": 60, "slow": 0.2, "slowTime": 1000, "burn": 0, "burnTime": 0,
-      "chain": 0, "chainRange": 0, "lob": false, "minRange": 0, "hp": 220,
-      "push": 25, "pushDir": "random"
-    },
+    "tower": null,
     "tile": {
       "name": "Dust Cloud", "kind": "terrain", "power": 14,
-      "desc": "Dust that slows and jostles, even flyers",
+      "desc": "Choking dust that slows and blinds walkers",
       "dps": 0, "dpsMult": { "other": 1 }, "dpsFlyers": false,
       "slow": 0.3, "slowMult": { "other": 1 }, "slowFlyers": true,
       "hp": 80, "resist": {}, "passBy": [],
-      "push": 15, "pushDir": "random", "pushFlyers": true
+      "push": 0, "pushDir": "away", "pushFlyers": true,
+      "blind": 2500, "blindFlyers": false
     }
   },
   {
@@ -152,12 +156,7 @@ EL.CUSTOM_ELEMENTS = [
     "desc": "Lobbed sand that slows",
     "strongVs": ["air"],
     "weakVs": ["water"],
-    "tower": {
-      "damage": 18, "range": 190, "rate": 1500, "projSpeed": 300, "hitsAir": false, "airBonus": 1,
-      "splash": 60, "slow": 0.35, "slowTime": 1500, "burn": 0, "burnTime": 0,
-      "chain": 0, "chainRange": 0, "lob": true, "minRange": 50, "hp": 280,
-      "push": 0, "pushDir": "away"
-    },
+    "tower": null,
     "tile": {
       "name": "Sandstone Block", "kind": "block", "power": 14,
       "desc": "Sturdy block, weak to water",
@@ -197,12 +196,7 @@ EL.CUSTOM_ELEMENTS = [
     "desc": "Chaining current that pushes back",
     "strongVs": ["fire"],
     "weakVs": ["earth"],
-    "tower": {
-      "damage": 12, "range": 180, "rate": 900, "projSpeed": 520, "hitsAir": true, "airBonus": 1,
-      "splash": 0, "slow": 0, "slowTime": 0, "burn": 0, "burnTime": 0,
-      "chain": 2, "chainRange": 100, "lob": false, "minRange": 0, "hp": 240,
-      "push": 30, "pushDir": "back"
-    },
+    "tower": null,
     "tile": {
       "name": "Stream", "kind": "terrain", "power": 20,
       "desc": "Current that slows and carries minions back",

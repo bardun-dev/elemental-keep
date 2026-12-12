@@ -18,6 +18,20 @@ EL.Save = {
     try { localStorage.setItem(this.KEY, JSON.stringify(data)); } catch (e) { /* storage blocked */ }
   },
 
+  // Tolerant loader for saved-game data (towers and tiles). Unknown elements never crash:
+  // a tower whose element has no MAGE_FORMS entry becomes an un-infused Mage Tower,
+  // a tile of an unknown element is dropped.
+  sanitizeGame(data) {
+    const out = Object.assign({}, data || {});
+    const forms = EL.MAGE_FORMS || {}, defs = EL.ELEMENT_DEFS || {};
+    out.towers = (Array.isArray(out.towers) ? out.towers : []).filter(t => t && typeof t === 'object').map(t => {
+      if (t.element && !forms[t.element]) return Object.assign({}, t, { element: null });
+      return t;
+    });
+    out.tiles = (Array.isArray(out.tiles) ? out.tiles : []).filter(t => t && typeof t === 'object' && defs[t.element] && defs[t.element].tile);
+    return out;
+  },
+
   // Record a finished game. Returns { data, newBest }.
   recordGame(score, wave, kills) {
     const data = this.load();

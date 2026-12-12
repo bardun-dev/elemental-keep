@@ -468,6 +468,11 @@ window.EL = window.EL || {};
       });
       blockOnly.appendChild(pw);
       box.appendChild(blockOnly);
+      const LB = lm('blind', { min: 0, max: 6000, step: 250, default: 0 });
+      tf.blind = num(nv(t.blind, LB.default), LB.min, LB.max, LB.step);
+      const bf = cbox('Flyers blinded', t.blindFlyers); tf.blindFlyers = bf.cb;
+      r = mk('div', { className: 'row' }); r.appendChild(field('Blind (ms)', tf.blind)); box.appendChild(r);
+      box.appendChild(bf.l);
       tf.pushC = this.pushControls(box, t, 'tile', EL.TECH_TILE_LIMITS && EL.TECH_TILE_LIMITS.push, field, num, true);
 
       // per-element multipliers
@@ -536,6 +541,8 @@ window.EL = window.EL || {};
         dps: clamp(tf.dps, LD, 0), dpsMult: map('dps'), dpsFlyers: tf.dpsFlyers.checked,
         slow: clamp(tf.slow, LS, 0), slowMult: map('slow'), slowFlyers: tf.slowFlyers.checked
       };
+      const LB = Object.assign({ min: 0, max: 6000 }, L.blind || {});
+      tile.blind = clamp(tf.blind, LB, 0); tile.blindFlyers = tf.blindFlyers.checked;
       Object.assign(tile, this.readPush(tf.pushC));
       if (block) {
         tile.hp = Math.round(clamp(tf.hp, LH, 80));
