@@ -382,6 +382,48 @@ path as towers. It is weak: it alone should take a long time to kill a slime; to
 - `STRUCTURE_ORDER = ['mage', 'cistern', 'conduit']`. Bar keys: 1-3 structures, 4-8 elements (GameScene already
   maps 1-9 to the picks in order).
 
+## v10: Matter-only structures, Core types, structure limits by Core level
+
+### Structures cost Elemental Matter only
+Building and upgrading any structure, **the Core included**, costs Matter, never Power. Elements still cost Power
+(infusing a Mage Tower, placing/combining tiles).
+- **Core level 2 = choose the Core's type.** Pick a base element (water, air, earth, fire, aether) and click the
+  Core (or Enter on it): the Core goes to level 2 *of that type*, paying `levels[1].matter` Matter (no Power).
+  `core.element` = the type. Upgrade [U] on a level-1 Core says "Pick an element to choose the Core's type".
+  Compounds can't be a Core type. Level 2 → 3 is a normal [U] upgrade (Matter), keeping the type.
+  `upgradeInfo(core level 1)` → `{ element: true, matter: levels[1].matter }` so the HUD can show the cost.
+- The level-2 Matter cost must be modest (the user found it too high): balance-designer, e.g. ~80 EM.
+
+### Elements allowed by the Core type
+- **Base elements are always available** (no wave lock either: Aether `unlock: 0`).
+- A **compound** can be made (tower combine or tile combine) only if the Core is level ≥ 2 and the Core's type is
+  in the compound's recipe **ancestry** (e.g. a Water Core allows Steam, Splash, Mud, Stream and any compound
+  built from those). A level-1 Core (no type) allows no compounds.
+- `EL.Elements.allowed(scene, el)` → true | reason (base-builder), e.g. 'Needs a Water or Fire Core' (list the
+  base elements in the ancestry), 'Needs a level 2 Core'. Used by `plan()` (tower combine) and
+  `canCombineTile`/`planTile`. `EL.Tech.ancestry(id)` → set of base element ids (base-builder, techtree.js).
+- Compounds still respect their own `unlock` (waves cleared).
+
+### Structure limits by Core level
+`STRUCTURES[type].limit = [L1, L2, L3]` (max living count per Core level; absent = unlimited; Mage Towers keep
+using `levels[].towers`). `Structures.limit(scene, type)` and `count(scene, type)`; `place()` refuses with
+'<Name> limit reached (N)'. Conduits are gated **only** by this (`unlock: 0`), not by waves. Cisterns get a
+limit too (the user found there were too many), e.g. [1, 2, 3].
+
+### Elemental Cistern is 2x2
+`cistern.size = 2` (art-director redraws `cistern` at 2x2 = 96px). Placement/selection/cursor already handle `size`.
+
+### Elemental Conduit: a fixed lump of Power, not income
+No more Power per second. Building a Conduit grants `grant[0]` Power once; each upgrade to level L grants
+`grant[L-1]` once (balance-designer, e.g. [25, 20, 30]). `b.grantedPower` records the total. **Selling** a Conduit
+refunds Matter as usual but takes back its granted Power (down to 0 Power) so build–sell loops don't print Power.
+Being destroyed takes nothing back. Info panel: "+25 Power when built" / "+20 Power on upgrade".
+
+### All structures heal between waves
+During the build phase every living structure (Core, Mage Towers, Cisterns, Conduits, element blocks are tiles and
+don't heal) repairs `EL.STRUCTURE_REGEN` x maxHp per second (fraction, e.g. 0.05 = full in 20 s), replacing
+`EL.CORE_REGEN` (keep the Core healing at least as fast as before, ~40 HP/s).
+
 ## Other structures
 - Elemental Cistern `cistern` (kind `'cistern'`, +`store` x level Matter cap, minions with `steal` rob it) and
   Elemental Conduit `conduit` (kind `'conduit'`, gives `income` EP/s per level during waves) — see v9.

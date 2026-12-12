@@ -10,7 +10,20 @@ EL.Elements = {
     return !!d && (d.unlock || 0) <= ((scene.state && scene.state.cleared) || 0);
   },
 
-  // true, or a short reason string.
+  // true, or a reason: base elements always; compounds need a level 2+ Core whose type is in the recipe ancestry.
+  allowed(scene, el) {
+    const d = this.def(el);
+    if (!d) return 'Unknown element';
+    if (!d.compound) return true;
+    const core = scene.state && scene.state.core;
+    if (!core || core.dead || core.level < 2 || !core.element) return 'Needs a level 2 Core';
+    const anc = EL.Tech && EL.Tech.ancestry ? EL.Tech.ancestry(el) : [];
+    if (anc.indexOf(core.element) >= 0) return true;
+    const names = anc.map(id => (EL.ELEMENT_NAMES && EL.ELEMENT_NAMES[id]) || (this.def(id) || {}).name || id);
+    const list = names.join(' or ') || 'matching';
+    return 'Needs ' + (/^[aeiou]/i.test(list) ? 'an ' : 'a ') + list + ' Core';
+  },
+
   // What infusing `el` into `b` would produce: { target, d } or a reason string.
   plan(scene, el, b) {
     const d = this.def(el);
@@ -25,6 +38,8 @@ EL.Elements = {
         if (!c || !this.def(c)) return 'No recipe for ' + hn + ' + ' + d.name;
         const cd = this.def(c);
         if (!this.isUnlocked(scene, c)) return 'Unlocks after wave ' + cd.unlock;
+        const al = this.allowed(scene, c);
+        if (al !== true) return al;
         if (!EL.MAGE_FORMS[c]) return cd.name + ' cannot go in a tower';
         return { target: c, d: cd };
       }
@@ -35,15 +50,21 @@ EL.Elements = {
     if (b.kind === 'core') {
       if (d.compound) return 'The Core takes base elements only';
       if (!this.isUnlocked(scene, el)) return 'Unlocks after wave ' + d.unlock;
-      if (b.level > 1) return 'Core is already infused';
-      return { target: el, d };
+      if (b.level > 1) return 'Core type is already chosen';
+      return { target: el, d, matter: this.coreMatter() };
     }
     return 'Only Mage Towers and the Core can be infused';
+  },
+
+  coreMatter() {
+    const lv = EL.STRUCTURES && EL.STRUCTURES.core && EL.STRUCTURES.core.levels;
+    return (lv && lv[1] && lv[1].matter) || 0;
   },
 
   canInfuse(scene, el, b) {
     const p = this.plan(scene, el, b);
     if (typeof p === 'string') return p;
+    if (b.kind === 'core') return scene.state.matter < p.matter ? 'Not enough matter' : true;
     if (scene.state.power < p.d.power) return 'Not enough power';
     return true;
   },
@@ -54,8 +75,13 @@ EL.Elements = {
     const p = this.plan(scene, el, b);
     el = p.target;
     const d = p.d, s = scene.state;
-    s.power -= d.power;
-    b.spentPower = (b.spentPower || 0) + d.power;
+    if (b.kind === 'core') {
+      s.matter -= p.matter;
+      b.spentMatter = (b.spentMatter || 0) + p.matter;
+    } else {
+      s.power -= d.power;
+      b.spentPower = (b.spentPower || 0) + d.power;
+    }
     b.element = el;
     if (b.kind === 'tower') {
       const form = EL.MAGE_FORMS[el];
@@ -158,6 +184,8 @@ EL.Elements = {
     if (!cd) return 'No recipe for ' + hn + ' + ' + d.name;
     if (!cd.tile) return cd.name + ' cannot be placed on the map';
     if (!this.isUnlocked(scene, c)) return 'Unlocks after wave ' + cd.unlock;
+    const al = this.allowed(scene, c);
+    if (al !== true) return al;
     return { target: c, d: cd };
   },
 

@@ -90,7 +90,7 @@ EL.ELEMENT_DEFS = {
       dps: 10, dpsMult: { water: 0.5, air: 1.5, other: 1 }, dpsFlyers: true,
       slow: 0, slowMult: { other: 1 }, slowFlyers: false,
       hp: 0, resist: { other: 1 }, passBy: [] } },
-  aether: { name: 'Aether', category: 'element', power: 90, unlock: 3, desc: 'Arcs through 3 foes' }
+  aether: { name: 'Aether', category: 'element', power: 90, unlock: 0, desc: 'Arcs through 3 foes' }
 };
 
 // Dev Mode limits for tile numbers (about 0 to 2.5x the base tiles; defaults = a mid Fire Patch / Water Pool).
@@ -120,7 +120,10 @@ EL.MATTER_RATE = 6;         // EM/s, build phase only; playtest: 3 was ~1 tower 
 EL.MAX_LEVEL = 3;
 // Core repair, HP per second during the build phase only (base-builder applies it in Structures.update).
 // 40/s clears a typical run's 100-440 damage in about 3-11 s, so replays do not wear the Core down.
-EL.CORE_REGEN = 40;
+EL.CORE_REGEN = 40;   // LEGACY (v10): replaced by EL.STRUCTURE_REGEN; kept in case old code reads it
+// v10: every structure heals this fraction of its max HP per second in the build phase.
+// 0.02 = full in 50 s: Core 2400 HP -> 48 HP/s (>= old 40), Mage Tower 200 -> 4/s, Cistern 300 -> 6/s.
+EL.STRUCTURE_REGEN = 0.02;
 EL.SELL_REFUND = 0.5;       // fraction of everything spent on a structure / element
 EL.WAVE_BONUS = function (wave) { return 25 + wave * 6; };   // Elemental Power for clearing a wave
 EL.WAVE_SCORE = function (wave) { return wave * 100; };
@@ -141,8 +144,9 @@ EL.STRUCTURES = {
     levels: [
       // v9: Core 1 allows ONE tower (the first wave is 3 slimes); 3 and 6 fit the easy level-2 waves.
       { hp: 2400, towers: 1, matterCap: 300 },
-      { hp: 3200, towers: 3, matterCap: 400, needs: 'element' },
-      { hp: 4000, towers: 6, matterCap: 600, matter: 250 }
+      // v10: level 2 = pick the Core's type, paid in Matter only (80 EM ~ 13 s of trickle; was too high).
+      { hp: 3200, towers: 3, matterCap: 400, matter: 80 },
+      { hp: 4000, towers: 6, matterCap: 600, matter: 180 }
     ]
   },
   mage: {
@@ -150,19 +154,20 @@ EL.STRUCTURES = {
     matter: 50, hp: 200, unlock: 0, upgradeMatter: [60, 110],
     desc: 'Does nothing until infused with an element'
   },
-  // Cistern (v9): store = extra Matter cap per level. 45 EM buys +100 cap, which matters once Matter
-  // trickles in at 6/s; unlocked from the start so it can be a first-build choice.
+  // Cistern (v10): 2x2 building, so sturdier and bigger store (+150/level) for 60 EM. Opening 120 EM =
+  // tower 50 + Cistern 60 (+10 spare). limit per Core level: [1, 2, 3] (there were too many before).
   cistern: {
-    name: 'Elemental Cistern', category: 'structure', kind: 'cistern', texture: 'cistern',
-    matter: 45, hp: 180, store: 100, unlock: 0, upgradeMatter: [40, 70],
-    desc: '+100 Matter storage per level. Cinder Imps steal from it'
+    name: 'Elemental Cistern', category: 'structure', kind: 'cistern', texture: 'cistern', size: 2,
+    matter: 60, hp: 300, store: 150, unlock: 0, upgradeMatter: [50, 80], limit: [1, 2, 3],
+    desc: '+150 Matter storage per level. Cinder Imps steal from it'
   },
-  // Conduit (v9, replaces Power Well): 1 EP/s per level during waves (down from 2/s: v9 waves are short
-  // and rewards are only 10-25 EP, so 2/s per conduit would dwarf them). Opens after the first wave.
+  // Conduit (v10): no income. A one-time lump of Power on build and on each upgrade: grant[L-1] for level L
+  // (25 + 20 + 30 = 75 total, about one wave bonus per level). Limit-gated only, open from the start.
   conduit: {
     name: 'Elemental Conduit', category: 'structure', kind: 'conduit', texture: 'conduit',
-    matter: 60, hp: 200, income: 1, unlock: 1, upgradeMatter: [50, 80],   // income = EP/s per level, waves only
-    desc: '+1 power/s per level during waves'
+    matter: 60, hp: 200, unlock: 0, upgradeMatter: [50, 80], limit: [1, 2, 3],
+    grant: [25, 20, 30],
+    desc: '+25 Power when built, +20 on level 2, +30 on level 3'
   }
 };
 EL.STRUCTURE_ORDER = ['mage', 'cistern', 'conduit'];

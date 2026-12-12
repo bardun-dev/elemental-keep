@@ -47,6 +47,16 @@ EL.Structures = {
     }
     return cap;
   },
+  // Max living count of `type` at the current Core level (undefined = no limit).
+  limit(scene, type) {
+    const d = this.def(type);
+    if (!d || !Array.isArray(d.limit) || !d.limit.length) return undefined;
+    return d.limit[Math.min(this.coreLevel(scene), d.limit.length) - 1];
+  },
+  count(scene, type) { return scene.state.structures.filter(b => b.type === type && !b.dead).length; },
+  grantFor(d, level) {
+    return Array.isArray(d.grant) ? (d.grant[Math.min(level, d.grant.length) - 1] || 0) : 0;
+  },
   maxLevel(b) { return b.kind === 'core' ? b.def.levels.length : EL.MAX_LEVEL; },
 
   // Max HP of a structure at its current level / form.
@@ -62,6 +72,10 @@ EL.Structures = {
     if (!d) return 'Unknown structure';
     if (!free && !this.isUnlocked(scene, type)) return 'Unlocks after wave ' + d.unlock;
     if (!free && d.kind === 'tower' && this.towerCount(scene) >= this.towerLimit(scene)) return 'Tower limit reached';
+    if (!free && d.kind !== 'tower') {
+      const lim = this.limit(scene, type);
+      if (lim !== undefined && this.count(scene, type) >= lim) return (d.name || type) + ' limit reached (' + lim + ')';
+    }
     if (!this.canPlace(scene, type, c, r)) return 'Tile is taken';
     const cost = d.kind === 'core' ? 0 : (d.matter || 0);
     if (!free && s.matter < cost) return 'Not enough matter';
@@ -82,7 +96,16 @@ EL.Structures = {
 
     b.sprite.setScale(0.5);
     scene.tweens.add({ targets: b.sprite, scale: 1, duration: 220, ease: 'Back.Out' });
+    if (d.kind === 'conduit' && !free) this.grantPower(scene, b, 1);
     return b;
+  },
+
+  grantPower(scene, b, level) {
+    const g = this.grantFor(b.def, level);
+    if (g <= 0) return;
+    scene.state.power += g;
+    b.grantedPower = (b.grantedPower || 0) + g;
+    EL.Combat.floatText(scene, b.x, b.y - 20, '+' + g + ' Power', '#2fe0d0');
   },
 
   upgradeInfo(scene, b) {
@@ -90,7 +113,7 @@ EL.Structures = {
     if (b.kind === 'block') return { blocked: 'Elements cannot be upgraded' };
     if (b.level >= this.maxLevel(b)) return { max: true };
     if (b.kind === 'core') {
-      if (b.level === 1) return { element: true };
+      if (b.level === 1) return { element: true, matter: b.def.levels[1].matter };
       return { matter: b.def.levels[b.level].matter };
     }
     if (b.kind === 'tower' && !b.form) return { blocked: 'Infuse an element first' };
@@ -98,14 +121,14 @@ EL.Structures = {
   },
   canUpgrade(b) {
     const i = this.upgradeInfo(null, b);
-    return i.matter !== undefined;
+    return i.matter !== undefined && !i.element;
   },
 
   upgrade(scene, b) {
     const s = scene.state;
     const info = this.upgradeInfo(scene, b);
     if (info.max) return 'Already at max level';
-    if (info.element) return 'Infuse an element to reach level 2';
+    if (info.element) return "Pick an element to choose the Core's type";
     if (info.blocked) return info.blocked;
     if (s.matter < info.matter) return 'Not enough matter';
     s.matter -= info.matter;
@@ -115,6 +138,7 @@ EL.Structures = {
     b.hp = b.maxHp;
     scene.tweens.add({ targets: b.sprite, scale: 1 + 0.08 * (b.level - 1), duration: 200, ease: 'Back.Out' });
     EL.Combat.burst(scene, b.x, b.y, 0xffd34d, 10);
+    if (b.kind === 'conduit') this.grantPower(scene, b, b.level);
     return true;
   },
 
@@ -131,6 +155,7 @@ EL.Structures = {
     const v = this.sellValue(b);
     scene.state.matter += v.matter;
     scene.state.power += v.power;
+    if (b.grantedPower) scene.state.power = Math.max(0, scene.state.power - b.grantedPower);
     const txt = (v.matter ? '+' + v.matter + ' EM ' : '') + (v.power ? '+' + v.power + ' EP' : '');
     if (txt) EL.Combat.floatText(scene, b.x, b.y - 20, txt.trim(), '#7dffb0');
     this.remove(scene, b);
@@ -176,23 +201,13 @@ EL.Structures = {
       // Matter trickles in between waves, up to the Core's cap (fractional is fine).
       const cap = this.matterCap(scene);
       if (s.matter < cap) s.matter = Math.min(cap, s.matter + EL.MATTER_RATE * dt / 1000);
-      // Only the Core regenerates between waves.
-      const core = s.core;
-      if (core && !core.dead && core.hp < core.maxHp) {
-        const rate = typeof EL.CORE_REGEN === 'number' ? EL.CORE_REGEN : 40;
-        core.hp = Math.min(core.maxHp, core.hp + rate * dt / 1000);
-      }
-      return;
-    }
-    // Conduits pay out once a second while a wave is running (old 'well' saves tolerated).
-    s.wellTimer = (s.wellTimer || 0) + dt;
-    while (s.wellTimer >= 1000) {
-      s.wellTimer -= 1000;
+      // Every living structure (not element tiles) repairs itself between waves.
+      const frac = typeof EL.STRUCTURE_REGEN === 'number' ? EL.STRUCTURE_REGEN : 0.05;
       for (const b of s.structures) {
-        if (b.kind !== 'conduit' && b.kind !== 'well') continue;
-        const gain = b.def.income * b.level;
-        s.power += gain;
-        if (Math.random() < 0.35) EL.Combat.floatText(scene, b.x, b.y - 18, '+' + gain, '#2fe0d0');
+        if (b.dead || b.kind === 'block' || b.kind === 'terrain' || b.hp >= b.maxHp) continue;
+        let rate = frac * b.maxHp;
+        if (b.kind === 'core') rate = Math.max(rate, typeof EL.CORE_REGEN === 'number' ? EL.CORE_REGEN : 40);
+        b.hp = Math.min(b.maxHp, b.hp + rate * dt / 1000);
       }
     }
   }

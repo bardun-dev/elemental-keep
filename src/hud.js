@@ -5,7 +5,7 @@ window.EL = window.EL || {};
 
 (function () {
   const D = 9000;  // HUD depth
-  const GOLD = '#ffd34d', TEAL = '#4fe0d0', RED = '#ff7a6a', GREY = '#8a90a8';
+  const GOLD = '#ffd34d', TEAL = '#4fe0d0', RED = '#ff7a6a', GREY = '#8a90a8', WARN = '#ffb347';
   const style = (size, color, bold) => ({
     fontFamily: EL.FONT, fontSize: size + 'px', color: color || '#e8ecff',
     fontStyle: bold ? 'bold' : 'normal', stroke: '#0b0d16', strokeThickness: bold ? 3 : 0
@@ -191,6 +191,12 @@ window.EL = window.EL || {};
           continue;
         }
         sl.lock.setVisible(false);
+        if (!isEl && EL.Hud.atLimit(scene, sl.type)) {
+          sl.icon.setAlpha(0.25);
+          sl.cost.setText('Limit').setColor(GREY).setX(sl.icon.x).setFontSize(13);
+          sl.cost2.setVisible(false); sl.sep.setVisible(false);
+          continue;
+        }
         const cost = isEl ? elCost(sl.type) : stCost(EL.STRUCTURES[sl.type]);
         const have = isEl ? s.power : s.matter;
         const ok = have >= cost;
@@ -246,15 +252,25 @@ window.EL = window.EL || {};
             if (s.pick && s.pick.cat === 'element') lines.push(EL.Hud.towerCombineText(scene, fe, s.pick.type, b));
           } else lines.push('Pick an element and click this tower');
         } else if (isCore) {
-          lines.push('Tower limit ' + S.towerLimit(scene) + (b.element ? '  Element ' + elName(b.element) : ''));
-          if (b.level <= 1) lines.push('Infuse any element to reach level 2');
-        } else if (b.def.desc) lines.push(b.def.desc);
+          const u0 = S.upgradeInfo(scene, b) || {};
+          lines.push('Tower limit ' + S.towerLimit(scene));
+          if (b.level <= 1 || u0.element) {
+            lines.push('Level 2: pick an element and click the Core to set its type' + (u0.matter != null ? ' - ' + u0.matter + ' Matter' : ''));
+          } else lines.push('Type: ' + (b.element ? elName(b.element) : 'none'));
+          if (s.pick && s.pick.cat === 'element' && u0.matter != null) lines.push('Choosing ' + elName(s.pick.type) + ': ' + u0.matter + ' Matter');
+        } else {
+          const lt = EL.Hud.limitText(scene, b.type || b.def.kind);
+          lines.push(EL.Hud.structDesc(b.type || b.def.kind, b.def));
+          if (lt) lines.push(lt);
+          const gr = b.def.grant && b.def.grant[b.level];
+          if (gr) lines.push('Upgrade: +' + gr + ' Power');
+        }
         h.info.setText(lines.join('\n'));
 
         const u = S.upgradeInfo(scene, b) || {};
         let ut;
         if (u.max) ut = 'Max level';
-        else if (u.element) ut = 'Needs element';
+        else if (u.element) ut = (u.matter != null ? u.matter + ' EM: ' : '') + 'pick type [U]';
         else if (u.blocked) ut = u.blocked;
         else ut = (u.matter || 0) + ' EM [U]';
         h.upBtn.txt.setText(ut);
@@ -266,13 +282,22 @@ window.EL = window.EL || {};
       } else if (s.pick && s.pick.cat === 'structure') {
         const d = EL.STRUCTURES[s.pick.type];
         h.title.setText(d.name + '  ' + stCost(d) + ' EM');
-        h.info.setText((d.desc || '') + '\nClick an empty tile or Enter to build');
+        const lt = EL.Hud.limitText(scene, s.pick.type);
+        h.info.setText(EL.Hud.structDesc(s.pick.type, d) + (lt ? '\n' + lt : '') + '\nClick an empty tile or Enter to build');
       } else if (s.pick && s.pick.cat === 'element') {
         const el = s.pick.type;
         const tile = elDef(el).tile;
         const cut = (t, n) => t.length > n ? t.slice(0, n - 1) + '.' : t;
         const cur0 = s.cursor && S.at(scene, s.cursor.c, s.cursor.r);
-        if (cur0 && cur0.category === 'element') {
+        const warn = EL.Hud.allowedReason(scene, el);
+        const curCore = s.cursor && S.at(scene, s.cursor.c, s.cursor.r);
+        if (curCore && curCore.kind === 'core') {
+          const uc = S.upgradeInfo(scene, curCore) || {};
+          h.title.setText(elName(el) + ' on the Core');
+          h.info.setText(uc.element && uc.matter != null ? 'Set Core type to ' + elName(el) + ': ' + uc.matter + ' Matter' :
+            'Core type: ' + (curCore.element ? elName(curCore.element) : 'none') + (uc.matter != null ? '\nUpgrade: ' + uc.matter + ' Matter' : ''));
+          if (warn) h.info.setText(h.info.text + '\n' + warn);
+        } else if (cur0 && cur0.category === 'element') {
           h.title.setText(elName(el) + ' on ' + ((elDef(cur0.type).tile || {}).name || elName(cur0.type)));
           h.info.setText(EL.Hud.tileCombineText(scene, el, cur0));
         } else if (tile) {
@@ -293,7 +318,50 @@ window.EL = window.EL || {};
         h.title.setText(wi.ok ? 'Wave: ' + wi.name + ' (click: next)' : 'No wave available');
         h.info.setText(wi.sub + '\nElements (EP) are infused into Structures (EM).\nPick 1-' + (structOrder().length + elemOrder().length) + ', then click a tile. Space calls the wave.');
       }
+      const pk = s.pick && s.pick.cat === 'element' ? s.pick.type : null;
+      const wn = pk && EL.Hud.allowedReason(scene, pk);
+      if (wn && h.info.text.indexOf(wn) < 0) h.info.setText(h.info.text + '\n' + wn);
+      h.info.setColor(wn ? WARN : '#c9d0ee');
       EL.Hud.fitInfo(h);
+    },
+
+    // { n, max } for a structure type, or null when the API is missing
+    limitOf(scene, type) {
+      const S = EL.Structures;
+      if (!S || !S.limit || !S.count) return null;
+      const max = S.limit(scene, type);
+      if (max == null) return null;
+      return { n: S.count(scene, type), max };
+    },
+
+    limitText(scene, type) {
+      const l = EL.Hud.limitOf(scene, type);
+      const d = EL.STRUCTURES[type] || {};
+      const nm = type === 'mage' ? 'Towers' : (d.name || type).replace('Elemental ', '') + 's';
+      return l ? nm + ' ' + l.n + '/' + l.max : '';
+    },
+
+    atLimit(scene, type) {
+      const l = EL.Hud.limitOf(scene, type);
+      return !!l && l.n >= l.max;
+    },
+
+    // description lines for a structure type (no Power/s wording)
+    structDesc(type, d) {
+      if (type === 'conduit') {
+        const g = d.grant && d.grant[0];
+        return '+' + (g || 0) + ' Power when built; each upgrade grants more Power';
+      }
+      if (type === 'cistern') return '+' + (d.store || 0) + ' Matter storage per level\nCinder Imps steal Matter from it';
+      return d.desc || '';
+    },
+
+    // warning reason when a compound element is not allowed, else ''
+    allowedReason(scene, el) {
+      const E = EL.Elements;
+      if (!E || !E.allowed) return '';
+      const r = E.allowed(scene, el);
+      return typeof r === 'string' ? r : '';
     },
 
     fitInfo(h) {

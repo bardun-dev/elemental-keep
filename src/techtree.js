@@ -667,6 +667,19 @@ EL.Tech = (function () {
       return null;
     },
 
+    // Base element ids found in the recipe tree of `id` (base id -> [id]).
+    ancestry(id) {
+      const out = [];
+      const walk = (x, depth) => {
+        if (depth > 32 || !x) return;
+        const d = compounds[x];
+        if (!d) { if (out.indexOf(x) < 0) out.push(x); return; }
+        for (const r of d.recipe) walk(r, depth + 1);
+      };
+      walk(id, 0);
+      return out;
+    },
+
     tier(id, depth) {
       depth = depth || 0;
       const d = compounds[id];

@@ -8,18 +8,23 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
 
 | | What | Paid with |
 |---|---|---|
-| **Elements** | Water, Air, Earth, Fire, Aether, plus compound elements made from two of them (Steam, Splash, Mud, Flame, Dust, Sunbeam, Sand, Grass, Stream, and any you create in Dev Mode). Infused into a structure; Water, Air, Earth and Fire can also be placed as tiles. | **Elemental Power**: earned from defeated minions, cleared waves and Elemental Conduits |
+| **Elements** | Water, Air, Earth, Fire, Aether, plus compound elements made from two of them (Steam, Splash, Mud, Flame, Dust, Sunbeam, Sand, Grass, Stream, and any you create in Dev Mode). Infused into a structure; Water, Air, Earth and Fire can also be placed as tiles. | **Elemental Power**: earned from defeated minions, first wave clears and building/upgrading Elemental Conduits |
 | **Structures** | Elemental Core, Mage Tower, Elemental Cistern, Elemental Conduit. Placed and upgraded. | **Elemental Matter**: trickles in between waves (stops during a wave), capped by Core level plus Cisterns |
 | **Minions** | The raiders. They come only when you call the wave. | — |
 
 - A **Mage Tower** does nothing until you infuse an element into it. It becomes a Water, Air,
   Earth, Fire or Aether Mage Tower, and can then be upgraded twice with Matter.
-- The **Core** (4x4) reaches level 2 when you infuse any element into it, and level 3 with Matter.
-  Its level sets the hard limit on Mage Towers: 1 / 3 / 6. The Core fires a weak bolt at minions near it
-  and repairs itself between waves.
-- **Elemental Cistern** stores extra Matter (+100 cap per level). Cinder Imps steal Matter from it and run for
-  the map edge: kill them to get it back.
-- **Elemental Conduit** generates Elemental Power during waves (+1/s per level). Minions can destroy it.
+- **Structures cost Elemental Matter only**, the Core included; elements cost Elemental Power.
+- The **Core** (4x4) reaches level 2 when you pick a base element and click it: that element becomes the
+  Core's **type** (80 Matter). Level 3 is a normal upgrade (180 Matter). The Core's level sets the limits:
+  Mage Towers 1 / 3 / 6, Cisterns 1 / 2 / 3, Conduits 1 / 2 / 3. The Core fires a weak bolt at minions near it.
+- **Core type and compounds:** base elements are always available. A compound can only be made if the Core's
+  type is in its recipe (a Water Core allows Steam, Splash, Mud and Stream; a level 1 Core allows none).
+- **Elemental Cistern** (2x2) stores extra Matter (+150 cap per level). Cinder Imps steal Matter from it and run
+  for the map edge: kill them to get it back.
+- **Elemental Conduit** gives a fixed lump of Power when built (+25) and on each upgrade (+20, +30). Selling one
+  takes that Power back; minions can destroy it.
+- Every structure repairs itself between waves.
 - **Waves** are a list unlocked by Core level and by the waves you've cleared. Pick one with N (or the
   Next button) and call it with Space. The first clear pays its reward; replays pay none (kills still drop Power).
 
@@ -47,7 +52,7 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
 
 **Blindness:** a blinded minion is disoriented. It stops chasing its target and wanders in random directions
 until it wears off, then is immune for a moment. Bosses stay blind for less time.
-- Conduits unlock after 1 cleared wave, Aether after all 3.
+- All five base elements, Aether included, are available from the start.
 - **Element tiles:** Water, Air, Earth and Fire can also be placed straight onto an empty tile (cheap, paid with Power):
 
 | Tile | Effect |

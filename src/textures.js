@@ -1,4 +1,4 @@
-// textures.js — OWNER: art-director
+﻿// textures.js — OWNER: art-director
 // Every graphic in the game is drawn here with Phaser Graphics and baked with
 // generateTexture. No image files. Keep texture keys stable: other modules use them.
 window.EL = window.EL || {};
@@ -227,23 +227,36 @@ window.EL = window.EL || {};
       g.fillStyle(0xffffff, 0.8); g.fillCircle(21, 21, 2.5); g.fillCircle(27, 26, 1.5);
     });
     // v9: Elemental Cistern (stores Matter)
-    make(scene, 'cistern', T, T, g => {
-      g.fillStyle(0x000000, 0.28); g.fillEllipse(24, 41, 42, 9);
-      g.fillStyle(0x4a4f5e, 1); g.fillRoundedRect(7, 16, 34, 26, 5);
-      g.fillStyle(0x6c7287, 1); g.fillRoundedRect(7, 16, 34, 22, 5);
-      g.fillStyle(0x2a2e3a, 1); g.fillRoundedRect(9, 8, 30, 14, 6);
-      g.fillStyle(0x9aa1b8, 1); g.fillRoundedRect(9, 7, 30, 13, 6);
-      g.fillStyle(0x14463f, 1); g.fillRoundedRect(13, 10, 22, 7, 3);
-      g.fillStyle(0x5fe0c8, 1); g.fillRoundedRect(14, 11, 20, 5, 2);
-      g.fillStyle(0xbffff2, 1); g.fillRect(17, 12, 6, 1.5);
-      // gem-glass window showing stored Matter
-      g.fillStyle(0x14463f, 1); g.fillRoundedRect(17, 24, 14, 13, 3);
-      g.fillStyle(0x2a9c88, 1); g.fillTriangle(24, 25, 30, 30, 18, 30); g.fillTriangle(18, 30, 30, 30, 24, 36);
-      g.fillStyle(0x5fe0c8, 1); g.fillTriangle(24, 25, 30, 30, 24, 30); g.fillTriangle(24, 30, 30, 30, 24, 36);
-      g.fillStyle(0xffffff, 0.8); g.fillCircle(21, 29, 1.2);
+    make(scene, 'cistern', T * 2, T * 2, g => {
+      g.fillStyle(0x000000, 0.3); g.fillEllipse(48, 86, 88, 14);
+      // stone tank body
+      g.fillStyle(0x4a4f5e, 1); g.fillRoundedRect(8, 32, 80, 54, 8);
+      g.fillStyle(0x6c7287, 1); g.fillRoundedRect(8, 32, 80, 48, 8);
+      g.fillStyle(0x7d849b, 1); g.fillRect(12, 36, 72, 3);
+      // stone courses
+      g.fillStyle(0x4a4f5e, 1);
+      g.fillRect(10, 50, 76, 1.5); g.fillRect(10, 66, 76, 1.5);
+      g.fillRect(30, 39, 1.5, 11); g.fillRect(62, 39, 1.5, 11); g.fillRect(46, 51, 1.5, 15); g.fillRect(22, 67, 1.5, 12); g.fillRect(70, 67, 1.5, 12);
+      // top rim with open basin of Matter
+      g.fillStyle(0x2a2e3a, 1); g.fillRoundedRect(10, 12, 76, 30, 12);
+      g.fillStyle(0x9aa1b8, 1); g.fillRoundedRect(10, 10, 76, 28, 12);
+      g.fillStyle(0x14463f, 1); g.fillRoundedRect(17, 15, 62, 17, 8);
+      g.fillStyle(0x2a9c88, 1); g.fillRoundedRect(18, 16, 60, 14, 7);
+      g.fillStyle(0x5fe0c8, 1); g.fillRoundedRect(20, 17, 56, 9, 5);
+      g.fillStyle(0xbffff2, 1); g.fillRect(26, 19, 16, 2); g.fillRect(52, 22, 10, 1.5);
+      // crystals floating in basin
+      g.fillStyle(0x2a9c88, 1); g.fillTriangle(48, 8, 56, 18, 40, 18); g.fillTriangle(40, 18, 56, 18, 48, 27);
+      g.fillStyle(0x5fe0c8, 1); g.fillTriangle(48, 8, 56, 18, 48, 18); g.fillTriangle(48, 18, 56, 18, 48, 27);
+      g.fillStyle(0xbffff2, 1); g.fillTriangle(48, 8, 48, 18, 40, 18);
+      // gem-glass window
+      g.fillStyle(0x14463f, 1); g.fillRoundedRect(34, 48, 28, 26, 6);
+      g.fillStyle(0x2a9c88, 1); g.fillTriangle(48, 50, 59, 60, 37, 60); g.fillTriangle(37, 60, 59, 60, 48, 72);
+      g.fillStyle(0x5fe0c8, 1); g.fillTriangle(48, 50, 59, 60, 48, 60); g.fillTriangle(48, 60, 59, 60, 48, 72);
+      g.fillStyle(0xffffff, 0.8); g.fillCircle(42, 58, 2);
       // metal bands and rivets
-      g.fillStyle(0x30343f, 1); g.fillRect(7, 22, 34, 2); g.fillRect(7, 38, 34, 2);
-      g.fillStyle(0xc4cada, 1); g.fillCircle(11, 30, 1.3); g.fillCircle(37, 30, 1.3);
+      g.fillStyle(0x30343f, 1); g.fillRect(8, 42, 80, 3); g.fillRect(8, 76, 80, 3);
+      g.fillStyle(0xc4cada, 1);
+      g.fillCircle(16, 60, 2); g.fillCircle(80, 60, 2); g.fillCircle(16, 44, 1.5); g.fillCircle(80, 44, 1.5); g.fillCircle(16, 77, 1.5); g.fillCircle(80, 77, 1.5);
     });
     // v9: Elemental Conduit (channels Power)
     make(scene, 'conduit', T, T, g => {
