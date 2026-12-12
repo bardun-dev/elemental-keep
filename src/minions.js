@@ -83,6 +83,60 @@ EL.Minions = {
     return tl ? EL.Elements.terrainAt(scene, tl.c, tl.r) : null;
   },
 
+  // Shove a minion: smooth knockback over EL.PUSH.time ms. dir: away|toward|random|back.
+  push(scene, e, sx, sy, strength, dir) {
+    if (!e || e.dead || !(strength > 0)) return;
+    const cfg = EL.PUSH || { time: 220, bossMult: 0.3, tilePulse: 900 };
+    let ux = e.x - sx, uy = e.y - sy;
+    const len = Math.hypot(ux, uy);
+    const rnd = () => { const a = Math.random() * Math.PI * 2; ux = Math.cos(a); uy = Math.sin(a); };
+    if (len < 0.001) rnd(); else { ux /= len; uy /= len; }
+    if (dir === 'toward') { ux = -ux; uy = -uy; }
+    else if (dir === 'random') rnd();
+    else if (dir === 'back') {
+      const h = Math.hypot(e.hx || 0, e.hy || 0);
+      if (h > 0.001) { ux = -e.hx / h; uy = -e.hy / h; }
+    }
+    const str = strength * (e.def && e.def.boss ? cfg.bossMult : 1);
+    e.kbX = ux * str; e.kbY = uy * str;
+    e.kbT = Math.max(1, cfg.time);
+    e.target = null;
+  },
+
+  // Advance a running knockback by dt; returns true while the minion is being shoved.
+  stepKnock(scene, e, dt) {
+    if (!(e.kbT > 0)) return false;
+    const f = Math.min(1, dt / e.kbT);
+    let mx = e.kbX * f, my = e.kbY * f;
+    e.kbX -= mx; e.kbY -= my; e.kbT -= dt;
+    const x0 = EL.GRID_X + 1, x1 = EL.GRID_X + EL.COLS * EL.TILE - 1;
+    const y0 = EL.GRID_Y + 1, y1 = EL.GRID_Y + EL.ROWS * EL.TILE - 1;
+    const nx = Math.min(x1, Math.max(x0, e.x + mx)), ny = Math.min(y1, Math.max(y0, e.y + my));
+    let stop = nx !== e.x + mx || ny !== e.y + my;   // hit the edge
+    const cur = EL.Structures.tileAt(e.x, e.y), nt = EL.Structures.tileAt(nx, ny);
+    if (nt && (!cur || nt.c !== cur.c || nt.r !== cur.r)) {
+      const b = EL.Structures.at(scene, nt.c, nt.r);
+      if (b && !b.dead) {
+        const bd = b.kind === 'block' ? this.tileDef(b) : null;
+        const passes = !!(bd && Array.isArray(bd.passBy) && bd.passBy.includes(e.element));
+        if (b.kind === 'core' || (!e.flying && !passes)) { stop = true; e.x = e.x; }
+        else { e.x = nx; e.y = ny; }
+      } else { e.x = nx; e.y = ny; }
+    } else { e.x = nx; e.y = ny; }
+    if (stop) { e.kbT = 0; e.kbX = e.kbY = 0; }
+    if (e.kbT <= 0) { e.kbT = 0; e.target = null; }
+    return true;
+  },
+
+  // Periodic tile push for a minion standing on terrain or touching a block.
+  tilePush(scene, e, td, cx, cy, dt) {
+    if (!td || !(td.push > 0) || (e.flying && td.pushFlyers === false)) return;
+    e.tilePushT = (e.tilePushT || 0) - dt;
+    if (e.tilePushT > 0) return;
+    e.tilePushT = (EL.PUSH && EL.PUSH.tilePulse) || 900;
+    this.push(scene, e, cx, cy, td.push, td.pushDir || 'away');
+  },
+
   update(scene, dt) {
     const s = scene.state;
     for (const e of s.minions) {
@@ -112,8 +166,14 @@ EL.Minions = {
         }
       }
 
-      if (!e.target || e.target.dead) e.target = this.findTarget(scene, e);
-      const t = e.target;
+      if (td && td.push > 0) {
+        const tl = EL.Structures.tileAt(e.x, e.y);
+        this.tilePush(scene, e, td, EL.GRID_X + (tl.c + 0.5) * EL.TILE, EL.GRID_Y + (tl.r + 0.5) * EL.TILE, dt);
+      }
+
+      const shoved = this.stepKnock(scene, e, dt);
+      if (!shoved && (!e.target || e.target.dead)) e.target = this.findTarget(scene, e);
+      const t = shoved ? null : e.target;
       if (t) {
         const half = t.size * EL.TILE / 2;
         const dx = t.x - e.x, dy = t.y - e.y, dist = Math.hypot(dx, dy);
@@ -124,7 +184,10 @@ EL.Minions = {
         if (t.size > 1 ? edge <= reach : dist <= reach) {
           if (t.kind === 'block') {
             const bd = this.tileDef(t);
-            if (bd) { this.damage(scene, e, this.blockDps(bd, e) * dt / 1000, true); if (e.dead) continue; }
+            if (bd) {
+              this.damage(scene, e, this.blockDps(bd, e) * dt / 1000, true); if (e.dead) continue;
+              this.tilePush(scene, e, bd, t.x, t.y, dt);
+            }
           }
           e.cd -= dt;
           if (e.cd <= 0) {
@@ -147,8 +210,12 @@ EL.Minions = {
             const bd = b && b.kind === 'block' ? this.tileDef(b) : null;
             const passes = !!(bd && Array.isArray(bd.passBy) && bd.passBy.includes(e.element));   // walks through
             if (b && b !== t && !passes) { e.target = b; blocked = true; }   // smash through whatever is in the way
-            if (blocked && bd) { this.damage(scene, e, this.blockDps(bd, e) * dt / 1000, true); if (e.dead) continue; }
+            if (blocked && bd) {
+              this.damage(scene, e, this.blockDps(bd, e) * dt / 1000, true); if (e.dead) continue;
+              this.tilePush(scene, e, bd, b.x, b.y, dt);
+            }
           }
+          e.hx = dx / dist; e.hy = dy / dist;
           if (!blocked) { e.x = nx; e.y = ny; }
           if (Math.abs(dx) > 2) e.sprite.setFlipX(dx < 0);
         }

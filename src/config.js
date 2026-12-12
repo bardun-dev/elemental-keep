@@ -92,7 +92,8 @@ EL.TECH_TILE_LIMITS = {
   dps:   { min: 0,  max: 40,  step: 1,    default: 8 },     // base 0-10
   slow:  { min: 0,  max: 0.9, step: 0.05, default: 0.4 },   // base 0-0.4
   hp:    { min: 10, max: 400, step: 10,   default: 80 },    // base block 80
-  mult:  { min: 0,  max: 3,   step: 0.25, default: 1 }
+  mult:  { min: 0,  max: 3,   step: 0.25, default: 1 },
+  push:  { min: 0,  max: 80,  step: 5,    default: 0 }      // px shoved per tile pulse (base tiles: 0)
 };
 EL.ELEMENT_ORDER = ['water', 'air', 'earth', 'fire', 'aether'];
 
@@ -165,7 +166,17 @@ EL.TECH_LIMITS = {
   chain:      { min: 0,   max: 6,    step: 1,   default: 0 },
   chainRange: { min: 40,  max: 220,  step: 5,   default: 110 },
   minRange:   { min: 0,   max: 120,  step: 5,   default: 0 },
-  hp:         { min: 80,  max: 600,  step: 10,  default: 250 }
+  hp:         { min: 80,  max: 600,  step: 10,  default: 250 },
+  push:       { min: 0,   max: 120,  step: 5,   default: 0 }      // px shoved per tower hit (base towers: 0); 120 px = 2.5 tiles
+};
+
+// Push (knockback), v6. Base elements keep push 0; only compound elements set it.
+// Direction modes for a push: away from / toward the source, a random direction, or back along the path.
+EL.PUSH_DIRS = ['away', 'toward', 'random', 'back'];
+EL.PUSH = {
+  time: 220,       // ms a shove takes to play out
+  bossMult: 0.3,   // bosses are shoved only 30% as far
+  tilePulse: 900   // ms between tile pushes on a minion standing on a pushing tile
 };
 EL.TECH_BOOL = ['hitsAir', 'lob'];
 EL.TECH_BOOL_DEFAULTS = { hitsAir: true, lob: false };

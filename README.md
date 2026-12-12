@@ -64,6 +64,16 @@ with lines from each ingredient). The right side is the editor:
    (duplicate pair, cycle, unknown ingredient) are refused with the reason.
 3. **Play test** starts a game where the new recipe already works.
 
+**Base elements** (Water, Air, Earth, Fire, Aether) can be edited too: click one in the tree, change its
+EP cost, unlock wave, description, tower stats and tile stats, then **Save**. Its name, colour, matchups
+and tower/tile availability stay fixed. Edited elements show a `*` in the tree. **Reset to default** (Del)
+puts one element back.
+
+**Push**: any tower or tile can shove minions. Set a **push strength** (pixels) and a **direction**:
+away from the tower/tile, toward it, random, or back the way the minion came. A tower pushes every minion
+its shot hits; a tile pushes minions on it (or touching a block) about once a second, and **Flyers pushed**
+decides whether it affects flyers. Bosses are pushed 30% as far; a push stops at buildings and the map edge.
+
 Dev Mode edits are saved in **your browser only**. To give them to every player:
 **Export** → copy the text → paste it over `src/custom-elements.js` → rebuild/publish.
 **Import** loads such a list back, **Reset to built-in** drops your local edits.

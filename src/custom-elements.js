@@ -66,3 +66,5 @@ EL.CUSTOM_ELEMENTS = [
     "tile": null
   }
 ];
+// Edited base elements (only the fields that differ from config.js).
+EL.BASE_ELEMENT_OVERRIDES = {};

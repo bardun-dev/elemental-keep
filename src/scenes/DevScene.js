@@ -108,7 +108,7 @@ window.EL = window.EL || {};
         if (idx === this.cursor && !isInput()) { g.lineStyle(2, 0xffd34d, 1); g.strokeCircle(p.x, p.y, 29); }
         g.fillStyle(c, 1); g.fillCircle(p.x, p.y, 19);
         g.lineStyle(2, 0x0b0d16, 1); g.strokeCircle(p.x, p.y, 19);
-        const t = this.add.text(p.x, p.y + 30, p.d.name || id, {
+        const t = this.add.text(p.x, p.y + 30, (p.d.name || id) + (p.d.modified ? ' *' : ''), {
           fontFamily: EL.FONT, fontSize: '12px', color: selected ? '#ffffff' : '#c9d0ee',
           fontStyle: selected ? 'bold' : 'normal', stroke: '#0b0d16', strokeThickness: 3
         }).setOrigin(0.5, 0);
@@ -194,7 +194,8 @@ window.EL = window.EL || {};
       const bar = mk('div');
       bar.appendChild(btn('New [N]', () => this.newDef()));
       bar.appendChild(btn('Save [S]', () => this.doSave()));
-      bar.appendChild(btn('Delete [Del]', () => this.doDelete()));
+      this.delBtn = btn('Delete [Del]', () => this.doDelete());
+      bar.appendChild(this.delBtn);
       bar.appendChild(btn('Export [E]', () => this.toggleBox('export')));
       bar.appendChild(btn('Import [I]', () => this.toggleBox('import')));
       this.resetBtn = btn('Reset to built-in [R]', () => this.doReset());
@@ -253,7 +254,14 @@ window.EL = window.EL || {};
         power: 50, unlock: 0, desc: '', strongVs: [], weakVs: [], tower, tile: null
       }, true);
       this.say('');
+      this.updateDeleteBtn();
       this.redraw();
+    }
+
+    updateDeleteBtn() {
+      if (!this.delBtn) return;
+      const base = !!this.sel && isBase(this.sel) && !!EL.Tech.saveBase;
+      this.delBtn.textContent = base ? 'Reset to default [Del]' : 'Delete [Del]';
     }
 
     select(id) {
@@ -262,7 +270,10 @@ window.EL = window.EL || {};
       this.sel = id; this.isNew = false;
       this.cursor = Math.max(0, this.order.indexOf(id));
       this.say('');
-      if (isBase(id)) this.renderBase(d); else this.renderEditor(d, false);
+      if (isBase(id)) {
+        if (EL.Tech.saveBase) this.renderEditor(d, false, true); else this.renderBase(d);
+      } else this.renderEditor(d, false);
+      this.updateDeleteBtn();
       this.showPreview(id);
       this.redraw();
     }
@@ -290,37 +301,43 @@ window.EL = window.EL || {};
       e.appendChild(mk('pre', { textContent: lines.join('\n'), style: 'white-space:pre-wrap;color:#c9d0ee' }));
     }
 
-    renderEditor(def, isNew) {
+    renderEditor(def, isNew, base) {
       const mk = this.mk, e = this.editor; e.innerHTML = '';
       const lim = limits(), ids = allDefs().map(d => d.id);
       const names = {}; allDefs().forEach(d => { names[d.id] = d.name || d.id; });
       const f = this.f = {};
-      e.appendChild(mk('h3', { text: isNew ? 'New compound element' : 'Edit ' + (def.name || def.id) }));
+      e.appendChild(mk('h3', { text: base ? 'Edit ' + (def.name || def.id) + ' (base element' + (def.modified ? ', edited' : '') + ')'
+        : isNew ? 'New compound element' : 'Edit ' + (def.name || def.id) }));
+      if (base) e.appendChild(mk('div', { className: 'note', text: 'Locked: id, name, colour, matchups, tower/tile switches, tile kind. Everything else can be edited.' }));
       const field = (label, input) => { const w = mk('div'); w.appendChild(mk('label', { text: label })); w.appendChild(input); return w; };
 
-      f.id = mk('input', { type: 'text', value: def.id || '', disabled: !isNew, placeholder: 'lowercase a-z 0-9 _' });
-      f.name = mk('input', { type: 'text', value: def.name || '' });
-      f.color = mk('input', { type: 'color', value: typeof def.color === 'string' ? def.color : toHex(colorNum(def)) });
+      this.baseDef = base ? def : null;
+      f.id = mk('input', { type: 'text', value: def.id || '', disabled: !isNew || !!base, placeholder: 'lowercase a-z 0-9 _' });
+      f.name = mk('input', { type: 'text', value: def.name || '', disabled: !!base });
+      f.color = mk('input', { type: 'color', value: typeof def.color === 'string' ? def.color : toHex(colorNum(def)), disabled: !!base });
       const sel = v => {
         const s = mk('select');
         ids.forEach(id => { const o = mk('option', { value: id, text: names[id] + ' (' + id + ')' }); if (id === v) o.selected = true; s.appendChild(o); });
         return s;
       };
       f.a = sel((def.recipe || [])[0]); f.b = sel((def.recipe || [])[1]);
-      const num = (v, min, max, step) => mk('input', { type: 'number', value: v, min, max, step });
+      const num = (v, min, max, step) => {
+        const i = mk('input', { type: 'number', value: v, min, max, step });
+        i._orig = v; i._init = i.value; return i;
+      };
       f.power = num(def.power != null ? def.power : 50, 0, 9999, 1);
       f.unlock = num(def.unlock || 0, 0, 99, 1);
       f.desc = mk('input', { type: 'text', value: def.desc || '' });
 
       let r = mk('div', { className: 'row' }); r.appendChild(field('Id', f.id)); r.appendChild(field('Name', f.name)); r.appendChild(field('Colour', f.color)); e.appendChild(r);
-      r = mk('div', { className: 'row' }); r.appendChild(field('Ingredient A', f.a)); r.appendChild(field('Ingredient B', f.b)); e.appendChild(r);
+      if (!base) { r = mk('div', { className: 'row' }); r.appendChild(field('Ingredient A', f.a)); r.appendChild(field('Ingredient B', f.b)); e.appendChild(r); }
       r = mk('div', { className: 'row' }); r.appendChild(field('EP cost', f.power)); r.appendChild(field('Unlock wave', f.unlock)); e.appendChild(r);
       e.appendChild(field('Description', f.desc));
 
       const checks = (title, chosen) => {
-        const w = mk('div'); w.appendChild(mk('label', { text: title })); const boxes = {};
+        const w = mk('div'); w.appendChild(mk('label', { text: title + (base ? ' (locked)' : '') })); const boxes = {};
         ids.forEach(id => {
-          const cb = mk('input', { type: 'checkbox', checked: (chosen || []).indexOf(id) >= 0 });
+          const cb = mk('input', { type: 'checkbox', checked: (chosen || []).indexOf(id) >= 0, disabled: !!base });
           boxes[id] = cb;
           const l = mk('span', { className: 'chk' }); l.appendChild(cb); l.appendChild(document.createTextNode(names[id]));
           w.appendChild(l);
@@ -333,8 +350,8 @@ window.EL = window.EL || {};
       // two switches: tower and map tile
       const hasTower = def.tower !== null && def.tower !== undefined, hasTile = !!def.tile;
       const sw = (text, on) => {
-        const cb = mk('input', { type: 'checkbox', checked: on });
-        const l = mk('span', { className: 'chk' }); l.appendChild(cb); l.appendChild(document.createTextNode(text));
+        const cb = mk('input', { type: 'checkbox', checked: on, disabled: !!base });
+        const l = mk('span', { className: 'chk' }); l.appendChild(cb); l.appendChild(document.createTextNode(text + (base ? ' (locked)' : '')));
         const w = mk('div'); w.appendChild(l); e.appendChild(w); return cb;
       };
       f.useTower = sw('Usable in a Mage Tower', hasTower);
@@ -351,12 +368,14 @@ window.EL = window.EL || {};
       const grid = mk('div', { className: 'stats' }); f.stats = {};
       const t = def.tower || {};
       Object.keys(lim).forEach(k => {
+        if (k === 'push' || k === 'power' || k === 'unlock') return;
         const L = lim[k];
         const inp = num(t[k] != null ? t[k] : L.default, L.min, L.max, L.step);
         f.stats[k] = inp;
         grid.appendChild(field(k + ' (' + L.min + '..' + L.max + ')', inp));
       });
       towerBox.appendChild(grid);
+      f.tpush = this.pushControls(towerBox, t, 'tower', EL.TECH_LIMITS && EL.TECH_LIMITS.push, field, num, false);
       f.bools = {};
       const bw = mk('div'); bw.style.marginTop = '8px';
       boolStats().forEach(k => {
@@ -365,6 +384,39 @@ window.EL = window.EL || {};
         bw.appendChild(l);
       });
       towerBox.appendChild(bw);
+    }
+
+    // push strength + direction (+ "Flyers pushed" for tiles)
+    pushControls(box, o, what, L, field, num, flyers) {
+      const mk = this.mk;
+      L = Object.assign({ min: 0, max: what === 'tower' ? 120 : 80, step: 5, default: 0 }, L || {});
+      const dirs = EL.PUSH_DIRS || ['away', 'toward', 'random', 'back'];
+      const lab = { away: 'Away from ' + what, toward: 'Toward ' + what, random: 'Random', back: 'Back the way it came' };
+      const p = { L };
+      p.push = num(o.push != null ? o.push : 0, L.min, L.max, L.step);
+      p.dir = mk('select');
+      dirs.forEach(d => {
+        const op = mk('option', { value: d, text: lab[d] || d }); if ((o.pushDir || 'away') === d) op.selected = true; p.dir.appendChild(op);
+      });
+      const r = mk('div', { className: 'row' });
+      r.appendChild(field('Push strength (' + L.min + '..' + L.max + ' px)', p.push));
+      r.appendChild(field('Push direction', p.dir));
+      box.appendChild(r);
+      if (flyers) {
+        const cb = mk('input', { type: 'checkbox', checked: o.pushFlyers !== false });
+        const l = mk('span', { className: 'chk' }); l.appendChild(cb); l.appendChild(document.createTextNode('Flyers pushed'));
+        const w = mk('div'); w.appendChild(l); box.appendChild(w); p.flyers = cb;
+      }
+      return p;
+    }
+
+    readPush(p) {
+      let v = parseFloat(p.push.value); if (isNaN(v)) v = 0;
+      v = Math.min(p.L.max, Math.max(p.L.min, v));
+      if (p.push.value === p.push._init) v = p.push._orig;
+      const out = { push: v, pushDir: p.dir.value || 'away' };
+      if (p.flyers) out.pushFlyers = p.flyers.checked;
+      return out;
     }
 
     // tile section (shown when "Placeable on the map" is on)
@@ -385,7 +437,7 @@ window.EL = window.EL || {};
       const tf = f.tile = {};
       box.appendChild(mk('label', { text: 'Map tile' }));
       tf.name = mk('input', { type: 'text', value: t.name || '' });
-      tf.kind = mk('select');
+      tf.kind = mk('select', { disabled: !!this.baseDef });
       [['terrain', 'Ground tile (minions walk over)'], ['block', 'Block (minions must break it)']].forEach(p => {
         const o = mk('option', { value: p[0], text: p[1] }); if ((t.kind || 'terrain') === p[0]) o.selected = true; tf.kind.appendChild(o);
       });
@@ -411,6 +463,7 @@ window.EL = window.EL || {};
       });
       blockOnly.appendChild(pw);
       box.appendChild(blockOnly);
+      tf.pushC = this.pushControls(box, t, 'tile', EL.TECH_TILE_LIMITS && EL.TECH_TILE_LIMITS.push, field, num, true);
 
       // per-element multipliers
       box.appendChild(mk('label', { text: 'Per-minion-element multipliers (1 = normal)' }));
@@ -422,21 +475,25 @@ window.EL = window.EL || {};
       });
       tbl.appendChild(head);
       tf.mult = {};
+      tf.otherIn = {};
       const cell = (key, map, id) => {
-        const inp = num(nv(map && map[id], 1), LM.min, LM.max, LM.step);
-        inp.style.width = '70px'; tf.mult[key][id] = inp;
+        const isOther = id === 'other';
+        const orig = map ? map[id] : undefined;
+        const shown = isOther ? nv(orig, 1) : nv(nv(orig, map && map.other), 1);
+        const inp = num(shown, LM.min, LM.max, LM.step);
+        inp._orig = orig; inp._keep = !!map;
+        inp.style.width = '70px';
+        if (isOther) tf.otherIn[key] = inp; else tf.mult[key][id] = inp;
         const td = mk('td'); td.style.padding = '1px 2px'; td.appendChild(inp); return td;
       };
       tf.mult.dps = {}; tf.mult.slow = {}; tf.mult.resist = {};
-      (EL.ELEMENTS || []).forEach(id => {
-        const tr = mk('tr'); tr.appendChild(mk('td', { text: EL.ELEMENT_NAMES && EL.ELEMENT_NAMES[id] || id }));
+      (EL.ELEMENTS || []).concat(['other']).forEach(id => {
+        const tr = mk('tr'); tr.appendChild(mk('td', { text: id === 'other' ? 'Other' : EL.ELEMENT_NAMES && EL.ELEMENT_NAMES[id] || id }));
         tr.appendChild(cell('dps', t.dpsMult, id)); tr.appendChild(cell('slow', t.slowMult, id));
         const c3 = cell('resist', t.resist, id); blockCol.push(c3); tr.appendChild(c3);
         tbl.appendChild(tr);
       });
       box.appendChild(tbl);
-      // keep the 'other' multipliers from the loaded def (saved as 1 by default)
-      tf.other = { dps: nv(t.dpsMult && t.dpsMult.other, 1), slow: nv(t.slowMult && t.slowMult.other, 1), resist: nv(t.resist && t.resist.other, 1) };
       const sync = () => {
         const blk = tf.kind.value === 'block';
         blockOnly.style.display = blk ? 'block' : 'none';
@@ -448,6 +505,7 @@ window.EL = window.EL || {};
     readTile() {
       const tf = this.f.tile, L = EL.TECH_TILE_LIMITS || {};
       const clamp = (inp, lim, d) => {
+        if (inp._orig != null && inp.value === inp._init) return inp._orig;
         let v = parseFloat(inp.value); if (isNaN(v)) v = d;
         return Math.min(lim.max, Math.max(lim.min, v));
       };
@@ -458,14 +516,22 @@ window.EL = window.EL || {};
       const LP = Object.assign({ min: 0, max: 9999 }, L.power || {});
       const kind = tf.kind.value, block = kind === 'block';
       const map = key => {
-        const o = {}; Object.keys(tf.mult[key]).forEach(id => { o[id] = clamp(tf.mult[key][id], LM, 1); });
-        o.other = 1; return o;
+        const o = {};
+        Object.keys(tf.mult[key]).forEach(id => {
+          const inp = tf.mult[key][id];
+          if (inp._keep && inp._orig === undefined && inp.value === inp._init) return; // was never stored
+          o[id] = clamp(inp, LM, 1);
+        });
+        const oi = tf.otherIn[key];
+        if (!(oi._keep && oi._orig === undefined && oi.value === oi._init)) o.other = clamp(oi, LM, 1);
+        return o;
       };
       const tile = {
         name: tf.name.value.trim(), kind, power: Math.round(clamp(tf.power, LP, 0)), desc: tf.desc.value,
         dps: clamp(tf.dps, LD, 0), dpsMult: map('dps'), dpsFlyers: tf.dpsFlyers.checked,
         slow: clamp(tf.slow, LS, 0), slowMult: map('slow'), slowFlyers: tf.slowFlyers.checked
       };
+      Object.assign(tile, this.readPush(tf.pushC));
       if (block) {
         tile.hp = Math.round(clamp(tf.hp, LH, 80));
         tile.resist = map('resist');
@@ -480,25 +546,45 @@ window.EL = window.EL || {};
       if (f.useTower.checked) {
         tower = {};
         Object.keys(f.stats).forEach(k => {
-          const L = lim[k]; let v = parseFloat(f.stats[k].value);
+          const L = lim[k], inp = f.stats[k];
+          if (inp._orig != null && inp.value === inp._init) { tower[k] = inp._orig; return; }
+          let v = parseFloat(inp.value);
           if (isNaN(v)) v = L.default;
           tower[k] = Math.min(L.max, Math.max(L.min, v));
         });
         Object.keys(f.bools).forEach(k => { tower[k] = f.bools[k].checked; });
+        Object.assign(tower, this.readPush(f.tpush));
       }
       const tile = f.useTile.checked ? this.readTile() : null;
       const pick = boxes => Object.keys(boxes).filter(id => boxes[id].checked);
-      return {
+      const out = {
         id: f.id.value.trim(), name: f.name.value.trim(), color: f.color.value, recipe: [f.a.value, f.b.value],
         power: Math.max(0, Math.round(parseFloat(f.power.value) || 0)),
         unlock: Math.max(0, Math.round(parseFloat(f.unlock.value) || 0)),
         desc: f.desc.value, strongVs: pick(f.strong), weakVs: pick(f.weak), tower, tile
       };
+      if (this.baseDef) { // locked fields come straight from the base definition
+        const b = this.baseDef;
+        out.id = b.id; out.name = b.name; out.color = b.color; out.recipe = b.recipe || [];
+        out.strongVs = b.strongVs || []; out.weakVs = b.weakVs || [];
+        if (tile && b.tile && b.tile.kind) tile.kind = b.tile.kind;
+      }
+      return out;
     }
 
     // ---------------------------------------------------------------- actions
     doSave() {
-      if (!this.f || (this.sel && isBase(this.sel))) { this.say('Base elements are read-only.'); return; }
+      if (this.sel && isBase(this.sel)) {
+        if (!EL.Tech.saveBase || !this.f) { this.say('Base elements are read-only.'); return; }
+        const bd = this.readForm();
+        const br = EL.Tech.saveBase(bd);
+        if (br !== true) { this.say(String(br)); return; }
+        if (EL.Tech.registerAll) EL.Tech.registerAll(this);
+        this.say('Saved ' + bd.name + '.', true);
+        this.select(bd.id); this.say('Saved ' + bd.name + '.', true);
+        return;
+      }
+      if (!this.f) return;
       const def = this.readForm();
       const r = EL.Tech.save(def);
       if (r !== true) { this.say(String(r)); return; }
@@ -511,6 +597,15 @@ window.EL = window.EL || {};
     }
 
     doDelete() {
+      if (this.sel && isBase(this.sel) && EL.Tech.resetBase) {
+        const id = this.sel;
+        if (EL.Tech.isBaseModified && !EL.Tech.isBaseModified(id)) { this.say('Already at default.'); return; }
+        const rr = EL.Tech.resetBase(id);
+        if (rr !== true && rr !== undefined) { this.say(String(rr)); return; }
+        if (EL.Tech.registerAll) EL.Tech.registerAll(this);
+        this.select(id); this.say('Reset to default.', true);
+        return;
+      }
       if (!this.sel || isBase(this.sel)) { this.say(this.sel ? 'Base elements cannot be deleted.' : 'Nothing selected.'); return; }
       const r = EL.Tech.remove(this.sel);
       if (r !== true) { this.say(String(r)); return; }

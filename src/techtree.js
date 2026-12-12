@@ -23,8 +23,14 @@ EL.Tech = (function () {
     chain: { min: 0, max: 6, step: 1, default: 0 },
     chainRange: { min: 0, max: 300, step: 5, default: 0 },
     minRange: { min: 0, max: 200, step: 5, default: 0 },
-    hp: { min: 50, max: 1000, step: 10, default: 220 }
+    hp: { min: 50, max: 1000, step: 10, default: 220 },
+    push: { min: 0, max: 120, step: 5, default: 0 }
   };
+  const BASE_STORAGE_KEY = 'elemental-keep-basestats-v1';
+  function pushDirs() {
+    return Array.isArray(EL.PUSH_DIRS) && EL.PUSH_DIRS.length ? EL.PUSH_DIRS : ['away', 'toward', 'random', 'back'];
+  }
+  function normDir(v) { return pushDirs().indexOf(v) >= 0 ? v : 'away'; }
   const NUM_KEYS = Object.keys(FALLBACK);
   const TOWER_KEYS = NUM_KEYS.filter(k => k !== 'power' && k !== 'unlock');
 
@@ -49,7 +55,8 @@ EL.Tech = (function () {
     dps: { min: 0, max: 60, step: 1, default: 0 },
     slow: { min: 0, max: 0.9, step: 0.05, default: 0 },
     hp: { min: 20, max: 400, step: 5, default: 80 },
-    mult: { min: 0, max: 3, step: 0.05, default: 1 }
+    mult: { min: 0, max: 3, step: 0.05, default: 1 },
+    push: { min: 0, max: 80, step: 5, default: 0 }
   };
   function tlim(k) {
     const L = EL.TECH_TILE_LIMITS && EL.TECH_TILE_LIMITS[k];
@@ -142,7 +149,10 @@ EL.Tech = (function () {
       slowFlyers: !!t.slowFlyers,
       hp: tclamp('hp', t.hp),
       resist: multMap(t.resist),
-      passBy: idList(t.passBy).filter(x => ids.indexOf(x) >= 0)
+      passBy: idList(t.passBy).filter(x => ids.indexOf(x) >= 0),
+      push: tclamp('push', t.push),
+      pushDir: normDir(t.pushDir),
+      pushFlyers: t.pushFlyers === undefined ? true : !!t.pushFlyers
     };
     return out;
   }
@@ -162,6 +172,7 @@ EL.Tech = (function () {
       if (t.hitsAir === undefined) tower.hitsAir = true;
       else tower.hitsAir = !!t.hitsAir;
       tower.lob = !!t.lob;
+      tower.pushDir = normDir(t.pushDir);
     }
     const id = typeof d.id === 'string' ? d.id.trim() : '';
     const name = typeof d.name === 'string' && d.name.trim() ? d.name.trim().slice(0, 24) : id;
@@ -219,6 +230,7 @@ EL.Tech = (function () {
     const t = def.tower, tl = def.tile;
     const hasT = !!(t && typeof t === 'object'), hasL = !!(tl && typeof tl === 'object');
     if (!hasT && !hasL) return 'Needs a tower or a tile';
+    if (hasT && t.pushDir !== undefined && pushDirs().indexOf(t.pushDir) < 0) return 'Bad tower pushDir';
     if (hasT) for (const k of TOWER_KEYS) {
       const v = t[k], l = lim(k);
       if (v === undefined) continue;
@@ -226,7 +238,8 @@ EL.Tech = (function () {
     }
     if (hasL) {
       if (tl.kind !== 'terrain' && tl.kind !== 'block') return 'Tile kind must be terrain or block';
-      for (const k of ['power', 'dps', 'slow', 'hp']) {
+      if (tl.pushDir !== undefined && pushDirs().indexOf(tl.pushDir) < 0) return 'Bad tile pushDir';
+      for (const k of ['power', 'dps', 'slow', 'hp', 'push']) {
         const v = tl[k], l = tlim(k);
         if (v === undefined) continue;
         if (typeof v !== 'number' || !isFinite(v) || v < l.min || v > l.max) return 'tile ' + k + ' must be ' + l.min + '-' + l.max;
@@ -293,10 +306,225 @@ EL.Tech = (function () {
     return f;
   }
 
+  // ---- Base element overrides (v6) ----------------------------------------------------
+  let snaps = null;          // id -> { power, unlock, desc, tower (full form copy), tile|null } untouched config
+  let baseStored = null;     // id -> override, from localStorage / import (replaces built-in for that id)
+  let memBase = null;
+  const clone = o => JSON.parse(JSON.stringify(o));
+  function stable(v) {
+    if (Array.isArray(v)) return '[' + v.map(stable).join(',') + ']';
+    if (v && typeof v === 'object') return '{' + Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + stable(v[k])).join(',') + '}';
+    return JSON.stringify(v);
+  }
+  const same = (a, b) => stable(a) === stable(b);
+  const TILE_NUM = ['power', 'dps', 'slow', 'hp', 'push'];
+  const TILE_MAPS = ['dpsMult', 'slowMult', 'resist'];
+  const TILE_BOOL = ['dpsFlyers', 'slowFlyers'];
+
+  function takeSnapshots() {
+    if (snaps) return;
+    snaps = {};
+    for (const id of baseIds()) {
+      const d = EL.ELEMENT_DEFS && EL.ELEMENT_DEFS[id];
+      if (!d) continue;
+      const f = EL.MAGE_FORMS && EL.MAGE_FORMS[id];
+      snaps[id] = {
+        power: d.power, unlock: d.unlock || 0, desc: d.desc || '',
+        tower: f ? clone(f) : null, tile: d.tile ? clone(d.tile) : null
+      };
+    }
+  }
+  // Effective snapshot value of a tower key (absent = neutral value).
+  function snapTower(s, k) {
+    const t = s.tower || {};
+    if (t[k] !== undefined) return t[k];
+    if (k === 'hitsAir') return true;
+    if (k === 'lob') return false;
+    if (k === 'pushDir') return 'away';
+    if (k === 'airBonus') return 1;
+    return 0;
+  }
+  function snapTile(s, k) {
+    const t = s.tile || {};
+    if (t[k] !== undefined) return t[k];
+    if (k === 'pushDir') return 'away';
+    if (k === 'pushFlyers') return true;
+    if (k === 'passBy') return [];
+    if (TILE_MAPS.indexOf(k) >= 0) return {};
+    if (TILE_BOOL.indexOf(k) >= 0) return false;
+    if (k === 'name' || k === 'desc') return '';
+    return 0;
+  }
+  // Turn a def (shape of get()) into a minimal override against the snapshot, or a failure string.
+  function sanitizeBase(id, raw) {
+    const s = snaps && snaps[id];
+    if (!s) return 'Unknown base element';
+    if (!raw || typeof raw !== 'object') return 'Not a definition';
+    const ov = {};
+    for (const k of ['power', 'unlock']) {
+      if (raw[k] === undefined || same(raw[k], s[k])) continue;
+      const v = clampNum(k, raw[k]);
+      if (v !== s[k]) ov[k] = v;
+    }
+    if (typeof raw.desc === 'string') {
+      const v = raw.desc.slice(0, 80);
+      if (v !== s.desc) ov.desc = v;
+    }
+    if (raw.tower && typeof raw.tower === 'object') {
+      if (!s.tower) return id + ' has no tower';
+      const t = raw.tower, out = {};
+      if (t.pushDir !== undefined && pushDirs().indexOf(t.pushDir) < 0) return 'Bad tower pushDir';
+      for (const k of TOWER_KEYS) {
+        if (t[k] === undefined || same(t[k], snapTower(s, k))) continue;
+        const v = clampNum(k, t[k]);
+        if (v !== snapTower(s, k)) out[k] = v;
+      }
+      for (const k of ['hitsAir', 'lob']) {
+        if (t[k] !== undefined && !!t[k] !== snapTower(s, k)) out[k] = !!t[k];
+      }
+      if (t.pushDir !== undefined && t.pushDir !== snapTower(s, 'pushDir')) out.pushDir = t.pushDir;
+      if (Object.keys(out).length) ov.tower = out;
+    }
+    if (raw.tile && typeof raw.tile === 'object') {
+      if (!s.tile) return id + ' has no tile';
+      const t = raw.tile, out = {};
+      if (t.kind !== undefined && t.kind !== s.tile.kind) return 'Tile kind cannot be changed';
+      if (t.pushDir !== undefined && pushDirs().indexOf(t.pushDir) < 0) return 'Bad tile pushDir';
+      if (typeof t.name === 'string' && t.name.trim()) {
+        const v = t.name.trim().slice(0, 24);
+        if (v !== snapTile(s, 'name')) out.name = v;
+      }
+      if (typeof t.desc === 'string') {
+        const v = t.desc.slice(0, 80);
+        if (v !== snapTile(s, 'desc')) out.desc = v;
+      }
+      for (const k of TILE_NUM) {
+        if (t[k] === undefined || same(t[k], snapTile(s, k))) continue;
+        if (k === 'slow' && s.tile.kind === 'block') continue;
+        const v = tclamp(k, t[k]);
+        if (v !== snapTile(s, k)) out[k] = v;
+      }
+      for (const k of TILE_MAPS) {
+        if (!t[k] || typeof t[k] !== 'object') continue;
+        const v = multMap(t[k]);
+        if (!same(v, snapTile(s, k))) out[k] = v;
+      }
+      if (t.passBy !== undefined) {
+        const ids = elementIds();
+        const v = idList(t.passBy).filter(x => ids.indexOf(x) >= 0);
+        if (!same(v, snapTile(s, 'passBy'))) out.passBy = v;
+      }
+      for (const k of TILE_BOOL.concat(['pushFlyers'])) {
+        if (t[k] !== undefined && !!t[k] !== snapTile(s, k)) out[k] = !!t[k];
+      }
+      if (t.pushDir !== undefined && t.pushDir !== snapTile(s, 'pushDir')) out.pushDir = t.pushDir;
+      if (Object.keys(out).length) ov.tile = out;
+    }
+    return ov;
+  }
+  // Sanitize a whole { id: def } map leniently (stored data / shipped data). Bad entries are dropped.
+  function sanitizeMap(m) {
+    const out = {};
+    if (!m || typeof m !== 'object') return out;
+    for (const id in m) {
+      if (!snaps || !snaps[id]) continue;
+      const r = sanitizeBase(id, m[id]);
+      if (typeof r === 'object') out[id] = r;
+    }
+    return out;
+  }
+  function builtInBase() { return sanitizeMap(EL.BASE_ELEMENT_OVERRIDES); }
+  function effectiveBase() {
+    const out = builtInBase();
+    if (baseStored) for (const id in baseStored) out[id] = baseStored[id];
+    return out;
+  }
+  function readBase() {
+    try {
+      const raw = window.localStorage.getItem(BASE_STORAGE_KEY);
+      if (raw) { const o = JSON.parse(raw); if (o && typeof o === 'object' && !Array.isArray(o)) return sanitizeMap(o); }
+      return null;
+    } catch (e) { return memBase ? sanitizeMap(memBase) : null; }
+  }
+  function writeBase() {
+    memBase = baseStored;
+    try {
+      if (baseStored) window.localStorage.setItem(BASE_STORAGE_KEY, JSON.stringify(baseStored));
+      else window.localStorage.removeItem(BASE_STORAGE_KEY);
+    } catch (e) { /* in memory only */ }
+  }
+  function wipeObj(o) { for (const k of Object.keys(o)) delete o[k]; }
+  // Restore snapshots, then lay the effective overrides on top. All in place.
+  function applyBase() {
+    if (!snaps) return;
+    const eff = effectiveBase();
+    for (const id in snaps) {
+      const s = snaps[id], d = EL.ELEMENT_DEFS[id];
+      if (!d) continue;
+      const ov = eff[id] || {};
+      d.power = ov.power !== undefined ? ov.power : s.power;
+      d.unlock = ov.unlock !== undefined ? ov.unlock : s.unlock;
+      d.desc = ov.desc !== undefined ? ov.desc : s.desc;
+      if (s.tower) {
+        let f = EL.MAGE_FORMS[id];
+        if (!f) f = EL.MAGE_FORMS[id] = {};
+        wipeObj(f);
+        Object.assign(f, clone(s.tower), ov.tower || {});
+        f.desc = d.desc;
+      }
+      if (s.tile) {
+        if (!d.tile) d.tile = {};
+        wipeObj(d.tile);
+        Object.assign(d.tile, clone(s.tile), clone(ov.tile || {}));
+        d.tile.kind = s.tile.kind;
+      }
+    }
+  }
+  // get()-shaped view of a base element from a source { power, unlock, desc, tower, tile }.
+  function baseShape(id, src, modified) {
+    const s = snaps && snaps[id];
+    let tower = null, tile = null;
+    if (src.tower) {
+      tower = clone(src.tower);
+      for (const k of TOWER_KEYS) if (tower[k] === undefined) tower[k] = s ? snapTower(s, k) : 0;
+      for (const k of ['hitsAir', 'lob']) if (tower[k] === undefined) tower[k] = s ? snapTower(s, k) : false;
+      tower.pushDir = normDir(tower.pushDir);
+    }
+    if (src.tile) {
+      tile = clone(src.tile);
+      if (tile.push === undefined) tile.push = 0;
+      tile.pushDir = normDir(tile.pushDir);
+      if (tile.pushFlyers === undefined) tile.pushFlyers = true;
+    }
+    return {
+      id, name: (EL.ELEMENT_DEFS[id] && EL.ELEMENT_DEFS[id].name) || id, base: true,
+      color: hex((EL.ELEMENT_COLORS && EL.ELEMENT_COLORS[id]) || 0xffffff), recipe: null,
+      power: src.power, unlock: src.unlock || 0, desc: src.desc || '',
+      strongVs: EL.BEATS && EL.BEATS[id] ? [EL.BEATS[id]] : [],
+      weakVs: EL.weakTo && EL.weakTo(id) ? [EL.weakTo(id)] : [],
+      tower, tile, tier: 0, modified: !!modified
+    };
+  }
+  function exportBase() {
+    const eff = effectiveBase(), out = {};
+    for (const id in eff) if (Object.keys(eff[id]).length) out[id] = eff[id];
+    return out;
+  }
+  function liveBase(id) {
+    const d = EL.ELEMENT_DEFS[id] || {};
+    return { power: d.power, unlock: d.unlock || 0, desc: d.desc || '', tower: EL.MAGE_FORMS && EL.MAGE_FORMS[id] || null, tile: d.tile || null };
+  }
+  function isModified(id) {
+    const o = effectiveBase()[id];
+    return !!(o && Object.keys(o).length);
+  }
+
   const Tech = {
     STORAGE_KEY,
+    BASE_STORAGE_KEY,
 
     init() {
+      takeSnapshots();
       builtIn = Array.isArray(EL.CUSTOM_ELEMENTS) ? JSON.parse(JSON.stringify(EL.CUSTOM_ELEMENTS)) : [];
       const map = loadBuiltIns();
       const stored = readStore();
@@ -309,7 +537,9 @@ EL.Tech = (function () {
       }
       settle(map);
       compounds = map;
+      baseStored = readBase();
       this.registerAll();
+      applyBase();
     },
 
     registerAll(scene) {
@@ -353,16 +583,8 @@ EL.Tech = (function () {
     list() {
       const out = [];
       for (const id of baseIds()) {
-        const d = EL.ELEMENT_DEFS[id] || {};
-        const f = EL.MAGE_FORMS && EL.MAGE_FORMS[id];
-        out.push({
-          id, name: d.name || id, base: true, color: hex(EL.ELEMENT_COLORS[id] || 0xffffff), recipe: null,
-          power: d.power, unlock: d.unlock || 0, desc: d.desc || '',
-          strongVs: EL.BEATS && EL.BEATS[id] ? [EL.BEATS[id]] : [],
-          weakVs: EL.weakTo && EL.weakTo(id) ? [EL.weakTo(id)] : [],
-          tower: f ? Object.assign({}, f) : null,
-          tile: d.tile ? JSON.parse(JSON.stringify(d.tile)) : null, tier: 0
-        });
+        if (!EL.ELEMENT_DEFS[id]) continue;
+        out.push(baseShape(id, liveBase(id), isModified(id)));
       }
       for (const id in compounds) {
         out.push(Object.assign(JSON.parse(JSON.stringify(compounds[id])), { base: false, tier: this.tier(id) }));
@@ -373,6 +595,40 @@ EL.Tech = (function () {
     get(id) {
       if (compounds[id]) return Object.assign(JSON.parse(JSON.stringify(compounds[id])), { base: false, tier: this.tier(id) });
       return this.list().find(d => d.id === id) || null;
+    },
+
+    // ---- base elements ----
+    isBaseModified(id) { return isModified(id); },
+
+    baseDefault(id) {
+      const s = snaps && snaps[id];
+      return s ? baseShape(id, s, false) : null;
+    },
+
+    // def has the shape of get(id). Stores only what differs from the untouched config.
+    saveBase(def) {
+      if (!def || typeof def.id !== 'string' || !snaps || !snaps[def.id]) return 'Unknown base element';
+      const r = sanitizeBase(def.id, def);
+      if (typeof r === 'string') return r;
+      this._setBase(def.id, r);
+      return true;
+    },
+
+    resetBase(id) {
+      if (!snaps || !snaps[id]) return true;
+      this._setBase(id, {});
+      return true;
+    },
+
+    _setBase(id, ov) {
+      const empty = !Object.keys(ov).length;
+      const shipped = builtInBase()[id];
+      baseStored = baseStored || {};
+      // An empty entry must stay when a shipped override exists, so "default" beats it.
+      if (empty && !shipped) delete baseStored[id]; else baseStored[id] = ov;
+      if (!Object.keys(baseStored).length) baseStored = null;
+      writeBase();
+      applyBase();
     },
 
     combine(a, b) {
@@ -427,13 +683,26 @@ EL.Tech = (function () {
       return '// custom-elements.js — OWNER: base-builder (data exported from Dev Mode)\n' +
         '// Built-in compound elements. Dev Mode > Export produces this whole file\'s content.\n' +
         'window.EL = window.EL || {};\n' +
-        'EL.CUSTOM_ELEMENTS = ' + JSON.stringify(arr, null, 2) + ';\n';
+        'EL.CUSTOM_ELEMENTS = ' + JSON.stringify(arr, null, 2) + ';\n' +
+        '// Edited base elements (only the fields that differ from config.js).\n' +
+        'EL.BASE_ELEMENT_OVERRIDES = ' + JSON.stringify(exportBase(), null, 2) + ';\n';
     },
 
     // Accepts a JSON array, or the exported file text. Replaces the whole set; all-or-nothing.
     importJSON(text) {
       let src = String(text == null ? '' : text).trim();
-      const m = src.match(/EL\.CUSTOM_ELEMENTS\s*=\s*([\s\S]*?);?\s*$/);
+      let baseText = null;
+      const bm = src.match(/EL\.BASE_ELEMENT_OVERRIDES\s*=\s*/);
+      if (bm) {
+        baseText = src.slice(bm.index + bm[0].length).replace(/;\s*$/, '');
+        src = src.slice(0, bm.index).replace(/(\n[ \t]*\/\/[^\n]*)+\s*$/, '').trim();
+      }
+      let baseObj = null;
+      if (baseText !== null) {
+        try { baseObj = JSON.parse(baseText); } catch (e) { return 'Base overrides are not valid JSON'; }
+        if (!baseObj || typeof baseObj !== 'object' || Array.isArray(baseObj)) return 'Base overrides must be an object';
+      }
+      const m =src.match(/EL\.CUSTOM_ELEMENTS\s*=\s*([\s\S]*?);?\s*$/);
       if (m) src = m[1].replace(/;\s*$/, '');
       let arr;
       try { arr = JSON.parse(src); } catch (e) { return 'Not valid JSON'; }
@@ -452,17 +721,38 @@ EL.Tech = (function () {
         const r = check(map[id], rest);
         if (r !== true) return id + ': ' + r;
       }
+      const oldCompounds = compounds;
+      let newBase = null;
+      if (baseObj) {
+        compounds = map;   // base maps may mention the imported compounds
+        newBase = {};
+        for (const id in baseObj) {
+          if (!snaps || !snaps[id]) { compounds = oldCompounds; return 'Base overrides: "' + id + '" is not a base element'; }
+          const r = sanitizeBase(id, baseObj[id]);
+          if (typeof r === 'string') { compounds = oldCompounds; return id + ': ' + r; }
+          if (Object.keys(r).length) newBase[id] = r;
+        }
+        // Imported file is the whole truth: shipped overrides it omits are switched off.
+        const shipped = builtInBase();
+        for (const id in shipped) if (!newBase[id]) newBase[id] = {};
+        if (!Object.keys(newBase).length) newBase = null;
+      }
       compounds = map;
       writeStore();
+      if (baseObj) { baseStored = newBase; writeBase(); }
       this.registerAll(lastScene);
+      applyBase();
       return true;
     },
 
     resetToBuiltIn() {
       clearStore();
+      baseStored = null;
+      writeBase();
       compounds = loadBuiltIns();
       settle(compounds);
       this.registerAll(lastScene);
+      applyBase();
     }
   };
   return Tech;

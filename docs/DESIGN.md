@@ -188,6 +188,67 @@ section: name, terrain/block, EP cost, description, dps, dps per minion element,
 minion element, flyers slowed, and for blocks hp, damage taken per minion element, which minion elements pass through).
 Per-element multipliers are one small number input per base minion element (water, air, earth, fire, aether), default 1.
 
+## v6: editable base elements, and push
+
+### Base elements are editable in Dev Mode
+The five base elements (water, air, earth, fire, aether) can be selected in the tech tree and their **stats** edited.
+Locked for base elements (shown read-only): id, name, colour, recipe (none), strong/weak matchups (the cycle),
+and whether they have a tower / a tile (water, earth, fire keep their tile; air and aether stay tower-only;
+all five keep their tower). Editable: `power`, `unlock`, `desc`, every tower stat (numbers, `hitsAir`, `lob`,
+push), and every tile stat (tile name, power, desc, dps, dpsMult, dpsFlyers, slow, slowMult, slowFlyers, hp,
+resist, passBy, push) — but not `tile.kind`.
+
+Storage: **overrides**, separate from compounds, so the compound format stays the same.
+- localStorage key `elemental-keep-basestats-v1` = `{ water: {power, unlock, desc, tower:{...}, tile:{...}}, ... }`
+  (only edited elements). In-memory fallback as for compounds.
+- `EL.BASE_ELEMENT_OVERRIDES` (optional, in `custom-elements.js`) = built-in overrides shipped with the game;
+  localStorage overrides go on top. Empty `{}` by default (no balance change).
+- `EL.Tech` snapshots the untouched config values of every base element at `init()` (before any override) and
+  applies overrides **in place**: `Object.assign` into `EL.MAGE_FORMS[id]` (keep its `name`, `element`,
+  `texture`) and into `EL.ELEMENT_DEFS[id]` (power, unlock, desc, and `tile` replaced by the merged tile, keeping
+  `kind`). In place matters: placed towers hold a reference to their `form`, so they pick up new stats.
+- New API:
+  - `Tech.saveBase(def)` → true | reason. `def` has the shape `Tech.get(id)` returns. Clamps with the same limits
+    as compounds, then stores only what differs from the snapshot.
+  - `Tech.resetBase(id)` → true. Restores the snapshot for that element.
+  - `Tech.isBaseModified(id)` → bool. `Tech.baseDefault(id)` → the snapshot in `get()` shape.
+  - `list()` / `get()` for base elements include `modified: bool` and the push fields.
+  - `exportText()` also writes `EL.BASE_ELEMENT_OVERRIDES = {...};` after `EL.CUSTOM_ELEMENTS`;
+    `importJSON()` accepts the file with both statements (or the old one-statement form / a bare array, which
+    leaves overrides untouched). `resetToBuiltIn()` also clears the stored base overrides.
+
+### Push (towers and tiles, any element)
+New optional fields, default 0 / 'away' (no push). Same names on a tower form and on a tile:
+```
+push: 0,          // pixels a minion is shoved by one push (0 = no push)
+pushDir: 'away',  // 'away' | 'toward' | 'random' | 'back'
+pushFlyers: true  // tile only: do flying minions get pushed by the tile? (towers push whatever they hit)
+```
+- `'away'` = away from the tower (or from the tile's centre), `'toward'` = toward it, `'random'` = a random angle
+  each push, `'back'` = opposite to where the minion is walking (back the way it came).
+- **Tower:** every minion the projectile hits gets one push (direct hit, each splash victim, each chain victim),
+  measured from the **tower's** position (`p.sx, p.sy` in the payload). Lobbed shots push on landing.
+- **Tile:** a pulse every `EL.PUSH.tilePulse` ms for each minion standing on a terrain tile or touching a block
+  (the same minions that take its dps), measured from the tile centre. Flyers only if `pushFlyers`.
+- Limits in config: `EL.TECH_LIMITS.push` and `EL.TECH_TILE_LIMITS.push` `{min,max,step,default}`, plus
+  `EL.PUSH_DIRS = ['away','toward','random','back']` and
+  `EL.PUSH = { time, bossMult, tilePulse }` (time = ms a shove takes; bossMult multiplies push on bosses).
+- Base elements ship with push 0 (no change to balance); developers turn it on in Dev Mode.
+
+`EL.Minions.push(scene, e, sx, sy, strength, dir)` (enemy-engineer) is the only way to shove a minion:
+- Turns `dir` into a unit vector (random: any angle; back: minus its current heading, else away from sx,sy;
+  if the minion is exactly on sx,sy use a random angle), scales `strength` by `EL.PUSH.bossMult` for bosses.
+- Sets a knockback the minion travels over `EL.PUSH.time` ms (smooth, not a teleport); a new push replaces the
+  remaining one. While being shoved it doesn't walk or attack.
+- The shove stops at the battlefield edge and, for ground minions, at any structure or block it would enter
+  (except blocks it passes through). Flyers ignore structures. It never ends inside the Core.
+- After a shove the minion re-picks its target (`e.target = null`).
+
+Combat (combat-engineer) calls it from `Combat.apply` when `p.push > 0`. The tile pulse lives in
+`Minions.update` next to the tile dps. The info panel (ui-engineer) shows e.g. "Pushes 30px away" for towers and
+tiles that push. Dev Mode shows a push strength input and a direction select in the tower section and the tile
+section, plus "Flyers pushed" for tiles.
+
 ## Other structures
 - Stone Wall `wall` (kind `'wall'`), Power Well `well` (kind `'well'`, gives `income` EP/s per level during waves).
   Both cost EM, upgrade with `upgradeMatter`, do **not** count toward the tower limit.

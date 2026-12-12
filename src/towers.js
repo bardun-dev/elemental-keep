@@ -59,7 +59,8 @@ EL.Towers = {
       splash: d.splash || 0, groundOnly: !d.hitsAir, airBonus: d.airBonus || 1,
       slow: d.slow || 0, slowTime: d.slowTime || 0,
       burn: st.burn || 0, burnTime: d.burnTime || 0,
-      chain: d.chain || 0, chainRange: d.chainRange || 0
+      chain: d.chain || 0, chainRange: d.chainRange || 0,
+      push: d.push || 0, pushDir: d.pushDir || 'away', sx: b.x, sy: b.y
     };
     // Pure instant arc (no lob): the chain itself is the shot.
     if (p.chain && !p.lob) { EL.Combat.chain(scene, { x: b.x, y: b.y - 22 }, target, p); return; }

@@ -183,6 +183,7 @@ window.EL = window.EL || {};
         lines.push(td.desc || '');
         const sm = EL.Hud.tileSummary(td);
         if (elDef(b.type).compound && sm) lines.push(sm);
+        const pt = EL.Hud.pushText(td); if (pt) lines.push(pt);
         if (s.pick && s.pick.cat === 'element') lines.push(EL.Hud.tileCombineText(scene, s.pick.type, b));
         h.info.setText(lines.join('\n'));
         h.sellBtn.txt.setText('Remove +' + Math.floor((EL.SELL_REFUND || 0) * (b.spentPower || 0)) + ' EP [X]');
@@ -199,6 +200,7 @@ window.EL = window.EL || {};
             const fe = b.form.element || b.element, fd = elDef(fe);
             if (fd.compound && fd.recipe) lines.push('Recipe: ' + elName(fd.recipe[0]) + ' + ' + elName(fd.recipe[1]));
             lines.push(EL.Hud.matchText(fe));
+            const pt = EL.Hud.pushText(b.form); if (pt) lines.push(pt);
             if (fd.tile) lines.push('Also placeable on the map');
             if (s.pick && s.pick.cat === 'element') lines.push(EL.Hud.towerCombineText(scene, fe, s.pick.type, b));
           } else lines.push('Pick an element and click this tower');
@@ -234,8 +236,9 @@ window.EL = window.EL || {};
           h.info.setText(EL.Hud.tileCombineText(scene, el, cur0));
         } else if (tile) {
           h.title.setText(elName(el) + ' - infuse ' + elCost(el) + ' | tile ' + (tile.power || 0) + ' EP');
+          const pt = EL.Hud.pushText(tile);
           h.info.setText(cut(EL.Hud.matchText(el), 38) + '\n' + cut(tile.desc || '', 38) +
-            '\nTower/Core: infuse - empty tile: place');
+            (pt ? '\n' + pt : '') + '\nTower/Core: infuse - empty tile: place');
         } else {
           h.title.setText(elName(el) + ' - infuse ' + elCost(el) + ' EP');
           let more = '\nClick a Mage Tower or the Core to infuse';
@@ -285,6 +288,13 @@ window.EL = window.EL || {};
         return typeof r === 'string' ? r : elName(c) + ' cannot go in a tower';
       }
       return EL.Hud.combineText(have, add);
+    },
+
+    // 'Pushes 30px away' for anything with push > 0, else ''
+    pushText(o) {
+      if (!o || !(o.push > 0)) return '';
+      const w = { away: 'away', toward: 'toward', random: 'randomly', back: 'back' }[o.pushDir || 'away'] || 'away';
+      return 'Pushes ' + Math.round(o.push) + 'px ' + w;
     },
 
     tileSummary(td) {

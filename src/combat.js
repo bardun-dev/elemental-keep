@@ -7,7 +7,7 @@ EL.Combat = {
     p.sprite = scene.add.image(p.x, p.y, p.texture).setDepth(4500);
     p.dead = false;
     if (p.lob) {
-      p.sx = p.x; p.sy = p.y; p.t = 0;
+      p.lx = p.x; p.ly = p.y; p.t = 0;
       p.dur = Math.max(350, Phaser.Math.Distance.Between(p.x, p.y, p.tx, p.ty) / p.speed * 1000);
     }
     scene.state.projectiles.push(p);
@@ -20,8 +20,8 @@ EL.Combat = {
       if (p.lob) {
         p.t += dt;
         const k = Math.min(1, p.t / p.dur);
-        p.x = p.sx + (p.tx - p.sx) * k;
-        p.y = p.sy + (p.ty - p.sy) * k - Math.sin(k * Math.PI) * 70;
+        p.x = p.lx + (p.tx - p.lx) * k;
+        p.y = p.ly + (p.ty - p.ly) * k - Math.sin(k * Math.PI) * 70;
         p.sprite.setPosition(p.x, p.y).setRotation(k * 6);
         if (k >= 1) this.hit(scene, p);
         continue;
@@ -73,6 +73,10 @@ EL.Combat = {
     if (p.slow) { e.slowT = p.slowTime || 0; e.slowAmt = Math.max(e.slowAmt || 0, p.slow); }
     if (p.burn) { e.burnDps = e.burnT > 0 ? Math.max(e.burnDps || 0, p.burn) : p.burn; e.burnT = p.burnTime || 0; }
     EL.Minions.damage(scene, e, dmg);
+    if (p.push > 0 && !e.dead && EL.Minions.push) {
+      EL.Minions.push(scene, e, p.sx, p.sy, p.push, p.pushDir || 'away');
+      scene.state.rings.push({ x: e.x, y: e.y, r: 14, color: EL.ELEMENT_COLORS[p.element] || 0xffffff, life: 260 });
+    }
   },
 
   // Generic chain: arc that jumps between foes, losing 25% per jump. Each jump applies the
