@@ -1,0 +1,240 @@
+# Elemental Keep — design contract (v2: Elements, Structures, Minions)
+
+Every agent codes against this document. If something here is wrong or missing, write a
+request in docs/TASKS.md instead of inventing a different interface.
+
+## The three categories
+
+| Category | What | Paid with | Code |
+|---|---|---|---|
+| **Elements** | Water, Air, Earth, Fire, Aether. Never placed on the grid: they are *infused* into a structure. | **Elemental Power** (EP) | `EL.ELEMENT_DEFS`, `EL.ELEMENT_ORDER`, `src/elements.js` → `EL.Elements` |
+| **Structures** | Elemental Core, Mage Tower, Stone Wall, Power Well. Placed on the grid and upgraded. | **Elemental Matter** (EM) | `EL.STRUCTURES`, `EL.STRUCTURE_ORDER`, `src/structures.js` → `EL.Structures` |
+| **Minions** | The raiders that attack each wave. | — (they drop EP when defeated) | `EL.MINIONS`, `src/minions.js` → `EL.Minions` |
+
+Every def carries `category: 'element' | 'structure' | 'minion'`.
+
+## Currencies
+- **Elemental Power** `state.power` — spent only on elements. Earned from defeated minions
+  (`reward`), the wave-clear bonus `EL.WAVE_BONUS(wave)`, and Power Wells during waves.
+- **Elemental Matter** `state.matter` — spent only on placing/upgrading structures.
+  Trickles at `EL.MATTER_RATE` per second **only during the build phase** (stops during a wave),
+  up to a cap set by the Core level. Starts at `EL.START_MATTER`.
+
+## Waves
+There is no timer. A wave starts only when the player calls it: `EL.Waves.call(scene)`
+(Space key or the "Call wave" button). Between waves is the build phase.
+
+## Core (structure, kind `'core'`, 4x4, texture `'core'`)
+`EL.STRUCTURES.core.levels` = array, entry `N-1` describes level N:
+`{ hp, towers, matterCap, needs: 'element' }` or `{ hp, towers, matterCap, matter: <EM cost> }`.
+- Level 1 → 2: **infuse any unlocked base element** (pay that element's EP). No EM.
+- Level 2 → 3: pay EM (`levels[2].matter`). Max level = `levels.length` (3).
+- `towers` = hard limit of Mage Towers on the field at that Core level.
+- When infused the Core keeps `core.element` (shown in the UI; no other effect yet).
+
+## Mage Tower (structure, kind `'tower'`, texture `'tower_mage'`)
+- Placing one costs `EL.STRUCTURES.mage.matter` EM and needs a free tower slot
+  (count of kind `'tower'` < current Core level `towers`).
+- **Level 1 Mage Tower does nothing** (never targets or fires) until an element is infused.
+- Infusing base element `el` (pay `EL.ELEMENT_DEFS[el].power` EP) transforms it into
+  `EL.MAGE_FORMS[el]`: "Water Mage Tower", "Air Mage Tower", "Earth Mage Tower",
+  "Fire Mage Tower" or "Aether Mage Tower". Its sprite becomes `form.texture`
+  (`tower_water`, `tower_air`, `tower_earth`, `tower_fire`, `tower_aether`), hp/maxHp become `form.hp`.
+  It stays level 1; an attuned tower cannot be re-infused.
+- Attuned towers upgrade to level 2 and 3 with EM: `EL.STRUCTURES.mage.upgradeMatter[level-1]`.
+  Unattuned towers cannot upgrade.
+- `EL.MAGE_FORMS[el]` = combat stats: `{ name, element, texture, hp, range, rate, damage,
+  hitsAir, projSpeed, splash?, slow?, slowTime?, burn?, burnTime?, lob?, minRange?, airBonus?, chain?, chainRange?, desc }`.
+
+## Element tiles (v3): Water, Earth and Fire placed directly on the map
+Elements can also be placed on an **empty grid tile**, paid with Elemental Power
+(`EL.ELEMENT_DEFS[el].tile.power`, cheaper than infusing). Only elements whose def has a `tile` entry
+(water, earth, fire) can be placed. Air and Aether cannot. Tiles are still category `'element'`.
+
+| Tile | Kind | Effect (numbers in `EL.ELEMENT_DEFS[el].tile`) |
+|---|---|---|
+| Water pool | `'terrain'`, does not block | Ground minions on it are slowed (`slow`, e.g. 0.4). Earth minions resist: their slow is multiplied by `earthResist` (e.g. 0.25). Fire minions on it take `fireDps` damage per second. Flying minions are not affected. |
+| Earth block | `'block'`, blocks like a wall | A wall block with minimal `hp` (e.g. 80). Ground minions must break it, except **Air minions, which pass through it** (and never target it). Water minions deal only `waterResist` (e.g. 0.5) of their damage to it. |
+| Fire patch | `'terrain'`, does not block | Every minion over it, **flying ones included**, takes `dps` damage per second, multiplied by `mult[minion element]` (water 0.5, air 1.5, others 1). |
+
+Code:
+- `state.terrain[r][c]` holds water/fire tile objects `{ type, category:'element', kind:'terrain', c, r, x, y, size:1, sprite, spentPower }`.
+  They are not in `state.structures` or `state.grid`.
+- An Earth block is a structure-like object **in `state.structures` and `state.grid`**:
+  `{ type:'earth', category:'element', kind:'block', def: EL.ELEMENT_DEFS.earth, c, r, size:1, x, y, hp, maxHp, level:1, element:'earth', form:null, spentMatter:0, spentPower, dead, flashT, sprite }`,
+  so damage/destroy/blocking/health bars work as for walls. It cannot be upgraded or infused.
+- A tile can only go on a cell with no structure and no terrain; structures cannot be placed on terrain cells.
+- Selling (X) a tile removes it and refunds `EL.SELL_REFUND` of its Power.
+- `EL.Elements` gains: `canPlaceTile(scene, el, c, r)` → true | string, `placeTile(scene, el, c, r)` → tile | string,
+  `terrainAt(scene, c, r)` → terrain tile | null, `removeTile(scene, tile)` → true (refund).
+- Minion effects live in `EL.Minions.update` (minions.js). Fire tile damage goes through `EL.Minions.damage(scene, e, amount, true)`,
+  so kills still pay rewards.
+- Textures: `tile_water`, `tile_fire` (48x48 ground patches, drawn under structures at depth -5), `tile_earth` (48x48 low block).
+- Clicking with an element picked: on a Mage Tower or Core → infuse; on an empty tile → place a tile (water/earth/fire only).
+  Clicking a terrain tile with nothing picked selects it (info + Sell).
+
+## v4: Stone Wall removed, main menu, Dev Mode tech tree
+
+### Stone Wall is gone
+`EL.STRUCTURES.wall` and the `'wall'` texture are removed. `EL.STRUCTURE_ORDER = ['mage', 'well']`.
+Keys: structures 1-2, elements 3-7 (computed from the order lists, never hard-coded).
+Earth Blocks (element tiles) are now the only blocking pieces besides structures.
+
+### Main menu
+Scene `'Title'` is the main menu: buttons **Play** (key Enter or 1) → `'Game'` (the starting area),
+**Dev Mode** (key D or 2) → `'Dev'`. Best score shown. In the game, a **Menu** button in the HUD
+and the **M** key return to `'Title'` (abandoning the run, no save of the run). Never Escape.
+
+### Compound elements (the tech tree)
+A compound element is made from a **recipe of exactly two ingredients** (any base or compound element,
+the same one twice allowed). In play: a Mage Tower already infused with element A, infused with
+element B, becomes the compound C whose recipe is {A, B} (order doesn't matter) — if C is unlocked
+and the player pays `ELEMENT_DEFS[C].power` EP. Its level is kept. Compounds are not in the bar:
+they're only made by combining. A recipe pair maps to at most one compound.
+
+Definition (data; what Dev Mode edits and exports):
+```
+{ id: 'steam',            // lowercase a-z0-9_, unique, not a base element
+  name: 'Steam', color: '#d8e8f0', recipe: ['fire', 'water'],
+  power: 60, unlock: 0, desc: 'Scalding splash that slows',
+  strongVs: ['fire'], weakVs: ['earth'],          // element ids (base or custom)
+  tower: { damage, range, rate, projSpeed, hitsAir, airBonus, splash, slow, slowTime,
+           burn, burnTime, chain, chainRange, lob, minRange, hp } }   // same meaning as EL.MAGE_FORMS
+```
+- Built-in compounds ship in `src/custom-elements.js` as `EL.CUSTOM_ELEMENTS = [ ... ]`.
+- Dev Mode edits are saved in the developer's browser (localStorage key `elemental-keep-techtree-v1`,
+  an array of definitions that overrides/extends the built-ins by id; a stored `{ id, deleted: true }` hides a built-in).
+  **Export** produces the full list as JS text `EL.CUSTOM_ELEMENTS = [...];` to paste into
+  `src/custom-elements.js` so every player gets it. **Import** accepts the same JSON array.
+- `EL.TECH_LIMITS` (config) gives `{ min, max, step, default }` for every numeric stat; the editor clamps to it.
+
+### EL.Tech (src/techtree.js)
+- `init()` — loads built-ins + localStorage, validates, then `registerAll()`.
+- `registerAll(scene?)` — for every valid compound: `EL.ELEMENT_DEFS[id] = { name, category:'element', compound:true,
+  recipe, power, unlock, desc, strongVs, weakVs }`, `EL.MAGE_FORMS[id] = { ...tower, name: name + ' Mage Tower',
+  element: id, texture: 'tower_' + id, desc }`, `EL.ELEMENT_COLORS[id]` (number), `EL.ELEMENT_NAMES[id]`.
+  Removes entries of compounds that no longer exist. If `scene` is given, calls
+  `EL.makeElementTextures(scene, id, color)` for each (regenerating when the colour changed).
+- `list()` → all definitions (base elements read-only + compounds), `get(id)`, `combine(a, b)` → compound id | null,
+  `tier(id)` (base = 0, compound = 1 + max tier of ingredients), `validate(def)` → true | reason string
+  (id format/unique, two existing ingredients, no cycle, pair not used by another compound, numbers within limits),
+  `save(def)` → true | reason, `remove(id)` → true | reason (refuses if another compound uses it as an ingredient),
+  `exportText()` → string, `importJSON(text)` → true | reason, `resetToBuiltIn()`.
+- `EL.matchup(atk, def)` handles compounds: if `ELEMENT_DEFS[atk].strongVs` includes def → `EL.STRONG`,
+  `weakVs` → `EL.WEAK`, else 1 (base rules unchanged).
+
+### Textures for any element
+`EL.makeElementTextures(scene, id, color)` (textures.js) creates or replaces `tower_<id>` (Mage Tower in that colour
+with a generic compound motif), `proj_<id>` and `el_<id>` for any element id. Used at boot and live in Dev Mode.
+
+### Dev scene (`'Dev'`, src/scenes/DevScene.js)
+Left: the tech tree drawn in Phaser — columns by tier, one node per element (colour circle + name),
+lines from ingredients to compounds. Click / arrow keys + Enter select a node. Right: an **HTML form overlay**
+(plain DOM, removed on scene shutdown) to create/edit a compound: name, colour, two ingredient selects,
+EP cost, unlock wave, description, strong vs / weak vs checkboxes, and every tower stat (number inputs with limits).
+Buttons: New, Save, Delete, Export (shows the text in a textarea + Copy button), Import (paste box), Reset to
+built-in, Play test (→ 'Game'), Back to menu. Base elements show read-only stats. While the form has focus,
+game keys must not fire and Phaser must not swallow Space/arrows (`this.input.keyboard.clearCaptures()` and
+`disableGlobalCapture()` on enter, `enableGlobalCapture()` on leave).
+
+## v5: every element can be a tower, a map tile, or both
+
+### One generic tile schema (base and compound elements)
+`EL.ELEMENT_DEFS[el].tile` (absent = cannot be placed on the map). The same fields for every element;
+the minion code reads ONLY these fields and never special-cases an element name:
+```
+tile: {
+  name: 'Fire Patch', kind: 'terrain' | 'block', power: 18, desc: '...',
+  // terrain and block
+  dps: 10,                    // damage per second to minions on the tile (terrain) / touching it (block: 0 = none)
+  dpsMult: { water: 0.5, air: 1.5, other: 1 },   // per minion element; 'other' = any element not listed (default 1)
+  dpsFlyers: true,            // do flying minions take the dps?
+  slow: 0,                    // 0..0.9 speed reduction for ground minions on the tile (terrain only)
+  slowMult: { earth: 0.25, other: 1 },           // per minion element, multiplies slow
+  slowFlyers: false,          // are flying minions slowed?
+  // block only
+  hp: 80,                     // block HP
+  resist: { water: 0.5, other: 1 },              // damage a block takes from minions of that element
+  passBy: ['air']             // minion elements that walk through the block and never attack it
+}
+```
+Base tiles expressed in it: Water Pool = terrain, slow 0.4, slowMult {earth 0.25}, dps 8, dpsMult {fire 1, other 0}.
+Earth Block = block, hp 80, resist {water 0.5}, passBy ['air'], dps 0. Fire Patch = terrain, dps 10,
+dpsMult {water 0.5, air 1.5}, dpsFlyers true, slow 0. Air and Aether still have no tile.
+Limits for every number: `EL.TECH_TILE_LIMITS` (config) `{ power, dps, slow, hp, mult }` each `{min,max,step,default}`
+(`mult` is the range for every per-element multiplier, e.g. 0..3).
+
+### Compound definitions
+`tower` and `tile` are both optional, **at least one is required** (validate: 'Needs a tower or a tile').
+- `tower: null` → it can't be infused: combining a tower into it is refused ('<Name> cannot go in a tower').
+- `tile: null` → combining tiles into it is refused ('<Name> cannot be placed on the map').
+- registerAll sets `ELEMENT_DEFS[id].tile` (normalized, defaults filled) and only creates `MAGE_FORMS[id]` when tower is set.
+
+### Making compound tiles in play (same idea as towers)
+Pick element B and click an existing tile of element A (a terrain tile or an element block) → it becomes the
+compound tile C = combine(A, B), paying `ELEMENT_DEFS[C].tile.power`, if C has a tile and is unlocked.
+The old tile is replaced in place (terrain ↔ block switches are allowed: remove the old one, put the new one;
+`spentPower` accumulates). `EL.Elements.canCombineTile(scene, el, tile)` → true | reason, `combineTile(scene, el, tile)`
+→ new tile | reason. Compounds are never placed on an empty cell directly (they aren't in the bar).
+A compound block/terrain object looks like the base ones (`type: id`, `category:'element'`, kind from tile.kind).
+
+### Textures
+`EL.makeElementTextures(scene, id, color, tileKind)` also makes `tile_<id>`: a ground patch in that colour for
+'terrain', a low block for 'block' (none if tileKind is falsy).
+
+### Dev Mode editor
+Two switches: **Usable in a Mage Tower** (shows the tower stats) and **Placeable on the map** (shows the tile
+section: name, terrain/block, EP cost, description, dps, dps per minion element, flyers take dps, slow, slow per
+minion element, flyers slowed, and for blocks hp, damage taken per minion element, which minion elements pass through).
+Per-element multipliers are one small number input per base minion element (water, air, earth, fire, aether), default 1.
+
+## Other structures
+- Stone Wall `wall` (kind `'wall'`), Power Well `well` (kind `'well'`, gives `income` EP/s per level during waves).
+  Both cost EM, upgrade with `upgradeMatter`, do **not** count toward the tower limit.
+- Structures and elements both have `unlock: N` = waves cleared needed (`state.cleared`).
+
+## Structure object (`state.structures[]`)
+`{ type, def, category:'structure', kind, c, r, size, x, y, hp, maxHp, level, cd,
+   element: null|'fire'..., form: null|MAGE_FORMS entry, spentMatter, spentPower, dead, flashT, sprite }`
+
+## Game state (GameScene creates it)
+```
+power, matter, score, wave, kills, cleared, phase: 'build'|'wave',
+grid, structures, minions, projectiles, beams, rings,
+spawnQueue, spawnTimer, spawnInterval, hpScale, wellTimer,
+pick: null | { cat: 'structure'|'element', type },   // what the player has picked in the bar
+selected: structure|null, cursor: {c,r}, core, over
+```
+
+## Module APIs
+**EL.Structures** (structures.js): `def(type)`, `tileAt`, `inGrid`, `at`, `canPlace`,
+`isUnlocked(scene,type)`, `towerCount(scene)`, `towerLimit(scene)`, `matterCap(scene)`,
+`coreLevel(scene)`, `place(scene,type,c,r,free)` → structure | string,
+`canUpgrade(b)`, `upgradeInfo(scene,b)` → `{ matter }` | `{ element: true }` | `{ max: true }` | `{ blocked: '<reason>' }`,
+`upgrade(scene,b)` → true | string, `sellValue(b)` → `{ matter, power }`, `sell(scene,b)` → true | string,
+`damage`, `destroy`, `remove`, `update(scene,dt)` (flash, well EP income during waves, EM trickle during build phase, capped).
+
+**EL.Elements** (elements.js): `def(el)`, `isUnlocked(scene,el)`, `canInfuse(scene,el,b)` → true | string,
+`infuse(scene,el,b)` → true | string (pays EP, transforms Mage Tower / raises Core to level 2, effect burst).
+
+**EL.Towers / EL.Combat** (towers.js, combat.js): only towers with `b.form` act; stats come from `b.form` scaled by level.
+
+**EL.Minions** (minions.js): `spawn`, `findTarget` (targets: `'any'`, `'defense'` = towers (prefer attuned),
+`'resource'` = wells, `'core'`), `update`, `damage`, `kill` (adds `reward` to `state.power`).
+
+**EL.Waves** (waves.js): `compose(n)`, `call(scene)` (only in build phase), `update(scene,dt)`
+(no timer in build phase; on clear: EP bonus, score, `cleared++`, banner naming unlocked structures and elements).
+
+**EL.Hud** (hud.js): `create`, `update`, `banner(scene,msg)`, `pick(scene, cat, type)`
+(toggles `state.pick`, refuses locked with a message, clears `selected`), `matchText(el)`.
+
+## Controls
+Keys 1-3 (or more, one per entry of `EL.STRUCTURE_ORDER`) pick structures, the following keys pick
+elements in `EL.ELEMENT_ORDER` order (default 4-8). Click/Enter on an empty tile with a structure
+picked places it; on a structure with an element picked infuses it; otherwise selects it.
+U upgrade, X sell, Space call wave, P pause, Q/0 clear pick. Never Escape.
+
+## Texture keys
+`core` (192x192), `tower_mage`, `tower_water|air|earth|fire|aether` (elemental Mage Towers, 48x48),
+`wall`, `well`, `enemy_<minion>`, `proj_<element>`, `el_<element>` (40x40 element icons for the bar and cursor),
+`icon_power`, `icon_matter` (20x20 HUD icons), `lock`, `btn`, `btnSel`, `btnSmall`, `btnWave`, `spark`, `shadow`, `tile0`, `tile1`.

@@ -1,0 +1,117 @@
+# Elemental Keep
+
+A base-building tower defense game made with Phaser 4. Raise Mage Towers around your
+Elemental Core, infuse them with the five elements — water, air, earth, fire and aether — and
+hold the Core against waves of elemental minions. Every graphic is drawn in code; no image or sound files.
+
+## The three categories
+
+| | What | Paid with |
+|---|---|---|
+| **Elements** | Water, Air, Earth, Fire, Aether, plus compound elements made from two of them (Steam, Magma, Storm, and any you create in Dev Mode). Infused into a structure; Water, Earth and Fire can also be placed as tiles. | **Elemental Power**: earned from defeated minions, cleared waves and Power Wells |
+| **Structures** | Elemental Core, Mage Tower, Power Well. Placed and upgraded. | **Elemental Matter**: trickles in between waves (stops during a wave), capped by Core level |
+| **Minions** | The raiders. They come only when you call the wave. | — |
+
+- A **Mage Tower** does nothing until you infuse an element into it. It becomes a Water, Air,
+  Earth, Fire or Aether Mage Tower, and can then be upgraded twice with Matter.
+- The **Core** (4x4) reaches level 2 when you infuse any element into it, and level 3 with Matter.
+  Its level sets the hard limit on Mage Towers: 4 / 6 / 9.
+- **Combining:** infuse an already-infused Mage Tower with a second element to turn it into the compound
+  of that recipe (Fire + Water = Steam, Earth + Fire = Magma, Air + Water = Storm). It keeps its level.
+  The same works on map tiles: drop Water on a Fire Patch for a Steam Cloud, Fire on an Earth Block for a Lava Pool.
+  Each compound can be usable in a tower, on the map, or both (Storm is tower-only).
+- Power Wells unlock after wave 2, Aether after wave 3.
+- **Element tiles:** Water, Earth and Fire can also be placed straight onto an empty tile (cheap, paid with Power):
+
+| Tile | Effect |
+|---|---|
+| Water Pool (12 EP) | Slows ground minions 40%; Earth minions resist (10%); Fire minions take damage |
+| Earth Block (8 EP, 80 HP) | A cheap wall block; Air minions pass through it; Water minions deal half damage to it |
+| Fire Patch (18 EP) | 10 damage/s to every minion over it, flyers included; Water minions take half, Air minions 1.5x |
+
+## How to play
+
+| Action | Keyboard | Mouse / touch |
+|---|---|---|
+| Main menu: Play / Dev Mode | Enter / D | Play / Dev Mode buttons |
+| Back to the main menu | M | Menu button (top bar) |
+| Pick a structure | 1–2 | Tap it under "Structures" |
+| Pick an element | 3–7 | Tap it under "Elements" |
+| Build / infuse / place element tile / select | Enter (move with arrows or WASD) | Tap a tile or a structure |
+| Upgrade / sell | U / X | Upgrade / Sell buttons |
+| Call the next wave | Space | Call wave button |
+| Pause | P | — |
+| Clear pick | Q or 0 | Tap an empty tile with nothing picked |
+
+**Elemental cycle:** Water beats Fire, Fire beats Air, Air beats Earth, Earth beats Water
+(x1.6 damage; x0.6 the other way). Aether is neutral to all and crushes Aether foes, who resist the other four.
+
+Minions have favourites: Rock Golems go for towers, Cinder Imps raid Power Wells, Gust Wisps
+fly over Earth blocks, and every 5th wave an Aether Wraith marches on the Core.
+
+## Dev Mode: create new elements without agents
+
+Main menu → **Dev Mode**. The left side shows the tech tree (base elements, then compounds by tier,
+with lines from each ingredient). The right side is the editor:
+
+1. **New**, then fill in id, name, colour, the two ingredients (any base or compound element),
+   EP cost, unlock wave, description, strong vs / weak vs. Then switch on **Usable in a Mage Tower**
+   (tower stats: damage, range, fire rate, splash, slow, burn, chain, lob, anti-air bonus, HP…) and/or
+   **Placeable on the map** (ground tile or block: EP cost, damage per second, slow, HP for blocks,
+   per-minion-element multipliers, whether flyers are affected, which minion elements pass through blocks).
+   At least one must be on. Every number is limited to a sensible range.
+2. **Save**: the element appears in the tree with its own generated tower graphic. Invalid recipes
+   (duplicate pair, cycle, unknown ingredient) are refused with the reason.
+3. **Play test** starts a game where the new recipe already works.
+
+Dev Mode edits are saved in **your browser only**. To give them to every player:
+**Export** → copy the text → paste it over `src/custom-elements.js` → rebuild/publish.
+**Import** loads such a list back, **Reset to built-in** drops your local edits.
+
+## Run it locally
+
+```
+node tools/serve.mjs
+```
+then open http://localhost:8080/. (Opening `index.html` straight from disk also works in most browsers.)
+
+## Publish on GitHub Pages
+
+1. Create a repository on GitHub and push this folder to its `main` branch.
+2. In the repository: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
+3. Every push to `main` runs `.github/workflows/pages.yml`: it checks the code, builds the
+   single-file version and publishes the site at `https://<your-user>.github.io/<repo>/`.
+   The single-file build is also served at `.../elemental-keep.html`.
+
+## Saves
+
+Best score, best wave, games played and total kills are saved in the player's browser
+(localStorage, see `src/save.js`). GitHub Pages only hosts static files, so there is no
+server-side storage; each player's records stay on their own device.
+
+## Project layout
+
+```
+index.html              entry page (loads Phaser + src/ scripts in order)
+src/config.js           all balance numbers: ELEMENTS, STRUCTURES, MAGE_FORMS, MINIONS
+src/textures.js         all graphics, drawn in code
+src/structures.js       structures: placing, upgrading, selling, tower limit, Matter trickle, wells
+src/elements.js         infusing/combining elements, element tiles
+src/custom-elements.js  built-in compound elements (Dev Mode export goes here)
+src/techtree.js         recipes, validation, Dev Mode storage/export
+src/save.js             localStorage records
+src/towers.js           tower targeting and firing (infused towers only)
+src/combat.js           projectiles, elemental damage, effects
+src/minions.js          minion AI
+src/waves.js            wave composition and build/wave cycle
+src/hud.js              HUD, build bar, info panel
+src/scenes/             Boot, Title (main menu), Game, Game Over, Dev (tech tree editor)
+tools/check.mjs         quality gate (syntax, banned Phaser 3 APIs, no external assets)
+tools/build.mjs         bundles everything into dist/elemental-keep.html
+tools/serve.mjs         local web server
+CLAUDE.md               rules every AI agent follows
+docs/DESIGN.md          the design contract (categories, currencies, module APIs)
+docs/TASKS.md           task board, one lane per agent
+docs/CREATING-AGENTS.md how to add a new agent
+.claude/agents/         the agent definitions
+```

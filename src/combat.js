@@ -1,0 +1,146 @@
+﻿// combat.js â€” OWNER: combat-engineer
+// Projectiles, elemental damage, status effects (slow, burn) and visual effects.
+window.EL = window.EL || {};
+
+EL.Combat = {
+  shoot(scene, p) {
+    p.sprite = scene.add.image(p.x, p.y, p.texture).setDepth(4500);
+    p.dead = false;
+    if (p.lob) {
+      p.sx = p.x; p.sy = p.y; p.t = 0;
+      p.dur = Math.max(350, Phaser.Math.Distance.Between(p.x, p.y, p.tx, p.ty) / p.speed * 1000);
+    }
+    scene.state.projectiles.push(p);
+  },
+
+  update(scene, dt) {
+    const s = scene.state;
+    for (const p of s.projectiles) {
+      if (p.dead) continue;
+      if (p.lob) {
+        p.t += dt;
+        const k = Math.min(1, p.t / p.dur);
+        p.x = p.sx + (p.tx - p.sx) * k;
+        p.y = p.sy + (p.ty - p.sy) * k - Math.sin(k * Math.PI) * 70;
+        p.sprite.setPosition(p.x, p.y).setRotation(k * 6);
+        if (k >= 1) this.hit(scene, p);
+        continue;
+      }
+      if (p.target && !p.target.dead) { p.tx = p.target.x; p.ty = p.target.y - (p.target.flying ? 16 : 0); }
+      const dx = p.tx - p.x, dy = p.ty - p.y, dist = Math.hypot(dx, dy);
+      const step = p.speed * dt / 1000;
+      if (dist <= step + 4) { p.x = p.tx; p.y = p.ty; this.hit(scene, p); continue; }
+      p.x += dx / dist * step; p.y += dy / dist * step;
+      p.sprite.setPosition(p.x, p.y);
+    }
+    s.projectiles = s.projectiles.filter(p => !p.dead);
+  },
+
+  hit(scene, p) {
+    p.dead = true;
+    p.sprite.destroy();
+    const color = EL.ELEMENT_COLORS[p.element] || 0xffffff;
+    let first = null;
+    if (p.splash) {
+      this.ring(scene, p.tx, p.ty, p.splash, color);
+      let bd = Infinity;
+      for (const e of scene.state.minions) {
+        if (e.dead || (p.groundOnly && e.flying)) continue;
+        const d = Phaser.Math.Distance.Between(p.tx, p.ty, e.x, e.y);
+        if (d <= p.splash) { this.apply(scene, e, p); if (d < bd) { bd = d; first = e; } }
+      }
+    } else {
+      let t = p.target && !p.target.dead ? p.target : null;
+      if (!t && p.lob) {
+        let bd = 36;
+        for (const e of scene.state.minions) {
+          if (e.dead || (p.groundOnly && e.flying)) continue;
+          const d = Phaser.Math.Distance.Between(p.tx, p.ty, e.x, e.y);
+          if (d < bd) { bd = d; t = e; }
+        }
+      }
+      if (t) { this.apply(scene, t, p); first = t; this.burst(scene, p.tx, p.ty, color, 3); }
+    }
+    // Chain after impact (lobbed or splash shots): jump on from the nearest foe struck.
+    if (p.chain && first && !first.dead) this.chain(scene, { x: first.x, y: first.y }, null, p, first);
+  },
+
+  // Apply one hit of element damage plus status effects to an enemy.
+  apply(scene, e, p) {
+    if (!e || e.dead) return;
+    let dmg = p.damage * EL.matchup(p.element, e.element);
+    if (e.flying) dmg *= p.airBonus || 1;
+    if (p.slow) { e.slowT = p.slowTime || 0; e.slowAmt = Math.max(e.slowAmt || 0, p.slow); }
+    if (p.burn) { e.burnDps = e.burnT > 0 ? Math.max(e.burnDps || 0, p.burn) : p.burn; e.burnT = p.burnTime || 0; }
+    EL.Minions.damage(scene, e, dmg);
+  },
+
+  // Generic chain: arc that jumps between foes, losing 25% per jump. Each jump applies the
+  // full payload p (element, slow, burn...). If `skip` is given it was already struck by the
+  // impact, so the arc starts from it and only hits others.
+  chain(scene, origin, first, p, skip) {
+    const s = scene.state, hit = new Set();
+    const color = EL.ELEMENT_COLORS[p.element] || 0xc77dff;
+    const range = p.chainRange || 120;
+    let from = origin, cur = first, i = 0;
+    const jumps = p.chain || 1;
+    const nearest = (c) => {
+      let next = null, nd = range;
+      for (const e of s.minions) {
+        if (e.dead || hit.has(e) || (p.groundOnly && e.flying)) continue;
+        const dd = Phaser.Math.Distance.Between(c.x, c.y, e.x, e.y);
+        if (dd < nd) { nd = dd; next = e; }
+      }
+      return next;
+    };
+    if (skip) { hit.add(skip); cur = nearest(skip); i = 1; from = { x: skip.x, y: skip.y - (skip.flying ? 16 : 0) }; }
+    for (; i < jumps && cur; i++) {
+      hit.add(cur);
+      const cy = cur.y - (cur.flying ? 16 : 0);
+      s.beams.push({ x1: from.x, y1: from.y, x2: cur.x, y2: cy, life: 180, color });
+      this.apply(scene, cur, Object.assign({}, p, { damage: p.damage * Math.pow(0.75, i) }));
+      from = { x: cur.x, y: cy };
+      cur = nearest(cur);
+    }
+  },
+  burst(scene, x, y, color, n) {
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2, r = 12 + Math.random() * 26;
+      const sp = scene.add.image(x, y, 'spark').setTint(color).setDepth(4600).setScale(0.4 + Math.random() * 0.6);
+      scene.tweens.add({
+        targets: sp, x: x + Math.cos(a) * r, y: y + Math.sin(a) * r, alpha: 0, scale: 0.1,
+        duration: 300 + Math.random() * 250, onComplete: () => sp.destroy()
+      });
+    }
+  },
+
+  ring(scene, x, y, r, color) { scene.state.rings.push({ x, y, r, color, life: 260 }); },
+
+  floatText(scene, x, y, str, color) {
+    const t = scene.add.text(x, y, str, {
+      fontFamily: EL.FONT, fontSize: '16px', fontStyle: 'bold', color: color || '#ffffff',
+      stroke: '#000000', strokeThickness: 3
+    }).setOrigin(0.5).setDepth(7000);
+    scene.tweens.add({ targets: t, y: y - 26, alpha: 0, duration: 800, onComplete: () => t.destroy() });
+  },
+
+  // Draw beams and splash rings onto scene.fx (cleared each frame by the scene).
+  drawFx(scene, dt) {
+    const s = scene.state, g = scene.fx;
+    for (const bm of s.beams) {
+      bm.life -= dt;
+      const a = Math.max(0, bm.life / 180);
+      g.lineStyle(6, bm.color || 0xc77dff, 0.35 * a); g.lineBetween(bm.x1, bm.y1, bm.x2, bm.y2);
+      g.lineStyle(2, 0xf3dcff, a); g.lineBetween(bm.x1, bm.y1, bm.x2, bm.y2);
+    }
+    s.beams = s.beams.filter(bm => bm.life > 0);
+    for (const rg of s.rings) {
+      rg.life -= dt;
+      const k = 1 - Math.max(0, rg.life / 260);
+      g.lineStyle(3, rg.color, 1 - k); g.strokeCircle(rg.x, rg.y, rg.r * (0.4 + 0.6 * k));
+      g.fillStyle(rg.color, 0.18 * (1 - k)); g.fillCircle(rg.x, rg.y, rg.r * (0.4 + 0.6 * k));
+    }
+    s.rings = s.rings.filter(rg => rg.life > 0);
+  }
+};
+

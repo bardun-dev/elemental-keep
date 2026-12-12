@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Elemental Keep</title>
+<meta name="claude:search" content="Elemental Keep is a browser tower defense game. You build Mage Towers and power wells on a grass grid, infuse them with water, air, earth, fire or aether, combine elements into new ones, and defend the central Core against waves of elemental raiders. It plays like a base-defense strategy game in the style of mobile clan-raid games, with keyboard or tap controls.">
+<style>
+  html, body { margin: 0; height: 100%; background: #0d1020; overflow: hidden; }
+  #game { width: 100vw; height: 100vh; }
+  #loading { position: fixed; inset: 0; display: grid; place-items: center; color: #c9d0ee; font: 20px "Trebuchet MS", Verdana, sans-serif; }
+</style>
+</head>
+<body>
+<div id="loading">Loading Elemental Keep…</div>
+<div id="game"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/phaser/4.3.0/phaser.min.js"></script>
+<!-- Game modules: order matters. tools/build.mjs inlines every src/ script below into one file. -->
+<script src="src/config.js"></script>
+<script src="src/save.js"></script>
+<script src="src/textures.js"></script>
+<script src="src/structures.js"></script>
+<script src="src/elements.js"></script>
+<script src="src/custom-elements.js"></script>
+<script src="src/techtree.js"></script>
+<script src="src/towers.js"></script>
+<script src="src/combat.js"></script>
+<script src="src/minions.js"></script>
+<script src="src/waves.js"></script>
+<script src="src/hud.js"></script>
+<script src="src/scenes/MenuScenes.js"></script>
+<script src="src/scenes/GameScene.js"></script>
+<script src="src/scenes/DevScene.js"></script>
+<script src="src/main.js"></script>
+<script>document.getElementById('loading').remove();</script>
+</body>
+</html>

@@ -1,0 +1,196 @@
+﻿// config.js â€” OWNER: balance-designer
+// All numbers that shape the game live here, in three categories (see docs/DESIGN.md):
+//   ELEMENTS   (paid with Elemental Power, EP)   -> infused into structures
+//   STRUCTURES (paid with Elemental Matter, EM)  -> placed on the grid
+//   MINIONS    (drop EP when defeated)           -> the raiders
+// Other modules read these; they never hard-code balance.
+window.EL = window.EL || {};
+
+// ---- Screen and grid -------------------------------------------------------
+EL.W = 1024;
+EL.H = 768;
+EL.TILE = 48;
+EL.COLS = 20;
+EL.ROWS = 13;
+EL.GRID_X = 32;           // left edge of the battlefield
+EL.GRID_Y = 52;           // top edge of the battlefield (below the top HUD bar)
+EL.FONT = '"Trebuchet MS", Verdana, sans-serif';
+
+// ============================================================================
+// ELEMENTS
+// ============================================================================
+EL.ELEMENTS = ['water', 'air', 'earth', 'fire', 'aether'];
+EL.ELEMENT_COLORS = {
+  water: 0x3fa9f5,
+  air: 0xd8f3ff,
+  earth: 0xb07a43,
+  fire: 0xff5a2a,
+  aether: 0xc77dff,
+  arcane: 0xffd34d   // neutral magic (un-infused Mage Tower); not part of EL.ELEMENTS
+};
+EL.ELEMENT_NAMES = { water: 'Water', air: 'Air', earth: 'Earth', fire: 'Fire', aether: 'Aether', arcane: 'Arcane' };
+
+// The elemental cycle: each element beats the next one.
+// Water douses Fire, Fire consumes Air, Air erodes Earth, Earth absorbs Water.
+EL.BEATS = { water: 'fire', fire: 'air', air: 'earth', earth: 'water' };
+EL.STRONG = 1.6;   // damage multiplier when the attack element beats the defender
+EL.WEAK = 0.6;     // damage multiplier when the defender beats the attack element
+
+// Damage multiplier for an attack of element `atk` against a target of element `def`.
+EL.matchup = function (atk, def) {
+  const ad = EL.ELEMENT_DEFS && EL.ELEMENT_DEFS[atk];
+  if (ad && ad.compound) {                 // compound attacker: its own strongVs / weakVs lists
+    if (ad.strongVs && ad.strongVs.indexOf(def) >= 0) return EL.STRONG;
+    if (ad.weakVs && ad.weakVs.indexOf(def) >= 0) return EL.WEAK;
+    return 1;
+  }
+  const dd = EL.ELEMENT_DEFS && EL.ELEMENT_DEFS[def];
+  if (dd && dd.compound) return 1;         // base attacker vs compound defender: neutral
+  if (atk === 'aether') return def === 'aether' ? EL.STRONG : 1;   // pure energy: neutral, but tears other aether
+  if (def === 'aether') return 0.75;                              // aether foes shrug off the classic four
+  if (EL.BEATS[atk] === def) return EL.STRONG;
+  if (EL.BEATS[def] === atk) return EL.WEAK;
+  return 1;
+};
+// Which element beats this one (for UI hints).
+EL.weakTo = function (el) {
+  for (const k in EL.BEATS) if (EL.BEATS[k] === el) return k;
+  return null;
+};
+
+// Element definitions: power = EP cost to infuse. unlock = waves cleared (state.cleared).
+// The four classic elements are open from the start: a level-1 Mage Tower does nothing,
+// so the player must be able to infuse before wave 1. Aether is the late-game prize.
+// Costs reflect strength: earth (big splash, ground only) and aether (chain) cost more.
+EL.ELEMENT_DEFS = {
+  water:  { name: 'Water',  category: 'element', power: 40, unlock: 0, desc: 'Splash that slows foes',
+    // Element tile (v3). tile.power = EP cost; cheaper than infusing (35-90) so it is a mid-game sink.
+    // Strong vs Fire minions (burns them), Earth minions resist 25% of the slow.
+    tile: { name: 'Water Pool', kind: 'terrain', power: 12, desc: 'Slows ground minions; burns Fire minions',
+      dps: 8, dpsMult: { fire: 1, other: 0 }, dpsFlyers: false,
+      slow: 0.4, slowMult: { earth: 0.25, other: 1 }, slowFlyers: false,
+      hp: 0, resist: { other: 1 }, passBy: [] } },
+  air:    { name: 'Air',    category: 'element', power: 35, unlock: 0, desc: 'Rapid fire, x2 vs flyers' },
+  earth:  { name: 'Earth',  category: 'element', power: 50, unlock: 0, desc: 'Big splash, ground only',
+    // Cheapest tile: a cheap block (80 hp, a few minion hits); Water minions erode it at half speed.
+    tile: { name: 'Earth Block', kind: 'block', power: 8, desc: 'Cheap block; Air minions pass through',
+      dps: 0, dpsMult: { other: 1 }, dpsFlyers: false,
+      slow: 0, slowMult: { other: 1 }, slowFlyers: false,
+      hp: 80, resist: { water: 0.5, other: 1 }, passBy: ['air'] } },
+  fire:   { name: 'Fire',   category: 'element', power: 45, unlock: 0, desc: 'Sets foes ablaze',
+    // Priciest tile (18 EP): 10 dps to everything; x0.5 vs Water, x1.5 vs Air (cycle: water>fire>air).
+    tile: { name: 'Fire Patch', kind: 'terrain', power: 18, desc: 'Burns every minion over it',
+      dps: 10, dpsMult: { water: 0.5, air: 1.5, other: 1 }, dpsFlyers: true,
+      slow: 0, slowMult: { other: 1 }, slowFlyers: false,
+      hp: 0, resist: { other: 1 }, passBy: [] } },
+  aether: { name: 'Aether', category: 'element', power: 90, unlock: 3, desc: 'Arcs through 3 foes' }
+};
+
+// Dev Mode limits for tile numbers (about 0 to 2.5x the base tiles; defaults = a mid Fire Patch / Water Pool).
+EL.TECH_TILE_LIMITS = {
+  power: { min: 1,  max: 80,  step: 1,    default: 15 },   // base tiles cost 8-18 EP
+  dps:   { min: 0,  max: 40,  step: 1,    default: 8 },     // base 0-10
+  slow:  { min: 0,  max: 0.9, step: 0.05, default: 0.4 },   // base 0-0.4
+  hp:    { min: 10, max: 400, step: 10,   default: 80 },    // base block 80
+  mult:  { min: 0,  max: 3,   step: 0.25, default: 1 }
+};
+EL.ELEMENT_ORDER = ['water', 'air', 'earth', 'fire', 'aether'];
+
+// ---- Economy ----------------------------------------------------------------
+// Opening: 200 EM = 4 Mage Towers (50 each, the level-1 Core limit);
+// 180 EP infuses about 4 of them (e.g. water 40 + air 35 + fire 45 + earth 50 = 170).
+EL.START_POWER = 180;
+EL.START_MATTER = 200;
+EL.MATTER_RATE = 6;         // EM/s, build phase only; playtest: 3 was ~1 tower per break and golems won at wave 4
+EL.MAX_LEVEL = 3;
+EL.SELL_REFUND = 0.5;       // fraction of everything spent on a structure / element
+EL.WAVE_BONUS = function (wave) { return 25 + wave * 6; };   // Elemental Power for clearing a wave
+EL.WAVE_SCORE = function (wave) { return wave * 100; };
+
+// ============================================================================
+// STRUCTURES (cost Elemental Matter)
+// ============================================================================
+// unlock = waves cleared. upgradeMatter[i] = EM to go from level i+1 to i+2.
+EL.STRUCTURES = {
+  // Core: levels[N-1] describes level N. towers = max Mage Towers; matterCap = EM storage cap.
+  // 1->2 needs any element infused (EP, no EM); 2->3 costs levels[2].matter EM.
+  core: {
+    name: 'Elemental Core', category: 'structure', kind: 'core', texture: 'core', size: 4,
+    hp: 2400, unlock: 0, desc: 'Lose it and the siege is lost',
+    levels: [
+      // Playtest: 4 towers (not 3) so every corner of the 4x4 Core is covered; 3 left a gap where minions parked.
+      { hp: 2400, towers: 4, matterCap: 300 },
+      { hp: 3200, towers: 6, matterCap: 400, needs: 'element' },
+      { hp: 4000, towers: 9, matterCap: 600, matter: 250 }
+    ]
+  },
+  mage: {
+    name: 'Mage Tower', category: 'structure', kind: 'tower', texture: 'tower_mage',
+    matter: 50, hp: 200, unlock: 0, upgradeMatter: [60, 110],
+    desc: 'Does nothing until infused with an element'
+  },
+  well: {
+    name: 'Power Well', category: 'structure', kind: 'well', texture: 'well',
+    matter: 60, hp: 220, income: 2, unlock: 2, upgradeMatter: [50, 80],   // income = EP/s per level, waves only
+    desc: '+2 power/s during waves'
+  }
+};
+EL.STRUCTURE_ORDER = ['mage', 'well'];
+
+// Mage Tower forms, one per infused element (old per-element tower stats).
+// rate = ms between shots. splash = radius in px. minRange = blind spot.
+EL.MAGE_FORMS = {
+  water:  { name: 'Water Mage Tower',  element: 'water',  texture: 'tower_water',  hp: 240, range: 150, rate: 950,  damage: 11, splash: 46, slow: 0.45, slowTime: 1600, hitsAir: true,  projSpeed: 420, desc: 'Splash that slows foes' },
+  air:    { name: 'Air Mage Tower',    element: 'air',    texture: 'tower_air',    hp: 190, range: 200, rate: 380,  damage: 6,  airBonus: 2,                              hitsAir: true,  projSpeed: 650, desc: 'Rapid fire, x2 vs flyers' },
+  earth:  { name: 'Earth Mage Tower',  element: 'earth',  texture: 'tower_earth',  hp: 340, range: 200, minRange: 55, rate: 1900, damage: 30, splash: 62, lob: true,   hitsAir: false, projSpeed: 260, desc: 'Big splash, ground only' },
+  fire:   { name: 'Fire Mage Tower',   element: 'fire',   texture: 'tower_fire',   hp: 250, range: 145, rate: 720,  damage: 12, burn: 7, burnTime: 3000,                hitsAir: true,  projSpeed: 480, desc: 'Sets foes ablaze' },
+  aether: { name: 'Aether Mage Tower', element: 'aether', texture: 'tower_aether', hp: 280, range: 175, rate: 1150, damage: 24, chain: 3, chainRange: 120,               hitsAir: true,  projSpeed: 500, desc: 'Arcs through 3 foes' }
+};
+
+// Dev Mode tech tree limits for compound elements (editor clamps to these).
+// Defaults are a middle-of-the-road form; ranges span the base MAGE_FORMS above.
+EL.TECH_LIMITS = {
+  power:      { min: 10,  max: 200,  step: 5,   default: 60 },    // EP cost to infuse
+  unlock:     { min: 0,   max: 20,   step: 1,   default: 0 },     // waves cleared
+  damage:     { min: 1,   max: 60,   step: 1,   default: 12 },
+  range:      { min: 80,  max: 300,  step: 5,   default: 160 },
+  rate:       { min: 200, max: 3000, step: 50,  default: 800 },   // ms between shots
+  projSpeed:  { min: 150, max: 800,  step: 10,  default: 450 },
+  airBonus:   { min: 1,   max: 4,    step: 0.25, default: 1 },
+  splash:     { min: 0,   max: 100,  step: 2,   default: 0 },
+  slow:       { min: 0,   max: 0.9,  step: 0.05, default: 0 },
+  slowTime:   { min: 200, max: 4000, step: 100, default: 1500 },
+  burn:       { min: 0,   max: 20,   step: 1,   default: 0 },     // dps
+  burnTime:   { min: 500, max: 6000, step: 250, default: 2500 },
+  chain:      { min: 0,   max: 6,    step: 1,   default: 0 },
+  chainRange: { min: 40,  max: 220,  step: 5,   default: 110 },
+  minRange:   { min: 0,   max: 120,  step: 5,   default: 0 },
+  hp:         { min: 80,  max: 600,  step: 10,  default: 250 }
+};
+EL.TECH_BOOL = ['hitsAir', 'lob'];
+EL.TECH_BOOL_DEFAULTS = { hitsAir: true, lob: false };
+
+// ============================================================================
+// MINIONS
+// ============================================================================
+// target: 'any' (nearest structure), 'defense' (towers), 'resource' (wells), 'core'
+// reward = Elemental Power dropped on death.
+EL.MINIONS = {
+  slime:  { name: 'Tide Slime',    category: 'minion', element: 'water',  hp: 60,  speed: 42, damage: 10, rate: 800,  reward: 6,  score: 10,  target: 'any',      size: 14 },
+  wisp:   { name: 'Gust Wisp',     category: 'minion', element: 'air',    hp: 36,  speed: 78, damage: 6,  rate: 600,  reward: 5,  score: 12,  target: 'any',      size: 14, flying: true },
+  imp:    { name: 'Cinder Imp',    category: 'minion', element: 'fire',   hp: 52,  speed: 66, damage: 14, rate: 700,  reward: 8,  score: 15,  target: 'resource', size: 14 },
+  golem:  { name: 'Rock Golem',    category: 'minion', element: 'earth',  hp: 230, speed: 25, damage: 32, rate: 1200, reward: 14, score: 25,  target: 'defense',  size: 19 },
+  wraith: { name: 'Aether Wraith', category: 'minion', element: 'aether', hp: 650, speed: 28, damage: 35, rate: 1100, reward: 60, score: 200, target: 'core',     size: 26, boss: true }
+};
+
+// ---- Waves ------------------------------------------------------------------------
+EL.WAVES = {
+  baseCount: 4,           // minions in wave n = baseCount + n * perWave
+  perWave: 2,
+  hpGrowth: 0.16,         // +16% minion hp per wave
+  intervalStart: 1000,    // ms between spawns on wave 1
+  intervalStep: 45,
+  intervalMin: 260,
+  unlock: { slime: 1, wisp: 2, imp: 3, golem: 4 },
+  bossEvery: 5            // an Aether Wraith every 5th wave
+};

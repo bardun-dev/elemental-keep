@@ -1,0 +1,188 @@
+// minions.js — OWNER: enemy-engineer
+// Minions: spawning, choosing a target structure (each kind has a favourite),
+// walking toward it, breaking walls in the way, attacking, and dying.
+window.EL = window.EL || {};
+
+EL.Minions = {
+  spawn(scene, type, hpScale) {
+    const s = scene.state, d = EL.MINIONS[type];
+    const left = EL.GRID_X + 6, right = EL.GRID_X + EL.COLS * EL.TILE - 6;
+    const top = EL.GRID_Y + 6, bottom = EL.GRID_Y + EL.ROWS * EL.TILE - 6;
+    let x, y;
+    for (let tries = 0; tries < 10; tries++) {
+      switch (Phaser.Math.Between(0, 3)) {
+        case 0: x = Phaser.Math.Between(left, right); y = top; break;
+        case 1: x = Phaser.Math.Between(left, right); y = bottom; break;
+        case 2: x = left; y = Phaser.Math.Between(top, bottom); break;
+        default: x = right; y = Phaser.Math.Between(top, bottom);
+      }
+      const tl = EL.Structures.tileAt(x, y), b = EL.Structures.at(scene, tl.c, tl.r);
+      if (!b || b.kind !== 'core') break;   // never spawn inside the Core
+    }
+    const e = {
+      type, def: d, element: d.element, x, y,
+      hp: d.hp * hpScale, maxHp: d.hp * hpScale, speed: d.speed,
+      flying: !!d.flying, size: d.size, cd: 0, target: null,
+      slowT: 0, slowAmt: 0, burnT: 0, burnDps: 0, flashT: 0,
+      bob: Math.random() * 6, dead: false
+    };
+    e.shadow = scene.add.image(x, y + d.size * 0.6, 'shadow').setScale(d.size / 14, 1).setDepth(y - 1);
+    e.sprite = scene.add.image(x, y, 'enemy_' + type).setDepth(y + (e.flying ? 2000 : 0));
+    e.sprite.setAlpha(0);
+    scene.tweens.add({ targets: e.sprite, alpha: 1, duration: 300 });
+    s.minions.push(e);
+    return e;
+  },
+
+  // Pick the nearest structure this minion likes; fall back to anything that is not a wall.
+  // 'any' = nearest non-wall, 'defense' = towers (attuned first), 'resource' = wells,
+  // 'core' (alias 'hall') = the Core.
+  findTarget(scene, e) {
+    // earth blocks are obstacles only, never a primary target
+    const all = scene.state.structures.filter(b => !b.dead && b.kind !== 'block');
+    const want = { defense: 'tower', resource: 'well', core: 'core', hall: 'core' }[e.def.target];
+    let cands = want ? all.filter(b => b.kind === want) : [];
+    if (want === 'tower') {
+      const attuned = cands.filter(b => b.form);
+      if (attuned.length) cands = attuned;
+    }
+    if (!cands.length) cands = all.filter(b => b.kind !== 'wall');
+    if (!cands.length) cands = all;
+    let best = null, bestD = Infinity;
+    for (const b of cands) {
+      const d = Phaser.Math.Distance.Between(e.x, e.y, b.x, b.y);
+      if (d < bestD) { bestD = d; best = b; }
+    }
+    return best;
+  },
+
+  // Per-minion-element multiplier: map[el], else map.other, else 1.
+  mult(map, el) {
+    if (!map) return 1;
+    if (map[el] != null) return map[el];
+    return map.other != null ? map.other : 1;
+  },
+
+  // Generic tile schema of a terrain/block object (EL.ELEMENT_DEFS[type].tile), or null.
+  tileDef(obj) {
+    const d = obj && EL.ELEMENT_DEFS && EL.ELEMENT_DEFS[obj.type];
+    return (d && d.tile) || null;
+  },
+
+  // Damage per second a block deals to a minion touching it.
+  blockDps(bd, e) {
+    const dps = (bd && bd.dps) || 0;
+    if (dps <= 0 || (e.flying && !bd.dpsFlyers)) return 0;
+    return dps * this.mult(bd.dpsMult, e.element);
+  },
+
+  // Terrain tile under the minion, or null (defensive if terrain support is missing).
+  terrainUnder(scene, e) {
+    if (!scene.state.terrain || !EL.Elements || !EL.Elements.terrainAt) return null;
+    const tl = EL.Structures.tileAt(e.x, e.y);
+    return tl ? EL.Elements.terrainAt(scene, tl.c, tl.r) : null;
+  },
+
+  update(scene, dt) {
+    const s = scene.state;
+    for (const e of s.minions) {
+      if (e.dead) continue;
+
+      // status effects
+      if (e.burnT > 0) {
+        e.burnT -= dt;
+        this.damage(scene, e, e.burnDps * dt / 1000 * EL.matchup('fire', e.element), true);
+        if (e.dead) continue;
+      }
+      let mul = 1;
+      if (e.slowT > 0) { e.slowT -= dt; mul = 1 - e.slowAmt; } else e.slowAmt = 0;
+
+      // element tiles under the minion
+      let onFire = false;
+      const ter = this.terrainUnder(scene, e);
+      const td = ter && this.tileDef(ter);
+      if (td) {
+        const sl = (td.slow || 0) * this.mult(td.slowMult, e.element);
+        if (sl > 0 && (!e.flying || td.slowFlyers)) mul = Math.min(mul, 1 - Math.min(sl, 0.95));   // stronger slow wins
+        const dps = (td.dps || 0) * this.mult(td.dpsMult, e.element);
+        if (dps > 0 && (!e.flying || td.dpsFlyers)) {
+          this.damage(scene, e, dps * dt / 1000, true);
+          if (e.dead) continue;
+          onFire = true;
+        }
+      }
+
+      if (!e.target || e.target.dead) e.target = this.findTarget(scene, e);
+      const t = e.target;
+      if (t) {
+        const half = t.size * EL.TILE / 2;
+        const dx = t.x - e.x, dy = t.y - e.y, dist = Math.hypot(dx, dy);
+        // distance to the building's square footprint (not its centre), so big buildings
+        // can be reached from a corner too
+        const edge = Math.hypot(Math.max(Math.abs(dx) - half, 0), Math.max(Math.abs(dy) - half, 0));
+        const reach = t.size > 1 ? e.size * 0.7 + 4 : half + e.size * 0.7;
+        if (t.size > 1 ? edge <= reach : dist <= reach) {
+          if (t.kind === 'block') {
+            const bd = this.tileDef(t);
+            if (bd) { this.damage(scene, e, this.blockDps(bd, e) * dt / 1000, true); if (e.dead) continue; }
+          }
+          e.cd -= dt;
+          if (e.cd <= 0) {
+            e.cd = e.def.rate;
+            let dmg = e.def.damage;
+            if (t.kind === 'block') {
+              const bt = this.tileDef(t);
+              dmg *= this.mult(bt && bt.resist, e.element);
+            }
+            EL.Structures.damage(scene, t, dmg);
+            scene.tweens.add({ targets: e.sprite, scale: 1.2, duration: 80, yoyo: true });
+          }
+        } else {
+          const step = e.speed * mul * dt / 1000;
+          const nx = e.x + dx / dist * step, ny = e.y + dy / dist * step;
+          let blocked = false;
+          if (!e.flying) {
+            const tile = EL.Structures.tileAt(nx, ny);
+            const b = EL.Structures.at(scene, tile.c, tile.r);
+            const bd = b && b.kind === 'block' ? this.tileDef(b) : null;
+            const passes = !!(bd && Array.isArray(bd.passBy) && bd.passBy.includes(e.element));   // walks through
+            if (b && b !== t && !passes) { e.target = b; blocked = true; }   // smash through whatever is in the way
+            if (blocked && bd) { this.damage(scene, e, this.blockDps(bd, e) * dt / 1000, true); if (e.dead) continue; }
+          }
+          if (!blocked) { e.x = nx; e.y = ny; }
+          if (Math.abs(dx) > 2) e.sprite.setFlipX(dx < 0);
+        }
+      }
+
+      // visuals
+      e.bob += dt / 160;
+      const lift = e.flying ? 18 + Math.sin(e.bob) * 3 : Math.abs(Math.sin(e.bob)) * 2;
+      e.sprite.setPosition(e.x, e.y - lift).setDepth(e.y + (e.flying ? 2000 : 0));
+      e.shadow.setPosition(e.x, e.y + e.size * 0.6).setDepth(e.y - 1);
+      if (e.flashT > 0) { e.flashT -= dt; e.sprite.setTint(0xffffff); }
+      else if (e.slowT > 0) e.sprite.setTint(0x8fd0ff);
+      else if (e.burnT > 0 || onFire) e.sprite.setTint(0xffb27a);
+      else e.sprite.clearTint();
+    }
+    s.minions = s.minions.filter(e => !e.dead);
+  },
+
+  damage(scene, e, amount, quiet) {
+    if (e.dead) return;
+    e.hp -= amount;
+    if (!quiet) e.flashT = 70;
+    if (e.hp <= 0) this.kill(scene, e);
+  },
+
+  kill(scene, e) {
+    const s = scene.state, d = e.def;
+    e.dead = true;
+    s.power += d.reward;
+    s.score += d.score;
+    s.kills += 1;
+    EL.Combat.burst(scene, e.x, e.y - (e.flying ? 18 : 0), EL.ELEMENT_COLORS[e.element], d.boss ? 30 : 8);
+    EL.Combat.floatText(scene, e.x, e.y - 24, '+' + d.reward, '#ffd34d');
+    e.sprite.destroy();
+    e.shadow.destroy();
+  }
+};

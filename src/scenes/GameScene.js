@@ -1,0 +1,272 @@
+// GameScene.js — OWNER: lead (integrator)
+// Wires the modules together: state, input, the update loop and per-frame drawing
+// of health bars, cursor and range rings. Game rules live in the modules, not here.
+// Categories (see docs/DESIGN.md): Elements (EL.Elements), Structures (EL.Structures), Minions (EL.Minions).
+window.EL = window.EL || {};
+
+EL.GameScene = class extends Phaser.Scene {
+  constructor() { super('Game'); }
+
+  create() {
+    const grid = [], terrain = [];
+    for (let r = 0; r < EL.ROWS; r++) { grid.push(new Array(EL.COLS).fill(null)); terrain.push(new Array(EL.COLS).fill(null)); }
+    this.state = {
+      power: EL.START_POWER, matter: EL.START_MATTER,
+      score: 0, wave: 0, kills: 0, cleared: 0, phase: 'build',
+      grid, terrain, structures: [], minions: [], projectiles: [], beams: [], rings: [],
+      spawnQueue: [], spawnTimer: 0, spawnInterval: 1000, hpScale: 1, wellTimer: 0,
+      pick: null, selected: null, cursor: { c: 8, r: 5 }, core: null, over: false
+    };
+    this.paused = false;
+    this.best = EL.Save.load().best;
+
+    // Keys 1..n pick structures, then elements.
+    this.picks = EL.STRUCTURE_ORDER.map(t => ({ cat: 'structure', type: t }))
+      .concat(EL.ELEMENT_ORDER.map(t => ({ cat: 'element', type: t })));
+
+    this.cameras.main.setBackgroundColor('#0d1020');
+    for (let r = 0; r < EL.ROWS; r++) for (let c = 0; c < EL.COLS; c++) {
+      this.add.image(EL.GRID_X + c * EL.TILE, EL.GRID_Y + r * EL.TILE, 'tile' + ((r + c) % 2)).setOrigin(0).setDepth(-10);
+    }
+
+    this.fx = this.add.graphics().setDepth(5000);
+    this.bars = this.add.graphics().setDepth(6000);
+    this.cursorG = this.add.graphics().setDepth(4000);
+    this.ghost = this.add.image(0, 0, 'tower_mage').setAlpha(0.6).setDepth(4001).setVisible(false);
+
+    // Centre the Core on the grid, whatever its size.
+    const hs = EL.STRUCTURES.core.size || 1;
+    this.state.core = EL.Structures.place(this, 'core', Math.floor((EL.COLS - hs) / 2), Math.floor((EL.ROWS - hs) / 2), true);
+    EL.Hud.create(this);
+    this.setupInput();
+    EL.Hud.banner(this, 'Build Mage Towers, infuse them with elements,\nthen call the wave with Space');
+  }
+
+  setupInput() {
+    const kb = this.input.keyboard;
+    kb.addCapture('SPACE,UP,DOWN,LEFT,RIGHT,ENTER');
+    kb.on('keydown', ev => this.onKey(ev));
+    this.events.once('shutdown', () => { kb.removeAllListeners('keydown'); this.input.off('pointermove'); this.input.off('pointerdown'); });
+
+    this.input.on('pointermove', p => {
+      const t = EL.Structures.tileAt(p.x, p.y);
+      if (EL.Structures.inGrid(t.c, t.r)) this.state.cursor = t;
+    });
+    this.input.on('pointerdown', (p, over) => {
+      if (over && over.length) return;          // a HUD button took it
+      if (this.paused || this.state.over) return;
+      const t = EL.Structures.tileAt(p.x, p.y);
+      if (!EL.Structures.inGrid(t.c, t.r)) return;
+      this.state.cursor = t;
+      this.activateCursor();
+    });
+  }
+
+  onKey(ev) {
+    const s = this.state;
+    if (s.over) return;
+    const k = ev.key.toLowerCase();
+    if (k === 'p') { this.togglePause(); return; }
+    if (k === 'm') { this.scene.start('Title'); return; } // back to the main menu (abandons the run)
+    if (this.paused) return;
+    const idx = '123456789'.slice(0, this.picks.length).indexOf(k);
+    if (idx >= 0 && k.length === 1) { const p = this.picks[idx]; EL.Hud.pick(this, p.cat, p.type); return; }
+    const moves = { arrowleft: [-1, 0], a: [-1, 0], arrowright: [1, 0], d: [1, 0], arrowup: [0, -1], w: [0, -1], arrowdown: [0, 1], s: [0, 1] };
+    if (moves[k]) {
+      s.cursor = {
+        c: Phaser.Math.Clamp(s.cursor.c + moves[k][0], 0, EL.COLS - 1),
+        r: Phaser.Math.Clamp(s.cursor.r + moves[k][1], 0, EL.ROWS - 1)
+      };
+      return;
+    }
+    if (k === 'enter') this.activateCursor();
+    else if (k === ' ') EL.Waves.call(this);
+    else if (k === 'u') this.tryUpgrade();
+    else if (k === 'x') this.trySell();
+    else if (k === 'q' || k === '0') { s.pick = null; s.selected = null; }
+  }
+
+  // Click / Enter on the cursor tile:
+  //   element picked + Mage Tower/Core -> infuse it
+  //   element picked + empty cell      -> place an element tile (water/earth/fire)
+  //   structure picked + empty cell    -> place the structure
+  //   otherwise                        -> select what is there (structure or tile), or deselect
+  activateCursor() {
+    const s = this.state, { c, r } = s.cursor;
+    const b = EL.Structures.at(this, c, r);
+    const tile = EL.Elements.terrainAt ? EL.Elements.terrainAt(this, c, r) : null;
+    const pick = s.pick;
+    const elPick = pick && pick.cat === 'element';
+    if (b) {
+      if (elPick && (b.kind === 'tower' || b.kind === 'core')) {
+        const res = EL.Elements.infuse(this, pick.type, b);
+        if (typeof res === 'string') this.say(res);
+        s.selected = b;
+        return;
+      }
+      if (elPick && b.kind === 'block') return this.combineTileAt(pick.type, b);
+      s.selected = b; s.pick = null;
+      return;
+    }
+    if (tile) {
+      if (elPick) return this.combineTileAt(pick.type, tile);
+      s.selected = tile; s.pick = null; return;
+    }
+    if (pick && pick.cat === 'structure') {
+      const res = EL.Structures.place(this, pick.type, c, r);
+      if (typeof res === 'string') this.say(res);
+      return;
+    }
+    if (pick && pick.cat === 'element') {
+      const res = EL.Elements.placeTile(this, pick.type, c, r);
+      if (typeof res === 'string') this.say(res);
+      return;
+    }
+    s.selected = null;
+  }
+
+  // Element picked + an existing element tile (ground or block): combine them (tech tree).
+  combineTileAt(el, tile) {
+    const res = EL.Elements.combineTile ? EL.Elements.combineTile(this, el, tile) : 'Cannot combine tiles';
+    if (typeof res === 'string') { this.say(res); this.state.selected = tile; return; }
+    this.state.selected = res;
+  }
+
+  tryUpgrade() {
+    const b = this.state.selected;
+    if (!b) return;
+    if (b.kind === 'terrain') { this.say('Elements cannot be upgraded'); return; }
+    const res = EL.Structures.upgrade(this, b);
+    if (typeof res === 'string') this.say(res);
+  }
+
+  trySell() {
+    const b = this.state.selected;
+    if (!b) return;
+    const res = b.kind === 'terrain' ? EL.Elements.removeTile(this, b) : EL.Structures.sell(this, b);
+    if (typeof res === 'string') this.say(res);
+  }
+
+  say(msg) {
+    const { c, r } = this.state.cursor;
+    EL.Combat.floatText(this, EL.GRID_X + (c + 0.5) * EL.TILE, EL.GRID_Y + r * EL.TILE, msg, '#ff8a7a');
+  }
+
+  togglePause() {
+    this.paused = !this.paused;
+    this.hud.pause.setVisible(this.paused);
+    if (this.paused) this.tweens.pauseAll(); else this.tweens.resumeAll();
+  }
+
+  endGame() {
+    const s = this.state;
+    if (s.over) return;
+    s.over = true;
+    const wave = s.wave;
+    this.time.delayedCall(1200, () => this.scene.start('GameOver', { score: s.score, wave, kills: s.kills }));
+  }
+
+  update(time, delta) {
+    if (this.paused || this.state.over) return;
+    const dt = Math.min(delta, 50);
+    EL.Waves.update(this, dt);
+    EL.Minions.update(this, dt);
+    EL.Towers.update(this, dt);
+    EL.Combat.update(this, dt);
+    EL.Structures.update(this, dt);
+    if (this.state.over) return;
+
+    this.fx.clear();
+    EL.Combat.drawFx(this, dt);
+    this.drawBars();
+    this.drawCursor();
+    EL.Hud.update(this);
+  }
+
+  drawBars() {
+    const g = this.bars, s = this.state;
+    g.clear();
+    const bar = (x, y, w, k, col) => {
+      g.fillStyle(0x000000, 0.6); g.fillRect(x - w / 2 - 1, y - 1, w + 2, 6);
+      g.fillStyle(col, 1); g.fillRect(x - w / 2, y, w * Math.max(0, k), 4);
+    };
+    for (const b of s.structures) {
+      const top = b.y - b.size * EL.TILE / 2;
+      if (b.hp < b.maxHp && b.kind !== 'core') bar(b.x, top - 2, 36, b.hp / b.maxHp, 0x5fe08a);
+      const py = b.y + b.size * EL.TILE / 2 - 6;
+      for (let i = 1; i < b.level; i++) { g.fillStyle(0xffd34d, 1); g.fillCircle(b.x - 4 * b.level + i * 8, py, 3); }
+    }
+    for (const e of s.minions) {
+      if (e.hp < e.maxHp) bar(e.x, e.y - e.size - (e.flying ? 30 : 12), e.def.boss ? 48 : 26, e.hp / e.maxHp, EL.ELEMENT_COLORS[e.element]);
+    }
+  }
+
+  drawCursor() {
+    const s = this.state, g = this.cursorG, T = EL.TILE;
+    g.clear();
+    const { c, r } = s.cursor;
+    const x = EL.GRID_X + c * T, y = EL.GRID_Y + r * T;
+    const pick = s.pick;
+    const under = EL.Structures.at(this, c, r);
+
+    if (s.selected && !s.selected.dead) {
+      const b = s.selected;
+      g.lineStyle(2, 0xffd34d, 1);
+      g.strokeRect(EL.GRID_X + b.c * T, EL.GRID_Y + b.r * T, b.size * T, b.size * T);
+      if (b.kind === 'tower' && b.form) this.rangeRing(g, b.x, b.y, EL.Towers.stats(b).range, EL.ELEMENT_COLORS[b.element]);
+    }
+
+    let col = 0xffffff, alpha = 0.5;
+    if (pick && pick.cat === 'structure') {
+      const d = EL.Structures.def(pick.type);
+      const free = EL.Structures.canPlace(this, pick.type, c, r);
+      const ok = free && EL.Structures.isUnlocked(this, pick.type) && s.matter >= d.matter &&
+        (d.kind !== 'tower' || EL.Structures.towerCount(this) < EL.Structures.towerLimit(this));
+      this.ghost.setTexture(d.texture).setScale(1).setPosition(x + T / 2, y + T / 2 - 4).setVisible(free);
+      if (ok) this.ghost.clearTint(); else this.ghost.setTint(0xff6a5a);
+      col = ok ? 0xffffff : 0xff6a5a; alpha = 0.9;
+    } else if (pick && pick.cat === 'element') {
+      // Ring every structure this element can be infused into.
+      const ecol = EL.ELEMENT_COLORS[pick.type];
+      for (const b of s.structures) {
+        if (EL.Elements.canInfuse(this, pick.type, b) !== true) continue;
+        g.lineStyle(2, ecol, 0.9);
+        g.strokeRect(EL.GRID_X + b.c * T + 2, EL.GRID_Y + b.r * T + 2, b.size * T - 4, b.size * T - 4);
+      }
+      const terr = EL.Elements.terrainAt ? EL.Elements.terrainAt(this, c, r) : null;
+      const tileUnder = (under && under.kind === 'block') ? under : terr;
+      const can = tileUnder
+        ? (EL.Elements.canCombineTile ? EL.Elements.canCombineTile(this, pick.type, tileUnder) === true : false)
+        : (under && EL.Elements.canInfuse(this, pick.type, under) === true);
+      if (can && under.kind === 'tower') {
+        // Infusing an already-infused tower combines the two elements (tech tree).
+        const res = under.form && EL.Tech && EL.Tech.combine ? EL.Tech.combine(under.element, pick.type) : pick.type;
+        const f = res && EL.MAGE_FORMS[res];
+        if (f) this.rangeRing(g, under.x, under.y, f.range, ecol);
+      }
+      const emptyCell = !under && !(EL.Elements.terrainAt && EL.Elements.terrainAt(this, c, r));
+      if (emptyCell && EL.Elements.def(pick.type).tile) {
+        // Preview of the tile this element would place here.
+        const ok = EL.Elements.canPlaceTile(this, pick.type, c, r) === true;
+        this.ghost.setTexture('tile_' + pick.type).setScale(1).setAlpha(0.6)
+          .setPosition(x + T / 2, y + T / 2).setVisible(true);
+        if (ok) this.ghost.clearTint(); else this.ghost.setTint(0xff6a5a);
+        col = ok ? ecol : 0xff6a5a;
+      } else {
+        this.ghost.setTexture('el_' + pick.type).setScale(0.6).setAlpha(0.6).clearTint()
+          .setPosition(x + T - 10, y + 10).setVisible(true);
+        col = can ? ecol : 0xffffff;
+      }
+      alpha = 0.9;
+    } else {
+      this.ghost.setVisible(false);
+    }
+    g.lineStyle(2, col, alpha);
+    g.strokeRect(x + 1, y + 1, T - 2, T - 2);
+  }
+
+  rangeRing(g, x, y, r, col) {
+    g.fillStyle(col, 0.08); g.fillCircle(x, y, r);
+    g.lineStyle(2, col, 0.6); g.strokeCircle(x, y, r);
+  }
+};

@@ -1,0 +1,312 @@
+// hud.js — OWNER: ui-engineer
+// Top bar (power, matter, towers, core, wave, score, wave button), bottom bar with two groups
+// (Structures / Elements) and the info panel with Upgrade / Sell. Everything clickable has a key.
+window.EL = window.EL || {};
+
+(function () {
+  const D = 9000;  // HUD depth
+  const GOLD = '#ffd34d', TEAL = '#4fe0d0', RED = '#ff7a6a', GREY = '#8a90a8';
+  const style = (size, color, bold) => ({
+    fontFamily: EL.FONT, fontSize: size + 'px', color: color || '#e8ecff',
+    fontStyle: bold ? 'bold' : 'normal', stroke: '#0b0d16', strokeThickness: bold ? 3 : 0
+  });
+
+  function button(scene, x, y, tex, label, size, onClick) {
+    const bg = scene.add.image(x, y, tex).setDepth(D).setInteractive({ useHandCursor: true });
+    const txt = scene.add.text(x, y, label, style(size, '#ffffff', true)).setOrigin(0.5).setDepth(D + 1);
+    bg.on('pointerdown', (p, lx, ly, ev) => { if (ev && ev.stopPropagation) ev.stopPropagation(); onClick(); });
+    return { bg, txt };
+  }
+
+  const structOrder = () => EL.STRUCTURE_ORDER || [];
+  const elemOrder = () => EL.ELEMENT_ORDER || EL.ELEMENTS || [];
+  const elDef = el => (EL.ELEMENT_DEFS && EL.ELEMENT_DEFS[el]) || {};
+  const elName = el => elDef(el).name || (EL.ELEMENT_NAMES && EL.ELEMENT_NAMES[el]) || String(el);
+  const elCost = el => elDef(el).power || 0;
+  const stCost = d => (d && d.matter) || 0;
+
+  EL.Hud = {
+    create(scene) {
+      const h = scene.hud = {};
+      const g = scene.add.graphics().setDepth(D - 1);
+      g.fillStyle(0x12152a, 1); g.fillRect(0, 0, EL.W, 48);
+      g.fillStyle(0x2a3050, 1); g.fillRect(0, 47, EL.W, 2);
+      g.fillStyle(0x12152a, 1); g.fillRect(0, 680, EL.W, 88);
+      g.fillStyle(0x2a3050, 1); g.fillRect(0, 680, EL.W, 2);
+      g.fillStyle(0x1a1e36, 1); g.fillRoundedRect(682, 686, 336, 78, 10);
+
+      // top bar
+      h.powerIcon = scene.add.image(26, 24, 'icon_power').setDepth(D);
+      h.power = scene.add.text(42, 14, '', style(19, GOLD, true)).setDepth(D);
+      h.matterIcon = scene.add.image(128, 24, 'icon_matter').setDepth(D);
+      h.matter = scene.add.text(144, 15, '', style(16, TEAL, true)).setDepth(D);
+      h.towers = scene.add.text(318, 16, '', style(15)).setDepth(D);
+      h.coreLv = scene.add.text(424, 16, '', style(15)).setDepth(D);
+      h.wave = scene.add.text(506, 16, '', style(15)).setDepth(D);
+      h.score = scene.add.text(580, 16, '', style(15)).setDepth(D);
+      h.coreBar = scene.add.graphics().setDepth(D);
+
+      h.score.setX(570);
+      h.menuBtn = button(scene, 694, 24, 'btnSmall', 'Menu [M]', 12, () => scene.scene.start('Title'));
+      h.menuBtn.bg.setDisplaySize(68, 28);
+      h.waveBtn = button(scene, 905, 24, 'btnWave', '', 15, () => EL.Waves.call(scene));
+
+      // bottom bar: two groups of slots
+      const nS = structOrder().length;
+      h.slots = [];
+      const SW = 77, X0 = 8, GAP = 14, Y = 729;
+      scene.add.text(X0 + 2, 684, 'Structures (EM)', style(11, TEAL, true)).setDepth(D);
+      scene.add.text(X0 + nS * SW + GAP + 2, 684, 'Elements (EP)', style(11, GOLD, true)).setDepth(D);
+      const mk = (cat, type, i, keyNo, x) => {
+        const bg = scene.add.image(x, Y, 'btn').setDepth(D).setInteractive({ useHandCursor: true });
+        bg.setDisplaySize(SW - 3, 60);
+        bg.on('pointerdown', (p, lx, ly, ev) => { if (ev && ev.stopPropagation) ev.stopPropagation(); EL.Hud.pick(scene, cat, type); });
+        const tex = cat === 'element' ? 'el_' + type : (EL.STRUCTURES[type] && EL.STRUCTURES[type].texture) || type;
+        const icon = scene.add.image(x, Y - 7, tex).setDepth(D + 1);
+        const sc = Math.min(1, 34 / Math.max(icon.width, icon.height, 1));
+        icon.setScale(sc);
+        const key = scene.add.text(x - 34, Y - 29, '[' + keyNo + ']', style(11, '#9aa3c7', true)).setDepth(D + 2);
+        const cost = scene.add.text(x, Y + 20, '', style(13, GOLD, true)).setOrigin(0.5).setDepth(D + 2);
+        const lock = scene.add.image(x, Y - 5, 'lock').setDepth(D + 3).setVisible(false);
+        const cost2 = scene.add.text(x + 19, Y + 20, '', style(12, GOLD, true)).setOrigin(0.5).setDepth(D + 2).setVisible(false);
+        const sep = scene.add.text(x, Y + 20, '|', style(12, GREY, true)).setOrigin(0.5).setDepth(D + 2).setVisible(false);
+        h.slots.push({ cat, type, bg, icon, key, cost, cost2, sep, lock, sc });
+      };
+      structOrder().forEach((t, i) => mk('structure', t, i, i + 1, X0 + SW / 2 + i * SW));
+      elemOrder().forEach((t, i) => mk('element', t, i, nS + i + 1, X0 + nS * SW + GAP + SW / 2 + i * SW));
+
+      // info panel
+      h.title = scene.add.text(696, 691, '', style(15, '#ffffff', true)).setDepth(D);
+      h.info = scene.add.text(696, 711, '', style(12, '#c9d0ee')).setDepth(D).setLineSpacing(1).setWordWrapWidth(214);
+      h.upBtn = button(scene, 962, 709, 'btnSmall', '', 12, () => scene.tryUpgrade());
+      h.sellBtn = button(scene, 962, 744, 'btnSmall', '', 12, () => scene.trySell());
+
+      h.banner = scene.add.text(EL.W / 2, 110, '', style(30, '#ffffff', true)).setOrigin(0.5).setDepth(D + 5).setAlpha(0);
+      h.pause = scene.add.text(EL.W / 2, 360, 'PAUSED\nP to resume', style(44, '#ffffff', true))
+        .setOrigin(0.5).setAlign('center').setDepth(D + 6).setVisible(false);
+    },
+
+    pick(scene, cat, type) {
+      const s = scene.state;
+      let unlocked, need;
+      if (cat === 'element') { unlocked = EL.Elements.isUnlocked(scene, type); need = elDef(type).unlock; }
+      else { unlocked = EL.Structures.isUnlocked(scene, type); need = EL.STRUCTURES[type].unlock; }
+      if (!unlocked) {
+        EL.Hud.banner(scene, 'Unlocks after wave ' + need);
+        return;
+      }
+      if (s.pick && s.pick.cat === cat && s.pick.type === type) s.pick = null;
+      else s.pick = { cat, type };
+      s.selected = null;
+    },
+
+    banner(scene, msg) {
+      const b = scene.hud.banner;
+      scene.tweens.killTweensOf(b);
+      b.setAlign('center').setText(msg).setAlpha(1).setY(110);
+      scene.tweens.add({ targets: b, alpha: 0, y: 96, delay: 1800, duration: 600 });
+    },
+
+    update(scene) {
+      const s = scene.state, h = scene.hud;
+      const S = EL.Structures;
+      const cap = S.matterCap(scene);
+      const building = s.phase === 'build';
+
+      h.power.setText(String(Math.floor(s.power)));
+      let mt = Math.floor(s.matter) + ' / ' + cap;
+      if (building) mt += '  +' + (EL.MATTER_RATE || 0) + '/s';
+      h.matter.setText(mt).setColor(building ? TEAL : GREY);
+      h.matterIcon.setAlpha(building ? 1 : 0.5);
+      h.towers.setText('Towers ' + S.towerCount(scene) + ' / ' + S.towerLimit(scene));
+      h.coreLv.setText('Core Lv ' + S.coreLevel(scene));
+      h.wave.setText('Wave ' + s.wave);
+      h.score.setText('Score ' + s.score);
+
+      const core = s.core, k = core ? Math.max(0, core.hp / core.maxHp) : 0;
+      h.coreBar.clear();
+      h.coreBar.fillStyle(0x2a2f4a, 1); h.coreBar.fillRoundedRect(730, 17, 64, 16, 5);
+      h.coreBar.fillStyle(k > 0.5 ? 0x5fe08a : k > 0.25 ? 0xffc94d : 0xff5a4d, 1);
+      if (k > 0) h.coreBar.fillRoundedRect(730, 17, 64 * k, 16, 5);
+
+      if (building) {
+        h.waveBtn.txt.setText('Call wave ' + (s.wave + 1) + '  [Space]');
+        h.waveBtn.bg.setAlpha(1);
+      } else {
+        h.waveBtn.txt.setText('Minions left: ' + (s.minions.length + s.spawnQueue.length));
+        h.waveBtn.bg.setAlpha(0.45);
+      }
+
+      for (const sl of h.slots) {
+        const isEl = sl.cat === 'element';
+        const picked = s.pick && s.pick.cat === sl.cat && s.pick.type === sl.type;
+        sl.bg.setTexture(picked ? 'btnSel' : 'btn').setDisplaySize(74, 60);
+        const unlocked = isEl ? EL.Elements.isUnlocked(scene, sl.type) : S.isUnlocked(scene, sl.type);
+        if (!unlocked) {
+          const need = isEl ? elDef(sl.type).unlock : EL.STRUCTURES[sl.type].unlock;
+          sl.icon.setAlpha(0.25);
+          sl.lock.setVisible(true);
+          sl.cost.setText('Wave ' + need).setColor(GREY).setX(sl.icon.x);
+          sl.cost2.setVisible(false); sl.sep.setVisible(false);
+          continue;
+        }
+        sl.lock.setVisible(false);
+        const cost = isEl ? elCost(sl.type) : stCost(EL.STRUCTURES[sl.type]);
+        const have = isEl ? s.power : s.matter;
+        const ok = have >= cost;
+        const tile = isEl ? elDef(sl.type).tile : null;
+        if (tile) {
+          const tc = tile.power || 0, tok = have >= tc;
+          sl.icon.setAlpha(ok || tok ? 1 : 0.45);
+          sl.cost.setText(String(cost)).setColor(ok ? GOLD : RED).setX(sl.icon.x - 19).setFontSize(12);
+          sl.cost2.setText(String(tc)).setColor(tok ? GOLD : RED).setVisible(true);
+          sl.sep.setVisible(true);
+        } else {
+          sl.icon.setAlpha(ok ? 1 : 0.45);
+          sl.cost.setText(cost + (isEl ? ' EP' : ' EM')).setColor(ok ? (isEl ? GOLD : TEAL) : RED).setX(sl.icon.x).setFontSize(13);
+          sl.cost2.setVisible(false); sl.sep.setVisible(false);
+        }
+      }
+
+      const b = s.selected;
+      const isCore = !!b && b.kind === 'core';
+      const isTile = !!b && b.category === 'element';
+      const showUp = !!b && !isTile, showSell = !!b && !isCore;
+      h.upBtn.bg.setVisible(showUp); h.upBtn.txt.setVisible(showUp);
+      h.sellBtn.bg.setVisible(showSell); h.sellBtn.txt.setVisible(showSell);
+
+      if (isTile) {
+        const td = elDef(b.type).tile || {};
+        h.title.setText(td.name || elName(b.type));
+        const lines = [];
+        if (b.kind === 'block') lines.push('HP ' + Math.ceil(b.hp) + ' / ' + b.maxHp);
+        lines.push(td.desc || '');
+        const sm = EL.Hud.tileSummary(td);
+        if (elDef(b.type).compound && sm) lines.push(sm);
+        if (s.pick && s.pick.cat === 'element') lines.push(EL.Hud.tileCombineText(scene, s.pick.type, b));
+        h.info.setText(lines.join('\n'));
+        h.sellBtn.txt.setText('Remove +' + Math.floor((EL.SELL_REFUND || 0) * (b.spentPower || 0)) + ' EP [X]');
+      } else if (b) {
+        const unattuned = b.kind === 'tower' && !b.form;
+        const name = b.form ? b.form.name : unattuned ? 'Mage Tower (no element)' : b.def.name;
+        h.title.setText(name + (isCore ? '  Lv ' + b.level : '  Lv ' + b.level));
+        const lines = ['HP ' + Math.ceil(b.hp) + ' / ' + b.maxHp];
+        if (b.kind === 'tower') {
+          if (b.form) {
+            let st = null;
+            try { st = EL.Towers.stats(b); } catch (e) { st = null; }
+            if (st) lines.push('Damage ' + Math.round(st.damage) + '  Range ' + Math.round(st.range));
+            const fe = b.form.element || b.element, fd = elDef(fe);
+            if (fd.compound && fd.recipe) lines.push('Recipe: ' + elName(fd.recipe[0]) + ' + ' + elName(fd.recipe[1]));
+            lines.push(EL.Hud.matchText(fe));
+            if (fd.tile) lines.push('Also placeable on the map');
+            if (s.pick && s.pick.cat === 'element') lines.push(EL.Hud.towerCombineText(scene, fe, s.pick.type, b));
+          } else lines.push('Pick an element and click this tower');
+        } else if (isCore) {
+          lines.push('Tower limit ' + S.towerLimit(scene) + (b.element ? '  Element ' + elName(b.element) : ''));
+          if (b.level <= 1) lines.push('Infuse any element to reach level 2');
+        } else if (b.def.desc) lines.push(b.def.desc);
+        h.info.setText(lines.join('\n'));
+
+        const u = S.upgradeInfo(scene, b) || {};
+        let ut;
+        if (u.max) ut = 'Max level';
+        else if (u.element) ut = 'Needs element';
+        else if (u.blocked) ut = u.blocked;
+        else ut = (u.matter || 0) + ' EM [U]';
+        h.upBtn.txt.setText(ut);
+        h.upBtn.txt.setColor(u.matter != null && s.matter < u.matter ? RED : '#ffffff');
+        if (showSell) {
+          const sv = S.sellValue(b) || {};
+          h.sellBtn.txt.setText('Sell +' + (sv.matter || 0) + ' EM [X]');
+        }
+      } else if (s.pick && s.pick.cat === 'structure') {
+        const d = EL.STRUCTURES[s.pick.type];
+        h.title.setText(d.name + '  ' + stCost(d) + ' EM');
+        h.info.setText((d.desc || '') + '\nClick an empty tile or Enter to build');
+      } else if (s.pick && s.pick.cat === 'element') {
+        const el = s.pick.type;
+        const tile = elDef(el).tile;
+        const cut = (t, n) => t.length > n ? t.slice(0, n - 1) + '.' : t;
+        const cur0 = s.cursor && S.at(scene, s.cursor.c, s.cursor.r);
+        if (cur0 && cur0.category === 'element') {
+          h.title.setText(elName(el) + ' on ' + ((elDef(cur0.type).tile || {}).name || elName(cur0.type)));
+          h.info.setText(EL.Hud.tileCombineText(scene, el, cur0));
+        } else if (tile) {
+          h.title.setText(elName(el) + ' - infuse ' + elCost(el) + ' | tile ' + (tile.power || 0) + ' EP');
+          h.info.setText(cut(EL.Hud.matchText(el), 38) + '\n' + cut(tile.desc || '', 38) +
+            '\nTower/Core: infuse - empty tile: place');
+        } else {
+          h.title.setText(elName(el) + ' - infuse ' + elCost(el) + ' EP');
+          let more = '\nClick a Mage Tower or the Core to infuse';
+          const cur = s.cursor && S.at(scene, s.cursor.c, s.cursor.r);
+          if (cur && cur.kind === 'tower' && cur.form) {
+            more = '\n' + EL.Hud.towerCombineText(scene, cur.form.element || cur.element, el, cur);
+          }
+          h.info.setText(EL.Hud.matchText(el) + more);
+        }
+      } else {
+        h.title.setText('Elements, Structures, Minions');
+        h.info.setText('Elements (EP) are infused into Structures (EM).\nMinions attack when you call the wave.\nPick 1-' + (structOrder().length + elemOrder().length) + ', then click a tile.');
+      }
+      EL.Hud.fitInfo(h);
+    },
+
+    fitInfo(h) {
+      h.title.setFontSize(h.title.text.length > 24 ? 13 : 15);
+      h.info.setFontSize(12);
+      if (h.info.height > 52) h.info.setFontSize(11);
+      if (h.info.height > 52) h.info.setFontSize(10);
+    },
+
+    combineText(have, add) {
+      const c = EL.Tech && EL.Tech.combine ? EL.Tech.combine(have, add) : null;
+      return c ? 'Combine: ' + elName(c) + ' (' + elCost(c) + ' EP)' : 'No recipe';
+    },
+
+    // 'Combine tile: Steam Cloud (30 EP)' or the reason from canCombineTile
+    tileCombineText(scene, el, tile) {
+      const E = EL.Elements;
+      if (!E || !E.canCombineTile) return 'No recipe';
+      const r = E.canCombineTile(scene, el, tile);
+      if (r === true) {
+        const c = EL.Tech && EL.Tech.combine ? EL.Tech.combine(tile.type, el) : null;
+        const td = c && elDef(c).tile;
+        return 'Combine tile: ' + (td && td.name || (c ? elName(c) : '?')) + ' (' + (td ? td.power : 0) + ' EP)';
+      }
+      return String(r);
+    },
+
+    // tower combine text; shows the reason when the compound cannot be a tower
+    towerCombineText(scene, have, add, b) {
+      const c = EL.Tech && EL.Tech.combine ? EL.Tech.combine(have, add) : null;
+      if (c && !elDef(c).tower) {
+        const r = EL.Elements && EL.Elements.canInfuse ? EL.Elements.canInfuse(scene, add, b) : null;
+        return typeof r === 'string' ? r : elName(c) + ' cannot go in a tower';
+      }
+      return EL.Hud.combineText(have, add);
+    },
+
+    tileSummary(td) {
+      if (!td) return '';
+      const p = [];
+      if (td.slow > 0) p.push('Slow ' + Math.round(td.slow * 100) + '%');
+      if (td.dps > 0) p.push(td.dps + ' dmg/s');
+      if ((td.dps > 0 && td.dpsFlyers) || (td.slow > 0 && td.slowFlyers)) p.push('hits flyers');
+      return p.join(' • ');
+    },
+
+    matchText(el) {
+      const d = elDef(el);
+      if (d.compound) {
+        const nm = a => (a || []).map(elName).join(', ') || 'none';
+        return 'Strong vs ' + nm(d.strongVs) + '; weak vs ' + nm(d.weakVs);
+      }
+      if (el === 'arcane') return 'Neutral vs all elements';
+      if (el === 'aether') return 'Strong vs Aether, neutral to all';
+      const beats = EL.BEATS && EL.BEATS[el], weak = EL.weakTo && EL.weakTo(el);
+      if (!beats || !weak) return 'Neutral vs all elements';
+      return 'Strong vs ' + EL.ELEMENT_NAMES[beats] + ', weak vs ' + EL.ELEMENT_NAMES[weak];
+    }
+  };
+})();

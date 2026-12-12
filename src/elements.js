@@ -1,0 +1,215 @@
+﻿// elements.js - OWNER: base-builder
+// Infusing elements (paid with Elemental Power) into structures. See docs/DESIGN.md.
+window.EL = window.EL || {};
+
+EL.Elements = {
+  def(el) { return EL.ELEMENT_DEFS[el]; },
+
+  isUnlocked(scene, el) {
+    const d = this.def(el);
+    return !!d && (d.unlock || 0) <= ((scene.state && scene.state.cleared) || 0);
+  },
+
+  // true, or a short reason string.
+  // What infusing `el` into `b` would produce: { target, d } or a reason string.
+  plan(scene, el, b) {
+    const d = this.def(el);
+    if (!d) return 'Unknown element';
+    if (!b || b.dead) return 'Pick a Mage Tower or the Core';
+    if (b.kind === 'tower') {
+      if (b.form && b.element) {
+        // Already infused: combine with the new element via the tech tree.
+        const have = b.element;
+        const c = EL.Tech && EL.Tech.combine ? EL.Tech.combine(have, el) : null;
+        const hn = (this.def(have) || {}).name || have;
+        if (!c || !this.def(c)) return 'No recipe for ' + hn + ' + ' + d.name;
+        const cd = this.def(c);
+        if (!this.isUnlocked(scene, c)) return 'Unlocks after wave ' + cd.unlock;
+        if (!EL.MAGE_FORMS[c]) return cd.name + ' cannot go in a tower';
+        return { target: c, d: cd };
+      }
+      if (d.compound) return 'Combine two elements to make ' + d.name;
+      if (!this.isUnlocked(scene, el)) return 'Unlocks after wave ' + d.unlock;
+      return { target: el, d };
+    }
+    if (b.kind === 'core') {
+      if (d.compound) return 'The Core takes base elements only';
+      if (!this.isUnlocked(scene, el)) return 'Unlocks after wave ' + d.unlock;
+      if (b.level > 1) return 'Core is already infused';
+      return { target: el, d };
+    }
+    return 'Only Mage Towers and the Core can be infused';
+  },
+
+  canInfuse(scene, el, b) {
+    const p = this.plan(scene, el, b);
+    if (typeof p === 'string') return p;
+    if (scene.state.power < p.d.power) return 'Not enough power';
+    return true;
+  },
+
+  infuse(scene, el, b) {
+    const ok = this.canInfuse(scene, el, b);
+    if (ok !== true) return ok;
+    const p = this.plan(scene, el, b);
+    el = p.target;
+    const d = p.d, s = scene.state;
+    s.power -= d.power;
+    b.spentPower = (b.spentPower || 0) + d.power;
+    b.element = el;
+    if (b.kind === 'tower') {
+      const form = EL.MAGE_FORMS[el];
+      const combining = !!b.form;
+      const ratio = b.maxHp > 0 ? Math.min(1, b.hp / b.maxHp) : 1;
+      b.form = form;
+      b.sprite.setTexture(form.texture);
+      b.maxHp = form.hp;
+      b.hp = combining ? Math.max(1, Math.round(form.hp * ratio)) : form.hp;
+    } else {
+      b.level = 2;
+      b.maxHp = b.hp = b.def.levels[1].hp;
+      scene.tweens.add({ targets: b.sprite, scale: 1.04, duration: 200, ease: 'Back.Out' });
+    }
+    const col = EL.ELEMENT_COLORS[el] !== undefined ? EL.ELEMENT_COLORS[el] : 0xffffff;
+    EL.Combat.burst(scene, b.x, b.y, col, 24);
+    const hex = '#' + col.toString(16).padStart(6, '0');
+    EL.Combat.floatText(scene, b.x, b.y - 24, b.kind === 'core' ? d.name + ' Core' : (b.form.name || d.name), hex);
+    return true;
+  },
+
+  // ---- element tiles (v3) --------------------------------------------------
+  colorHex(el) {
+    const col = EL.ELEMENT_COLORS[el] !== undefined ? EL.ELEMENT_COLORS[el] : 0xffffff;
+    return { col, hex: '#' + col.toString(16).padStart(6, '0') };
+  },
+
+  terrainAt(scene, c, r) {
+    const t = scene.state && scene.state.terrain;
+    return (t && t[r] && t[r][c]) || null;
+  },
+
+  // true, or a short reason string.
+  canPlaceTile(scene, el, c, r) {
+    const d = this.def(el);
+    if (!d) return 'Unknown element';
+    if (!d.tile) return d.name + ' cannot be placed on the map';
+    if (!this.isUnlocked(scene, el)) return 'Unlocks after wave ' + d.unlock;
+    if (!EL.Structures.inGrid(c, r)) return 'Outside the grid';
+    if (scene.state.grid[r][c] || this.terrainAt(scene, c, r)) return 'Tile is taken';
+    if (scene.state.power < d.tile.power) return 'Not enough power';
+    return true;
+  },
+
+  placeTile(scene, el, c, r) {
+    const ok = this.canPlaceTile(scene, el, c, r);
+    if (ok !== true) return ok;
+    const d = this.def(el), s = scene.state, T = EL.TILE, cost = d.tile.power;
+    s.power -= cost;
+    const x = EL.GRID_X + (c + 0.5) * T, y = EL.GRID_Y + (r + 0.5) * T;
+    const tex = 'tile_' + el;
+    const tile = this.makeTile(scene, el, c, r, cost);
+    const ch = this.colorHex(el);
+    EL.Combat.burst(scene, x, y, ch.col, 12);
+    EL.Combat.floatText(scene, x, y - 20, d.name, ch.hex);
+    return tile;
+  },
+
+  // Creates the tile object (block or terrain) for element `el` at c,r and registers it.
+  makeTile(scene, el, c, r, spentPower) {
+    const d = this.def(el), s = scene.state, T = EL.TILE;
+    const x = EL.GRID_X + (c + 0.5) * T, y = EL.GRID_Y + (r + 0.5) * T;
+    const tex = 'tile_' + el;
+    let tile;
+    if (d.tile.kind === 'block') {
+      const hp = d.tile.hp || 80;
+      tile = {
+        type: el, category: 'element', kind: 'block', def: d, c, r, size: 1, x, y,
+        hp, maxHp: hp, level: 1, element: el, form: null,
+        spentMatter: 0, spentPower, dead: false, flashT: 0, cd: 0
+      };
+      tile.sprite = scene.add.image(x, y, tex).setDepth(y);
+      s.grid[r][c] = tile;
+      s.structures.push(tile);
+      tile.sprite.setScale(0.5);
+      scene.tweens.add({ targets: tile.sprite, scale: 1, duration: 220, ease: 'Back.Out' });
+    } else {
+      if (!s.terrain) s.terrain = Array.from({ length: EL.ROWS }, () => new Array(EL.COLS).fill(null));
+      tile = { type: el, category: 'element', kind: 'terrain', c, r, x, y, size: 1, spentPower, dead: false };
+      tile.sprite = scene.add.image(x, y, tex).setDepth(-5);
+      s.terrain[r][c] = tile;
+      tile.sprite.setAlpha(0);
+      scene.tweens.add({ targets: tile.sprite, alpha: 1, duration: 220 });
+    }
+    return tile;
+  },
+
+  // What combining element `el` into tile `tile` would make: { target, d } or a reason string.
+  planTile(scene, el, tile) {
+    const d = this.def(el);
+    if (!d) return 'Unknown element';
+    if (!tile || tile.dead || (tile.kind !== 'terrain' && tile.kind !== 'block') || tile.category !== 'element') {
+      return 'Pick an element tile';
+    }
+    const have = tile.type;
+    const hd = this.def(have);
+    const hn = (hd && hd.name) || have;
+    const c = EL.Tech && EL.Tech.combine ? EL.Tech.combine(have, el) : null;
+    const cd = c ? this.def(c) : null;
+    if (!cd) return 'No recipe for ' + hn + ' + ' + d.name;
+    if (!cd.tile) return cd.name + ' cannot be placed on the map';
+    if (!this.isUnlocked(scene, c)) return 'Unlocks after wave ' + cd.unlock;
+    return { target: c, d: cd };
+  },
+
+  // true, or a short reason string.
+  canCombineTile(scene, el, tile) {
+    const p = this.planTile(scene, el, tile);
+    if (typeof p === 'string') return p;
+    if (scene.state.power < p.d.tile.power) return 'Not enough power';
+    return true;
+  },
+
+  // Replaces `tile` in place with the compound tile. Returns the new tile or a reason string.
+  combineTile(scene, el, tile) {
+    const ok = this.canCombineTile(scene, el, tile);
+    if (ok !== true) return ok;
+    const p = this.planTile(scene, el, tile);
+    const s = scene.state, cost = p.d.tile.power;
+    const c = tile.c, r = tile.r;
+    const spent = (tile.spentPower || 0) + cost;
+    const wasSelected = s.selected === tile;
+    s.power -= cost;
+    // Remove the old tile without a refund.
+    if (tile.kind === 'block') {
+      EL.Structures.remove(scene, tile);
+    } else {
+      tile.dead = true;
+      if (s.terrain && s.terrain[r] && s.terrain[r][c] === tile) s.terrain[r][c] = null;
+      if (tile.sprite) tile.sprite.destroy();
+    }
+    const nt = this.makeTile(scene, p.target, c, r, spent);
+    if (wasSelected) s.selected = nt;
+    const ch = this.colorHex(p.target);
+    EL.Combat.burst(scene, nt.x, nt.y, ch.col, 20);
+    EL.Combat.floatText(scene, nt.x, nt.y - 20, p.d.name, ch.hex);
+    return nt;
+  },
+
+  // Removes a placed tile and refunds Power. Earth blocks go through the structure path.
+  removeTile(scene, tile) {
+    if (!tile) return true;
+    const s = scene.state;
+    const refund = Math.floor(EL.SELL_REFUND * (tile.spentPower || 0));
+    s.power += refund;
+    if (tile.kind === 'block') {
+      EL.Structures.remove(scene, tile);
+    } else {
+      tile.dead = true;
+      if (s.terrain && s.terrain[tile.r] && s.terrain[tile.r][tile.c] === tile) s.terrain[tile.r][tile.c] = null;
+      if (tile.sprite) tile.sprite.destroy();
+      if (s.selected === tile) s.selected = null;
+    }
+    if (refund) EL.Combat.floatText(scene, tile.x, tile.y - 20, '+' + refund + ' EP', this.colorHex(tile.type).hex);
+    return true;
+  }
+};

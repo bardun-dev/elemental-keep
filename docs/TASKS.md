@@ -1,0 +1,60 @@
+# Task board
+
+Each task belongs to one lane, and each lane owns its own files (see `CLAUDE.md`), so agents
+in different lanes can work at the same time without touching each other's code.
+Pick a task in your lane, mark it `[~]` while working, `[x]` when done with a short note.
+
+Status: `[ ]` open · `[~]` in progress · `[x]` done
+
+## Balance — balance-designer (`src/config.js`)
+- [ ] B1 Play-test waves 1–10 (`node tools/serve.mjs`) and tune enemy HP growth so wave 10 is hard but fair.
+- [ ] B2 Add a second boss for every 10th wave (config entry only; ask enemy-engineer to spawn it).
+- [ ] B3 Make walls cheaper per upgrade level and stronger against Earth golems.
+
+## Art — art-director (`src/textures.js`)
+- [ ] A1 Give each tower a distinct look at level 2 and 3 (`tower_water_2`, ... ) and tell combat-engineer the keys.
+- [ ] A2 Add decorative tiles (flowers, rocks) for the battlefield edges.
+- [ ] A3 Redraw the Rock Golem bigger and chunkier.
+
+## Base — base-builder (`src/buildings.js`, `src/save.js`)
+- [ ] D1 Remember the last base layout in the save and offer "Rebuild last base" on start.
+- [ ] D2 Add a 2x2 "Elemental Shrine" building that boosts nearby towers by 15%.
+- [ ] D3 Allow moving a building for free during the build phase.
+
+## Combat — combat-engineer (`src/towers.js`, `src/combat.js`)
+- [ ] C1 Tower targeting modes (closest to Core / strongest / first) switchable per tower.
+- [ ] C2 Elemental combos: a burning enemy hit by Water makes a steam cloud that blinds nearby foes.
+- [ ] C3 Use the level-2/3 textures from A1 when a tower upgrades.
+
+## Enemies — enemy-engineer (`src/enemies.js`, `src/waves.js`)
+- [ ] E1 Healer enemy (Aether) that restores nearby allies.
+- [ ] E2 Smarter pathing: walk around walls when a gap is close instead of always breaking them.
+- [ ] E3 Show the next wave's composition during the build phase (data only; ui-engineer draws it).
+
+## UI — ui-engineer (`src/hud.js`, `src/scenes/MenuScenes.js`)
+- [ ] U1 Next-wave preview panel using E3's data.
+- [ ] U2 Sound effects made in code with the Web Audio API (no sound files), with an M key / button to mute.
+- [ ] U3 A "How to play" page on the title screen (H key or tap a button).
+
+## QA — qa-tester (`tools/`, read-only elsewhere)
+- [ ] Q1 Add a headless simulation script that runs 10 waves with a fixed base and reports when the Core falls.
+- [ ] Q2 After each merged task: run check, build, play one wave, report bugs below.
+
+## Done
+- [x] F1 Mage Tower start + wave unlocks, 4x4 Core (2026-12-11) — balance-designer: config (mage def, `unlock` schedule, 8-slot build order, hall size 4 / 2400 hp); art-director: `tower_mage`, `proj_arcane`, `lock`, 192px `hall`; base-builder: `isUnlocked` + locked check in `place()`; enemy-engineer: `state.cleared`, unlock banner, edge-reach for big buildings, spawn guard; ui-engineer: 8-slot bar with locks, title updates; lead: GameScene keys 1-8, centred Core, state.cleared, play-test.
+
+- [x] F2 Elements / Structures / Minions redesign (2026-12-11), contract in docs/DESIGN.md — lead: renamed modules (structures.js, minions.js, EL.Structures, EL.Minions, state.power, core), DESIGN.md, GameScene picks/infusion/call-wave, sim play-test; balance-designer: config split into ELEMENTS/STRUCTURES/MAGE_FORMS/MINIONS, two currencies, Core levels and tower limits 4/6/9, Matter 6/s; art-director: elemental Mage Tower sprites, el_* icons, icon_power/icon_matter; base-builder: EL.Structures (tower limit, Matter trickle/cap, upgrades) and new EL.Elements (infusion); combat-engineer: only infused towers fire, stats from form; enemy-engineer: minions naming/targeting, player-called waves, unlock banner; ui-engineer: two-currency top bar, Structures/Elements bar, info panel, title text.
+
+- [x] F3 Element tiles: Water pools, Earth blocks, Fire patches placed on the map (2026-12-12), contract in docs/DESIGN.md "Element tiles (v3)" — lead: contract, GameScene clicks/preview/select/remove, rule tests; balance-designer: tile numbers (12/8/18 EP); art-director: tile_water/tile_earth/tile_fire; base-builder: canPlaceTile/placeTile/terrainAt/removeTile, terrain blocks structures; enemy-engineer: slow/burn/resist effects, Air passes Earth blocks; ui-engineer: dual costs, panel texts, title line.
+- [x] F4 Stone Wall removed, main menu, Dev Mode tech tree (2026-12-12), contract in docs/DESIGN.md "v4" — lead: contract, stubs/wiring, M key, combine range preview, tests; balance-designer: wall removal, TECH_LIMITS, compound-aware matchup; art-director: wall texture removed, EL.makeElementTextures; base-builder: EL.Tech (recipes, validation, storage, export/import), Steam/Magma/Storm built-ins, combining in infuse; combat-engineer: generic tower payload (any stat mix); ui-engineer: main menu, Menu button, combine info, DevScene editor.
+- [x] F5 Elements as towers and/or map tiles (2026-12-12), contract docs/DESIGN.md "v5" — lead: contract, GameScene tile combining + cursor, tests; balance-designer: generic tile schema for base tiles, TECH_TILE_LIMITS; art-director: tile_<id> for any element; base-builder: optional tower/tile, canCombineTile/combineTile, Steam Cloud/Lava Pool; enemy-engineer: minions read only the generic schema; ui-engineer: Dev Mode switches + tile section, HUD combine/tile texts.
+
+## Ideas noted during F2
+- [ ] Elemental Power has no sink once towers are infused (it piles up by wave 8+). Partly addressed by F3 element tiles; watch in play-tests — balance-designer.
+- [ ] A minion parked at a Core corner out of tower range stalls a wave. Idea: the Core gets a short-range pulse once infused — combat-engineer.
+
+## Requests (cross-lane)
+<!-- Format: - [ ] to <owner>: what you need, why — from <your role> -->
+
+## Bugs
+<!-- Format: - [ ] <file>: what happens, how to reproduce — found by <role> -->

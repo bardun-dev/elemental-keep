@@ -1,0 +1,183 @@
+﻿// structures.js — OWNER: base-builder
+// The base: the grid, placing, upgrading, selling, damaging and destroying buildings,
+// and the income of Essence Wells.
+window.EL = window.EL || {};
+
+EL.Structures = {
+  def(type) { return EL.STRUCTURES[type]; },
+
+  // Grid tile under a world position.
+  tileAt(x, y) {
+    return { c: Math.floor((x - EL.GRID_X) / EL.TILE), r: Math.floor((y - EL.GRID_Y) / EL.TILE) };
+  },
+
+  inGrid(c, r) { return c >= 0 && r >= 0 && c < EL.COLS && r < EL.ROWS; },
+
+  at(scene, c, r) { return this.inGrid(c, r) ? scene.state.grid[r][c] : null; },
+
+  isUnlocked(scene, type) {
+    const d = this.def(type);
+    return !!d && (d.unlock || 0) <= ((scene.state && scene.state.cleared) || 0);
+  },
+
+  canPlace(scene, type, c, r) {
+    const n = this.def(type).size || 1;
+    for (let dr = 0; dr < n; dr++) for (let dc = 0; dc < n; dc++) {
+      if (!this.inGrid(c + dc, r + dr) || scene.state.grid[r + dr][c + dc]) return false;
+      const trow = scene.state.terrain && scene.state.terrain[r + dr];
+      if (trow && trow[c + dc]) return false;
+    }
+    return true;
+  },
+
+  // ---- helpers -------------------------------------------------------------
+  coreLevel(scene) { const c = scene.state.core; return c && !c.dead ? c.level : 1; },
+  coreLevelDef(scene) {
+    const c = EL.STRUCTURES.core, lv = this.coreLevel(scene);
+    return c.levels[Math.min(lv, c.levels.length) - 1];
+  },
+  towerCount(scene) { return scene.state.structures.filter(b => b.kind === 'tower' && !b.dead).length; },
+  towerLimit(scene) { return this.coreLevelDef(scene).towers; },
+  matterCap(scene) { return this.coreLevelDef(scene).matterCap; },
+  maxLevel(b) { return b.kind === 'core' ? b.def.levels.length : EL.MAX_LEVEL; },
+
+  // Max HP of a structure at its current level / form.
+  hpFor(b) {
+    if (b.kind === 'core') return b.def.levels[b.level - 1].hp;
+    const base = b.form ? b.form.hp : b.def.hp;
+    return Math.round(base * (1 + 0.5 * (b.level - 1)));
+  },
+
+  // Returns the new structure, or a short string saying why it could not be built.
+  place(scene, type, c, r, free) {
+    const s = scene.state, d = this.def(type);
+    if (!d) return 'Unknown structure';
+    if (!free && !this.isUnlocked(scene, type)) return 'Unlocks after wave ' + d.unlock;
+    if (!free && d.kind === 'tower' && this.towerCount(scene) >= this.towerLimit(scene)) return 'Tower limit reached';
+    if (!this.canPlace(scene, type, c, r)) return 'Tile is taken';
+    const cost = d.kind === 'core' ? 0 : (d.matter || 0);
+    if (!free && s.matter < cost) return 'Not enough matter';
+    if (!free) s.matter -= cost;
+
+    const n = d.size || 1, T = EL.TILE;
+    const x = EL.GRID_X + (c + n / 2) * T, y = EL.GRID_Y + (r + n / 2) * T;
+    const hp = d.kind === 'core' ? d.levels[0].hp : d.hp;
+    const b = {
+      type, def: d, category: 'structure', kind: d.kind,
+      c, r, size: n, x, y, hp, maxHp: hp, level: 1, cd: 0,
+      element: null, form: null,
+      spentMatter: free ? 0 : cost, spentPower: 0, dead: false, flashT: 0
+    };
+    b.sprite = scene.add.image(x, y - (n === 1 ? 4 : 6), d.texture).setDepth(y);
+    for (let dr = 0; dr < n; dr++) for (let dc = 0; dc < n; dc++) s.grid[r + dr][c + dc] = b;
+    s.structures.push(b);
+
+    b.sprite.setScale(0.5);
+    scene.tweens.add({ targets: b.sprite, scale: 1, duration: 220, ease: 'Back.Out' });
+    return b;
+  },
+
+  upgradeInfo(scene, b) {
+    if (!b || b.dead) return { max: true };
+    if (b.kind === 'block') return { blocked: 'Elements cannot be upgraded' };
+    if (b.level >= this.maxLevel(b)) return { max: true };
+    if (b.kind === 'core') {
+      if (b.level === 1) return { element: true };
+      return { matter: b.def.levels[b.level].matter };
+    }
+    if (b.kind === 'tower' && !b.form) return { blocked: 'Infuse an element first' };
+    return { matter: b.def.upgradeMatter[b.level - 1] };
+  },
+  canUpgrade(b) {
+    const i = this.upgradeInfo(null, b);
+    return i.matter !== undefined;
+  },
+
+  upgrade(scene, b) {
+    const s = scene.state;
+    const info = this.upgradeInfo(scene, b);
+    if (info.max) return 'Already at max level';
+    if (info.element) return 'Infuse an element to reach level 2';
+    if (info.blocked) return info.blocked;
+    if (s.matter < info.matter) return 'Not enough matter';
+    s.matter -= info.matter;
+    b.spentMatter += info.matter;
+    b.level += 1;
+    b.maxHp = this.hpFor(b);
+    b.hp = b.maxHp;
+    scene.tweens.add({ targets: b.sprite, scale: 1 + 0.08 * (b.level - 1), duration: 200, ease: 'Back.Out' });
+    EL.Combat.burst(scene, b.x, b.y, 0xffd34d, 10);
+    return true;
+  },
+
+  sellValue(b) {
+    return {
+      matter: Math.floor((b.spentMatter || 0) * EL.SELL_REFUND),
+      power: Math.floor((b.spentPower || 0) * EL.SELL_REFUND)
+    };
+  },
+
+  sell(scene, b) {
+    if (!b || b.kind === 'core') return 'The Core cannot be sold';
+    if (b.kind === 'terrain') return EL.Elements.removeTile(scene, b);
+    const v = this.sellValue(b);
+    scene.state.matter += v.matter;
+    scene.state.power += v.power;
+    const txt = (v.matter ? '+' + v.matter + ' EM ' : '') + (v.power ? '+' + v.power + ' EP' : '');
+    if (txt) EL.Combat.floatText(scene, b.x, b.y - 20, txt.trim(), '#7dffb0');
+    this.remove(scene, b);
+    return true;
+  },
+  damage(scene, b, amount) {
+    if (b.dead) return;
+    b.hp -= amount;
+    b.flashT = 90;
+    if (b.hp <= 0) this.destroy(scene, b);
+  },
+
+  destroy(scene, b) {
+    EL.Combat.burst(scene, b.x, b.y, b.element && EL.ELEMENT_COLORS && EL.ELEMENT_COLORS[b.element] !== undefined ? EL.ELEMENT_COLORS[b.element] : 0x9a948a, b.kind === 'core' ? 40 : 12);
+    scene.cameras.main.shake(b.kind === 'core' ? 500 : 120, b.kind === 'core' ? 0.012 : 0.004);
+    this.remove(scene, b);
+    if (b.kind === 'core') scene.endGame();
+  },
+
+  remove(scene, b) {
+    const s = scene.state;
+    b.dead = true;
+    for (let dr = 0; dr < b.size; dr++) for (let dc = 0; dc < b.size; dc++) {
+      if (s.grid[b.r + dr][b.c + dc] === b) s.grid[b.r + dr][b.c + dc] = null;
+    }
+    const i = s.structures.indexOf(b);
+    if (i >= 0) s.structures.splice(i, 1);
+    b.sprite.destroy();
+    if (s.selected === b) s.selected = null;
+  },
+
+  update(scene, dt) {
+    const s = scene.state;
+    for (const b of s.structures) {
+      if (b.flashT > 0) {
+        b.flashT -= dt;
+        if (b.flashT > 0) b.sprite.setTint(0xff9a9a); else b.sprite.clearTint();
+      }
+    }
+    if (s.phase === 'build') {
+      // Matter trickles in between waves, up to the Core's cap (fractional is fine).
+      const cap = this.matterCap(scene);
+      if (s.matter < cap) s.matter = Math.min(cap, s.matter + EL.MATTER_RATE * dt / 1000);
+      return;
+    }
+    // Wells pay out once a second while a wave is running.
+    s.wellTimer += dt;
+    while (s.wellTimer >= 1000) {
+      s.wellTimer -= 1000;
+      for (const b of s.structures) {
+        if (b.kind !== 'well') continue;
+        const gain = b.def.income * b.level;
+        s.power += gain;
+        if (Math.random() < 0.35) EL.Combat.floatText(scene, b.x, b.y - 18, '+' + gain, '#2fe0d0');
+      }
+    }
+  }
+};

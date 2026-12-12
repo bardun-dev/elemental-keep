@@ -1,0 +1,583 @@
+// DevScene.js — OWNER: ui-engineer
+// Dev Mode: tech tree view + compound element editor. See docs/DESIGN.md "v4".
+// Left: the tree drawn in Phaser. Right: a plain-DOM form overlay (removed on shutdown).
+window.EL = window.EL || {};
+
+(function () {
+  const TREE_W = 560;                 // width of the tree area on the canvas
+  const FALLBACK_STATS = {
+    damage: [1, 999, 1, 10], range: [30, 600, 5, 160], rate: [0.1, 10, 0.05, 1], projSpeed: [100, 1200, 10, 400],
+    airBonus: [0, 5, 0.1, 0], splash: [0, 200, 1, 0], slow: [0, 0.9, 0.05, 0], slowTime: [0, 10, 0.1, 0],
+    burn: [0, 100, 1, 0], burnTime: [0, 10, 0.1, 0], chain: [0, 10, 1, 0], chainRange: [0, 300, 5, 0],
+    minRange: [0, 300, 5, 0], hp: [10, 2000, 5, 100]
+  };
+  const toHex = n => '#' + ('000000' + (n >>> 0).toString(16)).slice(-6);
+  const isInput = () => {
+    const a = document.activeElement;
+    return !!a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName);
+  };
+
+  function limits() {
+    const out = {};
+    const L = EL.TECH_LIMITS;
+    if (L) for (const k of Object.keys(L)) out[k] = L[k];
+    else for (const k of Object.keys(FALLBACK_STATS)) {
+      const f = FALLBACK_STATS[k]; out[k] = { min: f[0], max: f[1], step: f[2], default: f[3] };
+    }
+    return out;
+  }
+  const boolStats = () => EL.TECH_BOOL || ['hitsAir', 'lob'];
+  const allDefs = () => (EL.Tech && EL.Tech.list ? EL.Tech.list() : []);
+  const isBase = id => (EL.ELEMENTS || []).indexOf(id) >= 0;
+  function colorNum(def) {
+    if (!def) return 0xffffff;
+    if (typeof def.color === 'number') return def.color;
+    if (typeof def.color === 'string' && /^#[0-9a-f]{6}$/i.test(def.color)) return parseInt(def.color.slice(1), 16);
+    return (EL.ELEMENT_COLORS && EL.ELEMENT_COLORS[def.id]) || 0xffffff;
+  }
+
+  EL.DevScene = class DevScene extends Phaser.Scene {
+    constructor() { super('Dev'); }
+
+    create() {
+      this.cameras.main.setBackgroundColor('#0d1020');
+      this.sel = null; this.isNew = false; this.cursor = 0; this.resetArmed = false;
+      this.treeObjs = []; this.nodePos = {}; this.order = [];
+
+      const bg = this.add.graphics();
+      bg.fillStyle(0x12152a, 1); bg.fillRect(0, 0, TREE_W, EL.H);
+      bg.fillStyle(0x2a3050, 1); bg.fillRect(TREE_W - 2, 0, 2, EL.H);
+      this.add.text(16, 12, 'DEV MODE - Tech tree', { fontFamily: EL.FONT, fontSize: '22px', color: '#ffd34d', fontStyle: 'bold' });
+      this.add.text(16, 42, 'Click a node, or arrows + Enter. N: new   B: back to menu', {
+        fontFamily: EL.FONT, fontSize: '13px', color: '#9aa3c7', wordWrap: { width: TREE_W - 30 } });
+      this.graph = this.add.graphics();
+      this.previewLabel = this.add.text(16, 712, '', { fontFamily: EL.FONT, fontSize: '13px', color: '#c9d0ee' });
+      this.preview = null;
+
+      // keyboard: not while typing in the form
+      this.input.keyboard.disableGlobalCapture();
+      this.input.keyboard.on('keydown', ev => this.onKey(ev));
+
+      this.buildDom();
+      this.onResize = () => this.placeDom();
+      window.addEventListener('resize', this.onResize);
+      this.scale.on('resize', this.onResize);
+      this.events.once('shutdown', () => this.cleanup());
+      this.events.once('destroy', () => this.cleanup());
+
+      this.redraw();
+      const first = allDefs().find(d => !isBase(d.id));
+      if (first) this.select(first.id); else this.newDef();
+      this.time.delayedCall(50, () => this.placeDom());
+    }
+
+    cleanup() {
+      if (this.cleaned) return; this.cleaned = true;
+      window.removeEventListener('resize', this.onResize);
+      if (this.scale) this.scale.off('resize', this.onResize);
+      if (this.root && this.root.parentNode) this.root.parentNode.removeChild(this.root);
+      if (this.input && this.input.keyboard) this.input.keyboard.enableGlobalCapture();
+    }
+
+    // ---------------------------------------------------------------- tree
+    redraw() {
+      this.treeObjs.forEach(o => o.destroy()); this.treeObjs = [];
+      const defs = allDefs(), tier = id => (EL.Tech.tier ? EL.Tech.tier(id) : isBase(id) ? 0 : 1);
+      const cols = [];
+      defs.forEach(d => { const t = tier(d.id); (cols[t] = cols[t] || []).push(d); });
+      for (let i = 0; i < cols.length; i++) cols[i] = cols[i] || [];
+      const T = cols.length, pos = {}; this.order = [];
+      cols.forEach((col, t) => {
+        const x = T === 1 ? TREE_W / 2 : 56 + t * ((TREE_W - 112) / (T - 1));
+        const gap = Math.min(78, 560 / Math.max(1, col.length));
+        col.forEach((d, i) => {
+          const y = 390 + (i - (col.length - 1) / 2) * gap;
+          pos[d.id] = { x, y, d }; this.order.push(d.id);
+        });
+      });
+      this.nodePos = pos;
+      const g = this.graph; g.clear();
+      // edges
+      g.lineStyle(2, 0x4a5382, 1);
+      defs.forEach(d => (d.recipe || []).forEach(r => {
+        if (pos[r] && pos[d.id]) g.lineBetween(pos[r].x, pos[r].y, pos[d.id].x, pos[d.id].y);
+      }));
+      this.order.forEach((id, idx) => {
+        const p = pos[id], c = colorNum(p.d), selected = id === this.sel;
+        if (selected) { g.lineStyle(4, 0xffffff, 1); g.strokeCircle(p.x, p.y, 25); }
+        if (idx === this.cursor && !isInput()) { g.lineStyle(2, 0xffd34d, 1); g.strokeCircle(p.x, p.y, 29); }
+        g.fillStyle(c, 1); g.fillCircle(p.x, p.y, 19);
+        g.lineStyle(2, 0x0b0d16, 1); g.strokeCircle(p.x, p.y, 19);
+        const t = this.add.text(p.x, p.y + 30, p.d.name || id, {
+          fontFamily: EL.FONT, fontSize: '12px', color: selected ? '#ffffff' : '#c9d0ee',
+          fontStyle: selected ? 'bold' : 'normal', stroke: '#0b0d16', strokeThickness: 3
+        }).setOrigin(0.5, 0);
+        const z = this.add.zone(p.x, p.y + 6, 80, 62).setInteractive({ useHandCursor: true });
+        z.on('pointerdown', () => { this.cursor = idx; this.select(id); });
+        this.treeObjs.push(t, z);
+      });
+    }
+
+    onKey(ev) {
+      if (isInput()) return;
+      const k = (ev.key || '').toLowerCase();
+      const n = this.order.length;
+      if (k === 'b') return this.back();
+      if (k === 'n') return this.newDef();
+      if (k === 's') return this.doSave();
+      if (k === 'delete') return this.doDelete();
+      if (k === 'e') return this.toggleBox('export');
+      if (k === 'i') return this.toggleBox('import');
+      if (k === 'r') return this.doReset();
+      if (k === 'p') return this.playTest();
+      if (!n) return;
+      const col = id => (EL.Tech.tier ? EL.Tech.tier(id) : 0);
+      const cur = this.order[this.cursor];
+      let moved = false;
+      if (k === 'arrowdown' || k === 'arrowup') {
+        const same = this.order.filter(id => col(id) === col(cur));
+        const i = same.indexOf(cur), j = (i + (k === 'arrowdown' ? 1 : -1) + same.length) % same.length;
+        this.cursor = this.order.indexOf(same[j]); moved = true;
+      } else if (k === 'arrowleft' || k === 'arrowright') {
+        const nt = col(cur) + (k === 'arrowright' ? 1 : -1);
+        const cand = this.order.filter(id => col(id) === nt);
+        if (cand.length) {
+          const cy = this.nodePos[cur].y;
+          cand.sort((a, b) => Math.abs(this.nodePos[a].y - cy) - Math.abs(this.nodePos[b].y - cy));
+          this.cursor = this.order.indexOf(cand[0]); moved = true;
+        }
+      } else if (k === 'enter' || k === ' ') {
+        return this.select(cur);
+      }
+      if (moved) this.redraw();
+    }
+
+    // ---------------------------------------------------------------- DOM
+    buildDom() {
+      const css = document.createElement('style');
+      css.textContent =
+        '.ekd{position:fixed;box-sizing:border-box;overflow-y:auto;background:#12152a;color:#e8ecff;' +
+        'font:13px system-ui,Segoe UI,Arial,sans-serif;padding:10px 12px;border-left:2px solid #2a3050;z-index:50}' +
+        '.ekd *{box-sizing:border-box;font-family:inherit}' +
+        '.ekd h3{margin:4px 0 8px;font-size:16px;color:#ffd34d}' +
+        '.ekd label{display:block;margin:6px 0 2px;color:#9aa3c7;font-size:12px}' +
+        '.ekd input[type=text],.ekd input[type=number],.ekd select,.ekd textarea{width:100%;background:#1a1e36;color:#e8ecff;' +
+        'border:1px solid #3a4272;border-radius:4px;padding:4px 6px;font-size:13px}' +
+        '.ekd input[type=color]{width:60px;height:26px;background:#1a1e36;border:1px solid #3a4272;padding:0}' +
+        '.ekd input:disabled,.ekd select:disabled{opacity:.55}' +
+        '.ekd button{background:#2b3354;color:#fff;border:1px solid #5a648f;border-radius:5px;padding:6px 9px;margin:2px 3px 2px 0;' +
+        'cursor:pointer;font-size:12px;font-weight:600}.ekd button:hover{background:#3b4574}' +
+        '.ekd .row{display:flex;gap:8px}.ekd .row>div{flex:1}' +
+        '.ekd .chk{display:inline-block;margin:2px 10px 2px 0;color:#e8ecff;font-size:12px}' +
+        '.ekd .chk input{margin-right:4px}' +
+        '.ekd .stats{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}' +
+        '.ekd .msg{min-height:18px;margin:6px 0;font-weight:600}' +
+        '.ekd .note{color:#9aa3c7;font-size:12px;margin:4px 0}' +
+        '.ekd textarea{height:110px;font:12px monospace}';
+      const root = document.createElement('div');
+      root.className = 'ekd';
+      root.appendChild(css);
+      this.root = root;
+
+      const mk = (tag, props, kids) => {
+        const e = document.createElement(tag);
+        if (props) Object.keys(props).forEach(k => { if (k === 'text') e.textContent = props[k]; else e[k] = props[k]; });
+        (kids || []).forEach(c => e.appendChild(c));
+        return e;
+      };
+      this.mk = mk;
+      const btn = (label, fn) => {
+        const b = mk('button', { text: label, type: 'button' });
+        b.addEventListener('click', () => { fn(); b.blur(); });
+        return b;
+      };
+      const bar = mk('div');
+      bar.appendChild(btn('New [N]', () => this.newDef()));
+      bar.appendChild(btn('Save [S]', () => this.doSave()));
+      bar.appendChild(btn('Delete [Del]', () => this.doDelete()));
+      bar.appendChild(btn('Export [E]', () => this.toggleBox('export')));
+      bar.appendChild(btn('Import [I]', () => this.toggleBox('import')));
+      this.resetBtn = btn('Reset to built-in [R]', () => this.doReset());
+      bar.appendChild(this.resetBtn);
+      bar.appendChild(btn('Play test [P]', () => this.playTest()));
+      bar.appendChild(btn('Back to menu [B]', () => this.back()));
+      root.appendChild(bar);
+      this.msg = mk('div', { className: 'msg' });
+      root.appendChild(this.msg);
+
+      this.editor = mk('div');
+      root.appendChild(this.editor);
+
+      // export / import boxes
+      this.exportBox = mk('div'); this.exportBox.style.display = 'none';
+      this.exportArea = mk('textarea', { readOnly: true });
+      this.exportBox.appendChild(mk('h3', { text: 'Export' }));
+      this.exportBox.appendChild(this.exportArea);
+      this.exportBox.appendChild(btn('Copy', () => this.copyExport()));
+      this.exportBox.appendChild(mk('div', { className: 'note', text: 'Paste into src/custom-elements.js so every player gets it' }));
+      this.importBox = mk('div'); this.importBox.style.display = 'none';
+      this.importArea = mk('textarea', { placeholder: 'Paste a JSON array of definitions' });
+      this.importBox.appendChild(mk('h3', { text: 'Import' }));
+      this.importBox.appendChild(this.importArea);
+      this.importBox.appendChild(btn('Apply', () => this.doImport()));
+      root.appendChild(this.exportBox);
+      root.appendChild(this.importBox);
+
+      // keep keystrokes in the form away from the game
+      root.addEventListener('keydown', e => e.stopPropagation());
+      document.body.appendChild(root);
+      this.placeDom();
+    }
+
+    placeDom() {
+      if (!this.root) return;
+      const canvas = this.game.canvas;
+      const r = canvas.getBoundingClientRect();
+      const s = r.width / EL.W;
+      this.root.style.left = (r.left + TREE_W * s) + 'px';
+      this.root.style.top = r.top + 'px';
+      this.root.style.width = (r.width - TREE_W * s) + 'px';
+      this.root.style.height = r.height + 'px';
+    }
+
+    say(text, ok) { this.msg.textContent = text || ''; this.msg.style.color = ok ? '#5fe08a' : '#ff7a6a'; }
+
+    // ---------------------------------------------------------------- editor form
+    newDef() {
+      const lim = limits(), ids = allDefs().map(d => d.id), tower = {};
+      Object.keys(lim).forEach(k => { tower[k] = lim[k].default; });
+      boolStats().forEach(k => { tower[k] = false; });
+      this.sel = null; this.isNew = true;
+      this.renderEditor({
+        id: '', name: '', color: '#88ccff', recipe: [ids[0] || 'fire', ids[1] || ids[0] || 'water'],
+        power: 50, unlock: 0, desc: '', strongVs: [], weakVs: [], tower, tile: null
+      }, true);
+      this.say('');
+      this.redraw();
+    }
+
+    select(id) {
+      const d = EL.Tech.get(id);
+      if (!d) return;
+      this.sel = id; this.isNew = false;
+      this.cursor = Math.max(0, this.order.indexOf(id));
+      this.say('');
+      if (isBase(id)) this.renderBase(d); else this.renderEditor(d, false);
+      this.showPreview(id);
+      this.redraw();
+    }
+
+    renderBase(d) {
+      const mk = this.mk, e = this.editor; e.innerHTML = '';
+      e.appendChild(mk('h3', { text: (d.name || d.id) + ' (base element, read-only)' }));
+      const form = (EL.MAGE_FORMS && EL.MAGE_FORMS[d.id]) || d.tower || {};
+      const ed = (EL.ELEMENT_DEFS && EL.ELEMENT_DEFS[d.id]) || d;
+      const lines = ['id: ' + d.id, 'colour: ' + toHex(colorNum(d)), 'EP cost: ' + (ed.power != null ? ed.power : '-'),
+        'unlock wave: ' + (ed.unlock != null ? ed.unlock : '-'), ed.desc || ''];
+      Object.keys(form).forEach(k => {
+        if (typeof form[k] === 'number' || typeof form[k] === 'boolean') lines.push(k + ': ' + form[k]);
+      });
+      const tl = ed.tile;
+      if (tl) {
+        const pc = o => Object.keys(o || {}).filter(k => k !== 'other' && o[k] !== 1).map(k => k + ' x' + o[k]).join(', ');
+        lines.push('', 'Map tile: ' + (tl.name || '') + ' (' + tl.kind + ', ' + (tl.power || 0) + ' EP)', tl.desc || '',
+          'dps: ' + (tl.dps || 0) + (tl.dpsFlyers ? ' (hits flyers)' : ''),
+          'slow: ' + (tl.slow || 0) + (tl.slowFlyers ? ' (slows flyers)' : ''));
+        if (tl.kind === 'block') lines.push('hp: ' + tl.hp, 'passes through: ' + ((tl.passBy || []).join(', ') || 'none'));
+        const a = pc(tl.dpsMult), b = pc(tl.slowMult), c = pc(tl.resist);
+        if (a) lines.push('damage mult: ' + a); if (b) lines.push('slow mult: ' + b); if (c) lines.push('block dmg taken: ' + c);
+      }
+      e.appendChild(mk('pre', { textContent: lines.join('\n'), style: 'white-space:pre-wrap;color:#c9d0ee' }));
+    }
+
+    renderEditor(def, isNew) {
+      const mk = this.mk, e = this.editor; e.innerHTML = '';
+      const lim = limits(), ids = allDefs().map(d => d.id);
+      const names = {}; allDefs().forEach(d => { names[d.id] = d.name || d.id; });
+      const f = this.f = {};
+      e.appendChild(mk('h3', { text: isNew ? 'New compound element' : 'Edit ' + (def.name || def.id) }));
+      const field = (label, input) => { const w = mk('div'); w.appendChild(mk('label', { text: label })); w.appendChild(input); return w; };
+
+      f.id = mk('input', { type: 'text', value: def.id || '', disabled: !isNew, placeholder: 'lowercase a-z 0-9 _' });
+      f.name = mk('input', { type: 'text', value: def.name || '' });
+      f.color = mk('input', { type: 'color', value: typeof def.color === 'string' ? def.color : toHex(colorNum(def)) });
+      const sel = v => {
+        const s = mk('select');
+        ids.forEach(id => { const o = mk('option', { value: id, text: names[id] + ' (' + id + ')' }); if (id === v) o.selected = true; s.appendChild(o); });
+        return s;
+      };
+      f.a = sel((def.recipe || [])[0]); f.b = sel((def.recipe || [])[1]);
+      const num = (v, min, max, step) => mk('input', { type: 'number', value: v, min, max, step });
+      f.power = num(def.power != null ? def.power : 50, 0, 9999, 1);
+      f.unlock = num(def.unlock || 0, 0, 99, 1);
+      f.desc = mk('input', { type: 'text', value: def.desc || '' });
+
+      let r = mk('div', { className: 'row' }); r.appendChild(field('Id', f.id)); r.appendChild(field('Name', f.name)); r.appendChild(field('Colour', f.color)); e.appendChild(r);
+      r = mk('div', { className: 'row' }); r.appendChild(field('Ingredient A', f.a)); r.appendChild(field('Ingredient B', f.b)); e.appendChild(r);
+      r = mk('div', { className: 'row' }); r.appendChild(field('EP cost', f.power)); r.appendChild(field('Unlock wave', f.unlock)); e.appendChild(r);
+      e.appendChild(field('Description', f.desc));
+
+      const checks = (title, chosen) => {
+        const w = mk('div'); w.appendChild(mk('label', { text: title })); const boxes = {};
+        ids.forEach(id => {
+          const cb = mk('input', { type: 'checkbox', checked: (chosen || []).indexOf(id) >= 0 });
+          boxes[id] = cb;
+          const l = mk('span', { className: 'chk' }); l.appendChild(cb); l.appendChild(document.createTextNode(names[id]));
+          w.appendChild(l);
+        });
+        e.appendChild(w); return boxes;
+      };
+      f.strong = checks('Strong vs', def.strongVs);
+      f.weak = checks('Weak vs', def.weakVs);
+
+      // two switches: tower and map tile
+      const hasTower = def.tower !== null && def.tower !== undefined, hasTile = !!def.tile;
+      const sw = (text, on) => {
+        const cb = mk('input', { type: 'checkbox', checked: on });
+        const l = mk('span', { className: 'chk' }); l.appendChild(cb); l.appendChild(document.createTextNode(text));
+        const w = mk('div'); w.appendChild(l); e.appendChild(w); return cb;
+      };
+      f.useTower = sw('Usable in a Mage Tower', hasTower);
+      f.useTile = sw('Placeable on the map', hasTile);
+      const towerBox = mk('div'), tileBox = mk('div');
+      e.appendChild(towerBox); e.appendChild(tileBox);
+      f.useTower.addEventListener('change', () => { towerBox.style.display = f.useTower.checked ? 'block' : 'none'; });
+      f.useTile.addEventListener('change', () => { tileBox.style.display = f.useTile.checked ? 'block' : 'none'; });
+      towerBox.style.display = hasTower ? 'block' : 'none';
+      tileBox.style.display = hasTile ? 'block' : 'none';
+      this.buildTileSection(tileBox, def.tile || {}, f, field, num);
+
+      towerBox.appendChild(mk('label', { text: 'Tower stats' }));
+      const grid = mk('div', { className: 'stats' }); f.stats = {};
+      const t = def.tower || {};
+      Object.keys(lim).forEach(k => {
+        const L = lim[k];
+        const inp = num(t[k] != null ? t[k] : L.default, L.min, L.max, L.step);
+        f.stats[k] = inp;
+        grid.appendChild(field(k + ' (' + L.min + '..' + L.max + ')', inp));
+      });
+      towerBox.appendChild(grid);
+      f.bools = {};
+      const bw = mk('div'); bw.style.marginTop = '8px';
+      boolStats().forEach(k => {
+        const cb = mk('input', { type: 'checkbox', checked: !!t[k] }); f.bools[k] = cb;
+        const l = mk('span', { className: 'chk' }); l.appendChild(cb); l.appendChild(document.createTextNode(k));
+        bw.appendChild(l);
+      });
+      towerBox.appendChild(bw);
+    }
+
+    // tile section (shown when "Placeable on the map" is on)
+    buildTileSection(box, t, f, field, num) {
+      const mk = this.mk, L = EL.TECH_TILE_LIMITS || {};
+      const lm = (k, d) => Object.assign({}, d, L[k] || {});
+      const LP = lm('power', { min: 0, max: 9999, step: 1, default: 20 });
+      const LD = lm('dps', { min: 0, max: 200, step: 1, default: 0 });
+      const LS = lm('slow', { min: 0, max: 0.9, step: 0.05, default: 0 });
+      const LH = lm('hp', { min: 10, max: 2000, step: 5, default: 80 });
+      const LM = lm('mult', { min: 0, max: 3, step: 0.05, default: 1 });
+      const nv = (v, d) => (v != null ? v : d);
+      const cbox = (text, on) => {
+        const cb = mk('input', { type: 'checkbox', checked: !!on });
+        const l = mk('span', { className: 'chk' }); l.appendChild(cb); l.appendChild(document.createTextNode(text));
+        return { cb, l };
+      };
+      const tf = f.tile = {};
+      box.appendChild(mk('label', { text: 'Map tile' }));
+      tf.name = mk('input', { type: 'text', value: t.name || '' });
+      tf.kind = mk('select');
+      [['terrain', 'Ground tile (minions walk over)'], ['block', 'Block (minions must break it)']].forEach(p => {
+        const o = mk('option', { value: p[0], text: p[1] }); if ((t.kind || 'terrain') === p[0]) o.selected = true; tf.kind.appendChild(o);
+      });
+      tf.power = num(nv(t.power, LP.default), LP.min, LP.max, LP.step);
+      tf.desc = mk('input', { type: 'text', value: t.desc || '' });
+      tf.dps = num(nv(t.dps, LD.default), LD.min, LD.max, LD.step);
+      tf.slow = num(nv(t.slow, LS.default), LS.min, LS.max, LS.step);
+      tf.hp = num(nv(t.hp, LH.default), LH.min, LH.max, LH.step);
+      let r = mk('div', { className: 'row' }); r.appendChild(field('Tile name', tf.name)); r.appendChild(field('Kind', tf.kind)); box.appendChild(r);
+      r = mk('div', { className: 'row' }); r.appendChild(field('EP cost', tf.power)); r.appendChild(field('Description', tf.desc)); box.appendChild(r);
+      r = mk('div', { className: 'row' }); r.appendChild(field('Damage per second', tf.dps)); r.appendChild(field('Slow (0..' + LS.max + ')', tf.slow)); box.appendChild(r);
+      const fl = cbox('Flyers take damage', t.dpsFlyers), sl = cbox('Flyers are slowed', t.slowFlyers);
+      tf.dpsFlyers = fl.cb; tf.slowFlyers = sl.cb;
+      const w = mk('div'); w.appendChild(fl.l); w.appendChild(sl.l); box.appendChild(w);
+
+      const blockOnly = mk('div');
+      blockOnly.appendChild(field('Block HP', tf.hp));
+      tf.pass = {};
+      const pw = mk('div'); pw.appendChild(mk('label', { text: 'Passes through (never attacks it)' }));
+      (EL.ELEMENTS || []).forEach(id => {
+        const c = cbox(EL.ELEMENT_NAMES && EL.ELEMENT_NAMES[id] || id, (t.passBy || []).indexOf(id) >= 0);
+        tf.pass[id] = c.cb; pw.appendChild(c.l);
+      });
+      blockOnly.appendChild(pw);
+      box.appendChild(blockOnly);
+
+      // per-element multipliers
+      box.appendChild(mk('label', { text: 'Per-minion-element multipliers (1 = normal)' }));
+      const tbl = mk('table'); tbl.style.cssText = 'border-collapse:collapse;width:100%';
+      const head = mk('tr'); const blockCol = [];
+      ['Minion', 'Damage ×', 'Slow ×', 'Block dmg taken ×'].forEach((h, i) => {
+        const th = mk('th', { text: h }); th.style.cssText = 'text-align:left;font-size:11px;color:#9aa3c7;padding:2px';
+        if (i === 3) blockCol.push(th); head.appendChild(th);
+      });
+      tbl.appendChild(head);
+      tf.mult = {};
+      const cell = (key, map, id) => {
+        const inp = num(nv(map && map[id], 1), LM.min, LM.max, LM.step);
+        inp.style.width = '70px'; tf.mult[key][id] = inp;
+        const td = mk('td'); td.style.padding = '1px 2px'; td.appendChild(inp); return td;
+      };
+      tf.mult.dps = {}; tf.mult.slow = {}; tf.mult.resist = {};
+      (EL.ELEMENTS || []).forEach(id => {
+        const tr = mk('tr'); tr.appendChild(mk('td', { text: EL.ELEMENT_NAMES && EL.ELEMENT_NAMES[id] || id }));
+        tr.appendChild(cell('dps', t.dpsMult, id)); tr.appendChild(cell('slow', t.slowMult, id));
+        const c3 = cell('resist', t.resist, id); blockCol.push(c3); tr.appendChild(c3);
+        tbl.appendChild(tr);
+      });
+      box.appendChild(tbl);
+      // keep the 'other' multipliers from the loaded def (saved as 1 by default)
+      tf.other = { dps: nv(t.dpsMult && t.dpsMult.other, 1), slow: nv(t.slowMult && t.slowMult.other, 1), resist: nv(t.resist && t.resist.other, 1) };
+      const sync = () => {
+        const blk = tf.kind.value === 'block';
+        blockOnly.style.display = blk ? 'block' : 'none';
+        blockCol.forEach(c => { c.style.display = blk ? '' : 'none'; });
+      };
+      tf.kind.addEventListener('change', sync); sync();
+    }
+
+    readTile() {
+      const tf = this.f.tile, L = EL.TECH_TILE_LIMITS || {};
+      const clamp = (inp, lim, d) => {
+        let v = parseFloat(inp.value); if (isNaN(v)) v = d;
+        return Math.min(lim.max, Math.max(lim.min, v));
+      };
+      const LM = Object.assign({ min: 0, max: 3 }, L.mult || {});
+      const LS = Object.assign({ min: 0, max: 0.9 }, L.slow || {});
+      const LD = Object.assign({ min: 0, max: 200 }, L.dps || {});
+      const LH = Object.assign({ min: 10, max: 2000 }, L.hp || {});
+      const LP = Object.assign({ min: 0, max: 9999 }, L.power || {});
+      const kind = tf.kind.value, block = kind === 'block';
+      const map = key => {
+        const o = {}; Object.keys(tf.mult[key]).forEach(id => { o[id] = clamp(tf.mult[key][id], LM, 1); });
+        o.other = 1; return o;
+      };
+      const tile = {
+        name: tf.name.value.trim(), kind, power: Math.round(clamp(tf.power, LP, 0)), desc: tf.desc.value,
+        dps: clamp(tf.dps, LD, 0), dpsMult: map('dps'), dpsFlyers: tf.dpsFlyers.checked,
+        slow: clamp(tf.slow, LS, 0), slowMult: map('slow'), slowFlyers: tf.slowFlyers.checked
+      };
+      if (block) {
+        tile.hp = Math.round(clamp(tf.hp, LH, 80));
+        tile.resist = map('resist');
+        tile.passBy = Object.keys(tf.pass).filter(id => tf.pass[id].checked);
+      }
+      return tile;
+    }
+
+    readForm() {
+      const f = this.f, lim = limits();
+      let tower = null;
+      if (f.useTower.checked) {
+        tower = {};
+        Object.keys(f.stats).forEach(k => {
+          const L = lim[k]; let v = parseFloat(f.stats[k].value);
+          if (isNaN(v)) v = L.default;
+          tower[k] = Math.min(L.max, Math.max(L.min, v));
+        });
+        Object.keys(f.bools).forEach(k => { tower[k] = f.bools[k].checked; });
+      }
+      const tile = f.useTile.checked ? this.readTile() : null;
+      const pick = boxes => Object.keys(boxes).filter(id => boxes[id].checked);
+      return {
+        id: f.id.value.trim(), name: f.name.value.trim(), color: f.color.value, recipe: [f.a.value, f.b.value],
+        power: Math.max(0, Math.round(parseFloat(f.power.value) || 0)),
+        unlock: Math.max(0, Math.round(parseFloat(f.unlock.value) || 0)),
+        desc: f.desc.value, strongVs: pick(f.strong), weakVs: pick(f.weak), tower, tile
+      };
+    }
+
+    // ---------------------------------------------------------------- actions
+    doSave() {
+      if (!this.f || (this.sel && isBase(this.sel))) { this.say('Base elements are read-only.'); return; }
+      const def = this.readForm();
+      const r = EL.Tech.save(def);
+      if (r !== true) { this.say(String(r)); return; }
+      EL.Tech.registerAll(this);
+      this.say('Saved ' + def.name + '.', true);
+      this.sel = def.id; this.isNew = false;
+      this.renderEditor(EL.Tech.get(def.id) || def, false);
+      this.redraw();
+      this.showPreview(def.id);
+    }
+
+    doDelete() {
+      if (!this.sel || isBase(this.sel)) { this.say(this.sel ? 'Base elements cannot be deleted.' : 'Nothing selected.'); return; }
+      const r = EL.Tech.remove(this.sel);
+      if (r !== true) { this.say(String(r)); return; }
+      EL.Tech.registerAll(this);
+      this.say('Deleted.', true);
+      this.showPreview(null);
+      this.redraw();
+      this.newDef();
+    }
+
+    toggleBox(which) {
+      const ex = which === 'export', box = ex ? this.exportBox : this.importBox, other = ex ? this.importBox : this.exportBox;
+      other.style.display = 'none';
+      const show = box.style.display === 'none';
+      box.style.display = show ? 'block' : 'none';
+      if (show && ex) this.exportArea.value = EL.Tech.exportText();
+      if (show) this.root.scrollTop = this.root.scrollHeight;
+    }
+
+    copyExport() {
+      const a = this.exportArea;
+      const fallback = () => { a.focus(); a.select(); try { document.execCommand('copy'); this.say('Copied.', true); } catch (e) { this.say('Press Ctrl+C to copy.', true); } };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(a.value).then(() => this.say('Copied.', true), fallback);
+      } else fallback();
+    }
+
+    doImport() {
+      const r = EL.Tech.importJSON(this.importArea.value);
+      if (r !== true) { this.say(String(r)); return; }
+      EL.Tech.registerAll(this);
+      this.say('Imported.', true);
+      this.importBox.style.display = 'none';
+      this.redraw(); this.newDef();
+    }
+
+    doReset() {
+      if (!this.resetArmed) {
+        this.resetArmed = true;
+        this.resetBtn.textContent = 'Click again to confirm';
+        this.resetTimer = setTimeout(() => this.disarmReset(), 3500);
+        return;
+      }
+      this.disarmReset();
+      EL.Tech.resetToBuiltIn();
+      EL.Tech.registerAll(this);
+      this.say('Reset to built-in elements.', true);
+      this.showPreview(null);
+      this.redraw(); this.newDef();
+    }
+    disarmReset() {
+      this.resetArmed = false; clearTimeout(this.resetTimer);
+      if (this.resetBtn) this.resetBtn.textContent = 'Reset to built-in [R]';
+    }
+
+    playTest() { this.scene.start('Game'); }
+    back() { this.scene.start('Title'); }
+
+    showPreview(id) {
+      if (this.preview) { this.preview.destroy(); this.preview = null; }
+      if (this.preview2) { this.preview2.destroy(); this.preview2 = null; }
+      const hasT = id && this.textures.exists('tower_' + id), hasTile = id && this.textures.exists('tile_' + id);
+      if (!hasT && !hasTile) { this.previewLabel.setText(''); return; }
+      let x = 60;
+      if (hasT) { this.preview = this.add.image(x, 680, 'tower_' + id).setScale(2); x += 70; }
+      if (hasTile) { this.preview2 = this.add.image(x, 680, 'tile_' + id).setScale(1.5); x += 50; }
+      this.previewLabel.setPosition(x, 672).setText('Preview: ' + (hasT ? 'tower_' + id : '') + (hasT && hasTile ? ' + ' : '') + (hasTile ? 'tile_' + id : ''));
+    }
+  };
+})();
