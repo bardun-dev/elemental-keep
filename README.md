@@ -8,14 +8,26 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
 
 | | What | Paid with |
 |---|---|---|
-| **Elements** | Water, Air, Earth, Fire, Aether, plus compound elements made from two of them (Steam, Splash, Mud, Flame, Dust, Sunbeam, Sand, Grass, Stream, and any you create in Dev Mode). Infused into a structure; Water, Air, Earth and Fire can also be placed as tiles. | **Elemental Power**: earned from defeated minions, cleared waves and Power Wells |
-| **Structures** | Elemental Core, Mage Tower, Power Well. Placed and upgraded. | **Elemental Matter**: trickles in between waves (stops during a wave), capped by Core level |
+| **Elements** | Water, Air, Earth, Fire, Aether, plus compound elements made from two of them (Steam, Splash, Mud, Flame, Dust, Sunbeam, Sand, Grass, Stream, and any you create in Dev Mode). Infused into a structure; Water, Air, Earth and Fire can also be placed as tiles. | **Elemental Power**: earned from defeated minions, cleared waves and Elemental Conduits |
+| **Structures** | Elemental Core, Mage Tower, Elemental Cistern, Elemental Conduit. Placed and upgraded. | **Elemental Matter**: trickles in between waves (stops during a wave), capped by Core level plus Cisterns |
 | **Minions** | The raiders. They come only when you call the wave. | — |
 
 - A **Mage Tower** does nothing until you infuse an element into it. It becomes a Water, Air,
   Earth, Fire or Aether Mage Tower, and can then be upgraded twice with Matter.
 - The **Core** (4x4) reaches level 2 when you infuse any element into it, and level 3 with Matter.
-  Its level sets the hard limit on Mage Towers: 4 / 6 / 9.
+  Its level sets the hard limit on Mage Towers: 1 / 3 / 6. The Core fires a weak bolt at minions near it
+  and repairs itself between waves.
+- **Elemental Cistern** stores extra Matter (+100 cap per level). Cinder Imps steal Matter from it and run for
+  the map edge: kill them to get it back.
+- **Elemental Conduit** generates Elemental Power during waves (+1/s per level). Minions can destroy it.
+- **Waves** are a list unlocked by Core level and by the waves you've cleared. Pick one with N (or the
+  Next button) and call it with Space. The first clear pays its reward; replays pay none (kills still drop Power).
+
+| Wave | Needs | Minions | First-clear reward |
+|---|---|---|---|
+| First Stirrings | Core level 1 | 3 Tide Slimes | 10 Power |
+| Tide and Gale | Core level 2, First Stirrings | 4 slimes, 3 wisps | 20 Power |
+| Ember Quarry | Core level 2, First Stirrings | 3 imps, 1 golem, 2 slimes | 25 Power |
 - **Combining:** infuse an already-infused Mage Tower with a second element to turn it into the compound
   of that recipe. It keeps its level.
   The same works on map tiles: drop Water on a Fire Patch for a Steam Cloud, Fire on an Earth Block for a Sandstone Block.
@@ -35,7 +47,7 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
 
 **Blindness:** a blinded minion is disoriented. It stops chasing its target and wanders in random directions
 until it wears off, then is immune for a moment. Bosses stay blind for less time.
-- Power Wells unlock after wave 2, Aether after wave 3.
+- Conduits unlock after 1 cleared wave, Aether after all 3.
 - **Element tiles:** Water, Air, Earth and Fire can also be placed straight onto an empty tile (cheap, paid with Power):
 
 | Tile | Effect |
@@ -51,19 +63,20 @@ until it wears off, then is immune for a moment. Bosses stay blind for less time
 |---|---|---|
 | Main menu: Play / Dev Mode | Enter / D | Play / Dev Mode buttons |
 | Back to the main menu | M | Menu button (top bar) |
-| Pick a structure | 1–2 | Tap it under "Structures" |
-| Pick an element | 3–7 | Tap it under "Elements" |
+| Pick a structure | 1–3 | Tap it under "Structures" |
+| Pick an element | 4–8 | Tap it under "Elements" |
 | Build / infuse / place element tile / select | Enter (move with arrows or WASD) | Tap a tile or a structure |
 | Upgrade / sell | U / X | Upgrade / Sell buttons |
-| Call the next wave | Space | Call wave button |
+| Choose a wave | N | Next button, or tap the wave name |
+| Call the chosen wave | Space | Call button |
 | Pause | P | — |
 | Clear pick | Q or 0 | Tap an empty tile with nothing picked |
 
 **Elemental cycle:** Water beats Fire, Fire beats Air, Air beats Earth, Earth beats Water
 (x1.6 damage; x0.6 the other way). Aether is neutral to all and crushes Aether foes, who resist the other four.
 
-Minions have favourites: Rock Golems go for towers, Cinder Imps raid Power Wells, Gust Wisps
-fly over Earth blocks, and every 5th wave an Aether Wraith marches on the Core.
+Minions have favourites: Rock Golems go for towers, Cinder Imps raid Cisterns and Conduits, and Gust Wisps
+fly over Earth blocks.
 
 ## Dev Mode: create new elements without agents
 

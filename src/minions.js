@@ -40,8 +40,9 @@ EL.Minions = {
   findTarget(scene, e) {
     // earth blocks are obstacles only, never a primary target
     const all = scene.state.structures.filter(b => !b.dead && b.kind !== 'block');
-    const want = { defense: 'tower', resource: 'well', core: 'core', hall: 'core' }[e.def.target];
-    let cands = want ? all.filter(b => b.kind === want) : [];
+    const want = { defense: 'tower', resource: ['cistern', 'conduit'], core: 'core', hall: 'core' }[e.def.target];
+    const wants = Array.isArray(want) ? want : [want];
+    let cands = want ? all.filter(b => wants.includes(b.kind)) : [];
     if (want === 'tower') {
       const attuned = cands.filter(b => b.form);
       if (attuned.length) cands = attuned;
@@ -231,8 +232,12 @@ EL.Minions = {
         }
       }
       this.blindIcon(scene, e);
-      if (!shoved && !blind && (!e.target || e.target.dead)) e.target = this.findTarget(scene, e);
-      const t = (shoved || blind) ? null : e.target;
+      const fleeing = e.carry > 0;
+      if (fleeing && !shoved && !blind) {
+        if (this.flee(scene, e, dt, mul)) continue;   // escaped
+      }
+      if (!shoved && !blind && !fleeing && (!e.target || e.target.dead)) e.target = this.findTarget(scene, e);
+      const t = (shoved || blind || fleeing) ? null : e.target;
       if (t) {
         const half = t.size * EL.TILE / 2;
         const dx = t.x - e.x, dy = t.y - e.y, dist = Math.hypot(dx, dy);
@@ -255,6 +260,10 @@ EL.Minions = {
             if (t.kind === 'block') {
               const bt = this.tileDef(t);
               dmg *= this.mult(bt && bt.resist, e.element);
+            }
+            if (e.def.steal > 0 && t.kind === 'cistern' && !(e.carry > 0)) {
+              const take = Math.floor(Math.min(e.def.steal, s.matter));
+              if (take > 0) { e.carry = take; s.matter -= take; e.target = null; }
             }
             EL.Structures.damage(scene, t, dmg);
             scene.tweens.add({ targets: e.sprite, scale: 1.2, duration: 80, yoyo: true });
@@ -286,6 +295,8 @@ EL.Minions = {
       e.sprite.setPosition(e.x, e.y - lift).setDepth(e.y + (e.flying ? 2000 : 0));
       e.shadow.setPosition(e.x, e.y + e.size * 0.6).setDepth(e.y - 1);
       if (e.blindFx) e.blindFx.setPosition(e.x, e.y - lift - e.size - 10).setDepth(e.y + 3000);
+      if (e.carry > 0 && !e.carryFx && scene.textures.exists('fx_carry')) e.carryFx = scene.add.image(e.x, e.y, 'fx_carry');
+      if (e.carryFx) e.carryFx.setPosition(e.x, e.y - lift - e.size - (e.blindFx ? 24 : 8)).setDepth(e.y + 3000);
       if (e.flashT > 0) { e.flashT -= dt; e.sprite.setTint(0xffffff); }
       else if (e.blindGrey) e.sprite.setTint(0x999999);
       else if (e.slowT > 0) e.sprite.setTint(0x8fd0ff);
@@ -302,16 +313,71 @@ EL.Minions = {
     if (e.hp <= 0) this.kill(scene, e);
   },
 
+  // Run for the nearest map edge carrying stolen Matter. Returns true when it escaped (removed).
+  flee(scene, e, dt, mul) {
+    const x0 = EL.GRID_X, x1 = EL.GRID_X + EL.COLS * EL.TILE;
+    const y0 = EL.GRID_Y, y1 = EL.GRID_Y + EL.ROWS * EL.TILE;
+    const ds = [e.x - x0, x1 - e.x, e.y - y0, y1 - e.y];
+    const m = Math.min(...ds), i = ds.indexOf(m);
+    if (m <= 4) { this.escape(scene, e); return true; }
+    const dir = [[-1, 0], [1, 0], [0, -1], [0, 1]][i];
+    const step = e.speed * mul * dt / 1000;
+    const blockedAt = (nx, ny) => {
+      if (e.flying) return false;
+      const tl = EL.Structures.tileAt(nx, ny);
+      const cur = EL.Structures.tileAt(e.x, e.y);
+      if (!tl || (cur && tl.c === cur.c && tl.r === cur.r)) return false;
+      const b = EL.Structures.at(scene, tl.c, tl.r);
+      if (!b || b.dead) return false;
+      const bd = b.kind === 'block' ? this.tileDef(b) : null;
+      return !(bd && Array.isArray(bd.passBy) && bd.passBy.includes(e.element));
+    };
+    const tries = [[dir[0], dir[1]], [dir[1], dir[0]], [-dir[1], -dir[0]]];
+    if (e.fleeSide) tries.splice(1, 2, tries[2], tries[1]);
+    for (let k = 0; k < tries.length; k++) {
+      const [vx, vy] = tries[k];
+      const nx = Math.min(x1, Math.max(x0, e.x + vx * step)), ny = Math.min(y1, Math.max(y0, e.y + vy * step));
+      if (!blockedAt(nx, ny)) {
+        e.x = nx; e.y = ny;
+        if (k > 0) e.fleeSide = k === 2 ? 1 : 0;
+        if (Math.abs(vx) > 0.1) e.sprite.setFlipX(vx < 0);
+        break;
+      }
+    }
+    return false;
+  },
+
+  // Reached the edge with stolen Matter: vanish silently (no reward, Matter lost).
+  escape(scene, e) {
+    if (e.dead) return;
+    e.dead = true;
+    if (EL.Combat && EL.Combat.floatText) EL.Combat.floatText(scene, e.x, e.y - 12, '-' + e.carry + ' Matter', '#ff8a8a');
+    e.carry = 0;
+    this.cleanup(e);
+  },
+
+  cleanup(e) {
+    if (e.sprite) e.sprite.destroy();
+    if (e.shadow) e.shadow.destroy();
+    if (e.blindFx) { e.blindFx.destroy(); e.blindFx = null; }
+    if (e.carryFx) { e.carryFx.destroy(); e.carryFx = null; }
+  },
+
   kill(scene, e) {
     const s = scene.state, d = e.def;
     e.dead = true;
+    if (e.carry > 0) {
+      const cap = EL.Structures.matterCap ? EL.Structures.matterCap(scene) : Infinity;
+      const back = Math.max(0, Math.min(e.carry, cap - s.matter));
+      s.matter += back;
+      if (back > 0) EL.Combat.floatText(scene, e.x, e.y - 40, '+' + back + ' Matter', '#7fd4ff');
+      e.carry = 0;
+    }
     s.power += d.reward;
     s.score += d.score;
     s.kills += 1;
     EL.Combat.burst(scene, e.x, e.y - (e.flying ? 18 : 0), EL.ELEMENT_COLORS[e.element], d.boss ? 30 : 8);
     EL.Combat.floatText(scene, e.x, e.y - 24, '+' + d.reward, '#ffd34d');
-    e.sprite.destroy();
-    e.shadow.destroy();
-    if (e.blindFx) { e.blindFx.destroy(); e.blindFx = null; }
+    this.cleanup(e);
   }
 };

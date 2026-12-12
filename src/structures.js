@@ -1,6 +1,7 @@
 ﻿// structures.js — OWNER: base-builder
 // The base: the grid, placing, upgrading, selling, damaging and destroying buildings,
-// and the income of Essence Wells.
+// the income of Elemental Conduits (EP/s during waves) and the Matter cap
+// (Core level cap + Cistern storage). Cisterns and Conduits are 1x1, not towers.
 window.EL = window.EL || {};
 
 EL.Structures = {
@@ -38,7 +39,14 @@ EL.Structures = {
   },
   towerCount(scene) { return scene.state.structures.filter(b => b.kind === 'tower' && !b.dead).length; },
   towerLimit(scene) { return this.coreLevelDef(scene).towers; },
-  matterCap(scene) { return this.coreLevelDef(scene).matterCap; },
+  // Core level cap plus the storage of every living Cistern (store * level).
+  matterCap(scene) {
+    let cap = this.coreLevelDef(scene).matterCap || 0;
+    for (const b of scene.state.structures) {
+      if (b.kind === 'cistern' && !b.dead) cap += (b.def.store || 0) * b.level;
+    }
+    return cap;
+  },
   maxLevel(b) { return b.kind === 'core' ? b.def.levels.length : EL.MAX_LEVEL; },
 
   // Max HP of a structure at its current level / form.
@@ -152,6 +160,8 @@ EL.Structures = {
     if (i >= 0) s.structures.splice(i, 1);
     b.sprite.destroy();
     if (s.selected === b) s.selected = null;
+    // Losing a Cistern shrinks the cap: clamp stored matter.
+    if (b.kind === 'cistern') s.matter = Math.min(s.matter, this.matterCap(scene));
   },
 
   update(scene, dt) {
@@ -166,14 +176,20 @@ EL.Structures = {
       // Matter trickles in between waves, up to the Core's cap (fractional is fine).
       const cap = this.matterCap(scene);
       if (s.matter < cap) s.matter = Math.min(cap, s.matter + EL.MATTER_RATE * dt / 1000);
+      // Only the Core regenerates between waves.
+      const core = s.core;
+      if (core && !core.dead && core.hp < core.maxHp) {
+        const rate = typeof EL.CORE_REGEN === 'number' ? EL.CORE_REGEN : 40;
+        core.hp = Math.min(core.maxHp, core.hp + rate * dt / 1000);
+      }
       return;
     }
-    // Wells pay out once a second while a wave is running.
-    s.wellTimer += dt;
+    // Conduits pay out once a second while a wave is running (old 'well' saves tolerated).
+    s.wellTimer = (s.wellTimer || 0) + dt;
     while (s.wellTimer >= 1000) {
       s.wellTimer -= 1000;
       for (const b of s.structures) {
-        if (b.kind !== 'well') continue;
+        if (b.kind !== 'conduit' && b.kind !== 'well') continue;
         const gain = b.def.income * b.level;
         s.power += gain;
         if (Math.random() < 0.35) EL.Combat.floatText(scene, b.x, b.y - 18, '+' + gain, '#2fe0d0');

@@ -58,12 +58,12 @@ window.EL = window.EL || {};
         'Elements cost Elemental Power (EP) and are infused into Structures, which cost Elemental Matter (EM).\n' +
         'A Mage Tower does nothing until you infuse it with an element.\n' +
         'Combine elements on towers or on map tiles (Fire + Water = Steam).\n' +
-        'Minions attack only when YOU call the wave (Space).\n' +
+        'Minions attack only when YOU call a wave (Space). Pick which wave with N or the Next wave button.\n' +
         'Water, Air, Earth and Fire can also be placed on the map as pools, gust fields, blocks and fire patches.', 18, '#e8ecff');
       const nS = (EL.STRUCTURE_ORDER || []).length, nE = (EL.ELEMENT_ORDER || EL.ELEMENTS).length;
       txt(this, EL.W / 2, 552,
         '1-' + nS + ' structures  •  ' + (nS + 1) + '-' + (nS + nE) + ' elements  •  Click / Enter: build, infuse or select  •  Arrows / WASD: move cursor\n' +
-        'U: upgrade   •   X: sell   •   Space: call wave   •   P: pause   •   M: menu', 16, '#9aa3c7');
+        'U: upgrade   •   X: sell   •   N: next wave   •   Space: call wave   •   P: pause   •   M: menu', 16, '#9aa3c7');
 
       // main menu buttons (tap or key)
       const mkBtn = (x, label, fn) => {

@@ -14,7 +14,8 @@ EL.GameScene = class extends Phaser.Scene {
       power: EL.START_POWER, matter: EL.START_MATTER,
       score: 0, wave: 0, kills: 0, cleared: 0, phase: 'build',
       grid, terrain, structures: [], minions: [], projectiles: [], beams: [], rings: [],
-      spawnQueue: [], spawnTimer: 0, spawnInterval: 1000, hpScale: 1, wellTimer: 0,
+      spawnQueue: [], spawnTimer: 0, spawnInterval: 1000, hpScale: 1, wellTimer: 0, conduitTimer: 0,
+      wavesDone: {}, waveId: (EL.WAVE_LIST && EL.WAVE_LIST[0] && EL.WAVE_LIST[0].id) || null,
       pick: null, selected: null, cursor: { c: 8, r: 5 }, core: null, over: false
     };
     this.paused = false;
@@ -81,6 +82,7 @@ EL.GameScene = class extends Phaser.Scene {
     }
     if (k === 'enter') this.activateCursor();
     else if (k === ' ') EL.Waves.call(this);
+    else if (k === 'n') { if (EL.Waves.next) EL.Waves.next(this); }
     else if (k === 'u') this.tryUpgrade();
     else if (k === 'x') this.trySell();
     else if (k === 'q' || k === '0') { s.pick = null; s.selected = null; }

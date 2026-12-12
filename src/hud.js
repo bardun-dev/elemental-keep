@@ -1,4 +1,4 @@
-// hud.js — OWNER: ui-engineer
+﻿// hud.js â€” OWNER: ui-engineer
 // Top bar (power, matter, towers, core, wave, score, wave button), bottom bar with two groups
 // (Structures / Elements) and the info panel with Upgrade / Sell. Everything clickable has a key.
 window.EL = window.EL || {};
@@ -40,16 +40,20 @@ window.EL = window.EL || {};
       h.power = scene.add.text(42, 14, '', style(19, GOLD, true)).setDepth(D);
       h.matterIcon = scene.add.image(128, 24, 'icon_matter').setDepth(D);
       h.matter = scene.add.text(144, 15, '', style(16, TEAL, true)).setDepth(D);
-      h.towers = scene.add.text(318, 16, '', style(15)).setDepth(D);
-      h.coreLv = scene.add.text(424, 16, '', style(15)).setDepth(D);
-      h.wave = scene.add.text(506, 16, '', style(15)).setDepth(D);
+      h.towers = scene.add.text(290, 16, '', style(15)).setDepth(D);
+      h.coreLv = scene.add.text(392, 16, '', style(15)).setDepth(D);
+      h.wave = scene.add.text(474, 16, '', style(15)).setDepth(D);
       h.score = scene.add.text(580, 16, '', style(15)).setDepth(D);
       h.coreBar = scene.add.graphics().setDepth(D);
 
-      h.score.setX(570);
-      h.menuBtn = button(scene, 694, 24, 'btnSmall', 'Menu [M]', 12, () => scene.scene.start('Title'));
+      h.score.setX(558);
+      h.menuBtn = button(scene, 704, 24, 'btnSmall', 'Menu [M]', 12, () => scene.scene.start('Title'));
       h.menuBtn.bg.setDisplaySize(68, 28);
-      h.waveBtn = button(scene, 905, 24, 'btnWave', '', 15, () => EL.Waves.call(scene));
+      h.waveBtn = button(scene, 878, 24, 'btnWave', '', 12, () => { if (EL.Waves && EL.Waves.call) EL.Waves.call(scene); });
+      h.waveBtn.bg.setDisplaySize(176, 40);
+      h.waveBtn.txt.setAlign('center');
+      h.nextBtn = button(scene, 995, 24, 'btnSmall', 'Next [N]', 10, () => EL.Hud.nextWave(scene));
+      h.nextBtn.bg.setDisplaySize(52, 40);
 
       // bottom bar: two groups of slots
       const nS = structOrder().length;
@@ -80,6 +84,11 @@ window.EL = window.EL || {};
       h.info = scene.add.text(696, 711, '', style(12, '#c9d0ee')).setDepth(D).setLineSpacing(1).setWordWrapWidth(214);
       h.upBtn = button(scene, 962, 709, 'btnSmall', '', 12, () => scene.tryUpgrade());
       h.sellBtn = button(scene, 962, 744, 'btnSmall', '', 12, () => scene.trySell());
+      h.title.setInteractive({ useHandCursor: true });
+      h.title.on('pointerdown', (p, lx, ly, ev) => {
+        if (ev && ev.stopPropagation) ev.stopPropagation();
+        if (!scene.state.selected && !scene.state.pick) EL.Hud.nextWave(scene);
+      });
 
       h.banner = scene.add.text(EL.W / 2, 110, '', style(30, '#ffffff', true)).setOrigin(0.5).setDepth(D + 5).setAlpha(0);
       h.pause = scene.add.text(EL.W / 2, 360, 'PAUSED\nP to resume', style(44, '#ffffff', true))
@@ -98,6 +107,31 @@ window.EL = window.EL || {};
       if (s.pick && s.pick.cat === cat && s.pick.type === type) s.pick = null;
       else s.pick = { cat, type };
       s.selected = null;
+    },
+
+    nextWave(scene) {
+      if (EL.Waves && EL.Waves.next && scene.state.phase === 'build') EL.Waves.next(scene);
+    },
+
+    // the wave def currently selected (or running)
+    waveDef(scene) {
+      const list = EL.WAVE_LIST || [], id = scene.state.waveId;
+      return list.find(w => w.id === id) || null;
+    },
+
+    // { name, sub, ok } for the call button and idle info panel
+    waveInfo(scene) {
+      const s = scene.state, W = EL.Waves || {};
+      const avail = W.available ? W.available(scene) : [];
+      let def = EL.Hud.waveDef(scene);
+      if (!def || (W.isUnlocked && !W.isUnlocked(scene, def.id))) def = avail[0] || null;
+      if (!def) {
+        const locked = (EL.WAVE_LIST || []).find(w => W.lockReason && W.lockReason(scene, w.id));
+        return { name: '', sub: locked ? W.lockReason(scene, locked.id) : 'No wave available', ok: false };
+      }
+      const done = (s.wavesDone && s.wavesDone[def.id]) > 0;
+      const rw = def.reward && def.reward.power;
+      return { name: def.name, sub: done ? 'Replay: no reward' : 'Reward: ' + (rw || 0) + ' Power', ok: true };
     },
 
     banner(scene, msg) {
@@ -120,22 +154,28 @@ window.EL = window.EL || {};
       h.matterIcon.setAlpha(building ? 1 : 0.5);
       h.towers.setText('Towers ' + S.towerCount(scene) + ' / ' + S.towerLimit(scene));
       h.coreLv.setText('Core Lv ' + S.coreLevel(scene));
-      h.wave.setText('Wave ' + s.wave);
+      h.wave.setText('Waves ' + (s.cleared || 0) + '/' + (EL.WAVE_LIST ? EL.WAVE_LIST.length : '?'));
       h.score.setText('Score ' + s.score);
 
       const core = s.core, k = core ? Math.max(0, core.hp / core.maxHp) : 0;
       h.coreBar.clear();
-      h.coreBar.fillStyle(0x2a2f4a, 1); h.coreBar.fillRoundedRect(730, 17, 64, 16, 5);
+      h.coreBar.fillStyle(0x2a2f4a, 1); h.coreBar.fillRoundedRect(742, 17, 40, 16, 5);
       h.coreBar.fillStyle(k > 0.5 ? 0x5fe08a : k > 0.25 ? 0xffc94d : 0xff5a4d, 1);
-      if (k > 0) h.coreBar.fillRoundedRect(730, 17, 64 * k, 16, 5);
+      if (k > 0) h.coreBar.fillRoundedRect(742, 17, 40 * k, 16, 5);
 
+      const wi = EL.Hud.waveInfo(scene);
       if (building) {
-        h.waveBtn.txt.setText('Call wave ' + (s.wave + 1) + '  [Space]');
-        h.waveBtn.bg.setAlpha(1);
+        const nm = wi.name.length > 15 ? wi.name.slice(0, 14) + '.' : wi.name;
+        h.waveBtn.txt.setText(wi.ok ? 'Call: ' + nm + ' [Space]\n' + wi.sub : wi.sub);
+        h.waveBtn.bg.setAlpha(wi.ok ? 1 : 0.45);
+        h.nextBtn.bg.setAlpha(1);
       } else {
-        h.waveBtn.txt.setText('Minions left: ' + (s.minions.length + s.spawnQueue.length));
+        const wd = EL.Hud.waveDef(scene);
+        h.waveBtn.txt.setText('Wave in progress' + (wd ? ': ' + wd.name : '') + '\nMinions left: ' + (s.minions.length + s.spawnQueue.length));
         h.waveBtn.bg.setAlpha(0.45);
+        h.nextBtn.bg.setAlpha(0.45);
       }
+      h.waveBtn.txt.setFontSize(11).setLineSpacing(0);
 
       for (const sl of h.slots) {
         const isEl = sl.cat === 'element';
@@ -237,7 +277,7 @@ window.EL = window.EL || {};
           h.info.setText(EL.Hud.tileCombineText(scene, el, cur0));
         } else if (tile) {
           h.title.setText(elName(el) + ' - infuse ' + elCost(el) + ' | tile ' + (tile.power || 0) + ' EP');
-          const pt = [EL.Hud.pushText(tile), EL.Hud.blindText(tile)].filter(Boolean).join(' • ');
+          const pt = [EL.Hud.pushText(tile), EL.Hud.blindText(tile)].filter(Boolean).join(' â€¢ ');
           h.info.setText(cut(EL.Hud.matchText(el), 38) + '\n' + cut(tile.desc || '', 38) +
             (pt ? '\n' + pt : '') + '\nTower/Core: infuse - empty tile: place');
         } else {
@@ -250,8 +290,8 @@ window.EL = window.EL || {};
           h.info.setText(EL.Hud.matchText(el) + more);
         }
       } else {
-        h.title.setText('Elements, Structures, Minions');
-        h.info.setText('Elements (EP) are infused into Structures (EM).\nMinions attack when you call the wave.\nPick 1-' + (structOrder().length + elemOrder().length) + ', then click a tile.');
+        h.title.setText(wi.ok ? 'Wave: ' + wi.name + ' (click: next)' : 'No wave available');
+        h.info.setText(wi.sub + '\nElements (EP) are infused into Structures (EM).\nPick 1-' + (structOrder().length + elemOrder().length) + ', then click a tile. Space calls the wave.');
       }
       EL.Hud.fitInfo(h);
     },
@@ -310,7 +350,7 @@ window.EL = window.EL || {};
       if (td.slow > 0) p.push('Slow ' + Math.round(td.slow * 100) + '%');
       if (td.dps > 0) p.push(td.dps + ' dmg/s');
       if ((td.dps > 0 && td.dpsFlyers) || (td.slow > 0 && td.slowFlyers)) p.push('hits flyers');
-      return p.join(' • ');
+      return p.join(' â€¢ ');
     },
 
     matchText(el) {
@@ -327,3 +367,5 @@ window.EL = window.EL || {};
     }
   };
 })();
+
+

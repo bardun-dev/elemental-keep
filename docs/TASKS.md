@@ -52,6 +52,8 @@ Status: `[ ]` open · `[~]` in progress · `[x]` done
 
 - [x] F7 Air tile + seven compounds (2026-12-12), contract docs/DESIGN.md "v7" — lead: contract, tests; balance-designer: Gust Field (10 EP, push 15 random); art-director: tile_air; base-builder: Mud, Flame, Dust, Sunbeam, Sand (replaces Magma), Grass (placeholder), Stream; ui-engineer: title text, tech tree labels beside nodes when crowded.
 - [x] F8 Splash, map-only compounds, blindness, save fix (2026-12-12), contract docs/DESIGN.md "v8" — lead: contract, tests; balance-designer: TECH_TILE_LIMITS.blind, EL.BLIND; art-director: fx_blind; base-builder: Splash replaces Storm, Stream/Dust/Sand tile-only, Dust blinds, Dev Mode storage keeps only edited entries (old full copies dropped), EL.Save.sanitizeGame (unused until games are saved); enemy-engineer: blindness wandering; ui-engineer: Dev Mode blind fields, HUD blind text.
+- [x] F9 Wave list gated by Core level, Cisterns, Conduits (2026-12-12), contract docs/DESIGN.md "v9" — lead: contract, GameScene state + N key, play-tests (found the Core dying to 1 slime out of the single tower's reach → Core bolt + regen); balance-designer: WAVE_LIST (3 waves), Core towers 1/3/6, cistern/conduit (replaces Power Well), imp steal 15, core.attack, CORE_REGEN, opening economy; art-director: cistern, conduit, fx_carry; base-builder: Cistern Matter cap, Conduit income, Core regen; enemy-engineer: Waves API (unlock, select, replay without reward), stealing and fleeing carriers; combat-engineer: Core bolt; ui-engineer: wave picker, top bar, 3+5 bar, title hints.
+- [ ] Level 3 Core waves (not designed yet) — balance-designer + enemy-engineer.
 - [ ] Grass is a placeholder with no effect — give it a role later.
 
 ## Ideas noted during F2

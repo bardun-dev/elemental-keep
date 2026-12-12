@@ -16,7 +16,33 @@ EL.Towers = {
     };
   },
 
+  // The Core's weak built-in arcane bolt (works at every level, infused or not).
+  coreFire(scene, dt) {
+    const c = scene.state.core;
+    if (!c || c.dead) return;
+    const a = (EL.STRUCTURES && EL.STRUCTURES.core && EL.STRUCTURES.core.attack) ||
+      { damage: 6, rate: 1000, range: 170, projSpeed: 450 };
+    c.cd = (c.cd || 0) - dt;
+    if (c.cd > 0) return;
+    let target = null, bd = a.range;
+    for (const e of scene.state.minions) {
+      if (e.dead) continue;
+      const d = Phaser.Math.Distance.Between(c.x, c.y, e.x, e.y);
+      if (d <= bd) { bd = d; target = e; }
+    }
+    if (!target) { c.cd = 0; return; }
+    c.cd = a.rate;
+    EL.Combat.shoot(scene, {
+      x: c.x, y: c.y - 16, target, tx: target.x, ty: target.y,
+      element: 'arcane', damage: a.damage, texture: 'proj_arcane',
+      speed: a.projSpeed || 450, lob: false, splash: 0, groundOnly: false, airBonus: 1,
+      slow: 0, slowTime: 0, burn: 0, burnTime: 0, chain: 0, chainRange: 0,
+      push: 0, pushDir: 'away', sx: c.x, sy: c.y
+    });
+  },
+
   update(scene, dt) {
+    this.coreFire(scene, dt);
     for (const b of scene.state.structures) {
       if (b.kind !== 'tower' || !b.form) continue;
       b.cd -= dt;

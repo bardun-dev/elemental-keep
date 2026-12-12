@@ -320,8 +320,71 @@ blindFlyers: false  // are flying minions blinded?
 - Dev Mode tile section: "Blind (ms)" number and "Flyers blinded" checkbox. Info panel: "Blinds for 2.5s".
 - Only tiles have blindness for now (not towers).
 
+## v9: a wave list gated by Core level, Cisterns, Conduits
+
+### Waves are a fixed list, unlocked by Core level and cleared waves
+`EL.WAVE_LIST` (config, balance-designer) replaces the endless `EL.WAVES` formula (keep `EL.WAVES` only if
+something else still reads it). Each entry:
+```
+{ id: 'w1', name: 'First Stirrings', core: 1, needs: [],      // Core level >= core AND every id in needs cleared
+  minions: [['slime', 3]],           // [type, count] pairs, spawned in order (shuffled within the wave is fine)
+  interval: 1500, hpScale: 0.8,      // ms between spawns, minion hp multiplier
+  reward: { power: 10, score: 50 } } // paid on the FIRST clear only
+```
+- Level 1 Core: **one very easy wave** with a meagre reward (e.g. 3 slimes, ~10 Power).
+- Level 2 Core: **two different easy waves** with small rewards (e.g. one water/air mix, one fire/earth mix,
+  ~20–25 Power each), both needing the Level 1 wave cleared.
+- Level 3: no waves of its own yet (the Core can still reach level 3; it just offers the same waves).
+- **Replays:** any unlocked wave can be called again; a replay pays **no** completion reward (minion kills still
+  drop their own Power, as now). The banner says "Replay — no reward".
+- State (lead adds to GameScene): `state.wavesDone = { id: timesCleared }`, `state.waveId` = the wave currently
+  selected to call, `state.wave` = id-less counter of waves called (for the HUD), `state.cleared` = number of
+  **distinct** waves cleared (first clears only). `cleared` keeps driving `unlock: N` of structures and elements.
+- `EL.Waves` API (enemy-engineer):
+  - `available(scene)` → unlocked wave defs in list order;
+  - `isUnlocked(scene, id)`; `lockReason(scene, id)` → '' | 'Needs Core level 2' | 'Clear First Stirrings first';
+  - `select(scene, id)`; `next(scene)` cycles `state.waveId` through available waves;
+  - `call(scene)` calls `state.waveId` (falls back to the first available); does nothing during a wave;
+  - `update` as now; on clear: first clear → reward + `cleared++`, replay → no reward. `wavesDone[id]++`.
+    If the Core level-up unlocks new waves, the select moves to the first new uncleared wave.
+- Keys and HUD (ui-engineer): the call button reads `Call: <name> [Space]`, with a small **Next wave [N]**
+  button that cycles through available waves (lead binds N). The button or info line shows the reward or
+  "Replay: no reward". Top bar shows "Waves 1/3" (distinct cleared / total in list) instead of "Wave N".
+  Clicking the wave name also cycles.
+
+### Core level 1 allows 1 Mage Tower
+`STRUCTURES.core.levels[0].towers = 1` (balance-designer picks level 2/3 values, e.g. 3 and 6, to fit easy waves).
+
+### The Core defends itself weakly
+With only 1 Mage Tower at Core level 1, a minion hitting the far side of the 4x4 Core is out of the tower's range
+(found in play-test: the Core fell to 3 slimes). So the Core fires a weak arcane bolt:
+`STRUCTURES.core.attack = { damage, rate, range, projSpeed }` (balance-designer; range measured from the Core
+centre and must reach minions touching any edge, ~170). combat-engineer fires it from the Core (texture
+`proj_arcane`, element 'arcane' = neutral, hits flyers) at the nearest minion in range, using the same projectile
+path as towers. It is weak: it alone should take a long time to kill a slime; towers stay the real defence.
+
+### Elemental Cistern (structure, kind `'cistern'`, texture `'cistern'`)
+- Costs EM, upgradeable, has hp. Each Cistern adds `store` x level to the Matter cap:
+  `Structures.matterCap(scene) = core cap + Σ cistern.store * level`. If a Cistern is destroyed, Matter above the
+  new cap is lost.
+- **Stealing:** minions with `steal: N` in their MINIONS def (balance-designer: e.g. Cinder Imp 15) that attack a
+  Cistern take up to N Matter on their first hit from `state.matter` (the hit also deals its normal damage),
+  add it to `e.carry`, and once carrying they stop attacking and **run for the nearest map edge**. If one reaches the
+  edge it vanishes with the Matter (lost; it no longer blocks the wave from ending). If it is killed, `e.carry` goes
+  back to `state.matter` (capped) with a floating "+N" text. A carrier shows a small `fx_carry` icon (art-director).
+- Which minions go for Cisterns: target `'resource'` means Cisterns and Conduits (nearest). Others hit them only
+  when they are the nearest structure.
+
+### Elemental Conduit replaces the Power Well (kind `'conduit'`, texture `'conduit'`)
+- Same role as the old Power Well: gives `income` x level Elemental Power per second **during waves**; can be
+  attacked and destroyed like any structure (destroyed = gone). The `well` structure, kind and texture are removed;
+  everything that said `well` now says `conduit`.
+- `STRUCTURE_ORDER = ['mage', 'cistern', 'conduit']`. Bar keys: 1-3 structures, 4-8 elements (GameScene already
+  maps 1-9 to the picks in order).
+
 ## Other structures
-- Stone Wall `wall` (kind `'wall'`), Power Well `well` (kind `'well'`, gives `income` EP/s per level during waves).
+- Elemental Cistern `cistern` (kind `'cistern'`, +`store` x level Matter cap, minions with `steal` rob it) and
+  Elemental Conduit `conduit` (kind `'conduit'`, gives `income` EP/s per level during waves) — see v9.
   Both cost EM, upgrade with `upgradeMatter`, do **not** count toward the tower limit.
 - Structures and elements both have `unlock: N` = waves cleared needed (`state.cleared`).
 

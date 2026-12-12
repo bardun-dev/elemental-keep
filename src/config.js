@@ -112,12 +112,15 @@ EL.BLIND = {
 EL.ELEMENT_ORDER = ['water', 'air', 'earth', 'fire', 'aether'];
 
 // ---- Economy ----------------------------------------------------------------
-// Opening: 200 EM = 4 Mage Towers (50 each, the level-1 Core limit);
-// 180 EP infuses about 4 of them (e.g. water 40 + air 35 + fire 45 + earth 50 = 170).
-EL.START_POWER = 180;
-EL.START_MATTER = 200;
+// Opening (v9): 1 tower allowed. 120 EM = tower 50 + Cistern 45 (+25 spare, trickle refills it);
+// 75 EP infuses the tower (35-50) with ~25-40 EP left toward a second element or a Fire/Water tile.
+EL.START_POWER = 75;
+EL.START_MATTER = 120;
 EL.MATTER_RATE = 6;         // EM/s, build phase only; playtest: 3 was ~1 tower per break and golems won at wave 4
 EL.MAX_LEVEL = 3;
+// Core repair, HP per second during the build phase only (base-builder applies it in Structures.update).
+// 40/s clears a typical run's 100-440 damage in about 3-11 s, so replays do not wear the Core down.
+EL.CORE_REGEN = 40;
 EL.SELL_REFUND = 0.5;       // fraction of everything spent on a structure / element
 EL.WAVE_BONUS = function (wave) { return 25 + wave * 6; };   // Elemental Power for clearing a wave
 EL.WAVE_SCORE = function (wave) { return wave * 100; };
@@ -132,11 +135,14 @@ EL.STRUCTURES = {
   core: {
     name: 'Elemental Core', category: 'structure', kind: 'core', texture: 'core', size: 4,
     hp: 2400, unlock: 0, desc: 'Lose it and the siege is lost',
+    // Weak arcane bolt (v9). Range is from the Core centre (half-size 96 px) so it reaches any edge.
+    // 10 dmg / 800 ms = 12.5 dps: a 48 hp slime dies in ~4 s (play-test: 6 dmg/900 ms let too much through).
+    attack: { damage: 10, rate: 800, range: 170, projSpeed: 450 },
     levels: [
-      // Playtest: 4 towers (not 3) so every corner of the 4x4 Core is covered; 3 left a gap where minions parked.
-      { hp: 2400, towers: 4, matterCap: 300 },
-      { hp: 3200, towers: 6, matterCap: 400, needs: 'element' },
-      { hp: 4000, towers: 9, matterCap: 600, matter: 250 }
+      // v9: Core 1 allows ONE tower (the first wave is 3 slimes); 3 and 6 fit the easy level-2 waves.
+      { hp: 2400, towers: 1, matterCap: 300 },
+      { hp: 3200, towers: 3, matterCap: 400, needs: 'element' },
+      { hp: 4000, towers: 6, matterCap: 600, matter: 250 }
     ]
   },
   mage: {
@@ -144,13 +150,22 @@ EL.STRUCTURES = {
     matter: 50, hp: 200, unlock: 0, upgradeMatter: [60, 110],
     desc: 'Does nothing until infused with an element'
   },
-  well: {
-    name: 'Power Well', category: 'structure', kind: 'well', texture: 'well',
-    matter: 60, hp: 220, income: 2, unlock: 2, upgradeMatter: [50, 80],   // income = EP/s per level, waves only
-    desc: '+2 power/s during waves'
+  // Cistern (v9): store = extra Matter cap per level. 45 EM buys +100 cap, which matters once Matter
+  // trickles in at 6/s; unlocked from the start so it can be a first-build choice.
+  cistern: {
+    name: 'Elemental Cistern', category: 'structure', kind: 'cistern', texture: 'cistern',
+    matter: 45, hp: 180, store: 100, unlock: 0, upgradeMatter: [40, 70],
+    desc: '+100 Matter storage per level. Cinder Imps steal from it'
+  },
+  // Conduit (v9, replaces Power Well): 1 EP/s per level during waves (down from 2/s: v9 waves are short
+  // and rewards are only 10-25 EP, so 2/s per conduit would dwarf them). Opens after the first wave.
+  conduit: {
+    name: 'Elemental Conduit', category: 'structure', kind: 'conduit', texture: 'conduit',
+    matter: 60, hp: 200, income: 1, unlock: 1, upgradeMatter: [50, 80],   // income = EP/s per level, waves only
+    desc: '+1 power/s per level during waves'
   }
 };
-EL.STRUCTURE_ORDER = ['mage', 'well'];
+EL.STRUCTURE_ORDER = ['mage', 'cistern', 'conduit'];
 
 // Mage Tower forms, one per infused element (old per-element tower stats).
 // rate = ms between shots. splash = radius in px. minRange = blind spot.
@@ -198,17 +213,32 @@ EL.TECH_BOOL_DEFAULTS = { hitsAir: true, lob: false };
 // ============================================================================
 // MINIONS
 // ============================================================================
-// target: 'any' (nearest structure), 'defense' (towers), 'resource' (wells), 'core'
-// reward = Elemental Power dropped on death.
+// target: 'any' (nearest structure), 'defense' (towers), 'resource' (cisterns and conduits), 'core'
+// reward = Elemental Power dropped on death. steal = Matter taken from a Cistern per theft (then flees).
 EL.MINIONS = {
   slime:  { name: 'Tide Slime',    category: 'minion', element: 'water',  hp: 60,  speed: 42, damage: 10, rate: 800,  reward: 6,  score: 10,  target: 'any',      size: 14 },
   wisp:   { name: 'Gust Wisp',     category: 'minion', element: 'air',    hp: 36,  speed: 78, damage: 6,  rate: 600,  reward: 5,  score: 12,  target: 'any',      size: 14, flying: true },
-  imp:    { name: 'Cinder Imp',    category: 'minion', element: 'fire',   hp: 52,  speed: 66, damage: 14, rate: 700,  reward: 8,  score: 15,  target: 'resource', size: 14 },
+  imp:    { name: 'Cinder Imp',    category: 'minion', element: 'fire',   hp: 52,  speed: 66, damage: 14, rate: 700,  reward: 8,  score: 15,  target: 'resource', size: 14, steal: 15 },
   golem:  { name: 'Rock Golem',    category: 'minion', element: 'earth',  hp: 230, speed: 25, damage: 32, rate: 1200, reward: 14, score: 25,  target: 'defense',  size: 19 },
   wraith: { name: 'Aether Wraith', category: 'minion', element: 'aether', hp: 650, speed: 28, damage: 35, rate: 1100, reward: 60, score: 200, target: 'core',     size: 26, boss: true }
 };
 
-// ---- Waves ------------------------------------------------------------------------
+// ---- Wave list (v9) ---------------------------------------------------------------
+// core = minimum Core level; needs = wave ids that must be cleared first. Reward only on first clear.
+// hpScale multiplies minion hp. Wave 1 (3 slimes x 48 hp) is beatable by one infused tower.
+EL.WAVE_LIST = [
+  { id: 'w1', name: 'First Stirrings', core: 1, needs: [],
+    minions: [['slime', 3]], interval: 1500, hpScale: 0.8,
+    reward: { power: 10, score: 50 } },
+  { id: 'w2a', name: 'Tide and Gale', core: 2, needs: ['w1'],
+    minions: [['slime', 4], ['wisp', 3]], interval: 1300, hpScale: 0.9,
+    reward: { power: 20, score: 120 } },
+  { id: 'w2b', name: 'Ember Quarry', core: 2, needs: ['w1'],
+    minions: [['imp', 3], ['golem', 1], ['slime', 2]], interval: 1400, hpScale: 0.9,
+    reward: { power: 25, score: 150 } }
+];
+
+// ---- Waves (LEGACY: replaced by EL.WAVE_LIST in v9; kept so nothing that reads it breaks) ----
 EL.WAVES = {
   baseCount: 4,           // minions in wave n = baseCount + n * perWave
   perWave: 2,

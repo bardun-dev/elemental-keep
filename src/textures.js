@@ -226,6 +226,46 @@ window.EL = window.EL || {};
       g.fillStyle(0x2fe0d0, 1); g.fillCircle(24, 24, 8);
       g.fillStyle(0xffffff, 0.8); g.fillCircle(21, 21, 2.5); g.fillCircle(27, 26, 1.5);
     });
+    // v9: Elemental Cistern (stores Matter)
+    make(scene, 'cistern', T, T, g => {
+      g.fillStyle(0x000000, 0.28); g.fillEllipse(24, 41, 42, 9);
+      g.fillStyle(0x4a4f5e, 1); g.fillRoundedRect(7, 16, 34, 26, 5);
+      g.fillStyle(0x6c7287, 1); g.fillRoundedRect(7, 16, 34, 22, 5);
+      g.fillStyle(0x2a2e3a, 1); g.fillRoundedRect(9, 8, 30, 14, 6);
+      g.fillStyle(0x9aa1b8, 1); g.fillRoundedRect(9, 7, 30, 13, 6);
+      g.fillStyle(0x14463f, 1); g.fillRoundedRect(13, 10, 22, 7, 3);
+      g.fillStyle(0x5fe0c8, 1); g.fillRoundedRect(14, 11, 20, 5, 2);
+      g.fillStyle(0xbffff2, 1); g.fillRect(17, 12, 6, 1.5);
+      // gem-glass window showing stored Matter
+      g.fillStyle(0x14463f, 1); g.fillRoundedRect(17, 24, 14, 13, 3);
+      g.fillStyle(0x2a9c88, 1); g.fillTriangle(24, 25, 30, 30, 18, 30); g.fillTriangle(18, 30, 30, 30, 24, 36);
+      g.fillStyle(0x5fe0c8, 1); g.fillTriangle(24, 25, 30, 30, 24, 30); g.fillTriangle(24, 30, 30, 30, 24, 36);
+      g.fillStyle(0xffffff, 0.8); g.fillCircle(21, 29, 1.2);
+      // metal bands and rivets
+      g.fillStyle(0x30343f, 1); g.fillRect(7, 22, 34, 2); g.fillRect(7, 38, 34, 2);
+      g.fillStyle(0xc4cada, 1); g.fillCircle(11, 30, 1.3); g.fillCircle(37, 30, 1.3);
+    });
+    // v9: Elemental Conduit (channels Power)
+    make(scene, 'conduit', T, T, g => {
+      g.fillStyle(0x000000, 0.28); g.fillEllipse(24, 41, 36, 9);
+      g.fillStyle(0x4a4f5e, 1); g.fillRoundedRect(9, 33, 30, 9, 3);
+      g.fillStyle(0x8a90a3, 1); g.fillRoundedRect(9, 32, 30, 8, 3);
+      g.fillStyle(0x5f6474, 1); g.fillTriangle(15, 33, 33, 33, 28, 12); g.fillTriangle(15, 33, 28, 12, 20, 12);
+      g.fillStyle(0x8a90a3, 1); g.fillTriangle(15, 33, 24, 33, 22, 12); g.fillTriangle(15, 33, 22, 12, 20, 12);
+      g.fillStyle(0xc99a1c, 1); g.fillRect(18, 27, 12, 2.5); g.fillRect(20, 21, 8, 2.5);
+      g.fillStyle(0xffd34d, 0.3); g.fillCircle(24, 8, 8);
+      g.fillStyle(0xffd34d, 1); g.fillCircle(24, 9, 4.5); g.fillTriangle(19.5, 8, 28.5, 8, 24, 0);
+      g.fillStyle(0xfff3b0, 1); g.fillCircle(24, 10, 2.6);
+      g.fillStyle(0xffffff, 1); g.fillCircle(24, 10.5, 1.2);
+      g.fillStyle(0xffd34d, 1); g.fillRect(10, 35, 3, 2); g.fillRect(35, 35, 3, 2);
+    });
+    // v9: Matter carried by a thief minion
+    make(scene, 'fx_carry', 14, 12, g => {
+      g.fillStyle(0x5fe0c8, 0.3); g.fillCircle(7, 6, 6);
+      g.fillStyle(0x2a9c88, 1); g.fillTriangle(7, 0, 13, 5, 1, 5); g.fillTriangle(1, 5, 13, 5, 7, 12);
+      g.fillStyle(0x5fe0c8, 1); g.fillTriangle(7, 0, 13, 5, 7, 5); g.fillTriangle(7, 5, 13, 5, 7, 12);
+      g.fillStyle(0xbffff2, 1); g.fillTriangle(7, 0, 7, 5, 1, 5);
+    });
     make(scene, 'core', 192, 192, g => {
       g.fillStyle(0x000000, 0.3); g.fillEllipse(96, 176, 184, 28);
       // main keep body
