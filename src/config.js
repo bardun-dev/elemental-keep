@@ -149,8 +149,8 @@ EL.STRUCTURES = {
     name: 'Elemental Core', category: 'structure', kind: 'core', texture: 'core', size: 4,
     hp: 2400, unlock: 0, desc: 'Lose it and the siege is lost',
     // Weak arcane bolt (v9). Range is from the Core centre (half-size 96 px) so it reaches any edge.
-    // 10 dmg / 800 ms = 12.5 dps: a 48 hp slime dies in ~4 s (play-test: 6 dmg/900 ms let too much through).
-    attack: { damage: 10, rate: 800, range: 170, projSpeed: 450 },
+    // v16: 5 dmg / 800 ms = 6.25 dps; lead's simulation (3 runs per case) showed 10 let every wave be won with nothing built, 0 made the first waves unwinnable with the tower limit, 5 keeps waves easy with towers (<=19% core lost) while not building is punished.
+    attack: { damage: 5, rate: 800, range: 170, projSpeed: 450 },
     levels: [
       // v9: Core 1 allows ONE tower (the first wave is 3 slimes); 3 and 6 fit the easy level-2 waves.
       { hp: 2400, towers: 1, matterCap: 300 },
