@@ -336,6 +336,23 @@ window.EL = window.EL || {};
 
       let r = mk('div', { className: 'row' }); r.appendChild(field('Id', f.id)); r.appendChild(field('Name', f.name)); r.appendChild(field('Colour', f.color)); e.appendChild(r);
       if (!base) { r = mk('div', { className: 'row' }); r.appendChild(field('Ingredient A', f.a)); r.appendChild(field('Ingredient B', f.b)); e.appendChild(r); }
+      // alternate recipes: any number of extra pairs, same pickers as the main recipe
+      f.alts = []; f.hadAlt = def.alt !== undefined;
+      if (!base) {
+        const altBox = mk('div'); altBox.appendChild(mk('label', { text: 'Alternate recipes (any of these pairs also makes it)' }));
+        const rowsBox = mk('div'); altBox.appendChild(rowsBox);
+        const addAlt = pair => {
+          const row = mk('div', { className: 'row' }), a = sel(pair[0]), b = sel(pair[1]);
+          const rec = { a, b, row };
+          const del = mk('button', { text: 'Remove', type: 'button' });
+          del.addEventListener('click', () => { f.alts.splice(f.alts.indexOf(rec), 1); row.remove(); });
+          row.appendChild(a); row.appendChild(b); row.appendChild(del); rowsBox.appendChild(row); f.alts.push(rec);
+        };
+        (def.alt || []).forEach(p => addAlt([p[0], p[1]]));
+        const add = mk('button', { text: 'Add alternate recipe', type: 'button' });
+        add.addEventListener('click', () => addAlt([ids[0], ids[1] || ids[0]]));
+        altBox.appendChild(add); e.appendChild(altBox);
+      }
       f.costNote = mk('div', { className: 'note' });
       if (base) { r = mk('div', { className: 'row' }); r.appendChild(field('EP cost', f.power)); e.appendChild(r); }
       else e.appendChild(f.costNote);   // compound costs are derived from the recipe: read-only
@@ -600,14 +617,33 @@ window.EL = window.EL || {};
       box.appendChild(bf.l);
       tf.discount = num(nv(t.discount, 0), 0, 0.9, 0.05);
       tf.discountRadius = num(nv(t.discountRadius, 0), 0, 6, 1);
-      tf.discountFor = mk('select');
-      (EL.ELEMENTS || []).forEach(id => {
-        const o = mk('option', { value: id, text: (EL.ELEMENT_NAMES && EL.ELEMENT_NAMES[id]) || id });
-        if ((t.discountFor || 'water') === id) o.selected = true; tf.discountFor.appendChild(o);
+      tf.discountForOrig = t.discountFor;
+      const dfList = t.discountFor == null ? [] : [].concat(t.discountFor);
+      tf.discountFor = {};
+      const dfw = mk('div'); dfw.appendChild(mk('label', { text: 'Discount for (elements and anything made from them)' }));
+      allDefs().forEach(d => {
+        const c = cbox(d.name || d.id, dfList.indexOf(d.id) >= 0);
+        tf.discountFor[d.id] = c.cb; dfw.appendChild(c.l);
       });
+      const dtc = cbox('Discount tiles only (not towers or the Core)', t.discountTiles);
+      tf.discountTiles = dtc.cb; tf.discountTilesOrig = t.discountTiles;
       r = mk('div', { className: 'row' });
       r.appendChild(field('Discount (0..0.9)', tf.discount)); r.appendChild(field('Discount radius (0..6)', tf.discountRadius));
-      r.appendChild(field('Discount for', tf.discountFor)); box.appendChild(r);
+      box.appendChild(r); box.appendChild(dfw); box.appendChild(dtc.l);
+      tf.dfInit = Object.keys(tf.discountFor).filter(id => tf.discountFor[id].checked).join(',');
+      tf.dtInit = tf.discountTiles.checked;
+      const LA = lm('area', { min: 0, max: 3, step: 1, default: 0 });
+      const LT = lm('thorns', { min: 0, max: 60, step: 1, default: 0 });
+      const LE = lm('energy', { min: 0, max: 10, step: 1, default: 0 });
+      tf.area = num(nv(t.area, LA.default), LA.min, LA.max, LA.step);
+      tf.thorns = num(nv(t.thorns, LT.default), LT.min, LT.max, LT.step);
+      tf.energy = num(nv(t.energy, LE.default), LE.min, LE.max, LE.step);
+      tf.orig = { area: t.area, thorns: t.thorns, energy: t.energy };
+      tf.lim = { area: LA, thorns: LT, energy: LE };
+      r = mk('div', { className: 'row' });
+      r.appendChild(field('Area (0..' + LA.max + ' cells)', tf.area));
+      r.appendChild(field('Thorns (0..' + LT.max + ' damage per hit, blocks)', tf.thorns));
+      r.appendChild(field('Summoner energy (0..' + LE.max + ')', tf.energy)); box.appendChild(r);
       tf.pushC = this.pushControls(box, t, 'tile', EL.TECH_TILE_LIMITS && EL.TECH_TILE_LIMITS.push, field, num, true);
 
       // per-element multipliers
@@ -681,7 +717,19 @@ window.EL = window.EL || {};
       const cl = (inp, lo, hi) => { const v = parseFloat(inp.value); return isNaN(v) ? lo : Math.min(hi, Math.max(lo, v)); };
       tile.discount = cl(tf.discount, 0, 0.9);
       tile.discountRadius = Math.round(cl(tf.discountRadius, 0, 6));
-      tile.discountFor = tf.discountFor.value || 'water';
+      const dfSel = Object.keys(tf.discountFor).filter(id => tf.discountFor[id].checked);
+      if (dfSel.join(',') === tf.dfInit && tf.discountForOrig != null) tile.discountFor = tf.discountForOrig;
+      else if (dfSel.length === 1) tile.discountFor = dfSel[0];
+      else if (dfSel.length > 1) tile.discountFor = dfSel;
+      else if (tile.discount > 0) tile.discountFor = 'water';
+      if (tf.discountTiles.checked) tile.discountTiles = true;
+      else if (tf.discountTilesOrig !== undefined) tile.discountTiles = false;
+      ['area', 'thorns', 'energy'].forEach(k => {
+        const inp = tf[k], o = tf.orig[k], lm2 = tf.lim[k];
+        if (o !== undefined && inp.value === inp._init) { tile[k] = o; return; }
+        const v = Math.round(cl(inp, lm2.min, lm2.max));
+        if (v > 0 || o !== undefined) tile[k] = v;
+      });
       Object.assign(tile, this.readPush(tf.pushC));
       if (block) {
         tile.hp = Math.round(clamp(tf.hp, LH, 80));
@@ -715,9 +763,11 @@ window.EL = window.EL || {};
         desc: f.desc.value, strongVs: pick(f.strong), weakVs: pick(f.weak), tower, tile
       };
       if (f.minion) out.minion = this.readMinion();
+      if (f.alts && (f.alts.length || f.hadAlt)) out.alt = f.alts.map(p => [p.a.value, p.b.value]);
       if (this.baseDef) { // locked fields come straight from the base definition
         const b = this.baseDef;
         out.id = b.id; out.name = b.name; out.color = b.color; out.recipe = b.recipe || [];
+        if (b.alt) out.alt = b.alt; else delete out.alt;
         out.strongVs = b.strongVs || []; out.weakVs = b.weakVs || [];
         if (tile && b.tile && b.tile.kind) tile.kind = b.tile.kind;
       }

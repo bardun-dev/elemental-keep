@@ -159,6 +159,7 @@ EL.Structures = {
     for (let dr = 0; dr < n; dr++) for (let dc = 0; dc < n; dc++) s.grid[r + dr][c + dc] = b;
     s.structures.push(b);
     this.bumpLayout(s);
+    if (d.kind === 'core') this.refreshCore(scene, b);
 
     b.sprite.setScale(0.5);
     scene.tweens.add({ targets: b.sprite, scale: 1, duration: 220, ease: 'Back.Out' });
@@ -174,6 +175,12 @@ EL.Structures = {
     EL.Combat.floatText(scene, b.x, b.y - 20, '+' + g + ' Power', '#2fe0d0');
   },
 
+  // v17: the Core sprite shows its type and level (art-director's EL.makeCoreTexture).
+  refreshCore(scene, b) {
+    if (!b || b.kind !== 'core' || !b.sprite || !EL.makeCoreTexture) return;
+    try { const key = EL.makeCoreTexture(scene, b.element || null, b.level); if (key) b.sprite.setTexture(key); } catch (e) { /* keep old texture */ }
+  },
+
   upgradeInfo(scene, b) {
     if (!b || b.dead) return { max: true };
     if (scene && scene.isRaid) return { blocked: 'Not while raiding' };
@@ -181,6 +188,11 @@ EL.Structures = {
     if (b.level >= this.maxLevel(b)) return { max: true };
     if (b.kind === 'core') {
       if (b.level === 1) return { element: true, matter: b.def.levels[1].matter };
+      // v17: level 2 -> 3 is a type choice too (a compound dropped on the Core), paid in Matter only.
+      if (b.level === 2) {
+        const choices = EL.Elements && EL.Elements.coreChoices ? EL.Elements.coreChoices(b) : [];
+        return { element: true, matter: b.def.levels[2].matter, choices };
+      }
       return { matter: b.def.levels[b.level].matter };
     }
     if (b.kind === 'tower' && !b.form) return { blocked: 'Infuse an element first' };
@@ -196,7 +208,13 @@ EL.Structures = {
     const s = scene.state;
     const info = this.upgradeInfo(scene, b);
     if (info.max) return 'Already at max level';
-    if (info.element) return "Pick an element to choose the Core's type";
+    if (info.element) {
+      if (b.level >= 2) {
+        const names = (info.choices || []).map(id => (EL.ELEMENT_NAMES && EL.ELEMENT_NAMES[id]) || id).join(', ');
+        return 'Drop ' + (names || 'a compound') + ' on the Core to make it level 3';
+      }
+      return "Pick an element to choose the Core's type";
+    }
     if (info.blocked) return info.blocked;
     if (s.matter < info.matter) return 'Not enough matter';
     s.matter -= info.matter;
@@ -205,6 +223,7 @@ EL.Structures = {
     b.maxHp = this.hpFor(b);
     b.hp = b.maxHp;
     this.bumpLayout(s);
+    this.refreshCore(scene, b);
     scene.tweens.add({ targets: b.sprite, scale: 1 + 0.08 * (b.level - 1), duration: 200, ease: 'Back.Out' });
     EL.Combat.burst(scene, b.x, b.y, 0xffd34d, 10);
     if (b.kind === 'conduit') this.grantPower(scene, b, b.level);

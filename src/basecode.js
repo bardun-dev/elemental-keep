@@ -44,7 +44,13 @@ EL.BaseCode = (function () {
     const cd = L.core && typeof L.core === 'object' ? L.core : {};
     const maxCore = EL.STRUCTURES.core.levels.length;
     let lv = isInt(cd.level) ? Math.min(maxCore, Math.max(1, cd.level)) : 1;
-    let cel = baseElement(cd.element) ? cd.element : null;
+    // v17: a level 3 Core's type is a compound from CORE_TYPES_L3 (old codes still carry a base type).
+    const l3 = Array.isArray(EL.CORE_TYPES_L3) ? EL.CORE_TYPES_L3 : ['grass', 'spring', 'sand', 'steam', 'dust'];
+    let cel = null;
+    if (typeof cd.element === 'string') {
+      if (baseElement(cd.element)) cel = cd.element;
+      else if (lv >= 3 && l3.indexOf(cd.element) >= 0 && own(EL.ELEMENT_DEFS, cd.element) && EL.ELEMENT_DEFS[cd.element].compound) cel = cd.element;
+    }
     if (lv >= 2 && !cel) lv = 1;
     if (lv < 2) cel = null;
     out.core.level = lv; out.core.element = cel;
@@ -162,6 +168,7 @@ EL.BaseCode = (function () {
       core.level = L.core.level;
       core.element = L.core.element;
       core.maxHp = core.hp = core.def.levels[core.level - 1].hp;
+      S.refreshCore(scene, core);
       const sm = (EL.SUMMON && EL.SUMMON.raidHpMult !== undefined) ? EL.SUMMON.raidHpMult : 1;
       const cm = (EL.SUMMON && EL.SUMMON.raidCoreHpMult !== undefined) ? EL.SUMMON.raidCoreHpMult : 1;
       if (scene.isRaid) core.maxHp = core.hp = Math.round(core.maxHp * cm);

@@ -85,10 +85,23 @@ window.EL = window.EL || {};
       const l = (this.st.structures || []).find(b => b.kind === 'lodge' && !b.dead);
       return l ? l.level || 1 : 1;
     }
-    raidEnergy() {
+    baseEnergy() {
       const a = EL.SUMMON && EL.SUMMON.attackEnergy;
       return (a && a[this.lodgeLevel() - 1]) || 0;
     }
+    tileBonus() {
+      try { return (EL.Summoner && EL.Summoner.tileEnergy && Math.round(EL.Summoner.tileEnergy(this.st))) || 0; } catch (e) { return 0; }
+    }
+    tileSources() {
+      const names = [];
+      (this.st.structures || []).forEach(b => {
+        if (!b || b.dead || b.category !== 'element') return;
+        const d = EL.ELEMENT_DEFS && EL.ELEMENT_DEFS[b.type], td = d && d.tile;
+        if (td && td.energy > 0) { const n = d.name || td.name || b.type; if (names.indexOf(n) < 0) names.push(n); }
+      });
+      return names.join('/');
+    }
+    raidEnergy() { return this.baseEnergy() + this.tileBonus(); }
 
     buildTargets() {
       const out = [];
@@ -205,7 +218,7 @@ window.EL = window.EL || {};
         this.dynBtn(x, y, 232, 30, ((EL.MINIONS && EL.MINIONS[t] && EL.MINIONS[t].name) || t) + '  ' + this.cost(t) + ' [' + (i + 1) + ']', 13, () => this.addType(t), this.army.length < max);
       });
       const total = this.army.reduce((n, t) => n + this.cost(t), 0), en = this.raidEnergy();
-      this.dynText(272, 620, 'Army cost ' + total + '   |   Raid energy ' + en + (total > en ? '  (more than you can deploy at once)' : ''),
+      this.dynText(272, 620, 'Army cost ' + total + '   |   Raid energy ' + this.baseEnergy() + (this.tileBonus() > 0 ? ' + ' + this.tileBonus() + ' (tiles)' : '') + (total > en ? '  (too many)' : ''),
         13, total > en ? RED : GOLD, true);
 
       // targets

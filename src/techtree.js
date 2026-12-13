@@ -65,7 +65,10 @@ EL.Tech = (function () {
     push: { min: 0, max: 80, step: 5, default: 0 },
     blind: { min: 0, max: 6000, step: 250, default: 0 },
     discount: { min: 0, max: 0.9, step: 0.05, default: 0 },
-    discountRadius: { min: 0, max: 6, step: 1, default: 0 }
+    discountRadius: { min: 0, max: 6, step: 1, default: 0 },
+    area: { min: 0, max: 3, step: 1, default: 0 },
+    thorns: { min: 0, max: 60, step: 1, default: 0 },
+    energy: { min: 0, max: 10, step: 1, default: 0 }
   };
   function tlim(k) {
     const L = EL.TECH_TILE_LIMITS && EL.TECH_TILE_LIMITS[k];
@@ -191,7 +194,36 @@ EL.Tech = (function () {
     }
     return out;
   }
-  function discountForId(v) { return typeof v === 'string' && baseIds().indexOf(v) >= 0 ? v : 'water'; }
+  // v17: discountFor is one element id or an array of ids (any element, base or compound). Default 'water'.
+  // Ids are only shape-checked here (compounds may not be registered yet while loading); check() verifies they exist.
+  const idShape = (x) => typeof x === 'string' && ID_RE.test(x) && !reserved(x);
+  function discountForId(v) {
+    if (Array.isArray(v)) {
+      const a = idList(v).filter(idShape);
+      return a.length ? a : 'water';
+    }
+    return idShape(v) ? v : 'water';
+  }
+  function discountForOk(v, map) {
+    const ex = (x) => idShape(x) && (map ? exists(map, x) : elementIds().indexOf(x) >= 0);
+    if (typeof v === 'string') return ex(v);
+    if (Array.isArray(v)) return v.length > 0 && v.every(ex);
+    return false;
+  }
+  // Recipe pairs: a pair key is order-free.
+  const pairKey = (p) => p.slice().sort().join('+');
+  function altList(a) {
+    const out = [];
+    if (!Array.isArray(a)) return out;
+    for (const p of a) {
+      if (!Array.isArray(p) || p.length !== 2) continue;
+      const q = [String(p[0]), String(p[1])];
+      if (out.some(o => pairKey(o) === pairKey(q))) continue;
+      out.push(q);
+    }
+    return out;
+  }
+  function allPairs(d) { return [d.recipe].concat(d.alt || []); }
   function normTile(t, name) {
     if (!t || typeof t !== 'object') return null;
     const kind = t.kind === 'block' ? 'block' : 'terrain';
@@ -217,7 +249,11 @@ EL.Tech = (function () {
       blindFlyers: !!t.blindFlyers,
       discount: tclamp('discount', t.discount),
       discountRadius: tclamp('discountRadius', t.discountRadius),
-      discountFor: discountForId(t.discountFor)
+      discountFor: discountForId(t.discountFor),
+      discountTiles: !!t.discountTiles,
+      area: tclamp('area', t.area),
+      thorns: tclamp('thorns', t.thorns),
+      energy: tclamp('energy', t.energy)
     };
     return out;
   }
@@ -244,7 +280,7 @@ EL.Tech = (function () {
     const tile = normTile(d.tile, name);
     const rec = Array.isArray(d.recipe) ? d.recipe.map(x => String(x)) : [];
     const out = {
-      id, name, color: colorStr(d.color), recipe: rec,
+      id, name, color: colorStr(d.color), recipe: rec, alt: altList(d.alt),
       power: clampNum('power', d.power), unlock: clampNum('unlock', d.unlock),   // power is ignored: derived from the recipe
       desc: typeof d.desc === 'string' ? d.desc.slice(0, 80) : '',
       strongVs: idList(d.strongVs), weakVs: idList(d.weakVs),
@@ -265,7 +301,7 @@ EL.Tech = (function () {
     seen[from] = true;
     const d = own(map, from) ? map[from] : null;
     if (!d) return false;
-    return d.recipe.some(r => reaches(map, r, id, seen));
+    return allPairs(d).some(p => p.some(r => reaches(map, r, id, seen)));
   }
 
   function check(def, map) {
@@ -284,11 +320,29 @@ EL.Tech = (function () {
       if (r === id) return 'An element cannot be its own ingredient';
       if (!exists(map, r)) return 'Unknown ingredient "' + r + '"';
     }
-    for (const r of def.recipe) if (reaches(map, r, id)) return 'Recipe makes a cycle';
-    const key = def.recipe.slice().sort().join('+');
+    if (def.alt !== undefined && def.alt !== null) {
+      if (!Array.isArray(def.alt)) return 'Alternate recipes must be a list';
+      for (const p of def.alt) {
+        if (!Array.isArray(p) || p.length !== 2) return 'Alternate recipe needs exactly two ingredients';
+        for (const r of p) {
+          if (typeof r !== 'string' || !r) return 'Bad ingredient';
+          if (reserved(r)) return 'Reserved id';
+          if (r === id) return 'An element cannot be its own ingredient';
+          if (!exists(map, r)) return 'Unknown ingredient "' + r + '"';
+        }
+      }
+    }
+    const mine = allPairs(def);
+    for (const p of mine) for (const r of p) if (reaches(map, r, id)) return 'Recipe makes a cycle';
+    const seenKeys = dict();
+    for (const p of mine) {
+      const k = pairKey(p);
+      if (seenKeys[k]) return 'Recipe pair listed twice';
+      seenKeys[k] = true;
+    }
     for (const oid in map) {
       if (oid === id) continue;
-      if (map[oid].recipe.slice().sort().join('+') === key) return 'Recipe already makes ' + map[oid].name;
+      for (const p of allPairs(map[oid])) if (seenKeys[pairKey(p)]) return 'Recipe already makes ' + map[oid].name;
     }
     for (const v of def.strongVs || []) if (v !== id && !exists(map, v)) return 'Unknown strongVs "' + v + '"';
     for (const v of def.weakVs || []) if (v !== id && !exists(map, v)) return 'Unknown weakVs "' + v + '"';
@@ -322,8 +376,8 @@ EL.Tech = (function () {
     if (hasL) {
       if (tl.kind !== 'terrain' && tl.kind !== 'block') return 'Tile kind must be terrain or block';
       if (tl.pushDir !== undefined && pushDirs().indexOf(tl.pushDir) < 0) return 'Bad tile pushDir';
-      if (tl.discountFor !== undefined && baseIds().indexOf(tl.discountFor) < 0) return 'tile discountFor must be a base element';
-      for (const k of ['power', 'dps', 'slow', 'hp', 'push', 'blind', 'discount', 'discountRadius']) {
+      if (tl.discountFor !== undefined && !discountForOk(tl.discountFor, map)) return 'tile discountFor must be an element id or a list of them';
+      for (const k of ['power', 'dps', 'slow', 'hp', 'push', 'blind', 'discount', 'discountRadius', 'area', 'thorns', 'energy']) {
         const v = tl[k], l = tlim(k);
         if (v === undefined) continue;
         if (typeof v !== 'number' || !isFinite(v) || v < l.min || v > l.max) return 'tile ' + k + ' must be ' + l.min + '-' + l.max;
@@ -338,6 +392,7 @@ EL.Tech = (function () {
       const d = map[id];
       d.strongVs = d.strongVs.filter(v => v === id || exists(map, v));
       d.weakVs = d.weakVs.filter(v => v === id || exists(map, v));
+      if (d.alt) d.alt = d.alt.filter(p => p.every(r => r !== id && exists(map, r)));
     }
   }
   // Remove invalid definitions until the whole set is consistent.
@@ -417,9 +472,9 @@ EL.Tech = (function () {
     return JSON.stringify(v);
   }
   const same = (a, b) => stable(a) === stable(b);
-  const TILE_NUM = ['power', 'dps', 'slow', 'hp', 'push', 'blind', 'discount', 'discountRadius'];
+  const TILE_NUM = ['power', 'dps', 'slow', 'hp', 'push', 'blind', 'discount', 'discountRadius', 'area', 'thorns', 'energy'];
   const TILE_MAPS = ['dpsMult', 'slowMult', 'resist'];
-  const TILE_BOOL = ['dpsFlyers', 'slowFlyers', 'blindFlyers'];
+  const TILE_BOOL = ['dpsFlyers', 'slowFlyers', 'blindFlyers', 'discountTiles'];
 
   function takeSnapshots() {
     if (snaps) return;
@@ -528,7 +583,10 @@ EL.Tech = (function () {
         if (t[k] !== undefined && !!t[k] !== snapTile(s, k)) out[k] = !!t[k];
       }
       if (t.pushDir !== undefined && t.pushDir !== snapTile(s, 'pushDir')) out.pushDir = t.pushDir;
-      if (t.discountFor !== undefined && baseIds().indexOf(t.discountFor) >= 0 && t.discountFor !== snapTile(s, 'discountFor')) out.discountFor = t.discountFor;
+      if (t.discountFor !== undefined && discountForOk(t.discountFor)) {
+        const v = discountForId(t.discountFor);
+        if (!same(v, snapTile(s, 'discountFor'))) out.discountFor = v;
+      }
       if (Object.keys(out).length) ov.tile = out;
     }
     if (raw.minion && typeof raw.minion === 'object') {
@@ -632,12 +690,14 @@ EL.Tech = (function () {
       if (tile.discount === undefined) tile.discount = 0;
       if (tile.discountRadius === undefined) tile.discountRadius = 0;
       tile.discountFor = discountForId(tile.discountFor);
+      tile.discountTiles = !!tile.discountTiles;
+      for (const k of ['area', 'thorns', 'energy']) if (tile[k] === undefined) tile[k] = 0;
       tile.pushDir = normDir(tile.pushDir);
       if (tile.pushFlyers === undefined) tile.pushFlyers = true;
     }
     return {
       id, name: (EL.ELEMENT_DEFS[id] && EL.ELEMENT_DEFS[id].name) || id, base: true,
-      color: hex((EL.ELEMENT_COLORS && EL.ELEMENT_COLORS[id]) || 0xffffff), recipe: null,
+      color: hex((EL.ELEMENT_COLORS && EL.ELEMENT_COLORS[id]) || 0xffffff), recipe: null, alt: [],
       power: src.power, unlock: src.unlock || 0, desc: src.desc || '',
       strongVs: EL.BEATS && EL.BEATS[id] ? [EL.BEATS[id]] : [],
       weakVs: EL.weakTo && EL.weakTo(id) ? [EL.weakTo(id)] : [],
@@ -699,7 +759,7 @@ EL.Tech = (function () {
       userDeleted = dict();
       if (stored) {
         const biKey = dict();
-        for (const id in map) biKey[id] = map[id].recipe.slice().sort().join('+');
+        for (const id in map) biKey[id] = allPairs(map[id]).map(pairKey);
         const kept = [];
         for (const s of stored) {
           if (!s || typeof s.id !== 'string' || reserved(s.id.trim())) { dropped = true; continue; }
@@ -714,9 +774,9 @@ EL.Tech = (function () {
           let n;
           try { n = normalize(s); } catch (e) { dropped = true; continue; }
           if (!n.id || reserved(n.id)) { dropped = true; continue; }
-          const key = n.recipe.slice().sort().join('+');
+          const keys = allPairs(n).map(pairKey);
           let clash = false;
-          for (const id in biKey) if (id !== n.id && biKey[id] === key) clash = true;
+          for (const id in biKey) if (id !== n.id && biKey[id].some(k => keys.indexOf(k) >= 0)) clash = true;
           if (clash) { dropped = true; continue; }
           map[n.id] = n;
           kept.push(n.id);
@@ -753,7 +813,7 @@ EL.Tech = (function () {
         const tile = d.tile ? JSON.parse(JSON.stringify(d.tile)) : undefined;
         if (tile) tile.power = derivedTile(id);
         EL.ELEMENT_DEFS[id] = {
-          name: d.name, category: 'element', compound: true, recipe: d.recipe.slice(),
+          name: d.name, category: 'element', compound: true, recipe: d.recipe.slice(), alt: (d.alt || []).map(p => p.slice()),
           power: derivedTower(id), unlock: d.unlock, desc: d.desc,
           strongVs: d.strongVs.slice(), weakVs: d.weakVs.slice(),
           tile
@@ -869,9 +929,22 @@ EL.Tech = (function () {
 
     combine(a, b) {
       if (!a || !b) return null;
-      const key = [a, b].sort().join('+');
-      for (const id in compounds) if (compounds[id].recipe.slice().sort().join('+') === key) return id;
+      const key = pairKey([a, b]);
+      for (const id in compounds) if (allPairs(compounds[id]).some(p => pairKey(p) === key)) return id;
       return null;
+    },
+
+    // v17: every element id in the recipe tree of `id` (compounds and bases), including `id` itself.
+    lineage(id) {
+      const out = [];
+      const walk = (x, depth) => {
+        if (depth > 32 || typeof x !== 'string' || !x || out.indexOf(x) >= 0) return;
+        out.push(x);
+        const d = own(compounds, x) ? compounds[x] : null;
+        if (d) for (const r of d.recipe) walk(r, depth + 1);
+      };
+      walk(id, 0);
+      return out;
     },
 
     // Base element ids found in the recipe tree of `id` (base id -> [id]).
@@ -915,7 +988,7 @@ EL.Tech = (function () {
     remove(id) {
       if (!compounds[id]) return isBase(id) ? 'Base elements cannot be removed' : 'Unknown element';
       for (const oid in compounds) {
-        if (oid !== id && compounds[oid].recipe.indexOf(id) >= 0) return compounds[oid].name + ' uses it as an ingredient';
+        if (oid !== id && allPairs(compounds[oid]).some(p => p.indexOf(id) >= 0)) return compounds[oid].name + ' uses it as an ingredient';
       }
       delete compounds[id];
       if (loadBuiltIns()[id]) userDeleted[id] = true;

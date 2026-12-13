@@ -121,6 +121,16 @@ EL.Minions = {
     return (d && d.tile) || null;
   },
 
+  // Largest tile `area` among element defs (cached), capped at 3 for scan cost.
+  maxArea() {
+    if (this._maxArea == null) {
+      let m = 0;
+      for (const k in (EL.ELEMENT_DEFS || {})) { const t = EL.ELEMENT_DEFS[k].tile; if (t && t.area > m) m = t.area; }
+      this._maxArea = Math.min(3, m);
+    }
+    return this._maxArea;
+  },
+
   // Damage per second a block deals to a minion touching it.
   blockDps(bd, e) {
     const dps = (bd && bd.dps) || 0;
@@ -280,31 +290,38 @@ EL.Minions = {
 
       // element tiles under the minion
       let onFire = false;
-      const ter = this.terrainUnder(scene, e);
-      const td = ter && this.tileDef(ter);
-      if (td) {
-        const sl = (td.slow || 0) * this.mult(td.slowMult, e.element);
-        if (sl > 0 && (!e.flying || td.slowFlyers)) mul = Math.min(mul, 1 - Math.min(sl, 0.95));   // stronger slow wins
-        const dps = (td.dps || 0) * this.mult(td.dpsMult, e.element);
-        if (dps > 0 && (!e.flying || td.dpsFlyers)) {
-          this.damage(scene, e, dps * dt / 1000, true);
-          if (e.dead) continue;
-          onFire = true;
-        }
-      }
-
-      if (td && td.push > 0) {
-        const tl = EL.Structures.tileAt(e.x, e.y);
-        this.tilePush(scene, e, td, EL.GRID_X + (tl.c + 0.5) * EL.TILE, EL.GRID_Y + (tl.r + 0.5) * EL.TILE, dt);
-      }
-
-      // blindness: applied by terrain, then a short immunity
       const bc = EL.BLIND || { turn: 500, immune: 1500, bossMult: 0.4 };
       if (e.immuneT > 0) e.immuneT -= dt;
-      if (td && td.blind > 0 && (!e.flying || td.blindFlyers) && !(e.blindT > 0) && !(e.immuneT > 0)) {
-        e.blindT = td.blind * (e.def.boss ? bc.bossMult : 1);
-        e.headT = 0;
+      let dead = false;
+      const tcell = scene.state.terrain && EL.Elements && EL.Elements.terrainAt ? EL.Structures.tileAt(e.x, e.y) : null;
+      if (tcell) {
+        const M = this.maxArea();
+        for (let r = tcell.r - M; r <= tcell.r + M && !dead; r++) {
+          for (let c = tcell.c - M; c <= tcell.c + M; c++) {
+            if (!EL.Structures.inGrid(c, r)) continue;
+            const ter = EL.Elements.terrainAt(scene, c, r);
+            if (!ter || ter.dead) continue;
+            const td = this.tileDef(ter);
+            if (!td) continue;
+            if (Math.max(Math.abs(c - tcell.c), Math.abs(r - tcell.r)) > (td.area || 0)) continue;
+            const sl = (td.slow || 0) * this.mult(td.slowMult, e.element);
+            if (sl > 0 && (!e.flying || td.slowFlyers)) mul = Math.min(mul, 1 - Math.min(sl, 0.95));   // stronger slow wins
+            const dps = (td.dps || 0) * this.mult(td.dpsMult, e.element);
+            if (dps > 0 && (!e.flying || td.dpsFlyers)) {
+              this.damage(scene, e, dps * dt / 1000, true);
+              if (e.dead) { dead = true; break; }
+              onFire = true;
+            }
+            if (td.push > 0) this.tilePush(scene, e, td, EL.GRID_X + (c + 0.5) * EL.TILE, EL.GRID_Y + (r + 0.5) * EL.TILE, dt);
+            // blindness: applied by terrain, then a short immunity
+            if (td.blind > 0 && (!e.flying || td.blindFlyers) && !(e.blindT > 0) && !(e.immuneT > 0)) {
+              e.blindT = td.blind * (e.def.boss ? bc.bossMult : 1);
+              e.headT = 0;
+            }
+          }
+        }
       }
+      if (dead || e.dead) continue;
 
       const shoved = this.stepKnock(scene, e, dt);
       let blind = false;
@@ -361,6 +378,14 @@ EL.Minions = {
               if (take > 0) { e.carry = take; s.matter -= take; e.target = null; }
             }
             EL.Structures.damage(scene, t, dmg);
+            if (t.kind === 'block') {
+              const bt = this.tileDef(t);
+              if (bt && bt.thorns > 0) {
+                this.damage(scene, e, bt.thorns);
+                if (EL.Combat && EL.Combat.floatText) EL.Combat.floatText(scene, e.x, e.y - 14, '-' + Math.round(bt.thorns), '#9be07a');
+                if (e.dead) continue;
+              }
+            }
             scene.tweens.add({ targets: e.sprite, scale: 1.2, duration: 80, yoyo: true });
           }
         } else {

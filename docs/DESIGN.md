@@ -701,6 +701,52 @@ don't heal) repairs `EL.STRUCTURE_REGEN` x maxHp per second (fraction, e.g. 0.05
   never crashing `EL.Tech.init`.
 - Base codes with unknown structure/element/tile ids are rejected (or that entry dropped) with a message.
 
+## v17: Level 3 Core types, three-element recipes, Grass family
+
+### Level 3 Core types (base-builder, balance-designer)
+- `EL.CORE_TYPES_L3 = ['grass', 'spring', 'sand', 'steam', 'dust']` (config). Level 2 → 3 is **no longer** a plain [U]
+  upgrade: like level 2, the player drops one of these compounds on a level-2 Core, paying `levels[2].matter` Matter
+  (no Power). Allowed only if the compound's recipe contains the Core's current base type (Water Core → Steam or
+  Spring; Earth → Grass, Sand or Dust; Fire → Sand or Steam; Air → Dust; Aether → Grass or Spring). `core.element`
+  becomes the compound. Other compounds/elements dropped on a level-2 Core: "Level 3 Core types: …" message.
+- `upgradeInfo(core level 2)` → `{ element: true, matter, choices: [ids allowed for this Core] }`.
+- **Allowed compounds at level 3:** the Core's ancestry is the compound's base elements (e.g. Steam Core = water +
+  fire): a compound is allowed if its ancestry shares any element with the Core's ancestry (so a level-3 Core unlocks
+  both families). `EL.Elements.allowed` uses `EL.Tech.ancestry(core.element)`.
+- The Core bolt keeps working (its element may now be a compound; `EL.matchup` handles it). Core art shows the type
+  colour (art-director). Existing waves need Core ≤ 2, unchanged.
+
+### Alternate recipes ("in any order")
+- A compound may have **alternate recipes**: `alt: [[a, b], ...]` besides `recipe: [a, b]`. `EL.Tech.combine(x, y)`
+  matches `recipe` or any `alt` (order-free). Every pair across all compounds must be unique (validate). Derived costs
+  use `recipe` (all paths of the same three elements cost the same anyway). `ancestry` = union over recipe and alts
+  (identical for valid data). `EL.Tech.lineage(id)` → set of every element id in its recipe tree (incl. compounds).
+- Dev Mode edits alternates (ui-engineer); export/import/storage carry `alt` (base-builder).
+
+### New and changed compounds (base-builder data in custom-elements.js; numbers by balance-designer)
+All tile-only (`tower: null`), all unlock 0.
+- **Grass** (earth+aether): no longer a placeholder: terrain tile with `energy: 1` (+1 Summoner energy per tile).
+- **Pollen** (`pollen`; user wrote "Polen") = Grass+Air, alt Dust+Aether, Mirage+Earth: like Dust (slow + blind
+  walkers) with `area: 1` — its effects reach minions within 1 cell (3x3) instead of only on the tile.
+- **Moss** (`moss`) = Grass+Water: terrain, no combat effect; discount aura for **tiles only**: `discount` (e.g. 0.3),
+  `discountRadius` (e.g. 2), `discountFor: ['water', 'grass']`, `discountTiles: true` (towers/Core not discounted).
+- **Cactus** (`cactus`) = Grass+Fire, alt Sand+Aether, Sunbeam+Earth: a **block** (barrier) with low hp (weaker than
+  Earth/Sand) and `thorns: N` — each time a minion hits it, that minion takes N damage (element 'cactus').
+- **Wheat** (`wheat`) = Grass+Aether: terrain, `energy: 3` (more Summoner energy than Grass).
+
+### Tile fields (new; techtree normalises/validates, Dev Mode edits)
+- `area` (0–3 cells): terrain effects (dps, slow, blind, push) apply to minions within this Chebyshev radius.
+- `thorns` (0–60): damage dealt back to a minion each time it hits this block.
+- `energy` (0–10): Summoner energy per living tile of this type.
+- `discountFor`: string **or array** of element ids; a target matches if any id is in its **lineage** (so 'grass'
+  matches Moss, Wheat, Pollen, Cactus...). `discountTiles: true` → the aura discounts tile placement/combines only.
+  Discounts still don't stack (best one wins).
+
+### Summoner energy from tiles (enemy-engineer + lead)
+- `EL.Summoner.tileEnergy(state)` = Σ `tile.energy` over the player's living tiles, capped at `EL.SUMMON.tileEnergyCap`
+  (balance-designer). Added to the defence energy (home) **and** to the raid attack energy (lead, RaidScene).
+- Lodge screen shows the bonus ("Energy 100 + 6 from Grass/Wheat").
+
 ## Other structures
 - Elemental Cistern `cistern` (kind `'cistern'`, +`store` x level Matter cap, minions with `steal` rob it) and
   Elemental Conduit `conduit` (kind `'conduit'`, gives `income` EP/s per level during waves) — see v9.

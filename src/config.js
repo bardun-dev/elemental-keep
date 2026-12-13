@@ -105,8 +105,14 @@ EL.TECH_TILE_LIMITS = {
   hp:    { min: 10, max: 400, step: 10,   default: 80 },    // base block 80
   mult:  { min: 0,  max: 3,   step: 0.25, default: 1 },
   push:  { min: 0,  max: 80,  step: 5,    default: 0 },     // px shoved per tile pulse (base tiles: 0)
-  blind: { min: 0,  max: 6000, step: 250, default: 0 }      // ms of blindness per hit (base tiles: none)
+  blind: { min: 0,  max: 6000, step: 250, default: 0 },     // ms of blindness per hit (base tiles: none)
+  // v17 tile fields
+  area:   { min: 0, max: 3,  step: 1, default: 0 },         // Chebyshev cell radius of terrain effects (0 = own tile only)
+  thorns: { min: 0, max: 60, step: 1, default: 0 },         // damage a block deals back to each minion that hits it
+  energy: { min: 0, max: 10, step: 1, default: 0 }          // Summoner energy per living tile (Grass 1, Wheat 3)
 };
+// v17: compounds allowed on a level-2 Core to make it level 3 (costs levels[2].matter EM, no Power).
+EL.CORE_TYPES_L3 = ['grass', 'spring', 'sand', 'steam', 'dust'];
 // v8 Blindness: blinded minions wander in random directions.
 EL.BLIND = {
   turn: 500,     // ms between random heading changes while blind
@@ -205,6 +211,9 @@ EL.SUMMON = {
   cost: { slime: 10, wisp: 14, imp: 15, golem: 30, shade: 25 },   // LEGACY fallback: per-minion summonCost in EL.MINIONS is authoritative; there is no boss any more
   attackEnergy: [100, 150, 240],     // raid pool by Lodge level
   defenceEnergy: [20, 30, 40],       // per defence wave by Lodge level
+  // v17: max Summoner energy from tiles (Grass +1, Wheat +3 per tile), added at home and in raids.
+  // 30 is about one defence wave's worth at Lodge 2, and under a third of a Lodge-1 raid pool: a bonus, not a rival.
+  tileEnergyCap: 30,
   interval: 1200,                    // ms between defence summons
   deployInner: 3,                    // raid deploy zone: cells beyond the base bounds expanded by this...
   deployOuter: 7,                    // ...and within the bounds expanded by this

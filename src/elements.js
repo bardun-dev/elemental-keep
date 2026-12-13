@@ -18,7 +18,9 @@ EL.Elements = {
     const core = scene.state && scene.state.core;
     if (!core || core.dead || core.level < 2 || !core.element) return 'Needs a level 2 Core';
     const anc = EL.Tech && EL.Tech.ancestry ? EL.Tech.ancestry(el) : [];
-    if (anc.indexOf(core.element) >= 0) return true;
+    // v17: a level 3 Core's ancestry is two base elements; any shared base element unlocks the compound.
+    const coreAnc = EL.Tech && EL.Tech.ancestry ? EL.Tech.ancestry(core.element) : [core.element];
+    if (anc.some(x => coreAnc.indexOf(x) >= 0)) return true;
     const names = anc.map(id => (EL.ELEMENT_NAMES && EL.ELEMENT_NAMES[id]) || (this.def(id) || {}).name || id);
     const list = names.join(' or ') || 'matching';
     return 'Needs ' + (/^[aeiou]/i.test(list) ? 'an ' : 'a ') + list + ' Core';
@@ -46,9 +48,25 @@ EL.Elements = {
       return { target: el, d };
     }
     if (b.kind === 'core') {
+      if (b.level === 2) {
+        // v17: level 3 = a compound that contains the Core's current type, paid in Matter only.
+        const list = this.coreTypesL3();
+        const names = list.map(id => (this.def(id) || {}).name || id).join(', ');
+        if (!d.compound || list.indexOf(el) < 0) return 'Level 3 Core types: ' + names;
+        if (this.coreChoices(b).indexOf(el) < 0) {
+          const nm = (id) => (this.def(id) || {}).name || id;
+          const join = (a) => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' or ' + a[a.length - 1];
+          const cn = nm(b.element);
+          const ok = join(this.coreChoices(b).map(nm));
+          return d.name + ' needs ' + join((d.recipe || []).map(nm)) + ' in the Core (this is ' +
+            (/^[aeiou]/i.test(cn) ? 'an ' : 'a ') + cn + ' Core' + (ok ? '; try ' + ok : '') + ')';
+        }
+        const lv = EL.STRUCTURES && EL.STRUCTURES.core && EL.STRUCTURES.core.levels;
+        return { target: el, d, matter: (lv && lv[2] && lv[2].matter) || 0, level: 3 };
+      }
+      if (b.level > 2) return 'Core type is already chosen';
       if (d.compound) return 'The Core takes base elements only';
-      if (b.level > 1) return 'Core type is already chosen';
-      return { target: el, d, matter: this.coreMatter() };
+      return { target: el, d, matter: this.coreMatter(), level: 2 };
     }
     return 'Only Mage Towers and the Core can be infused';
   },
@@ -64,12 +82,16 @@ EL.Elements = {
     const out = { power: Math.max(1, Math.round(base)), base, discount: 0, source: null, sourceName: null };
     const st = scene && scene.state;
     if (!d || !target || typeof target.c !== 'number' || !st) return out;
-    const anc = EL.Tech && EL.Tech.ancestry ? EL.Tech.ancestry(el) : [el];
+    const lin = EL.Tech && EL.Tech.lineage ? EL.Tech.lineage(el) : [el];
     const n = target.size || 1;
     const scan = (a) => {
       if (!a || a.dead || a === target || a.category !== 'element') return;
       const ad = this.def(a.type), td = ad && ad.tile;
-      if (!td || !(td.discount > 0) || anc.indexOf(td.discountFor || 'water') < 0) return;
+      if (!td || !(td.discount > 0)) return;
+      if (td.discountTiles && !tileCost) return;   // v17: tile-only aura (Moss)
+      const df = td.discountFor === undefined || td.discountFor === null || td.discountFor === '' ? ['water']
+        : (Array.isArray(td.discountFor) ? td.discountFor : [td.discountFor]);
+      if (!df.some(x => lin.indexOf(x) >= 0)) return;
       const dx = Math.max(0, a.c - (target.c + n - 1), target.c - a.c);
       const dy = Math.max(0, a.r - (target.r + n - 1), target.r - a.r);
       if (Math.max(dx, dy) > (td.discountRadius || 0)) return;
@@ -80,6 +102,20 @@ EL.Elements = {
     if (st.structures) for (const a of st.structures) if (a.kind === 'block') scan(a);
     if (out.discount > 0) out.power = Math.max(1, Math.round(base * (1 - out.discount)));
     return out;
+  },
+
+  coreTypesL3() {
+    const l = Array.isArray(EL.CORE_TYPES_L3) && EL.CORE_TYPES_L3.length ? EL.CORE_TYPES_L3 : ['grass', 'spring', 'sand', 'steam', 'dust'];
+    return l.filter(id => !!this.def(id));
+  },
+
+  // Compound ids a level-2 Core (b) may become at level 3: in the list and with the Core's type in the recipe.
+  coreChoices(b) {
+    if (!b || !b.element) return [];
+    return this.coreTypesL3().filter(id => {
+      const d = this.def(id);
+      return d && d.compound && Array.isArray(d.recipe) && d.recipe.indexOf(b.element) >= 0;
+    });
   },
 
   coreMatter() {
@@ -121,8 +157,9 @@ EL.Elements = {
       b.maxHp = form.hp;
       b.hp = combining ? Math.max(1, Math.round(form.hp * ratio)) : form.hp;
     } else {
-      b.level = 2;
-      b.maxHp = b.hp = b.def.levels[1].hp;
+      b.level = p.level || 2;
+      b.maxHp = b.hp = b.def.levels[b.level - 1].hp;
+      EL.Structures.refreshCore(scene, b);
       scene.tweens.add({ targets: b.sprite, scale: 1.04, duration: 200, ease: 'Back.Out' });
     }
     EL.Structures.bumpLayout(s);   // hp changed

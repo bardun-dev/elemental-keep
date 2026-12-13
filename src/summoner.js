@@ -13,6 +13,19 @@ EL.Summoner = {
     return s;
   },
 
+  // Summoner energy from the player's living element tiles (terrain tiles and blocks), capped.
+  tileEnergy(state) {
+    let sum = 0;
+    const add = o => {
+      if (!o || o.dead) return;
+      const d = EL.ELEMENT_DEFS && EL.ELEMENT_DEFS[o.type];
+      if (d && d.tile && d.tile.energy > 0) sum += d.tile.energy;
+    };
+    for (const t of (state && state.tiles) || []) add(t);
+    for (const b of (state && state.structures) || []) if (b.kind === 'block') add(b);
+    return Math.min(sum, (EL.SUMMON && EL.SUMMON.tileEnergyCap) || 30);
+  },
+
   armyCost(type) {
     const d = EL.MINIONS && EL.MINIONS[type];
     if (!d || d.boss) return Infinity;
@@ -36,7 +49,7 @@ EL.Summoner = {
     const s = this.init(scene), c = this.cfg();
     this.clearAllies(scene);
     const l = this.lodge(scene);
-    s.summoner.energy = l ? (c.defenceEnergy[Math.min(l.level, c.defenceEnergy.length) - 1] || 0) : 0;
+    s.summoner.energy = l ? (c.defenceEnergy[Math.min(l.level, c.defenceEnergy.length) - 1] || 0) + this.tileEnergy(s) : 0;
     s.summoner.timer = 600;
     s.summoner.idx = 0;
   },

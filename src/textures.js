@@ -5,6 +5,7 @@ window.EL = window.EL || {};
 
 (function () {
   const T = 48;
+  let coreDraw = null;
 
   function make(scene, key, w, h, draw) {
     if (scene.textures.exists(key)) return;
@@ -392,7 +393,7 @@ window.EL = window.EL || {};
       g.fillStyle(0x5fe0c8, 1); g.fillTriangle(7, 0, 13, 5, 7, 5); g.fillTriangle(7, 5, 13, 5, 7, 12);
       g.fillStyle(0xbffff2, 1); g.fillTriangle(7, 0, 7, 5, 1, 5);
     });
-    make(scene, 'core', 192, 192, g => {
+    coreDraw = g => {
       g.fillStyle(0x000000, 0.3); g.fillEllipse(96, 176, 184, 28);
       // main keep body
       g.fillStyle(0x4a4e5c, 1); g.fillRoundedRect(14, 44, 164, 130, 14);
@@ -443,7 +444,8 @@ window.EL = window.EL || {};
         g.fillStyle(EL.ELEMENT_COLORS[el], 1); g.fillCircle(gx, gy, 7.5);
         g.fillStyle(0xffffff, 0.6); g.fillCircle(gx - 2, gy - 2, 2);
       });
-    });
+    };
+    make(scene, 'core', 192, 192, coreDraw);
     make(scene, 'tower_mage', T, T, g => {
       plinth(g, 0xffd34d);
       // round turret
@@ -589,6 +591,52 @@ window.EL = window.EL || {};
     g.destroy();
   };
 
+  // v17: Core texture showing its element/compound type. Returns the key
+  // 'core_<element>_<level>' (built once; 'core' itself for no element).
+  // Level >= 3 adds a halo, rune ring, crown spires and pennants in the type colour.
+  EL.makeCoreTexture = function (scene, element, level) {
+    if (!element || !coreDraw) return 'core';
+    const lv = level >= 3 ? 3 : level >= 2 ? 2 : 1;
+    const key = 'core_' + element + '_' + lv;
+    if (scene.textures.exists(key)) return key;
+    const col = (EL.ELEMENT_COLORS && EL.ELEMENT_COLORS[element]) || 0xffffff;
+    const mx = (c, t, a) => {
+      const r = (c >> 16) & 255, gg = (c >> 8) & 255, b = c & 255, tr = (t >> 16) & 255, tg = (t >> 8) & 255, tb = t & 255;
+      return (Math.round(r + (tr - r) * a) << 16) | (Math.round(gg + (tg - gg) * a) << 8) | Math.round(b + (tb - b) * a);
+    };
+    const dark = mx(col, 0x000000, 0.4), light = mx(col, 0xffffff, 0.6);
+    const g = scene.make.graphics({ x: 0, y: 0, add: false });
+    if (lv === 3) { g.fillStyle(col, 0.12); g.fillCircle(96, 96, 96); g.fillStyle(col, 0.12); g.fillCircle(96, 96, 84); }
+    coreDraw(g);
+    // crystal recoloured to the type
+    g.fillStyle(col, 0.35); g.fillCircle(96, 84, 46);
+    g.fillStyle(light, 1);  g.fillTriangle(72, 84, 120, 84, 96, 36); g.fillTriangle(72, 84, 120, 84, 96, 126);
+    g.fillStyle(col, 1);    g.fillTriangle(96, 84, 120, 84, 96, 36); g.fillTriangle(96, 84, 120, 84, 96, 126);
+    g.fillStyle(dark, 0.6); g.fillTriangle(96, 84, 120, 84, 96, 126);
+    g.fillStyle(0xffffff, 0.8); g.fillTriangle(86, 70, 92, 50, 94, 70);
+    // type-coloured banner above the gate
+    g.fillStyle(dark, 1); g.fillRoundedRect(86, 134, 20, 6, 3);
+    g.fillStyle(col, 1);  g.fillRoundedRect(88, 135, 16, 4, 2);
+    if (lv >= 2) {
+      g.lineStyle(3, col, 0.9); g.strokeRoundedRect(18, 32, 156, 122, 14);
+    }
+    if (lv === 3) {
+      g.lineStyle(2, light, 0.8); g.strokeCircle(96, 84, 62);
+      for (let k = 0; k < 10; k++) {
+        const a = k * Math.PI / 5;
+        g.fillStyle(light, 0.95); g.fillCircle(96 + Math.cos(a) * 62, 84 + Math.sin(a) * 62, 2.4);
+      }
+      [[26, 14], [166, 14], [96, 4]].forEach(p => {                            // crown spires and pennants
+        g.fillStyle(0x3a3e4b, 1); g.fillRect(p[0] - 2, p[1], 4, 22);
+        g.fillStyle(col, 1);      g.fillTriangle(p[0] + 2, p[1], p[0] + 16, p[1] + 5, p[0] + 2, p[1] + 11);
+        g.fillStyle(light, 1);    g.fillCircle(p[0], p[1] - 1, 3);
+      });
+    }
+    g.generateTexture(key, 192, 192);
+    g.destroy();
+    return key;
+  };
+
   // Creates or replaces tower_<id>, proj_<id> and el_<id> for any element (base or
   // compound / Dev Mode recolour). color: 0xRRGGBB number or '#rrggbb' string.
   EL.makeElementTextures = function (scene, id, color, tileKind) {
@@ -657,6 +705,93 @@ window.EL = window.EL || {};
     const baseIds = ['water', 'air', 'earth', 'fire', 'aether'];
     const tkey = 'tile_' + id;
     if (id === 'water' || id === 'air' || id === 'earth' || id === 'fire') return;
+    const blade = (g, x, y, h, lean, c) => { g.fillStyle(c, 1); g.fillTriangle(x - 1.6, y, x + 1.6, y, x + lean, y - h); };
+    if (id === 'grass') {
+      redo(tkey, T, T, g => {
+        g.fillStyle(0x2f6a2c, 1);   g.fillRoundedRect(1, 2, 46, 44, 14);
+        g.fillStyle(0x3f8a38, 1);   g.fillRoundedRect(3, 4, 42, 40, 12);
+        g.fillStyle(0x58b04a, 1);   g.fillRoundedRect(5, 6, 38, 34, 11);
+        g.fillStyle(0x7fd05c, 0.6); g.fillRoundedRect(9, 8, 28, 10, 5);
+        const cols = [0x2f7a2c, 0x4a9c3e, 0x6cc450, 0x9be072];
+        for (let i = 0; i < 22; i++) {
+          const x = 8 + (i * 17) % 33, y = 16 + (i * 11) % 24;
+          blade(g, x, y, 7 + (i % 4) * 2, ((i % 3) - 1) * 2.2, cols[i % 4]);
+        }
+        g.fillStyle(0xfff3a0, 1); g.fillCircle(15, 30, 1.5); g.fillCircle(33, 19, 1.4);
+        g.fillStyle(0xffffff, 1); g.fillCircle(30, 34, 1.3); g.fillCircle(19, 20, 1.2);
+      });
+      return;
+    }
+    if (id === 'pollen') {
+      redo(tkey, T, T, g => {
+        g.fillStyle(0xe6e66a, 0.18); g.fillCircle(24, 24, 24);                 // haze past the tile
+        g.fillStyle(0xe6e66a, 0.16); g.fillCircle(24, 24, 20);
+        g.fillStyle(0x3a7a34, 1);    g.fillRoundedRect(5, 7, 38, 36, 12);
+        g.fillStyle(0x5aa646, 1);    g.fillRoundedRect(7, 8, 34, 30, 10);
+        for (let i = 0; i < 12; i++) blade(g, 9 + (i * 13) % 30, 36 - (i * 7) % 8, 7 + i % 3 * 2, (i % 3 - 1) * 2, i % 2 ? 0x7fc55a : 0x4a9040);
+        g.fillStyle(0xd4e04a, 0.55); g.fillCircle(24, 22, 15);
+        const sp = [[10, 12], [18, 8], [30, 10], [38, 16], [12, 24], [24, 18], [34, 26], [40, 36], [8, 38], [20, 34], [28, 40], [14, 3], [36, 4], [44, 26], [4, 22], [26, 28]];
+        sp.forEach((p, i) => {
+          g.fillStyle(i % 3 ? 0xf2ee5a : 0xc8e04a, 0.95); g.fillCircle(p[0], p[1], i % 4 === 0 ? 2.2 : 1.5);
+          g.fillStyle(0xffffff, 0.7); g.fillCircle(p[0] - 0.5, p[1] - 0.5, 0.6);
+        });
+      });
+      return;
+    }
+    if (id === 'moss') {
+      redo(tkey, T, T, g => {
+        g.fillStyle(0x1f4a3a, 1);   g.fillRoundedRect(1, 2, 46, 44, 15);
+        g.fillStyle(0x2f6e4c, 1);   g.fillRoundedRect(3, 4, 42, 40, 13);
+        g.fillStyle(0x4a9a5c, 1);   g.fillRoundedRect(5, 6, 38, 34, 11);
+        const bumps = [[14, 14, 7], [28, 12, 8], [36, 24, 7], [18, 28, 8], [30, 34, 6], [10, 36, 5], [24, 22, 6]];
+        bumps.forEach(b => { g.fillStyle(0x3a8450, 1); g.fillCircle(b[0], b[1] + 1.5, b[2]); g.fillStyle(0x66b86a, 1); g.fillCircle(b[0], b[1], b[2] - 1); });
+        bumps.forEach(b => { g.fillStyle(0x9ce08a, 0.8); g.fillCircle(b[0] - b[2] * 0.3, b[1] - b[2] * 0.35, b[2] * 0.3); });
+        g.fillStyle(0x5fc8d8, 0.35); g.fillRoundedRect(8, 8, 32, 9, 5);        // damp blue-green sheen
+        g.fillStyle(0xbfeeff, 0.85); g.fillCircle(21, 19, 1.2); g.fillCircle(33, 30, 1.2); g.fillCircle(13, 31, 1); g.fillCircle(38, 15, 1);
+      });
+      return;
+    }
+    if (id === 'wheat') {
+      redo(tkey, T, T, g => {
+        g.fillStyle(0x7a5a22, 1);   g.fillRoundedRect(1, 2, 46, 44, 14);
+        g.fillStyle(0xb08a36, 1);   g.fillRoundedRect(3, 4, 42, 40, 12);
+        g.fillStyle(0xd8b44e, 1);   g.fillRoundedRect(5, 6, 38, 34, 11);
+        for (let i = 0; i < 7; i++) {
+          const x = 9 + i * 5, y = 42 - (i % 2) * 3, h = 22 + (i * 5) % 7, lean = (i - 3) * 0.9;
+          g.lineStyle(1.6, 0xa8842a, 1); g.lineBetween(x, y, x + lean, y - h);
+          for (let k = 0; k < 4; k++) {
+            const ky = y - h + k * 3.2, kx = x + lean * (1 - (h - k * 3.2) / h);
+            g.fillStyle(k % 2 ? 0xf0c648 : 0xffdc6a, 1);
+            g.fillEllipse(kx - 2, ky + 1, 3.2, 5.2); g.fillEllipse(kx + 2, ky + 1, 3.2, 5.2);
+          }
+          g.fillStyle(0xffe890, 1); g.fillEllipse(x + lean, y - h - 2, 3, 6);
+        }
+        g.fillStyle(0xfff0b0, 0.7); g.fillRect(8, 9, 10, 1.5);
+      });
+      return;
+    }
+    if (id === 'cactus') {
+      redo(tkey, T, T, g => {
+        g.fillStyle(0x000000, 0.3); g.fillEllipse(24, 42, 38, 8);
+        g.fillStyle(0x7a5a38, 1);   g.fillRoundedRect(8, 34, 32, 8, 4);        // sandy base
+        const cact = (cx, by, w, h) => {
+          g.fillStyle(0x1f6a3a, 1); g.fillRoundedRect(cx - w / 2 - 1, by - h - 1, w + 2, h + 2, w / 2);
+          g.fillStyle(0x3a9a4c, 1); g.fillRoundedRect(cx - w / 2, by - h, w, h, w / 2);
+          g.fillStyle(0x6cc86a, 1); g.fillRect(cx - w / 2 + 2, by - h + 3, 2, h - 6);
+          g.lineStyle(1, 0x1f6a3a, 0.8); g.lineBetween(cx, by - h + 2, cx, by - 1);
+        };
+        cact(24, 38, 14, 28);
+        cact(12, 38, 9, 15);
+        cact(36, 38, 10, 18);
+        g.fillStyle(0x3a9a4c, 1); g.fillRoundedRect(28, 22, 9, 6, 3);           // arm
+        g.fillStyle(0xfff6d0, 1);                                              // spines
+        [[24, 12], [20, 18], [28, 16], [20, 26], [28, 28], [17, 33], [31, 34], [12, 26], [9, 31], [36, 27], [39, 32], [24, 22], [12, 22], [36, 22]]
+          .forEach(p => { g.fillTriangle(p[0] - 1, p[1], p[0] + 1, p[1], p[0], p[1] - 3.2); });
+        g.fillStyle(0xff6aa0, 1); g.fillCircle(24, 9, 2.6);                    // flower
+        g.fillStyle(0xffe35a, 1); g.fillCircle(24, 9, 1.1);
+      });
+      return;
+    }
     if (id === 'spring') {
       redo(tkey, T, T, g => {
         g.fillStyle(0x000000, 0.25); g.fillEllipse(24, 41, 42, 8);

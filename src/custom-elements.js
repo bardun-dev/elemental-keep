@@ -173,17 +173,105 @@ EL.CUSTOM_ELEMENTS = [
     "recipe": ["earth", "aether"],
     "power": 10,
     "unlock": 0,
-    "desc": "Placeholder: no effect yet",
+    "desc": "Living ground that feeds the Summoner",
     "strongVs": [],
     "weakVs": [],
     "tower": null,
     "tile": {
       "name": "Grass", "kind": "terrain", "power": 2,
-      "desc": "Placeholder: no effect yet",
+      "desc": "Grows +1 Summoner energy per tile",
       "dps": 0, "dpsMult": { "other": 1 }, "dpsFlyers": false,
       "slow": 0, "slowMult": { "other": 1 }, "slowFlyers": false,
       "hp": 80, "resist": {}, "passBy": [],
-      "push": 0, "pushDir": "away", "pushFlyers": true
+      "push": 0, "pushDir": "away", "pushFlyers": true,
+      "energy": 1
+    }
+  },
+  {
+    "id": "pollen",
+    "name": "Pollen",
+    "color": "#f2e04a",
+    "recipe": ["grass", "air"],
+    "alt": [["dust", "aether"], ["mirage", "earth"]],
+    "power": 10,
+    "unlock": 0,
+    "desc": "Drifting spores that slow and blind nearby walkers",
+    "strongVs": ["earth"],
+    "weakVs": ["fire"],
+    "tower": null,
+    "tile": {
+      "name": "Pollen Cloud", "kind": "terrain", "power": 14,
+      "desc": "Slows and blinds walkers within 1 cell",
+      "dps": 0, "dpsMult": { "other": 1 }, "dpsFlyers": false,
+      "slow": 0.25, "slowMult": { "other": 1 }, "slowFlyers": true,
+      "hp": 80, "resist": {}, "passBy": [],
+      "push": 0, "pushDir": "away", "pushFlyers": true,
+      "blind": 1500, "blindFlyers": false,
+      "area": 1
+    }
+  },
+  {
+    "id": "moss",
+    "name": "Moss",
+    "color": "#3f8f5a",
+    "recipe": ["grass", "water"],
+    "power": 10,
+    "unlock": 0,
+    "desc": "Damp growth that makes nearby tiles cheaper",
+    "strongVs": ["fire"],
+    "weakVs": ["earth"],
+    "tower": null,
+    "tile": {
+      "name": "Moss", "kind": "terrain", "power": 14,
+      "desc": "Water and Grass tiles within 2 cells cost 30% less",
+      "dps": 0, "dpsMult": { "other": 1 }, "dpsFlyers": false,
+      "slow": 0, "slowMult": { "other": 1 }, "slowFlyers": false,
+      "hp": 80, "resist": {}, "passBy": [],
+      "push": 0, "pushDir": "away", "pushFlyers": true,
+      "discount": 0.3, "discountRadius": 2, "discountFor": ["water", "grass"], "discountTiles": true
+    }
+  },
+  {
+    "id": "cactus",
+    "name": "Cactus",
+    "color": "#2f8f4a",
+    "recipe": ["grass", "fire"],
+    "alt": [["sand", "aether"], ["sunbeam", "earth"]],
+    "power": 10,
+    "unlock": 0,
+    "desc": "Thorny barrier that hurts whatever hits it",
+    "strongVs": ["air"],
+    "weakVs": ["fire"],
+    "tower": null,
+    "tile": {
+      "name": "Cactus", "kind": "block", "power": 14,
+      "desc": "Fragile block; hitters take 8 thorn damage",
+      "dps": 0, "dpsMult": { "other": 1 }, "dpsFlyers": false,
+      "slow": 0, "slowMult": { "other": 1 }, "slowFlyers": false,
+      "hp": 50, "resist": { "fire": 1.5 }, "passBy": [],
+      "push": 0, "pushDir": "away", "pushFlyers": true,
+      "thorns": 8
+    }
+  },
+  {
+    "id": "wheat",
+    "name": "Wheat",
+    "color": "#e8c84a",
+    "recipe": ["grass", "aether"],
+    "power": 10,
+    "unlock": 0,
+    "desc": "Golden crop that feeds the Summoner",
+    "strongVs": [],
+    "weakVs": [],
+    "tower": null,
+    "tile": {
+      "name": "Wheat Field", "kind": "terrain", "power": 14,
+      "desc": "Grows +3 Summoner energy per tile",
+      "dps": 0, "dpsMult": { "other": 1 }, "dpsFlyers": false,
+      "slow": 0, "slowMult": { "other": 1 }, "slowFlyers": false,
+      "hp": 80, "resist": {}, "passBy": [],
+      "push": 0, "pushDir": "away", "pushFlyers": true,
+      "energy": 3
     }
   },
   {

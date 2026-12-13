@@ -66,7 +66,7 @@ window.EL = window.EL || {};
       const ok = [], no = [];
       list.forEach(d => {
         const r = EL.Elements.allowed(this.home, d.id);
-        (r === true ? ok : no).push({ id: d.id, recipe: d.recipe, reason: r === true ? '' : String(r) });
+        (r === true ? ok : no).push({ id: d.id, recipe: d.recipe, alt: d.alt, reason: r === true ? '' : String(r) });
       });
       return ok.concat(no);
     }
@@ -124,7 +124,14 @@ window.EL = window.EL || {};
         this.icon(A, 50, y, a); this.dynText(88, y, '+', 20, '#ffffff', true).setAlpha(a);
         this.icon(B, 126, y, a); this.dynText(164, y, '=', 20, '#ffffff', true).setAlpha(a);
         this.icon(C, 202, y, a);
-        this.dynText(236, y - 14, this.name(A) + ' + ' + this.name(B) + ' = ' + this.name(C), 17, on ? this.color(C) : GREY, true, 0);
+        const pairs = [r.recipe].concat(r.alt || []);
+        let rt = this.name(C) + ' = ' + pairs.map(p => this.name(p[0]) + ' + ' + this.name(p[1])).join(', or ');
+        const compound = pairs.some(p => p.some(x => EL.ELEMENT_DEFS[x] && EL.ELEMENT_DEFS[x].compound));
+        if (compound && EL.Tech && EL.Tech.ancestry) {
+          try { const an = EL.Tech.ancestry(C); if (an && an.length) rt += ' (' + an.map(x => this.name(x)).join(' + ') + ')'; } catch (e) { /* skip */ }
+        }
+        const nt = this.dynText(236, y - 14, rt, 17, on ? this.color(C) : GREY, true, 0);
+        if (nt.width > 440) nt.setFontSize(Math.max(10, Math.floor(17 * 440 / nt.width)));
 
         const d = EL.ELEMENT_DEFS[C], tile = d.tile, tower = !!(EL.MAGE_FORMS && EL.MAGE_FORMS[C]);
         const kind = tower && tile ? 'Tower and map' : tower ? 'Tower' : tile ? 'Map' : '-';

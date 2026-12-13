@@ -16,7 +16,8 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
   Earth, Fire or Aether Mage Tower, and can then be upgraded twice with Matter.
 - **Structures cost Elemental Matter only**, the Core included; elements cost Elemental Power.
 - The **Core** (4x4) reaches level 2 when you pick a base element and click it: that element becomes the
-  Core's **type** (80 Matter). Level 3 is a normal upgrade (180 Matter). The Core's level sets the limits:
+  Core's **type** (80 Matter). For level 3 (180 Matter) drop Grass, Water Spring,
+  Sand, Steam or Dust on it; the compound must contain the Core's element, and both of its families become available. The Core's level sets the limits:
   Mage Towers 1 / 2 / 6, Cisterns 1 / 2 / 3, Conduits 0 / 2 / 3, Generators 0 / 1 / 2, Summoner's Lodge 0 / 1 / 1. The Core fires a weak bolt at minions near it.
 - **Core type and compounds:** base elements are always available. A compound can only be made if the Core's
   type is in its recipe (a Water Core allows Steam, Splash, Mud and Water Spring; a level 1 Core allows none).
@@ -45,7 +46,7 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
 - **Combining:** infuse an already-infused Mage Tower with a second element to turn it into the compound
   of that recipe. It keeps its level.
   The same works on map tiles: drop Water on a Fire Patch for a Steam Cloud, Fire on an Earth Block for a Sandstone Block.
-  Each compound can be usable in a tower, on the map, or both (Dust, Sand, Grass, Water Spring and Mirage are map-only).
+  Each compound can be usable in a tower, on the map, or both (Dust, Sand, Grass, Water Spring, Mirage, Pollen, Moss, Cactus and Wheat are map-only).
 
 | Recipe | Compound | Tower | Tile |
 |---|---|---|---|
@@ -56,9 +57,15 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
 | Air + Earth | Dust | — | Dust Cloud: slows (flyers too) and **blinds** walkers for 2.5 s |
 | Fire + Aether | Sunbeam | Long-range heavy beam that burns | Sunspot: burns, flyers too |
 | Fire + Earth | Sand | — | Sandstone Block: a tough block |
-| Earth + Aether | Grass | — | Grass: placeholder, no effect yet |
+| Earth + Aether | Grass | — | Grass: +1 Summoner energy per tile |
 | Aether + Water | Water Spring | — | Water Spring: placing or infusing water elements (water and every compound made with water) within 2 tiles costs 30% less Power |
 | Air + Aether | Mirage | — | Mirage Field: blinds walkers for 4 s, no damage |
+| Grass + Air (or Dust + Aether, or Mirage + Earth) | Pollen | — | Like Dust, but reaches 1 cell around the tile (3x3) |
+| Grass + Water | Moss | — | Tiles using Water or Grass within 2 cells cost 30% less |
+| Grass + Fire (or Sand + Aether, or Sunbeam + Earth) | Cactus | — | Weak barrier; minions that hit it take 8 damage |
+| Grass + Aether | Wheat | — | +3 Summoner energy per tile |
+
+Summoner energy from Grass and Wheat counts at home and in raids (up to +30).
 
 **Blindness:** a blinded minion is disoriented. It stops chasing its target and wanders in random directions
 until it wears off, then is immune for a moment. Bosses stay blind for less time.

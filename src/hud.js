@@ -288,6 +288,7 @@ window.EL = window.EL || {};
         if (elDef(b.type).compound && sm) lines.push(sm);
         const pt = EL.Hud.pushText(td); if (pt) lines.push(pt);
         const bt = EL.Hud.blindText(td); if (bt) lines.push(bt);
+        const xt = EL.Hud.extraText(td, b.type); if (xt) lines.push(xt);
         if (s.pick && s.pick.cat === 'element') { lines.push(EL.Hud.tileCombineText(scene, s.pick.type, b)); combineWarn = EL.Hud.lastCombineWarn; }
         const refund = Math.floor(b.spentPower || 0);
         const owed = Math.ceil(s.powerDebt || 0);
@@ -314,7 +315,10 @@ window.EL = window.EL || {};
         } else if (isCore) {
           const u0 = S.upgradeInfo(scene, b) || {};
           lines.push('Tower limit ' + S.towerLimit(scene));
-          if (b.level <= 1 || u0.element) {
+          if (b.level >= 2 && u0.element && u0.choices) {
+            lines.push('Type: ' + (b.element ? elName(b.element) : 'none'));
+            lines.push('Level 3: drop ' + EL.Hud.listOr(u0.choices.map(elName)) + ' on the Core' + (u0.matter != null ? ' (' + u0.matter + ' EM)' : ''));
+          } else if (b.level <= 1 || u0.element) {
             lines.push('Level 2: pick an element and click the Core to set its type' + (u0.matter != null ? ' - ' + u0.matter + ' Matter' : ''));
           } else lines.push('Type: ' + (b.element ? elName(b.element) : 'none'));
           if (s.pick && s.pick.cat === 'element' && u0.matter != null) lines.push('Choosing ' + elName(s.pick.type) + ': ' + u0.matter + ' Matter');
@@ -322,7 +326,9 @@ window.EL = window.EL || {};
           const lt = EL.Hud.limitText(scene, b.type || b.def.kind);
           if (b.kind === 'lodge') {
             const SM = EL.SUMMON || {}, i = Math.max(0, (b.level || 1) - 1);
-            lines.push('Defence energy ' + ((SM.defenceEnergy && SM.defenceEnergy[i]) || 0) +
+            let te = 0;
+            try { te = (EL.Summoner && EL.Summoner.tileEnergy && Math.round(EL.Summoner.tileEnergy(s))) || 0; } catch (e) { te = 0; }
+            lines.push('Defence energy ' + ((SM.defenceEnergy && SM.defenceEnergy[i]) || 0) + (te > 0 ? ' + ' + te + ' (tiles)' : '') +
               '  Raid energy ' + ((SM.attackEnergy && SM.attackEnergy[i]) || 0));
             lines.push('Army: ' + EL.Hud.armyText(s.army || SM.defaultArmy || []));
           } else {
@@ -342,6 +348,7 @@ window.EL = window.EL || {};
         const u = S.upgradeInfo(scene, b) || {};
         let ut;
         if (u.max) ut = 'Max level';
+        else if (u.element && u.choices) ut = 'Drop a compound [U]';
         else if (u.element) ut = (u.matter != null ? u.matter + ' EM: ' : '') + 'pick type [U]';
         else if (u.blocked) ut = u.blocked;
         else ut = (u.matter || 0) + ' EM [U]';
@@ -556,6 +563,27 @@ window.EL = window.EL || {};
     blindText(o) {
       if (!o || !(o.blind > 0)) return '';
       return 'Blinds for ' + (Math.round(o.blind / 100) / 10) + 's' + (o.blindFlyers ? ' (flyers too)' : '');
+    },
+
+    // 'a, b or c'
+    listOr(a) {
+      a = a || [];
+      return a.length < 2 ? (a[0] || '') : a.slice(0, -1).join(', ') + ' or ' + a[a.length - 1];
+    },
+
+    // area / thorns / energy / discount lines for a tile definition
+    extraText(td, type) {
+      if (!td) return '';
+      const p = [];
+      if (td.area > 0) { const n = 2 * Math.round(td.area) + 1; p.push('Area: ' + n + 'x' + n); }
+      if (td.thorns > 0) p.push('Thorns: ' + Math.round(td.thorns) + ' damage per hit');
+      if (td.energy > 0) p.push('+' + td.energy + ' Summoner energy');
+      if (td.discount > 0) {
+        const f = td.discountFor == null ? [] : [].concat(td.discountFor);
+        const what = (td.discountTiles ? 'Tiles' : 'Structures') + (f.length ? ' using ' + EL.Hud.listOr(f.map(elName)) : '');
+        p.push(what + ' within ' + (td.discountRadius || 1) + ' cost ' + Math.round(td.discount * 100) + '% less');
+      }
+      return p.join('\n');
     },
 
     tileSummary(td) {
