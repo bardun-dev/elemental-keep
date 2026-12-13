@@ -94,7 +94,7 @@ EL.ELEMENT_DEFS = {
       dps: 10, dpsMult: { water: 0.5, air: 1.5, other: 1 }, dpsFlyers: true,
       slow: 0, slowMult: { other: 1 }, slowFlyers: false,
       hp: 0, resist: { other: 1 }, passBy: [] } },
-  aether: { name: 'Aether', category: 'element', power: 90, unlock: 0, desc: 'Arcs through 3 foes' }
+  aether: { name: 'Aether', category: 'element', power: 45, unlock: 0, desc: 'Arcs through 3 foes' }   // v13: 90 -> 45, level with Fire; damage lowered so it is not strictly best
 };
 
 // Dev Mode limits for tile numbers (about 0 to 2.5x the base tiles; defaults = a mid Fire Patch / Water Pool).
@@ -118,7 +118,10 @@ EL.ELEMENT_ORDER = ['water', 'air', 'earth', 'fire', 'aether'];
 // ---- Economy ----------------------------------------------------------------
 // Opening (v9): 1 tower allowed. 120 EM = tower 50 + Cistern 45 (+25 spare, trickle refills it);
 // 75 EP infuses the tower (35-50) with ~25-40 EP left toward a second element or a Fire/Water tile.
-EL.START_POWER = 75;
+EL.START_POWER = 80;   // v13: +5 because the level-1 Conduit (+25 Power) is gone; Water tower 40 leaves 40, +31 wave bonus = 71 at Core 2
+
+// v13 pathing: search window (tiles), hazard tile extra cost, A* budget per frame, repath interval (ms).
+EL.PATHING = { window: 4, hazardCost: 3, maxSearchesPerFrame: 4, repathMs: 1500 };
 EL.START_MATTER = 120;
 EL.MATTER_RATE = 6;         // EM/s, build phase only; playtest: 3 was ~1 tower per break and golems won at wave 4
 EL.MAX_LEVEL = 3;
@@ -169,7 +172,7 @@ EL.STRUCTURES = {
   // (25 + 20 + 30 = 75 total, about one wave bonus per level). Limit-gated only, open from the start.
   conduit: {
     name: 'Elemental Conduit', category: 'structure', kind: 'conduit', texture: 'conduit',
-    matter: 60, hp: 200, unlock: 0, upgradeMatter: [50, 80], limit: [1, 2, 3],
+    matter: 60, hp: 200, unlock: 0, upgradeMatter: [50, 80], limit: [0, 2, 3],   // v13: from Core level 2
     grant: [25, 20, 30],
     desc: '+25 Power when built, +20 on level 2, +30 on level 3'
   }
@@ -240,7 +243,7 @@ EL.MAGE_FORMS = {
   air:    { name: 'Air Mage Tower',    element: 'air',    texture: 'tower_air',    hp: 190, range: 200, rate: 380,  damage: 6,  airBonus: 2,                              hitsAir: true,  projSpeed: 650, desc: 'Rapid fire, x2 vs flyers' },
   earth:  { name: 'Earth Mage Tower',  element: 'earth',  texture: 'tower_earth',  hp: 340, range: 200, minRange: 55, rate: 1900, damage: 30, splash: 62, lob: true,   hitsAir: false, projSpeed: 260, desc: 'Big splash, ground only' },
   fire:   { name: 'Fire Mage Tower',   element: 'fire',   texture: 'tower_fire',   hp: 250, range: 145, rate: 720,  damage: 12, burn: 7, burnTime: 3000,                hitsAir: true,  projSpeed: 480, desc: 'Sets foes ablaze' },
-  aether: { name: 'Aether Mage Tower', element: 'aether', texture: 'tower_aether', hp: 280, range: 175, rate: 1150, damage: 24, chain: 3, chainRange: 120,               hitsAir: true,  projSpeed: 500, desc: 'Arcs through 3 foes' }
+  aether: { name: 'Aether Mage Tower', element: 'aether', texture: 'tower_aether', hp: 280, range: 175, rate: 1150, damage: 20, chain: 3, chainRange: 120,               hitsAir: true,  projSpeed: 500, desc: 'Arcs through 3 foes' }
 };
 
 // Dev Mode tech tree limits for compound elements (editor clamps to these).

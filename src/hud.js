@@ -124,6 +124,8 @@ window.EL = window.EL || {};
       h.pause = scene.add.text(EL.W / 2, 360, 'PAUSED\nP to resume', style(44, '#ffffff', true))
         .setOrigin(0.5).setAlign('center').setDepth(D + 6).setVisible(false);
       zoomControls(scene, h);
+      h.recipeBtn = button(scene, 62, 66, 'btnSmall', 'Recipes [B]', 12, () => { if (scene.openRecipes) scene.openRecipes(); });
+      h.recipeBtn.bg.setDisplaySize(104, 26);
     },
 
     pick(scene, cat, type) {
@@ -211,6 +213,7 @@ window.EL = window.EL || {};
       }
       h.waveBtn.txt.setFontSize(11).setLineSpacing(0);
 
+      let combineWarn = false;
       const curTarget = s.cursor ? (S.at(scene, s.cursor.c, s.cursor.r) || { c: s.cursor.c, r: s.cursor.r }) : null;
       for (const sl of h.slots) {
         const isEl = sl.cat === 'element';
@@ -277,7 +280,7 @@ window.EL = window.EL || {};
         if (elDef(b.type).compound && sm) lines.push(sm);
         const pt = EL.Hud.pushText(td); if (pt) lines.push(pt);
         const bt = EL.Hud.blindText(td); if (bt) lines.push(bt);
-        if (s.pick && s.pick.cat === 'element') lines.push(EL.Hud.tileCombineText(scene, s.pick.type, b));
+        if (s.pick && s.pick.cat === 'element') { lines.push(EL.Hud.tileCombineText(scene, s.pick.type, b)); combineWarn = EL.Hud.lastCombineWarn; }
         h.info.setText(lines.join('\n'));
         h.sellBtn.txt.setText('Remove +' + Math.floor((EL.SELL_REFUND || 0) * (b.spentPower || 0)) + ' EP [X]');
       } else if (b) {
@@ -295,7 +298,7 @@ window.EL = window.EL || {};
             lines.push(EL.Hud.matchText(fe));
             const pt = EL.Hud.pushText(b.form); if (pt) lines.push(pt);
             if (fd.tile) lines.push('Also placeable on the map');
-            if (s.pick && s.pick.cat === 'element') lines.push(EL.Hud.towerCombineText(scene, fe, s.pick.type, b));
+            if (s.pick && s.pick.cat === 'element') { lines.push(EL.Hud.towerCombineText(scene, fe, s.pick.type, b)); combineWarn = EL.Hud.lastCombineWarn; }
           } else lines.push('Pick an element and click this tower');
         } else if (isCore) {
           const u0 = S.upgradeInfo(scene, b) || {};
@@ -352,7 +355,7 @@ window.EL = window.EL || {};
           if (warn) h.info.setText(h.info.text + '\n' + warn);
         } else if (cur0 && cur0.category === 'element') {
           h.title.setText(elName(el) + ' on ' + ((elDef(cur0.type).tile || {}).name || elName(cur0.type)));
-          h.info.setText(EL.Hud.tileCombineText(scene, el, cur0));
+          h.info.setText(EL.Hud.tileCombineText(scene, el, cur0)); combineWarn = EL.Hud.lastCombineWarn;
         } else if (tile) {
           const ec = EL.Hud.elCost(scene, el, curCore);
           h.title.setText(elName(el) + ' - infuse ' + ec.power + ' | tile ' + EL.Hud.discounted(tile.power || 0, ec) + ' EP');
@@ -366,7 +369,7 @@ window.EL = window.EL || {};
           let more = '\nClick a Mage Tower or the Core to infuse';
           const cur = s.cursor && S.at(scene, s.cursor.c, s.cursor.r);
           if (cur && cur.kind === 'tower' && cur.form) {
-            more = '\n' + EL.Hud.towerCombineText(scene, cur.form.element || cur.element, el, cur);
+            more = '\n' + EL.Hud.towerCombineText(scene, cur.form.element || cur.element, el, cur); combineWarn = EL.Hud.lastCombineWarn;
           }
           h.info.setText(EL.Hud.matchText(el) + more);
         }
@@ -377,7 +380,7 @@ window.EL = window.EL || {};
       const pk = s.pick && s.pick.cat === 'element' ? s.pick.type : null;
       const wn = pk && EL.Hud.allowedReason(scene, pk);
       if (wn && h.info.text.indexOf(wn) < 0) h.info.setText(h.info.text + '\n' + wn);
-      h.info.setColor(wn ? WARN : '#c9d0ee');
+      h.info.setColor(wn || combineWarn ? WARN : '#c9d0ee');
       EL.Hud.fitInfo(h);
     },
 
@@ -472,30 +475,38 @@ window.EL = window.EL || {};
       return l ? l.max : null;
     },
 
-    // 'Combine tile: Steam Cloud (30 EP)' or the reason from canCombineTile
-    tileCombineText(scene, el, tile) {
-      const E = EL.Elements;
-      if (!E || !E.canCombineTile) return 'No recipe';
-      const r = E.canCombineTile(scene, el, tile);
-      if (r === true) {
-        const c = EL.Tech && EL.Tech.combine ? EL.Tech.combine(tile.type, el) : null;
-        const td = c && elDef(c).tile;
-        const ec = c ? EL.Hud.elCost(scene, c, tile) : null;
-        return 'Combine tile: ' + (td && td.name || (c ? elName(c) : '?')) + ' (' + (td ? EL.Hud.discounted(td.power, ec) : 0) + ' EP)' +
-          (ec && ec.discount > 0 ? ' ' + EL.Hud.discText(ec) : '');
+    // Recipe line for combining `have` + `add` on `target`: "Water + Fire \u2192 Steam Mage Tower \u2014 45 EP".
+    // Sets EL.Hud.lastCombineWarn when the line is a problem (shown in amber).
+    combineLine(scene, have, add, target, isTile) {
+      const H = EL.Hud, E = EL.Elements;
+      H.lastCombineWarn = true;
+      const c = EL.Tech && EL.Tech.combine ? EL.Tech.combine(have, add) : null;
+      if (!c || !EL.ELEMENT_DEFS[c]) return 'No recipe for ' + elName(have) + ' + ' + elName(add);
+      const al = E && E.allowed ? E.allowed(scene, c) : true;
+      if (al !== true) return String(al);
+      let name;
+      if (isTile) {
+        const td = elDef(c).tile;
+        if (!td) return elName(c) + ' has no map tile';
+        const r = E && E.canCombineTile ? E.canCombineTile(scene, add, target) : true;
+        if (r !== true) return String(r);
+        name = td.name || elName(c);
+      } else {
+        const f = EL.MAGE_FORMS && EL.MAGE_FORMS[c];
+        if (!f) return elName(c) + ' cannot go in a tower';
+        name = f.name || (elName(c) + ' Mage Tower');
       }
-      return String(r);
+      const ec = H.elCost(scene, c, target), have$ = Math.floor(scene.state.power);
+      const line = elName(have) + ' + ' + elName(add) + ' \u2192 ' + name + ' \u2014 ' + ec.power + ' EP' +
+        (ec.discount > 0 ? ' ' + H.discText(ec) : '');
+      if (have$ < ec.power) return line + '\nNeed ' + ec.power + ' EP (you have ' + have$ + ')';
+      H.lastCombineWarn = false;
+      return line;
     },
 
-    // tower combine text; shows the reason when the compound cannot be a tower
-    towerCombineText(scene, have, add, b) {
-      const c = EL.Tech && EL.Tech.combine ? EL.Tech.combine(have, add) : null;
-      if (c && !elDef(c).tower) {
-        const r = EL.Elements && EL.Elements.canInfuse ? EL.Elements.canInfuse(scene, add, b) : null;
-        return typeof r === 'string' ? r : elName(c) + ' cannot go in a tower';
-      }
-      return EL.Hud.combineText(have, add, scene, b);
-    },
+    tileCombineText(scene, el, tile) { return EL.Hud.combineLine(scene, tile.type, el, tile, true); },
+
+    towerCombineText(scene, have, add, b) { return EL.Hud.combineLine(scene, have, add, b, false); },
 
     // 'Pushes 30px away' for anything with push > 0, else ''
     pushText(o) {

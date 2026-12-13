@@ -183,6 +183,7 @@ EL.BaseCode = (function () {
         if (!S.inGrid(c, r) || EL.Elements.terrainAt(scene, c, r) || s.grid[r][c]) continue;
         EL.Elements.makeTile(scene, t.el, c, r, 0);
       }
+      S.bumpLayout(s);
       return core;
     }
   };

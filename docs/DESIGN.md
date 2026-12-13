@@ -557,6 +557,47 @@ don't heal) repairs `EL.STRUCTURE_REGEN` x maxHp per second (fraction, e.g. 0.05
   and everything relative to it.
 - `EL.RAID_BASES` layouts (config, balance-designer) are converted to v2 (`v: 2`, `dc/dr`) — same bases.
 
+## v13: Pathing, recipe book, cheaper Aether and compounds
+
+### Bugs found (lead)
+- Crash: `GameScene.drawCursor` read `under.kind` with no structure under the cursor when an element was
+  hovered over a ground tile it could combine with (only possible with a level 2+ Core). Fixed by the lead.
+- "Tier 2 towers impossible": combining worked, but cost 40 EP (base) + 70 EP (Steam) with ~60 EP on hand at
+  Core level 2, and the only feedback was a floating "Not enough power". Fixed by balance + clearer HUD text.
+
+### Balance (balance-designer)
+- Aether's Power cost roughly halved (90 → ~45), in line with the other base elements; its tower/tile stay as is
+  (tone damage down slightly only if it becomes the obvious best pick at that price).
+- Compound **tower** costs lowered so a base tower + its first compound fits the Power a player has on reaching
+  Core level 2 (~60 EP after wave 1): about 35–50 EP for tier-2 compounds (Sunbeam, needing Aether, at the top).
+  Map-only compound tile costs reviewed the same way.
+- Elemental Conduit `limit: [0, 2, 3]` → available from Core level 2. The build bar shows "Core Lv 2" like the
+  Lodge. Check the level-1 opening still works without the Conduit's +25 Power (START_POWER may rise a little).
+
+### Minion pathing (enemy-engineer)
+- Ground minions no longer walk in a straight line and break whatever is in the way. They path over the cell grid
+  to their target with a weighted search (A* or Dijkstra) where each cell costs:
+  free cell 1; a cell holding a **block/wall** (element block tile) or a **structure that is not their target** costs
+  1 + its break time (hp / the minion's dps, in cells-walked equivalent: break seconds × speed / TILE); harmful ground
+  tiles (dps > 0) add a small extra cost; the Core is never walked through.
+  So they go around walls when the detour is cheaper than breaking through, and break through when it is not.
+- Search window: the spawn ring box (`EL.Minions.ring`) + a few cells, never the whole 200x200 map. Paths are cached
+  and recomputed when the base changes (place/sell/destroy/tile change — `EL.Structures.baseBounds` cache key or a
+  `state.layoutVersion` counter bumped by base-builder/elements) or when the minion's target changes. Budget: a few
+  searches per frame at most (queue the rest; minions walk straight until their path is ready).
+- Flyers ignore pathing (straight line). Knockback/blindness interrupt the path; the minion re-paths afterwards.
+- Pathing numbers in config: `EL.PATHING = { window: 4, hazardCost: 3, maxSearchesPerFrame: 4, repathMs: 1500 }`.
+
+### Recipe book (ui-engineer, `src/scenes/RecipeScene.js`, key 'Recipes')
+- Opened from home with **B** or a "Recipes [B]" HUD button (lead pauses the game and launches it, like the Lodge).
+- Lists the compound recipes: "Water + Fire = Steam", element colours/icons, Power cost (tower and/or tile),
+  "Tower" / "Map" / "Tower and map", one-line effect. **Available** recipes first (allowed by the Core's level and
+  type: `EL.Elements.allowed(scene, id) === true`); then the rest greyed with the reason ("Needs a Fire or Water
+  Core"). Includes Dev Mode compounds. Scrolls with W/S / arrows and wheel; **B** or "Back" closes. Never Escape.
+- HUD: when an element is picked and the cursor is over an infused tower or a tile, the info panel says
+  "Water + Fire → Steam Mage Tower — 45 EP" and, if short, "Need 45 EP (you have 35)" in amber.
+- Lead: `GameScene.openRecipes()` / `closeRecipes()` (pause + launch 'Recipes' with `{ home: this }`).
+
 ## Other structures
 - Elemental Cistern `cistern` (kind `'cistern'`, +`store` x level Matter cap, minions with `steal` rob it) and
   Elemental Conduit `conduit` (kind `'conduit'`, gives `income` EP/s per level during waves) — see v9.

@@ -1,0 +1,152 @@
+// RecipeScene.js — OWNER: ui-engineer
+// The Recipe Book, launched over the paused home scene with { home } (GameScene.openRecipes).
+// Lists every compound recipe (built-in and Dev Mode): available ones first, the rest greyed with the reason.
+// Keys: W/S/Up/Down scroll, mouse wheel scrolls, B or the Back button closes. Never Escape.
+window.EL = window.EL || {};
+
+(function () {
+  const GOLD = '#ffd34d', TEAL = '#4fe0d0', GREY = '#8a90a8', VIOLET = '#bfa8ff';
+  const ROWS = 8, RH = 68, TOP = 112;
+
+  EL.RecipeScene = class extends Phaser.Scene {
+    constructor() { super('Recipes'); }
+
+    init(data) { this.home = (data && data.home) || null; }
+
+    create() {
+      const home = this.home;
+      if (!home) { this.scene.stop(); return; }
+      this.dyn = [];
+      this.top = 0;
+      this.rows = this.buildRows();
+
+      const g = this.add.graphics();
+      g.fillStyle(0x0b0d1a, 0.94); g.fillRect(0, 0, EL.W, EL.H);
+      g.fillStyle(0x1a1e36, 1); g.fillRoundedRect(16, 98, EL.W - 32, 560, 12);
+      this.fxt(EL.W / 2, 34, 'Recipe Book', 34, '#ffffff', true);
+
+      this.input.keyboard.on('keydown', ev => this.onKey(ev));
+      this.input.on('wheel', (p, objs, dx, dy) => { if (dy) this.scroll(dy > 0 ? 1 : -1); });
+      this.redraw();
+    }
+
+    fxt(x, y, str, size, color, bold) {
+      return this.add.text(x, y, str, {
+        fontFamily: EL.FONT, fontSize: size + 'px', color: color || '#e8ecff',
+        fontStyle: bold ? 'bold' : 'normal', stroke: '#0b0d16', strokeThickness: bold ? 3 : 0
+      }).setOrigin(0.5);
+    }
+
+    dynText(x, y, str, size, color, bold, origin) {
+      const t = this.fxt(x, y, str, size, color, bold);
+      if (origin != null) t.setOrigin(origin, 0.5);
+      this.dyn.push(t);
+      return t;
+    }
+
+    dynBtn(x, y, w, h, label, size, onClick, enabled, tex) {
+      const bg = this.add.image(x, y, tex || 'btnSmall').setDisplaySize(w, h).setInteractive({ useHandCursor: true });
+      const t = this.fxt(x, y, label, size, '#ffffff', true);
+      bg.on('pointerdown', (p, lx, ly, ev) => { if (ev && ev.stopPropagation) ev.stopPropagation(); onClick(); });
+      if (enabled === false) { bg.setAlpha(0.45); t.setAlpha(0.6); }
+      this.dyn.push(bg, t);
+      return bg;
+    }
+
+    name(id) { const d = EL.ELEMENT_DEFS && EL.ELEMENT_DEFS[id]; return (d && d.name) || (EL.ELEMENT_NAMES && EL.ELEMENT_NAMES[id]) || id; }
+    color(id) {
+      const c = EL.ELEMENT_COLORS && EL.ELEMENT_COLORS[id];
+      return '#' + ((typeof c === 'number' ? c : 0xe8ecff) & 0xffffff).toString(16).padStart(6, '0');
+    }
+
+    // available recipes first, then the rest with their reason
+    buildRows() {
+      const list = (EL.Tech && EL.Tech.list ? EL.Tech.list() : []).filter(d => d && d.id && d.recipe && d.recipe.length === 2 &&
+        EL.ELEMENT_DEFS && EL.ELEMENT_DEFS[d.id] && EL.ELEMENT_DEFS[d.id].compound);
+      const ok = [], no = [];
+      list.forEach(d => {
+        const r = EL.Elements.allowed(this.home, d.id);
+        (r === true ? ok : no).push({ id: d.id, recipe: d.recipe, reason: r === true ? '' : String(r) });
+      });
+      return ok.concat(no);
+    }
+
+    coreLine() {
+      const c = this.home.state.core;
+      if (!c) return 'No Core';
+      const lv = c.level || 1;
+      return c.element ? this.name(c.element) + ' Core, level ' + lv : 'Core, level ' + lv + ' (no type yet)';
+    }
+
+    scroll(d) {
+      const max = Math.max(0, this.rows.length - ROWS);
+      const t = Math.max(0, Math.min(max, this.top + d));
+      if (t !== this.top) { this.top = t; this.redraw(); }
+    }
+
+    back() {
+      const home = this.home;
+      if (home && home.closeRecipes) home.closeRecipes();
+      if (this.scene.isActive('Recipes')) this.scene.stop();
+    }
+
+    onKey(ev) {
+      const k = (ev.key || '').toLowerCase();
+      if (k === 'b') { this.back(); return; }
+      if (k === 'arrowup' || k === 'w') this.scroll(-1);
+      else if (k === 'arrowdown' || k === 's') this.scroll(1);
+      else if (k === 'pageup') this.scroll(-ROWS);
+      else if (k === 'pagedown') this.scroll(ROWS);
+    }
+
+    icon(id, x, y, alpha) {
+      const key = 'el_' + id;
+      if (!this.textures.exists(key)) return;
+      const ic = this.add.image(x, y, key);
+      ic.setScale(Math.min(1, 36 / Math.max(ic.width, ic.height, 1))).setAlpha(alpha);
+      this.dyn.push(ic);
+    }
+
+    redraw() {
+      this.dyn.forEach(o => o.destroy()); this.dyn = [];
+      const n = this.rows.length;
+      const avail = this.rows.filter(r => !r.reason).length;
+      this.dynText(EL.W / 2, 76, this.coreLine() + '   |   ' + avail + ' of ' + n + ' recipes available   |   Power ' + Math.floor(this.home.state.power) + ' EP',
+        15, GOLD, true);
+
+      for (let k = 0; k < ROWS; k++) {
+        const r = this.rows[this.top + k];
+        if (!r) break;
+        const y = TOP + 30 + k * RH, on = !r.reason, a = on ? 1 : 0.5;
+        const bg = this.add.image(468, y, on ? 'btnSel' : 'btn').setDisplaySize(900, RH - 6).setAlpha(on ? 0.9 : 0.6);
+        this.dyn.push(bg);
+        const A = r.recipe[0], B = r.recipe[1], C = r.id;
+        this.icon(A, 50, y, a); this.dynText(88, y, '+', 20, '#ffffff', true).setAlpha(a);
+        this.icon(B, 126, y, a); this.dynText(164, y, '=', 20, '#ffffff', true).setAlpha(a);
+        this.icon(C, 202, y, a);
+        this.dynText(236, y - 14, this.name(A) + ' + ' + this.name(B) + ' = ' + this.name(C), 17, on ? this.color(C) : GREY, true, 0);
+
+        const d = EL.ELEMENT_DEFS[C], tile = d.tile, tower = !!(EL.MAGE_FORMS && EL.MAGE_FORMS[C]);
+        const kind = tower && tile ? 'Tower and map' : tower ? 'Tower' : tile ? 'Map' : '-';
+        const desc = on ? (d.desc || '') : r.reason;
+        const dt = this.dynText(236, y + 13, desc, 12, on ? '#c9d0ee' : '#ffb347', false, 0);
+        dt.setWordWrapWidth(400); dt.setFontSize(dt.height > 32 ? 11 : 12);
+
+        const costs = [];
+        if (tower) costs.push('Tower ' + Math.round(d.power || 0) + ' EP');
+        if (tile) costs.push('Map ' + Math.round(tile.power || 0) + ' EP');
+        this.dynText(902, y - 14, kind, 15, on ? TEAL : GREY, true, 1);
+        this.dynText(902, y + 12, costs.join('  |  '), 13, on ? GOLD : GREY, true, 1);
+      }
+      if (!n) this.dynText(EL.W / 2, 300, 'No compound recipes yet. Make some in Dev Mode.', 16, GREY, false);
+
+      // scroll controls
+      const more = n > ROWS;
+      this.dynBtn(960, 130, 44, 34, 'Up', 12, () => this.scroll(-1), more && this.top > 0);
+      this.dynBtn(960, 628, 44, 34, 'Down', 12, () => this.scroll(1), more && this.top + ROWS < n);
+      if (more) this.dynText(EL.W / 2, 642, 'W/S, arrows or the mouse wheel scroll   (' + (this.top + 1) + '-' + Math.min(n, this.top + ROWS) + ' of ' + n + ')', 11, GREY, false);
+
+      this.dynBtn(EL.W / 2, 716, 260, 48, 'Back [B]', 22, () => this.back(), true, 'btnWave');
+    }
+  };
+})();

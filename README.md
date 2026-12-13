@@ -17,7 +17,7 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
 - **Structures cost Elemental Matter only**, the Core included; elements cost Elemental Power.
 - The **Core** (4x4) reaches level 2 when you pick a base element and click it: that element becomes the
   Core's **type** (80 Matter). Level 3 is a normal upgrade (180 Matter). The Core's level sets the limits:
-  Mage Towers 1 / 2 / 6, Cisterns 1 / 2 / 3, Conduits 1 / 2 / 3, Summoner's Lodge 0 / 1 / 1. The Core fires a weak bolt at minions near it.
+  Mage Towers 1 / 2 / 6, Cisterns 1 / 2 / 3, Conduits 0 / 2 / 3, Summoner's Lodge 0 / 1 / 1. The Core fires a weak bolt at minions near it.
 - **Core type and compounds:** base elements are always available. A compound can only be made if the Core's
   type is in its recipe (a Water Core allows Steam, Splash, Mud and Water Spring; a level 1 Core allows none).
 - **Elemental Cistern** (2x2) stores extra Matter (+150 cap per level). Cinder Imps steal Matter from it and run
@@ -82,6 +82,7 @@ until it wears off, then is immune for a moment. Bosses stay blind for less time
 | Pick an element | 5–9 | Tap it under "Elements" |
 | Build / infuse / place element tile / select | Enter (move with arrows or WASD) | Tap a tile or a structure |
 | Upgrade / sell | U / X | Upgrade / Sell buttons |
+| Recipe book | B | Recipes button (top left) |
 | Lodge screen: army, raid targets, base codes | L (Lodge built) | Summon / Raid button |
 | Raid: pick a minion / summon / retreat | 1–n / Enter / R | Army buttons / tap the violet zone / Retreat |
 | Choose a wave | N | Next button, or tap the wave name |
@@ -98,7 +99,8 @@ Minions spawn on a ring a few cells outside your base (it grows with the base), 
 **Elemental cycle:** Water beats Fire, Fire beats Air, Air beats Earth, Earth beats Water
 (x1.6 damage; x0.6 the other way). Aether is neutral to all and crushes Aether foes, who resist the other four.
 
-Minions have favourites: Rock Golems go for towers, Cinder Imps raid Cisterns and Conduits, and Gust Wisps
+Ground minions find their way around walls and towers when a detour is cheaper than breaking through,
+and break the weakest point when it is not. Minions have favourites: Rock Golems go for towers, Cinder Imps raid Cisterns and Conduits, and Gust Wisps
 fly over Earth blocks.
 
 ## Dev Mode: create new elements without agents
@@ -165,12 +167,13 @@ src/save.js             localStorage records
 src/basecode.js         base codes (export/import) and building raid bases
 src/towers.js           tower targeting and firing (infused towers only)
 src/combat.js           projectiles, elemental damage, effects
+src/pathing.js          minion pathfinding (A* around walls and towers)
 src/minions.js          minion AI
 src/waves.js            wave composition and build/wave cycle
 src/summoner.js         the Summoner: defence allies, raid deploys
 src/hud.js              HUD, build bar, info panel
 src/scenes/view.js      big-map camera: zoom, pan, HUD camera
-src/scenes/             Boot, Title (main menu), Game, Game Over, Dev (tech tree editor), Lodge, Raid
+src/scenes/             Boot, Title (main menu), Game, Game Over, Dev (tech tree editor), Lodge, Recipes, Raid
 tools/check.mjs         quality gate (syntax, banned Phaser 3 APIs, no external assets)
 tools/build.mjs         bundles everything into dist/elemental-keep.html
 tools/serve.mjs         local web server

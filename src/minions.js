@@ -222,8 +222,41 @@ EL.Minions = {
     }
   },
 
+  // Next waypoint {x,y} (cell centre) on the minion's cached path, or null to walk straight.
+  // Searches are limited per frame (EL.PATHING.maxSearchesPerFrame); the rest walk straight meanwhile.
+  nextWaypoint(scene, e, dt) {
+    const P = EL.Pathing, t = e.target;
+    if (!P || !t || t.dead) return null;
+    const cfg = P.cfg(), T = EL.TILE, lv = P.version(scene);
+    // stuck check: no real progress over a repath interval -> drop the path
+    e.chkT = (e.chkT == null ? cfg.repathMs : e.chkT) - dt;
+    if (e.chkT <= 0) {
+      e.chkT = cfg.repathMs;
+      if (e.lx != null && Math.hypot(e.x - e.lx, e.y - e.ly) < T * 0.5) e.path = null;
+      e.lx = e.x; e.ly = e.y;
+    }
+    if (e.path && (e.pathLv !== lv || e.pathTarget !== t)) e.path = null;
+    if (!e.path) {
+      if (e.noPathT > 0) { e.noPathT -= dt; return null; }
+      if (this._budget <= 0) return null;
+      this._budget--;
+      e.path = P.find(scene, e, t);
+      e.pathLv = lv; e.pathTarget = t; e.pi = 0;
+      if (!e.path) { e.noPathT = cfg.repathMs; return null; }
+    }
+    // skip cells already reached
+    while (e.pi < e.path.length) {
+      const p = e.path[e.pi];
+      const cx = EL.GRID_X + (p.c + 0.5) * T, cy = EL.GRID_Y + (p.r + 0.5) * T;
+      if (Math.hypot(cx - e.x, cy - e.y) < 4 || (e.pi === 0 && e.path.length > 1)) e.pi++;
+      else return { x: cx, y: cy };
+    }
+    return null;   // path finished: close in straight on the target
+  },
+
   update(scene, dt) {
     const s = scene.state;
+    this._budget = (EL.PATHING && EL.PATHING.maxSearchesPerFrame) || 4;
     for (const e of s.minions) {
       if (e.dead) continue;
 
@@ -278,8 +311,10 @@ EL.Minions = {
       if (fleeing && !shoved && !blind) {
         if (this.flee(scene, e, dt, mul)) continue;   // escaped
       }
+      if (shoved || blind) { e.path = null; e.brk = null; }
       if (!shoved && !blind && !fleeing && (!e.target || e.target.dead)) e.target = this.findTarget(scene, e);
-      const t = (shoved || blind || fleeing) ? null : e.target;
+      if (e.brk && e.brk.dead) e.brk = null;
+      const t = (shoved || blind || fleeing) ? null : (e.brk || e.target);
       const al = (!shoved && !blind && !fleeing && !scene.isRaid) ? this.touchingAlly(scene, e) : null;
       if (al) {
         e.cd -= dt;
@@ -321,22 +356,28 @@ EL.Minions = {
           }
         } else {
           const step = e.speed * mul * dt / 1000;
-          const nx = e.x + dx / dist * step, ny = e.y + dy / dist * step;
+          // aim at the next path cell centre (ground minions), else straight at the target
+          let ax = dx, ay = dy, adist = dist;
+          if (!e.flying && !e.brk) {
+            const wp = this.nextWaypoint(scene, e, dt);
+            if (wp) { ax = wp.x - e.x; ay = wp.y - e.y; adist = Math.hypot(ax, ay) || 1; }
+          }
+          const nx = e.x + ax / adist * step, ny = e.y + ay / adist * step;
           let blocked = false;
           if (!e.flying) {
             const tile = EL.Structures.tileAt(nx, ny);
             const b = EL.Structures.at(scene, tile.c, tile.r);
             const bd = b && b.kind === 'block' ? this.tileDef(b) : null;
             const passes = !!(bd && Array.isArray(bd.passBy) && bd.passBy.includes(e.element));   // walks through
-            if (b && b !== t && !passes) { e.target = b; blocked = true; }   // smash through whatever is in the way
+            if (b && !b.dead && b !== t && !passes) { e.brk = b; blocked = true; }   // smash through whatever is in the way
             if (blocked && bd) {
               this.damage(scene, e, this.blockDps(bd, e) * dt / 1000, true); if (e.dead) continue;
               this.tilePush(scene, e, bd, b.x, b.y, dt);
             }
           }
-          e.hx = dx / dist; e.hy = dy / dist;
+          e.hx = ax / adist; e.hy = ay / adist;
           if (!blocked) { e.x = nx; e.y = ny; }
-          if (Math.abs(dx) > 2) e.sprite.setFlipX(dx < 0);
+          if (Math.abs(ax) > 2) e.sprite.setFlipX(ax < 0);
         }
       }
 

@@ -124,6 +124,7 @@ EL.Elements = {
       b.maxHp = b.hp = b.def.levels[1].hp;
       scene.tweens.add({ targets: b.sprite, scale: 1.04, duration: 200, ease: 'Back.Out' });
     }
+    EL.Structures.bumpLayout(s);   // hp changed
     const col = EL.ELEMENT_COLORS[el] !== undefined ? EL.ELEMENT_COLORS[el] : 0xffffff;
     EL.Combat.burst(scene, b.x, b.y, col, 24);
     const hex = '#' + col.toString(16).padStart(6, '0');
@@ -140,7 +141,7 @@ EL.Elements = {
   // Removes a terrain tile from the state.tiles list and invalidates the base-bounds cache.
   dropTile(s, tile) {
     if (s.tiles) { const i = s.tiles.indexOf(tile); if (i >= 0) s.tiles.splice(i, 1); }
-    s._bounds = null;
+    EL.Structures.bumpLayout(s);
   },
 
   terrainAt(scene, c, r) {
@@ -201,7 +202,7 @@ EL.Elements = {
       tile.sprite.setAlpha(0);
       scene.tweens.add({ targets: tile.sprite, alpha: 1, duration: 220 });
     }
-    s._bounds = null;
+    EL.Structures.bumpLayout(s);
     return tile;
   },
 

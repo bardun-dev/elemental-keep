@@ -82,6 +82,7 @@ EL.GameScene = class extends Phaser.Scene {
     else if (k === ' ') EL.Waves.call(this);
     else if (k === 'n') { if (EL.Waves.next) EL.Waves.next(this); }
     else if (k === 'l') this.openLodge();
+    else if (k === 'b') this.openRecipes();
     else if (k === 'u') this.tryUpgrade();
     else if (k === 'x') this.trySell();
     else if (k === 'q' || k === '0') { s.pick = null; s.selected = null; }
@@ -162,6 +163,18 @@ EL.GameScene = class extends Phaser.Scene {
     if (s.phase !== 'build') { this.say('Wait for the wave to end'); return; }
     this.scene.pause();
     this.scene.launch('Lodge', { home: this });
+  }
+
+  // Recipe book (docs/DESIGN.md v13): pauses the game and shows the compound recipes.
+  openRecipes() {
+    if (this.state.over) return;
+    this.scene.pause();
+    this.scene.launch('Recipes', { home: this });
+  }
+
+  closeRecipes() {
+    this.scene.stop('Recipes');
+    this.scene.resume();
   }
 
   closeLodge() {
@@ -277,7 +290,7 @@ EL.GameScene = class extends Phaser.Scene {
       const can = tileUnder
         ? (EL.Elements.canCombineTile ? EL.Elements.canCombineTile(this, pick.type, tileUnder) === true : false)
         : (under && EL.Elements.canInfuse(this, pick.type, under) === true);
-      if (can && under.kind === 'tower') {
+      if (can && under && under.kind === 'tower') {   // under is null over a ground tile (v13 crash fix)
         // Infusing an already-infused tower combines the two elements (tech tree).
         const res = under.form && EL.Tech && EL.Tech.combine ? EL.Tech.combine(under.element, pick.type) : pick.type;
         const f = res && EL.MAGE_FORMS[res];

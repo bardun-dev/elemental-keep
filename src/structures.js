@@ -18,7 +18,7 @@ EL.Structures = {
   // Iterates state.structures and state.tiles only; cached until something is placed/removed.
   baseBounds(scene) {
     const s = scene.state;
-    if (s._bounds) return s._bounds;
+    if (s._bounds && s._boundsV === (s.layoutVersion || 0)) return s._bounds;
     let c0 = Infinity, r0 = Infinity, c1 = -Infinity, r1 = -Infinity;
     const add = (b) => {
       if (!b || b.dead) return;
@@ -35,8 +35,14 @@ EL.Structures = {
       c0 = c1 = Math.floor((EL.COLS - n) / 2); r0 = r1 = Math.floor((EL.ROWS - n) / 2);
       c1 += n - 1; r1 += n - 1;
     }
+    s._boundsV = s.layoutVersion || 0;
     return (s._bounds = { c0, r0, c1, r1 });
   },
+
+  // Number that changes whenever the walkable layout changes (for minion path caches).
+  layoutVersion(scene) { return (scene.state && scene.state.layoutVersion) || 0; },
+  // Call after any change to structures, tiles or hp-that-affects-break-cost.
+  bumpLayout(s) { s.layoutVersion = (s.layoutVersion || 0) + 1; s._bounds = null; },
 
   at(scene, c, r) { return this.inGrid(c, r) ? scene.state.grid[r][c] : null; },
 
@@ -124,7 +130,7 @@ EL.Structures = {
     b.sprite = scene.add.image(x, y - (n === 1 ? 4 : 6), d.texture).setDepth(y);
     for (let dr = 0; dr < n; dr++) for (let dc = 0; dc < n; dc++) s.grid[r + dr][c + dc] = b;
     s.structures.push(b);
-    s._bounds = null;
+    this.bumpLayout(s);
 
     b.sprite.setScale(0.5);
     scene.tweens.add({ targets: b.sprite, scale: 1, duration: 220, ease: 'Back.Out' });
@@ -170,6 +176,7 @@ EL.Structures = {
     b.level += 1;
     b.maxHp = this.hpFor(b);
     b.hp = b.maxHp;
+    this.bumpLayout(s);
     scene.tweens.add({ targets: b.sprite, scale: 1 + 0.08 * (b.level - 1), duration: 200, ease: 'Back.Out' });
     EL.Combat.burst(scene, b.x, b.y, 0xffd34d, 10);
     if (b.kind === 'conduit') this.grantPower(scene, b, b.level);
@@ -221,7 +228,7 @@ EL.Structures = {
     }
     const i = s.structures.indexOf(b);
     if (i >= 0) s.structures.splice(i, 1);
-    s._bounds = null;
+    this.bumpLayout(s);
     b.sprite.destroy();
     if (s.selected === b) s.selected = null;
     // Losing a Cistern shrinks the cap: clamp stored matter.
