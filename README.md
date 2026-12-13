@@ -20,7 +20,7 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
   Mage Towers 1 / 2 / 6, Cisterns 1 / 2 / 3, Conduits 0 / 2 / 3, Generators 0 / 1 / 2, Summoner's Lodge 0 / 1 / 1. The Core fires a weak bolt at minions near it.
 - **Core type and compounds:** base elements are always available. A compound can only be made if the Core's
   type is in its recipe (a Water Core allows Steam, Splash, Mud and Water Spring; a level 1 Core allows none).
-- **Elemental Cistern** (2x2) stores extra Matter (+150 cap per level). Cinder Imps steal Matter from it and run
+- **Elemental Cistern** (2x2) stores extra Matter (+150 cap per level). Gust Wisps steal Matter from it (from the Core if you have no Cistern) and run
   for the map edge: kill them to get it back.
 - **Elemental Generator** (from a level 2 Core) produces a trickle of Matter, during waves too (+1.5 / 2.5 / 3.5 per second).
 - **Elemental Conduit** gives a fixed lump of Power when built (+30) and on each upgrade (+25, +35). Selling one
@@ -103,10 +103,13 @@ Minions spawn on a ring a few cells outside your base (it grows with the base), 
 Killing minions gives nothing; clearing a wave for the first time pays Matter. Combining an element onto a tower or
 tile costs the price of the element you add there (its infusion or tile price), not the compound's price.
 Your summoned defenders ignore structures and go straight for the raiders.
+A compound element's Power price is the sum of its two ingredients' prices.
+Every element has its own minion (Water: Tide Slime, Air: Gust Wisp, Fire: Cinder Imp, Earth: Rock Golem,
+Aether: Aether Shade); in Dev Mode you can edit them and give compound elements minions too.
 
 Ground minions find their way around walls and towers when a detour is cheaper than breaking through,
-and break the weakest point when it is not. Minions have favourites: Rock Golems go for towers, Cinder Imps raid Cisterns and Conduits, and Gust Wisps
-fly over Earth blocks.
+and break the weakest point when it is not. Minions have favourites: Rock Golems go for towers, Gust Wisps fly over walls to steal Matter,
+Aether Shades head for the Core, and Cinder Imps attack whatever is closest.
 
 ## Dev Mode: create new elements without agents
 

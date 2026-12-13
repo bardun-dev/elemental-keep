@@ -128,13 +128,15 @@ window.EL = window.EL || {};
 
         const d = EL.ELEMENT_DEFS[C], tile = d.tile, tower = !!(EL.MAGE_FORMS && EL.MAGE_FORMS[C]);
         const kind = tower && tile ? 'Tower and map' : tower ? 'Tower' : tile ? 'Map' : '-';
-        const desc = on ? (d.desc || '') : r.reason;
+        const mn = (EL.MINIONS || {})[(d.minion && d.minion.id) || C];
+        const desc = on ? (d.desc || '') + (mn && mn.element === C ? '  |  Minion: ' + (mn.name || C) : '') : r.reason;
         const dt = this.dynText(236, y + 13, desc, 12, on ? '#c9d0ee' : '#ffb347', false, 0);
         dt.setWordWrapWidth(400); dt.setFontSize(dt.height > 32 ? 11 : 12);
 
         const costs = [];
         const pw = (el, t) => Math.round((t ? ((EL.ELEMENT_DEFS[el] || {}).tile || {}).power : (EL.ELEMENT_DEFS[el] || {}).power) || 0);
-        const both = t => pw(A, t) === pw(B, t) ? pw(A, t) : pw(A, t) + ' or ' + pw(B, t);
+        // compound cost is derived: the sum of its recipe (the same total EL.Tech.costBreakdown shows in Dev Mode)
+        const both = t => { const s = pw(A, t) + pw(B, t), own = Math.round(t ? (d.tile || {}).power : d.power) || 0; return own || s; };
         if (tower) costs.push('Tower ' + both(false) + ' EP');
         if (tile) costs.push('Map ' + both(true) + ' EP');
         this.dynText(902, y - 14, kind, 15, on ? TEAL : GREY, true, 1);

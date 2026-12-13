@@ -630,6 +630,51 @@ don't heal) repairs `EL.STRUCTURE_REGEN` x maxHp per second (fraction, e.g. 0.05
   keys **1–9 and 0** (0 = the 10th pick, Aether). Clearing the pick is **Q** only (lead, GameScene). HUD key labels
   show `[0]` on the 10th slot (ui-engineer).
 
+## v15: Derived compound costs; minions belong to elements (Dev Mode)
+
+### Compound costs are derived, not typed (base-builder, techtree.js)
+- Since v14 you pay a base element, then the added element. So a compound's price is **the sum of its recipe's
+  prices**, computed, never edited:
+  - tower: `power = Σ ingredient infusion cost` (`ELEMENT_DEFS[x].power`; a compound ingredient uses its own derived
+    power, recursively),
+  - tile: `tile.power = Σ ingredient tile cost` (`ELEMENT_DEFS[x].tile.power`, or `power` when the ingredient has no
+    tile — exactly what `EL.Elements.cost` charges).
+  e.g. Steam = Water 40 + Fire 45 = 85 EP (tower), 12 + 18 = 30 EP (tile). Recomputed in `registerAll` whenever a
+  base element changes. Stored/imported compound `power` values are ignored.
+- Dev Mode (ui-engineer) shows them read-only with the breakdown: "Tower 85 EP (Water 40 + Fire 45)".
+
+### Minions belong to elements (like towers and tiles)
+- An element def may hold a **minion** block (or none):
+  ```
+  minion: { id, name, hp, speed, damage, rate, size, score, target: 'any'|'defense'|'resource'|'core',
+            flying: false, steal: 0, boss: false, summonCost: 10 }
+  ```
+  `id` is the key in `EL.MINIONS` (waves and saves use it). Built-ins keep their ids: water → `slime`,
+  air → `wisp`, fire → `imp`, earth → `golem`, aether → `wraith`. A compound's minion id defaults to the element id.
+- Source of truth (base-builder): base minions start from `EL.MINIONS` in config (each has `element`); Dev Mode edits
+  to a base element's minion go through the base-override storage; compound minions live in the compound def
+  (`custom-elements.js` / Dev Mode storage). `registerAll` rebuilds `EL.MINIONS[id] = { ...minion, element, category:
+  'minion', reward: 0 }` from every element; built-in ids are never deleted (waves use them), stale Dev ones are.
+- Limits for the editor: `EL.TECH_MINION_LIMITS` (balance-designer) for hp, speed, damage, rate, size, score, steal,
+  summonCost.
+- Summoning (enemy-engineer): cost = `EL.MINIONS[id].summonCost` (fallback `EL.SUMMON.cost[id]`); bosses are never
+  summonable; any non-boss minion (incl. Dev-made ones) can be put in the army. Waves are unchanged.
+- Textures (art-director): `EL.makeMinionTexture(scene, id, color, size, flying)` draws a generic minion
+  ('enemy_' + id) in the element's colour for any minion without a hand-drawn texture; techtree calls it.
+- Dev Mode (ui-engineer): a **Minion** section like Tower and Tile ("Has a minion" toggle + fields + preview), for base
+  and compound elements. Base minions can be edited and reset, not removed.
+
+## v15.1: Minion roles fit their elements
+- **Aether Shade** (new id `shade`, Aether) replaces the Aether Wraith (`wraith` removed; no wave used it). A normal,
+  summonable minion, not a boss: mid hp, slow-medium speed, `target: 'core'` (pure energy drawn to the Core).
+  Texture `enemy_shade` (built-in, hand-drawn). Built-in minion ids: slime, wisp, imp, golem, shade.
+- **Cinder Imp** (Fire) is no longer a thief: `steal: 0`, `target: 'any'` (a fast, hard-hitting raider).
+- **Gust Wisp** (Air) is the Matter thief: `target: 'resource'`, `steal` ≈ 40 (big carry), `damage` 2 (very little),
+  still flying (passes over walls). It steals from a Cistern; **if the player has no living Cistern it steals from the
+  Core** (same rule: attack it, take `min(steal, matter)`, fly to the nearest edge; killing it returns the Matter).
+  Damage stays > 0 so a thief never stalls a wave.
+- Resource-favouring minions (now the Wisp) go for Cisterns, then Generators/Conduits, then the Core as before.
+
 ## Other structures
 - Elemental Cistern `cistern` (kind `'cistern'`, +`store` x level Matter cap, minions with `steal` rob it) and
   Elemental Conduit `conduit` (kind `'conduit'`, gives `income` EP/s per level during waves) — see v9.

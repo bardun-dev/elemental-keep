@@ -481,6 +481,8 @@ window.EL = window.EL || {};
       g.lineStyle(2, 0x9fd4f0, 1); g.beginPath(); g.arc(16, 16, 12, 0.3, 2.2); g.strokePath();
       g.beginPath(); g.arc(16, 16, 12, 3.4, 5.3); g.strokePath();
       g.fillStyle(0x24516b, 1); g.fillCircle(13, 15, 1.8); g.fillCircle(19, 15, 1.8);
+      g.fillStyle(0x8a6239, 1); g.fillCircle(25, 24, 4.5);
+      g.fillStyle(0xffd34d, 1); g.fillCircle(25, 24, 1.6);
     });
     make(scene, 'enemy_imp', 32, 34, g => {
       g.fillStyle(0x7a1e10, 1); g.fillTriangle(6, 32, 26, 32, 16, 8);
@@ -497,13 +499,13 @@ window.EL = window.EL || {};
       g.fillStyle(0x9b9488, 1); g.fillCircle(14, 30, 3); g.fillCircle(30, 12, 2.5);
       g.fillStyle(0x7dff8a, 1); g.fillRect(13, 15, 6, 4); g.fillRect(25, 15, 6, 4);
     });
-    make(scene, 'enemy_wraith', 60, 64, g => {
-      g.fillStyle(0xc77dff, 0.2); g.fillCircle(30, 26, 28);
-      g.fillStyle(0x5d2a91, 1); g.fillCircle(30, 24, 18); g.fillRect(12, 24, 36, 26);
-      g.fillTriangle(12, 50, 22, 50, 14, 62); g.fillTriangle(24, 50, 36, 50, 30, 62); g.fillTriangle(38, 50, 48, 50, 46, 62);
-      g.fillStyle(0x8a46c9, 1); g.fillCircle(30, 22, 14);
-      g.fillStyle(0xf3dcff, 1); g.fillEllipse(24, 22, 6, 9); g.fillEllipse(36, 22, 6, 9);
-      g.fillStyle(0xffffff, 1); g.fillCircle(30, 6, 3);
+    make(scene, 'enemy_shade', 34, 36, g => {
+      g.fillStyle(0xc77dff, 0.2); g.fillCircle(17, 15, 16);
+      g.fillStyle(0x5d2a91, 1); g.fillCircle(17, 12, 10); g.fillRect(7, 12, 20, 15);
+      g.fillTriangle(7, 26, 14, 26, 8, 35); g.fillTriangle(13, 26, 22, 26, 17, 35); g.fillTriangle(21, 26, 27, 26, 26, 35);
+      g.fillStyle(0xc77dff, 1); g.fillCircle(17, 13, 7);
+      g.fillStyle(0x2a1245, 1); g.fillEllipse(17, 14, 11, 9);
+      g.fillStyle(0xf3dcff, 1); g.fillCircle(14, 14, 1.8); g.fillCircle(20, 14, 1.8);
     });
 
     // --- projectiles and effects -------------------------------------------
@@ -533,6 +535,58 @@ window.EL = window.EL || {};
     button('btnSel', 92, 80, 0x2b3354, 0xffd34d);
     button('btnSmall', 104, 30, 0x2b3354, 0x5a648f);
     button('btnWave', 210, 36, 0x7a3fd0, 0xd9b8ff);
+  };
+
+  // Generic minion texture 'enemy_<id>' (never overwrites the hand-drawn built-ins).
+  EL.makeMinionTexture = function (scene, id, color, size, flying) {
+    if (['slime', 'wisp', 'imp', 'golem', 'shade'].indexOf(id) >= 0) return;
+    const col = typeof color === 'string' ? parseInt(color.replace('#', ''), 16) : (color | 0);
+    const mix = (c, t, a) => {
+      const r = (c >> 16) & 255, gg = (c >> 8) & 255, b = c & 255;
+      const tr = (t >> 16) & 255, tg = (t >> 8) & 255, tb = t & 255;
+      return (Math.round(r + (tr - r) * a) << 16) | (Math.round(gg + (tg - gg) * a) << 8) | Math.round(b + (tb - b) * a);
+    };
+    const dark = mix(col, 0x000000, 0.45), light = mix(col, 0xffffff, 0.5);
+    const s = Math.max(8, Math.min(30, +size || 14));
+    const R = s * 1.0;                       // body radius
+    const W = Math.ceil(R * (flying ? 3.6 : 2.6)) + 6, H = Math.ceil(R * 2.8) + 6;
+    const cx = W / 2, cy = flying ? H / 2 : H / 2 - 1;
+    const key = 'enemy_' + id;
+    if (scene.textures.exists(key)) scene.textures.remove(key);
+    const g = scene.make.graphics({ x: 0, y: 0, add: false });
+    if (flying) {
+      g.fillStyle(col, 0.22); g.fillCircle(cx, cy, R * 1.25);          // hover glow
+      g.fillStyle(dark, 1);                                              // wings
+      g.fillTriangle(cx - R * 0.5, cy - R * 0.2, cx - R * 1.7, cy - R * 0.9, cx - R * 1.2, cy + R * 0.6);
+      g.fillTriangle(cx + R * 0.5, cy - R * 0.2, cx + R * 1.7, cy - R * 0.9, cx + R * 1.2, cy + R * 0.6);
+      g.fillStyle(col, 0.8);
+      g.fillTriangle(cx - R * 0.5, cy - R * 0.2, cx - R * 1.45, cy - R * 0.7, cx - R * 1.1, cy + R * 0.3);
+      g.fillTriangle(cx + R * 0.5, cy - R * 0.2, cx + R * 1.45, cy - R * 0.7, cx + R * 1.1, cy + R * 0.3);
+      g.fillStyle(dark, 1); g.fillCircle(cx, cy, R * 0.85);
+      g.fillStyle(col, 1); g.fillCircle(cx, cy - R * 0.05, R * 0.75);
+      g.fillStyle(light, 0.6); g.fillEllipse(cx - R * 0.25, cy - R * 0.4, R * 0.5, R * 0.25);
+      g.fillStyle(dark, 1); g.fillTriangle(cx - R * 0.3, cy + R * 0.7, cx + R * 0.3, cy + R * 0.7, cx, cy + R * 1.2); // tail
+    } else {
+      g.fillStyle(0x000000, 0.25); g.fillEllipse(cx, cy + R * 1.05, R * 1.9, R * 0.5);
+      g.fillStyle(dark, 1);
+      g.fillRoundedRect(cx - R * 0.8, cy + R * 0.6, R * 0.5, R * 0.6, 2);   // feet
+      g.fillRoundedRect(cx + R * 0.3, cy + R * 0.6, R * 0.5, R * 0.6, 2);
+      g.fillEllipse(cx, cy + R * 0.1, R * 2.1, R * 1.6);
+      g.fillStyle(col, 1); g.fillEllipse(cx, cy - R * 0.05, R * 1.85, R * 1.45);
+      g.fillStyle(dark, 1);                                                   // horns/spikes
+      g.fillTriangle(cx - R * 0.7, cy - R * 0.5, cx - R * 0.3, cy - R * 0.7, cx - R * 0.65, cy - R * 1.1);
+      g.fillTriangle(cx + R * 0.7, cy - R * 0.5, cx + R * 0.3, cy - R * 0.7, cx + R * 0.65, cy - R * 1.1);
+      g.fillStyle(light, 0.5); g.fillEllipse(cx - R * 0.45, cy - R * 0.5, R * 0.6, R * 0.3);
+    }
+    // hostile eyes
+    const ey = flying ? cy - R * 0.1 : cy - R * 0.1, ex = R * 0.32, er = Math.max(1.6, R * 0.2);
+    g.fillStyle(0xffffff, 1); g.fillCircle(cx - ex, ey, er * 1.3); g.fillCircle(cx + ex, ey, er * 1.3);
+    g.fillStyle(0x1a0a0a, 1); g.fillCircle(cx - ex + 0.6, ey + 0.6, er * 0.75); g.fillCircle(cx + ex + 0.6, ey + 0.6, er * 0.75);
+    g.lineStyle(Math.max(1.5, R * 0.12), 0x1a0a0a, 1);                        // angry brows
+    g.lineBetween(cx - ex - er * 1.6, ey - er * 2.1, cx - ex + er * 1.4, ey - er * 1.3);
+    g.lineBetween(cx + ex + er * 1.6, ey - er * 2.1, cx + ex - er * 1.4, ey - er * 1.3);
+    g.generateTexture(key, W, H);
+    g.destroy();
   };
 
   // Creates or replaces tower_<id>, proj_<id> and el_<id> for any element (base or

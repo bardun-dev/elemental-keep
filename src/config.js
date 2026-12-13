@@ -169,7 +169,7 @@ EL.STRUCTURES = {
   cistern: {
     name: 'Elemental Cistern', category: 'structure', kind: 'cistern', texture: 'cistern', size: 2,
     matter: 60, hp: 300, store: 150, unlock: 0, upgradeMatter: [50, 80], limit: [1, 2, 3],
-    desc: '+150 Matter storage per level. Cinder Imps steal from it'
+    desc: '+150 Matter storage per level. Gust Wisps steal from it'
   },
   // Conduit (v10): no income. A one-time lump of Power on build and on each upgrade: grant[L-1] for level L
   // (25 + 20 + 30 = 75 total, about one wave bonus per level). Limit-gated only, open from the start.
@@ -202,7 +202,7 @@ EL.STRUCTURE_ORDER = ['mage', 'cistern', 'conduit', 'generator', 'lodge'];
 EL.SUMMON = {
   armySlots: 6,
   defaultArmy: ['slime', 'slime', 'imp'],
-  cost: { slime: 10, wisp: 12, imp: 15, golem: 30 },   // wraith (boss) is not summonable
+  cost: { slime: 10, wisp: 14, imp: 15, golem: 30, shade: 25 },   // LEGACY fallback: per-minion summonCost in EL.MINIONS is authoritative; there is no boss any more
   attackEnergy: [100, 150, 240],     // raid pool by Lodge level
   defenceEnergy: [20, 30, 40],       // per defence wave by Lodge level
   interval: 1200,                    // ms between defence summons
@@ -294,13 +294,14 @@ EL.TECH_BOOL_DEFAULTS = { hitsAir: true, lob: false };
 // MINIONS
 // ============================================================================
 // target: 'any' (nearest structure), 'defense' (towers), 'resource' (cisterns and conduits), 'core'
-// reward = 0 for all (v14: kills give no Power; field kept for compatibility). steal = Matter taken from a Cistern per theft (then flees).
+// reward = 0 for all (v14: kills give no Power; field kept for compatibility). steal = Matter taken from a Cistern per theft (then flees); only the Wisp steals (v15.1).
 EL.MINIONS = {
-  slime:  { name: 'Tide Slime',    category: 'minion', element: 'water',  hp: 60,  speed: 42, damage: 10, rate: 800,  reward: 0,  score: 10, target: 'any',      size: 14 },
-  wisp:   { name: 'Gust Wisp',     category: 'minion', element: 'air',    hp: 36,  speed: 78, damage: 6,  rate: 600,  reward: 0,  score: 12, target: 'any',      size: 14, flying: true },
-  imp:    { name: 'Cinder Imp',    category: 'minion', element: 'fire',   hp: 52,  speed: 66, damage: 14, rate: 700,  reward: 0,  score: 15, target: 'resource', size: 14, steal: 15 },
-  golem:  { name: 'Rock Golem',    category: 'minion', element: 'earth',  hp: 230, speed: 25, damage: 32, rate: 1200, reward: 0,  score: 25, target: 'defense',  size: 19 },
-  wraith: { name: 'Aether Wraith', category: 'minion', element: 'aether', hp: 650, speed: 28, damage: 35, rate: 1100, reward: 0,  score: 200, target: 'core',     size: 26, boss: true }
+  slime:  { name: 'Tide Slime',    category: 'minion', element: 'water',  hp: 60,  speed: 42, damage: 10, rate: 800,  reward: 0,  score: 10, target: 'any',      size: 14, summonCost: 10 },
+  wisp:   { name: 'Gust Wisp',     category: 'minion', element: 'air',    hp: 30,  speed: 90, damage: 2,  rate: 600,  reward: 0,  score: 12, target: 'resource', size: 14, flying: true, steal: 40, summonCost: 14 },   // v15.1: the thief (fast, fragile, flies); 2 dmg so it only matters when it steals
+  imp:    { name: 'Cinder Imp',    category: 'minion', element: 'fire',   hp: 52,  speed: 66, damage: 14, rate: 700,  reward: 0,  score: 15, target: 'any',      size: 14, steal: 0, summonCost: 15 },
+  golem:  { name: 'Rock Golem',    category: 'minion', element: 'earth',  hp: 230, speed: 25, damage: 32, rate: 1200, reward: 0,  score: 25, target: 'defense',  size: 19, summonCost: 30 },
+  // v15.1: the boss Wraith is gone; Aether Shade is a normal summonable (sturdier than an imp, cheaper and weaker than a golem; heads for the Core)
+  shade:  { name: 'Aether Shade',  category: 'minion', element: 'aether', hp: 120, speed: 40, damage: 16, rate: 1000, reward: 0,  score: 30, target: 'core',     size: 16, summonCost: 25 }
 };
 
 // ---- Wave list (v9) ---------------------------------------------------------------
@@ -327,5 +328,18 @@ EL.WAVES = {
   intervalStep: 45,
   intervalMin: 260,
   unlock: { slime: 1, wisp: 2, imp: 3, golem: 4 },
-  bossEvery: 5            // an Aether Wraith every 5th wave
+  bossEvery: 5            // LEGACY and unused: there is no boss since v15.1
+};
+
+// ---- Tech Tree minion editor limits (v15) -----------------------------------
+// Bounds for editing minion stats; span the built-in minions with headroom.
+EL.TECH_MINION_LIMITS = {
+  hp:         { min: 10,  max: 1500, step: 10,  default: 60 },
+  speed:      { min: 10,  max: 120,  step: 2,   default: 40 },
+  damage:     { min: 1,   max: 80,   step: 1,   default: 10 },
+  rate:       { min: 200, max: 3000, step: 50,  default: 800 },   // ms between attacks
+  size:       { min: 8,   max: 30,   step: 1,   default: 14 },
+  score:      { min: 0,   max: 500,  step: 5,   default: 10 },
+  steal:      { min: 0,   max: 60,   step: 1,   default: 0 },
+  summonCost: { min: 1,   max: 80,   step: 1,   default: 10 }
 };

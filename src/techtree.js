@@ -80,6 +80,56 @@ EL.Tech = (function () {
     if (l.step >= 1) n = Math.round(n); else n = Math.round(n * 1000) / 1000;
     return n;
   }
+  // ---- Minion limits (v15) ----
+  const MINION_FALLBACK = {
+    hp: { min: 10, max: 1500, step: 10, default: 60 },
+    speed: { min: 10, max: 120, step: 2, default: 40 },
+    damage: { min: 1, max: 80, step: 1, default: 10 },
+    rate: { min: 200, max: 3000, step: 50, default: 800 },
+    size: { min: 8, max: 30, step: 1, default: 14 },
+    score: { min: 0, max: 500, step: 5, default: 10 },
+    steal: { min: 0, max: 60, step: 1, default: 0 },
+    summonCost: { min: 1, max: 80, step: 1, default: 10 }
+  };
+  const MINION_NUM = Object.keys(MINION_FALLBACK);
+  const MINION_TARGETS = ['any', 'defense', 'resource', 'core'];
+  let builtinMinionIds = [];   // ids in EL.MINIONS from config.js: never deleted
+  function mlim(k) {
+    const L = EL.TECH_MINION_LIMITS && EL.TECH_MINION_LIMITS[k];
+    const F = MINION_FALLBACK[k];
+    return {
+      min: L && isFinite(L.min) ? L.min : F.min,
+      max: L && isFinite(L.max) ? L.max : F.max,
+      step: L && isFinite(L.step) ? L.step : F.step,
+      default: L && isFinite(L.default) ? L.default : F.default
+    };
+  }
+  function mclamp(k, v) {
+    const l = mlim(k);
+    let n = typeof v === 'number' ? v : parseFloat(v);
+    if (!isFinite(n)) n = l.default;
+    n = Math.min(l.max, Math.max(l.min, n));
+    if (l.step >= 1) n = Math.round(n); else n = Math.round(n * 1000) / 1000;
+    return n;
+  }
+  // Fill and clamp a compound's minion block; null when there is none.
+  function normMinion(m, elId, name) {
+    if (!m || typeof m !== 'object') return null;
+    const id = typeof m.id === 'string' && m.id.trim() ? m.id.trim() : elId;
+    const out = {
+      id,
+      name: typeof m.name === 'string' && m.name.trim() ? m.name.trim().slice(0, 24) : name,
+      target: MINION_TARGETS.indexOf(m.target) >= 0 ? m.target : 'any',
+      flying: !!m.flying, boss: !!m.boss
+    };
+    for (const k of MINION_NUM) out[k] = mclamp(k, m[k]);
+    return out;
+  }
+  function minionIdTaken(id, map, selfId) {
+    if (builtinMinionIds.indexOf(id) >= 0) return true;
+    for (const oid in map) if (oid !== selfId && map[oid].minion && map[oid].minion.id === id) return true;
+    return false;
+  }
   function boolKeys() { return (EL.TECH_BOOL && EL.TECH_BOOL.length ? Array.from(EL.TECH_BOOL) : BOOLS); }
   function clampNum(k, v) {
     const l = lim(k);
@@ -188,13 +238,16 @@ EL.Tech = (function () {
     const name = typeof d.name === 'string' && d.name.trim() ? d.name.trim().slice(0, 24) : id;
     const tile = normTile(d.tile, name);
     const rec = Array.isArray(d.recipe) ? d.recipe.map(x => String(x)) : [];
-    return {
+    const out = {
       id, name, color: colorStr(d.color), recipe: rec,
-      power: clampNum('power', d.power), unlock: clampNum('unlock', d.unlock),
+      power: clampNum('power', d.power), unlock: clampNum('unlock', d.unlock),   // power is ignored: derived from the recipe
       desc: typeof d.desc === 'string' ? d.desc.slice(0, 80) : '',
       strongVs: idList(d.strongVs), weakVs: idList(d.weakVs),
       tower, tile
     };
+    const mn = normMinion(d.minion, id, name);
+    if (mn) out.minion = mn;
+    return out;
   }
 
   function exists(map, id) { return isBase(id) || !!map[id]; }
@@ -238,6 +291,17 @@ EL.Tech = (function () {
       if (k === 'unlock' && v === undefined) continue;
       if (typeof v !== 'number' || !isFinite(v) || v < l.min || v > l.max) return k + ' must be ' + l.min + '-' + l.max;
     }
+    if (def.minion !== undefined && def.minion !== null) {
+      const m = def.minion;
+      if (typeof m !== 'object') return 'Bad minion';
+      if (typeof m.id !== 'string' || !ID_RE.test(m.id) || m.id.length > 20) return 'Minion id must be lowercase letters, digits or _';
+      if (minionIdTaken(m.id, map, id)) return 'Minion id "' + m.id + '" is already used';
+      if (MINION_TARGETS.indexOf(m.target) < 0) return 'Bad minion target';
+      for (const k of MINION_NUM) {
+        const v = m[k], l = mlim(k);
+        if (typeof v !== 'number' || !isFinite(v) || v < l.min || v > l.max) return 'minion ' + k + ' must be ' + l.min + '-' + l.max;
+      }
+    }
     const t = def.tower, tl = def.tile;
     const hasT = !!(t && typeof t === 'object'), hasL = !!(tl && typeof tl === 'object');
     if (!hasT && !hasL) return 'Needs a tower or a tile';
@@ -270,6 +334,14 @@ EL.Tech = (function () {
   }
   // Remove invalid definitions until the whole set is consistent.
   function settle(map) {
+    // Stale data must not kill a whole element over a clashing minion id: drop just the minion.
+    const seen = {};
+    for (const id in map) {
+      const m = map[id].minion;
+      if (!m) continue;
+      if (builtinMinionIds.indexOf(m.id) >= 0 || seen[m.id] || !ID_RE.test(m.id)) delete map[id].minion;
+      else seen[m.id] = true;
+    }
     prune(map);
     for (let i = 0; i < 64; i++) {
       let bad = null;
@@ -344,13 +416,22 @@ EL.Tech = (function () {
   function takeSnapshots() {
     if (snaps) return;
     snaps = {};
+    builtinMinionIds = Object.keys(EL.MINIONS || {});
     for (const id of baseIds()) {
       const d = EL.ELEMENT_DEFS && EL.ELEMENT_DEFS[id];
       if (!d) continue;
       const f = EL.MAGE_FORMS && EL.MAGE_FORMS[id];
+      let minion = null;
+      for (const mid of builtinMinionIds) {
+        const m = EL.MINIONS[mid];
+        if (!minion && m && m.element === id) {
+          minion = { id: mid, name: m.name || mid, target: m.target || 'any', flying: !!m.flying, boss: !!m.boss };
+          for (const k of MINION_NUM) minion[k] = m[k] !== undefined ? m[k] : mlim(k).default;
+        }
+      }
       snaps[id] = {
         power: d.power, unlock: d.unlock || 0, desc: d.desc || '',
-        tower: f ? clone(f) : null, tile: d.tile ? clone(d.tile) : null
+        tower: f ? clone(f) : null, tile: d.tile ? clone(d.tile) : null, minion
       };
     }
   }
@@ -442,6 +523,25 @@ EL.Tech = (function () {
       if (t.discountFor !== undefined && baseIds().indexOf(t.discountFor) >= 0 && t.discountFor !== snapTile(s, 'discountFor')) out.discountFor = t.discountFor;
       if (Object.keys(out).length) ov.tile = out;
     }
+    if (raw.minion && typeof raw.minion === 'object') {
+      if (!s.minion) return id + ' has no minion';
+      const t = raw.minion, out = {};
+      if (t.target !== undefined && MINION_TARGETS.indexOf(t.target) < 0) return 'Bad minion target';
+      if (typeof t.name === 'string' && t.name.trim()) {
+        const v = t.name.trim().slice(0, 24);
+        if (v !== s.minion.name) out.name = v;
+      }
+      for (const k of MINION_NUM) {
+        if (t[k] === undefined || same(t[k], s.minion[k])) continue;
+        const v = mclamp(k, t[k]);
+        if (v !== s.minion[k]) out[k] = v;
+      }
+      for (const k of ['flying', 'boss']) {
+        if (t[k] !== undefined && !!t[k] !== !!s.minion[k]) out[k] = !!t[k];
+      }
+      if (t.target !== undefined && t.target !== s.minion.target) out.target = t.target;
+      if (Object.keys(out).length) ov.minion = out;
+    }
     return ov;
   }
   // Sanitize a whole { id: def } map leniently (stored data / shipped data). Bad entries are dropped.
@@ -500,12 +600,16 @@ EL.Tech = (function () {
         Object.assign(d.tile, clone(s.tile), clone(ov.tile || {}));
         d.tile.kind = s.tile.kind;
       }
+      if (s.minion) d.minion = Object.assign(clone(s.minion), clone(ov.minion || {}));
     }
+    // Derived compound costs and EL.MINIONS depend on the base values just laid down.
+    if (typeof Tech !== 'undefined') Tech.registerAll(lastScene);
   }
   // get()-shaped view of a base element from a source { power, unlock, desc, tower, tile }.
   function baseShape(id, src, modified) {
     const s = snaps && snaps[id];
     let tower = null, tile = null;
+    const minion = src.minion ? clone(src.minion) : null;
     if (src.tower) {
       tower = clone(src.tower);
       for (const k of TOWER_KEYS) if (tower[k] === undefined) tower[k] = s ? snapTower(s, k) : 0;
@@ -529,7 +633,7 @@ EL.Tech = (function () {
       power: src.power, unlock: src.unlock || 0, desc: src.desc || '',
       strongVs: EL.BEATS && EL.BEATS[id] ? [EL.BEATS[id]] : [],
       weakVs: EL.weakTo && EL.weakTo(id) ? [EL.weakTo(id)] : [],
-      tower, tile, tier: 0, modified: !!modified
+      tower, tile, minion, tier: 0, modified: !!modified
     };
   }
   function exportBase() {
@@ -539,11 +643,39 @@ EL.Tech = (function () {
   }
   function liveBase(id) {
     const d = EL.ELEMENT_DEFS[id] || {};
-    return { power: d.power, unlock: d.unlock || 0, desc: d.desc || '', tower: EL.MAGE_FORMS && EL.MAGE_FORMS[id] || null, tile: d.tile || null };
+    return { power: d.power, unlock: d.unlock || 0, desc: d.desc || '', tower: EL.MAGE_FORMS && EL.MAGE_FORMS[id] || null, tile: d.tile || null, minion: d.minion || null };
   }
   function isModified(id) {
     const o = effectiveBase()[id];
     return !!(o && Object.keys(o).length);
+  }
+
+  let minionSig = {};        // minion id -> texture signature
+  // ---- Derived compound costs (v15) ----
+  function towerCost(id, depth) {
+    const c = compounds[id];
+    if (c && (depth || 0) < 32) return c.recipe.reduce((a, r) => a + towerCost(r, (depth || 0) + 1), 0);
+    const d = EL.ELEMENT_DEFS && EL.ELEMENT_DEFS[id];
+    return (d && d.power) || 0;
+  }
+  function tileCost(id, depth) {
+    const c = compounds[id];
+    if (c && (depth || 0) < 32) {
+      if (!c.tile) return towerCost(id, 0);
+      return c.recipe.reduce((a, r) => a + tileCost(r, (depth || 0) + 1), 0);
+    }
+    const d = EL.ELEMENT_DEFS && EL.ELEMENT_DEFS[id];
+    if (!d) return 0;
+    return (d.tile ? d.tile.power : d.power) || 0;
+  }
+  function derivedTower(id) { return towerCost(id, 0); }
+  function derivedTile(id) { return compounds[id] && compounds[id].tile ? tileCost(id, 0) : 0; }
+  function compoundView(id, tier) {
+    const v = JSON.parse(JSON.stringify(compounds[id]));
+    v.power = derivedTower(id);
+    if (v.tile) v.tile.power = derivedTile(id);
+    v.base = false; v.tier = tier;
+    return v;
   }
 
   const Tech = {
@@ -608,12 +740,15 @@ EL.Tech = (function () {
       }
       for (const id in compounds) {
         const d = compounds[id];
+        const tile = d.tile ? JSON.parse(JSON.stringify(d.tile)) : undefined;
+        if (tile) tile.power = derivedTile(id);
         EL.ELEMENT_DEFS[id] = {
           name: d.name, category: 'element', compound: true, recipe: d.recipe.slice(),
-          power: d.power, unlock: d.unlock, desc: d.desc,
+          power: derivedTower(id), unlock: d.unlock, desc: d.desc,
           strongVs: d.strongVs.slice(), weakVs: d.weakVs.slice(),
-          tile: d.tile ? JSON.parse(JSON.stringify(d.tile)) : undefined
+          tile
         };
+        if (d.minion) EL.ELEMENT_DEFS[id].minion = JSON.parse(JSON.stringify(d.minion));
         if (d.tower) EL.MAGE_FORMS[id] = towerForm(d); else delete EL.MAGE_FORMS[id];
         EL.ELEMENT_COLORS[id] = colorNum(d.color);
         EL.ELEMENT_NAMES[id] = d.name;
@@ -628,6 +763,49 @@ EL.Tech = (function () {
           registered[id] = null;
         }
       }
+      // Minions: rebuild EL.MINIONS from every element. Built-in ids are never deleted.
+      EL.MINIONS = EL.MINIONS || {};
+      for (const mid of Object.keys(EL.MINIONS)) if (builtinMinionIds.indexOf(mid) < 0) delete EL.MINIONS[mid];
+      for (const elId in EL.ELEMENT_DEFS) {
+        const ed = EL.ELEMENT_DEFS[elId], m = ed && ed.minion;
+        if (!m || !m.id) continue;
+        EL.MINIONS[m.id] = Object.assign({}, m, { element: elId, category: 'minion', reward: 0 });
+        const tid = 'enemy_' + m.id;
+        const col = (EL.ELEMENT_COLORS && EL.ELEMENT_COLORS[elId]) || 0xcccccc;
+        const sig = col + '|' + m.size + '|' + !!m.flying;
+        const builtin = builtinMinionIds.indexOf(m.id) >= 0;
+        if (sc && typeof EL.makeMinionTexture === 'function') {
+          const have = sc.textures && sc.textures.exists && sc.textures.exists(tid);
+          if (!have || (!builtin && minionSig[m.id] !== undefined && minionSig[m.id] !== sig)) {
+            try {
+              if (have && sc.textures.remove) sc.textures.remove(tid);
+              EL.makeMinionTexture(sc, m.id, col, m.size, !!m.flying);
+            } catch (e) { /* ignore */ }
+          }
+          minionSig[m.id] = sig;
+        } else if (minionSig[m.id] === undefined) {
+          minionSig[m.id] = builtin ? sig : undefined;
+        }
+      }
+    },
+
+    // Price of a compound, explained: { tower: { total, parts: [{id, cost}] }, tile: { total, parts } | null }.
+    // Base elements: tower = { total: power, parts: [] }, tile = their tile power (or null).
+    costBreakdown(id) {
+      const c = compounds[id];
+      if (!c) {
+        const d = EL.ELEMENT_DEFS && EL.ELEMENT_DEFS[id];
+        if (!d) return null;
+        return { tower: { total: d.power || 0, parts: [] }, tile: d.tile ? { total: d.tile.power || 0, parts: [] } : null };
+      }
+      const parts = (fn) => c.recipe.map(r => ({ id: r, cost: fn(r, 0) }));
+      const tp = parts(towerCost);
+      const out = { tower: { total: tp.reduce((a, p) => a + p.cost, 0), parts: tp }, tile: null };
+      if (c.tile) {
+        const lp = parts(tileCost);
+        out.tile = { total: lp.reduce((a, p) => a + p.cost, 0), parts: lp };
+      }
+      return out;
     },
 
     list() {
@@ -636,14 +814,12 @@ EL.Tech = (function () {
         if (!EL.ELEMENT_DEFS[id]) continue;
         out.push(baseShape(id, liveBase(id), isModified(id)));
       }
-      for (const id in compounds) {
-        out.push(Object.assign(JSON.parse(JSON.stringify(compounds[id])), { base: false, tier: this.tier(id) }));
-      }
+      for (const id in compounds) out.push(compoundView(id, this.tier(id)));
       return out;
     },
 
     get(id) {
-      if (compounds[id]) return Object.assign(JSON.parse(JSON.stringify(compounds[id])), { base: false, tier: this.tier(id) });
+      if (compounds[id]) return compoundView(id, this.tier(id));
       return this.list().find(d => d.id === id) || null;
     },
 

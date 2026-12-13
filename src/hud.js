@@ -431,7 +431,7 @@ window.EL = window.EL || {};
         const g = d.grant && d.grant[0];
         return '+' + (g || 0) + ' Power when built; each upgrade grants more Power';
       }
-      if (type === 'cistern') return '+' + (d.store || 0) + ' Matter storage per level\nCinder Imps steal Matter from it';
+      if (type === 'cistern') return '+' + (d.store || 0) + ' Matter storage per level\nGust Wisps steal Matter from it\n(or from the Core if no Cistern)';
       return d.desc || '';
     },
 

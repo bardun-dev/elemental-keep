@@ -47,8 +47,9 @@ EL.Minions = {
 
   // Spawn at an exact position (raid deploys, tests).
   spawnAt(scene, type, x, y, hpScale) {
-    const s = scene.state, d = EL.MINIONS[type];
-    if (!d) return null;
+    const s = scene.state, raw = EL.MINIONS[type];
+    if (!raw) return null;
+    const d = Object.assign({ flying: false, steal: 0, target: 'any', size: 14, speed: 40, hp: 10, damage: 1, rate: 1000, element: 'water' }, raw);
     hpScale = hpScale || 1;
     const e = {
       type, def: d, element: d.element, x, y,
@@ -58,7 +59,7 @@ EL.Minions = {
       bob: Math.random() * 6, dead: false
     };
     e.shadow = scene.add.image(x, y + d.size * 0.6, 'shadow').setScale(d.size / 14, 1).setDepth(y - 1);
-    e.sprite = scene.add.image(x, y, 'enemy_' + type).setDepth(y + (e.flying ? 2000 : 0));
+    e.sprite = scene.add.image(x, y, scene.textures.exists('enemy_' + type) ? 'enemy_' + type : 'enemy_slime').setDepth(y + (e.flying ? 2000 : 0));
     e.sprite.setAlpha(0);
     scene.tweens.add({ targets: e.sprite, alpha: 1, duration: 300 });
     s.minions.push(e);
@@ -73,7 +74,15 @@ EL.Minions = {
     const all = scene.state.structures.filter(b => !b.dead && b.kind !== 'block');
     const want = { defense: 'tower', resource: ['cistern', 'conduit', 'generator'], core: 'core', hall: 'core' }[e.def.target];
     const wants = Array.isArray(want) ? want : [want];
-    let cands = want ? all.filter(b => wants.includes(b.kind)) : [];
+    let cands = [];
+    if (e.def.target === 'resource') {
+      // priority tiers: Cisterns, then Generators/Conduits, then the Core
+      const tiers = e.def.steal > 0 ? [['cistern'], ['core']] : [['cistern'], ['generator', 'conduit'], ['core']];
+      for (const tier of tiers) {
+        cands = all.filter(b => tier.includes(b.kind));
+        if (cands.length) break;
+      }
+    } else if (want) cands = all.filter(b => wants.includes(b.kind));
     if (want === 'tower') {
       const attuned = cands.filter(b => b.form);
       if (attuned.length) cands = attuned;
@@ -347,7 +356,7 @@ EL.Minions = {
               const bt = this.tileDef(t);
               dmg *= this.mult(bt && bt.resist, e.element);
             }
-            if (e.def.steal > 0 && !scene.isRaid && t.kind === 'cistern' && !(e.carry > 0)) {
+            if (e.def.steal > 0 && !scene.isRaid && (t.kind === 'cistern' || (t.kind === 'core' && !s.structures.some(b => !b.dead && b.kind === 'cistern'))) && !(e.carry > 0)) {
               const take = Math.floor(Math.min(e.def.steal, s.matter));
               if (take > 0) { e.carry = take; s.matter -= take; e.target = null; }
             }

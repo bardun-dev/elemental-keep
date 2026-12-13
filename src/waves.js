@@ -65,7 +65,10 @@ EL.Waves = {
   // Expand a wave def to a queue of minion types.
   buildQueue(w) {
     const q = [];
-    for (const [type, n] of (w.minions || [])) for (let i = 0; i < n; i++) q.push(type);
+    for (const [type, n] of (w.minions || [])) {
+      if (!EL.MINIONS[type]) continue;   // deleted in Dev Mode: skip
+      for (let i = 0; i < n; i++) q.push(type);
+    }
     return q;
   },
 

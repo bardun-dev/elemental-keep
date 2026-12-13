@@ -14,8 +14,11 @@ EL.Summoner = {
   },
 
   armyCost(type) {
-    const v = this.cfg().cost[type];
-    return v == null ? Infinity : v;
+    const d = EL.MINIONS && EL.MINIONS[type];
+    if (!d || d.boss) return Infinity;
+    let v = d.summonCost;
+    if (v == null) v = (this.cfg().cost || {})[type];
+    return typeof v === 'number' && isFinite(v) ? v : Infinity;
   },
 
   setArmy(scene, list) {
@@ -70,8 +73,9 @@ EL.Summoner = {
   },
 
   spawnAlly(scene, type, x, y) {
-    const s = scene.state, d = EL.MINIONS[type], c = this.cfg();
-    if (!d) return null;
+    const s = scene.state, raw = EL.MINIONS[type], c = this.cfg();
+    if (!raw) return null;
+    const d = Object.assign({ flying: false, steal: 0, target: 'any', size: 14, speed: 40, hp: 10, damage: 1, rate: 1000, element: 'water' }, raw);
     const a = {
       type, def: d, element: d.element, ally: true, x, y,
       hp: d.hp * (c.allyHpMult || 1), maxHp: d.hp * (c.allyHpMult || 1),
@@ -79,7 +83,7 @@ EL.Summoner = {
       speed: d.speed, size: d.size, flying: !!d.flying, cd: 0, bob: Math.random() * 6, dead: false, flashT: 0
     };
     a.shadow = scene.add.image(x, y + d.size * 0.6, 'shadow').setScale(d.size / 14, 1).setDepth(y - 1);
-    a.sprite = scene.add.image(x, y, 'enemy_' + type).setDepth(y).setTint(0xa8ffb0);
+    a.sprite = scene.add.image(x, y, scene.textures.exists('enemy_' + type) ? 'enemy_' + type : 'enemy_slime').setDepth(y).setTint(0xa8ffb0);
     if (scene.textures.exists('fx_ally')) a.marker = scene.add.image(x, y, 'fx_ally');
     if (scene.textures.exists('fx_summon')) {
       const ring = scene.add.image(x, y, 'fx_summon').setDepth(y + 3000).setAlpha(0.9);

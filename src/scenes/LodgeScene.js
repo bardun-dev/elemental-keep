@@ -72,11 +72,13 @@ window.EL = window.EL || {};
     }
 
     types() {
-      const c = (EL.SUMMON && EL.SUMMON.cost) || {};
-      return Object.keys(c).filter(k => c[k] > 0);
+      const c = (EL.SUMMON && EL.SUMMON.cost) || {}, M = EL.MINIONS || {};
+      return Object.keys(M).filter(k => !M[k].boss && (this.cost(k) > 0 || c[k] > 0)).slice(0, 9);   // keys 1-9
     }
     cost(t) {
       if (EL.Summoner && EL.Summoner.armyCost) { const v = EL.Summoner.armyCost(t); if (v != null) return v; }
+      const m = (EL.MINIONS || {})[t];
+      if (m && m.summonCost > 0) return m.summonCost;
       return ((EL.SUMMON && EL.SUMMON.cost) || {})[t] || 0;
     }
     lodgeLevel() {
@@ -200,7 +202,7 @@ window.EL = window.EL || {};
       const ay = rowsEnd + 50;
       types.forEach((t, i) => {
         const x = 150 + (i % 2) * 244, y = ay + Math.floor(i / 2) * 34;
-        this.dynBtn(x, y, 232, 30, '+ ' + t + '  ' + this.cost(t) + ' [' + (i + 1) + ']', 13, () => this.addType(t), this.army.length < max);
+        this.dynBtn(x, y, 232, 30, ((EL.MINIONS && EL.MINIONS[t] && EL.MINIONS[t].name) || t) + '  ' + this.cost(t) + ' [' + (i + 1) + ']', 13, () => this.addType(t), this.army.length < max);
       });
       const total = this.army.reduce((n, t) => n + this.cost(t), 0), en = this.raidEnergy();
       this.dynText(272, 620, 'Army cost ' + total + '   |   Raid energy ' + en + (total > en ? '  (more than you can deploy at once)' : ''),

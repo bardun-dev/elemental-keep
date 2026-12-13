@@ -336,7 +336,9 @@ window.EL = window.EL || {};
 
       let r = mk('div', { className: 'row' }); r.appendChild(field('Id', f.id)); r.appendChild(field('Name', f.name)); r.appendChild(field('Colour', f.color)); e.appendChild(r);
       if (!base) { r = mk('div', { className: 'row' }); r.appendChild(field('Ingredient A', f.a)); r.appendChild(field('Ingredient B', f.b)); e.appendChild(r); }
-      r = mk('div', { className: 'row' }); r.appendChild(field('EP cost', f.power)); e.appendChild(r);
+      f.costNote = mk('div', { className: 'note' });
+      if (base) { r = mk('div', { className: 'row' }); r.appendChild(field('EP cost', f.power)); e.appendChild(r); }
+      else e.appendChild(f.costNote);   // compound costs are derived from the recipe: read-only
       e.appendChild(field('Description', f.desc));
 
       const checks = (title, chosen) => {
@@ -368,6 +370,13 @@ window.EL = window.EL || {};
       towerBox.style.display = hasTower ? 'block' : 'none';
       tileBox.style.display = hasTile ? 'block' : 'none';
       this.buildTileSection(tileBox, def.tile || {}, f, field, num);
+      const minionBox = mk('div');
+      this.buildMinionSection(e, minionBox, def, base, f, field, num);
+      f.tile.costNote = mk('div', { className: 'note' });
+      if (!base) { f.tile.power.disabled = true; tileBox.insertBefore(f.tile.costNote, tileBox.children[1] || null); }
+      f.updateCosts = () => this.updateCosts(def);
+      f.a.addEventListener('change', f.updateCosts); f.b.addEventListener('change', f.updateCosts);
+      f.updateCosts();
 
       towerBox.appendChild(mk('label', { text: 'Tower stats' }));
       const grid = mk('div', { className: 'stats' }); f.stats = {};
@@ -389,6 +398,122 @@ window.EL = window.EL || {};
         bw.appendChild(l);
       });
       towerBox.appendChild(bw);
+    }
+
+    // ---- derived cost display (compounds) ----
+    costParts(recipe, tile) {
+      const D = EL.ELEMENT_DEFS || {}, N = EL.ELEMENT_NAMES || {};
+      const parts = recipe.map(id => {
+        const d = D[id] || {};
+        return { id, cost: tile ? (d.tile && d.tile.power != null ? d.tile.power : d.power || 0) : d.power || 0 };
+      });
+      return { total: parts.reduce((a, p) => a + p.cost, 0), parts, N };
+    }
+    updateCosts(def) {
+      const f = this.f; if (!f || !f.costNote) return;
+      const N = EL.ELEMENT_NAMES || {}, recipe = [f.a.value, f.b.value];
+      let bd = null;
+      const saved = def && def.id && EL.Tech.costBreakdown && EL.Tech.get(def.id);
+      if (saved && !this.isNew && (saved.recipe || []).join('+') === recipe.join('+')) {
+        try { bd = EL.Tech.costBreakdown(def.id); } catch (e) { bd = null; }
+      }
+      const line = (label, o) => o ? label + ' ' + o.total + ' EP (' + o.parts.map(p => (N[p.id] || p.id) + ' ' + p.cost).join(' + ') + ')' : '';
+      const tw = bd && bd.tower ? bd.tower : this.costParts(recipe, false);
+      const hasTile = f.useTile.checked;
+      const tl = bd ? bd.tile : (hasTile ? this.costParts(recipe, true) : null);
+      f.costNote.textContent = line('Tower', tw) + (tl ? '   |   ' + line('Tile', tl) : '') + '   (derived from the recipe)';
+      if (f.tile.costNote) {
+        f.tile.costNote.textContent = tl ? line('Tile', tl) + ' - derived, read-only' : '';
+        if (tl && !this.baseDef) f.tile.power.value = tl.total;
+      }
+      if (!this.baseDef) f.power.value = tw.total;
+      f.power._init = f.power.value;
+    }
+
+    // ---- minion section ----
+    minionLimits() {
+      const L = EL.TECH_MINION_LIMITS || {};
+      const d = { hp: [10, 5000, 5, 60], speed: [10, 200, 1, 40], damage: [1, 300, 1, 10], rate: [200, 3000, 50, 800],
+        size: [8, 40, 1, 14], score: [0, 500, 1, 10], steal: [0, 100, 1, 0], summonCost: [1, 200, 1, 10] };
+      const out = {};
+      Object.keys(d).forEach(k => { out[k] = Object.assign({ min: d[k][0], max: d[k][1], step: d[k][2], default: d[k][3] }, L[k] || {}); });
+      return out;
+    }
+    defaultMinion(def) {
+      const L = this.minionLimits(), m = { id: def.id || '', name: def.name || '', target: 'any', flying: false, boss: false };
+      Object.keys(L).forEach(k => { m[k] = L[k].default; });
+      return m;
+    }
+    baseMinionOf(id) {
+      const M = EL.MINIONS || {};
+      for (const k of Object.keys(M)) if (M[k].element === id) return Object.assign({ id: k }, M[k]);
+      return null;
+    }
+    buildMinionSection(root, box, def, base, f, field, num) {
+      const mk = this.mk, L = this.minionLimits();
+      let orig = def.minion || null;
+      if (!orig && base) { const bm = this.baseMinionOf(def.id); if (bm) { orig = {}; Object.keys(bm).forEach(k => { if (['category', 'element', 'reward'].indexOf(k) < 0) orig[k] = bm[k]; }); } }
+      const mf = f.minion = { orig, L };
+      const sw = mk('input', { type: 'checkbox', checked: !!orig || !!base, disabled: !!base });
+      const l = mk('span', { className: 'chk' }); l.appendChild(sw);
+      l.appendChild(document.createTextNode('Has a minion' + (base ? ' (always on)' : '')));
+      mf.use = sw;
+      const w = mk('div'); w.style.marginTop = '8px'; w.appendChild(l); root.appendChild(w);
+      const m = orig || this.defaultMinion(def);
+      const inner = mk('div'); box.appendChild(inner);
+      inner.appendChild(mk('label', { text: 'Minion' }));
+      mf.id = mk('input', { type: 'text', value: m.id || def.id || '', disabled: !!base, placeholder: 'minion id' });
+      mf.name = mk('input', { type: 'text', value: m.name || '' });
+      mf.name._init = mf.name.value; mf.id._init = mf.id.value;
+      let r = mk('div', { className: 'row' }); r.appendChild(field('Minion id' + (base ? ' (fixed)' : ''), mf.id)); r.appendChild(field('Minion name', mf.name)); inner.appendChild(r);
+      mf.nums = {};
+      const grid = mk('div', { className: 'stats' });
+      Object.keys(L).forEach(k => {
+        const inp = num(m[k] != null ? m[k] : L[k].default, L[k].min, L[k].max, L[k].step);
+        inp._orig = m[k] != null ? m[k] : undefined;
+        mf.nums[k] = inp; grid.appendChild(field(k + ' (' + L[k].min + '..' + L[k].max + ')', inp));
+      });
+      inner.appendChild(grid);
+      mf.target = mk('select');
+      ['any', 'defense', 'resource', 'core'].forEach(t => { const o = mk('option', { value: t, text: t }); if ((m.target || 'any') === t) o.selected = true; mf.target.appendChild(o); });
+      mf.target._init = mf.target.value;
+      inner.appendChild(field('Target', mf.target));
+      mf.flags = {};
+      const fw = mk('div'); fw.style.marginTop = '6px';
+      ['flying', 'boss'].forEach(k => {
+        const cb = mk('input', { type: 'checkbox', checked: !!m[k] }); cb._init = cb.checked; mf.flags[k] = cb;
+        const c = mk('span', { className: 'chk' }); c.appendChild(cb); c.appendChild(document.createTextNode(k)); fw.appendChild(c);
+      });
+      inner.appendChild(fw);
+      const show = () => { inner.style.display = sw.checked ? 'block' : 'none'; };
+      sw.addEventListener('change', () => {
+        if (sw.checked && !mf.touched) { mf.touched = true; if (!mf.id.value) mf.id.value = f.id.value.trim(); if (!mf.name.value) mf.name.value = f.name.value.trim(); }
+      });
+      sw.addEventListener('change', show); show();
+      root.appendChild(box);
+    }
+
+    readMinion() {
+      const f = this.f, mf = f.minion;
+      if (!mf.use.checked) return null;
+      const out = mf.orig ? JSON.parse(JSON.stringify(mf.orig)) : {};
+      const fresh = !mf.orig;
+      const id = (mf.id.value.trim() || f.id.value.trim());
+      if (fresh || mf.id.value !== mf.id._init) out.id = id;
+      if (fresh || mf.name.value !== mf.name._init) out.name = mf.name.value.trim() || (f.name.value.trim());
+      Object.keys(mf.nums).forEach(k => {
+        const inp = mf.nums[k], L = mf.L[k];
+        if (!fresh && inp.value === inp._init && inp._orig !== undefined) return;
+        if (!fresh && inp.value === inp._init && out[k] === undefined && Number(inp.value) === L.default) return;
+        let v = parseFloat(inp.value); if (isNaN(v)) v = L.default;
+        out[k] = Math.min(L.max, Math.max(L.min, v));
+      });
+      if (fresh || mf.target.value !== mf.target._init) out.target = mf.target.value;
+      Object.keys(mf.flags).forEach(k => {
+        const cb = mf.flags[k];
+        if (fresh || cb.checked !== cb._init) out[k] = cb.checked;
+      });
+      return out;
     }
 
     // push strength + direction (+ "Flyers pushed" for tiles)
@@ -589,6 +714,7 @@ window.EL = window.EL || {};
         unlock: f.unlockKeep || 0,
         desc: f.desc.value, strongVs: pick(f.strong), weakVs: pick(f.weak), tower, tile
       };
+      if (f.minion) out.minion = this.readMinion();
       if (this.baseDef) { // locked fields come straight from the base definition
         const b = this.baseDef;
         out.id = b.id; out.name = b.name; out.color = b.color; out.recipe = b.recipe || [];
@@ -691,14 +817,31 @@ window.EL = window.EL || {};
     back() { this.scene.start('Title'); }
 
     showPreview(id) {
-      if (this.preview) { this.preview.destroy(); this.preview = null; }
-      if (this.preview2) { this.preview2.destroy(); this.preview2 = null; }
+      ['preview', 'preview2', 'preview3'].forEach(k => { if (this[k]) { this[k].destroy(); this[k] = null; } });
+      const d = id && EL.Tech.get(id);
       const hasT = id && this.textures.exists('tower_' + id), hasTile = id && this.textures.exists('tile_' + id);
-      if (!hasT && !hasTile) { this.previewLabel.setText(''); return; }
-      let x = 60;
-      if (hasT) { this.preview = this.add.image(x, 680, 'tower_' + id).setScale(2); x += 70; }
-      if (hasTile) { this.preview2 = this.add.image(x, 680, 'tile_' + id).setScale(1.5); x += 50; }
-      this.previewLabel.setPosition(x, 672).setText('Preview: ' + (hasT ? 'tower_' + id : '') + (hasT && hasTile ? ' + ' : '') + (hasTile ? 'tile_' + id : ''));
+      let mkey = null;
+      if (d) {
+        const bm = isBase(id) ? this.baseMinionOf(id) : null, m = d.minion || bm;
+        if (m) {
+          const mid = (d.minion && d.minion.id) || (bm && bm.id) || id;
+          mkey = 'enemy_' + mid;
+          const builtIn = (EL.ELEMENTS || []).some(e => { const b = this.baseMinionOf(e); return b && b.id === mid; }) && isBase(id);
+          if (!builtIn && EL.makeMinionTexture) {
+            try {
+              if (this.textures.exists(mkey)) this.textures.remove(mkey);
+              EL.makeMinionTexture(this, mid, colorNum(d), m.size || 14, !!m.flying);
+            } catch (e) { /* ignore */ }
+          }
+          if (!this.textures.exists(mkey)) mkey = null;
+        }
+      }
+      if (!hasT && !hasTile && !mkey) { this.previewLabel.setText(''); return; }
+      let x = 60; const names = [];
+      if (hasT) { this.preview = this.add.image(x, 680, 'tower_' + id).setScale(2); x += 70; names.push('tower_' + id); }
+      if (hasTile) { this.preview2 = this.add.image(x, 680, 'tile_' + id).setScale(1.5); x += 50; names.push('tile_' + id); }
+      if (mkey) { this.preview3 = this.add.image(x, 680, mkey).setScale(1.5); x += 50; names.push(mkey); }
+      this.previewLabel.setPosition(x, 672).setText('Preview: ' + names.join(' + '));
     }
   };
 })();
