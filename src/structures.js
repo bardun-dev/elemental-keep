@@ -53,6 +53,12 @@ EL.Structures = {
     if (!d || !Array.isArray(d.limit) || !d.limit.length) return undefined;
     return d.limit[Math.min(this.coreLevel(scene), d.limit.length) - 1];
   },
+  // Lowest Core level whose `limit` entry is above 0 (2 if none found).
+  minCoreLevel(type) {
+    const d = this.def(type);
+    if (d && Array.isArray(d.limit)) for (let i = 0; i < d.limit.length; i++) if (d.limit[i] > 0) return i + 1;
+    return 2;
+  },
   count(scene, type) { return scene.state.structures.filter(b => b.type === type && !b.dead).length; },
   grantFor(d, level) {
     return Array.isArray(d.grant) ? (d.grant[Math.min(level, d.grant.length) - 1] || 0) : 0;
@@ -74,6 +80,7 @@ EL.Structures = {
     if (!free && d.kind === 'tower' && this.towerCount(scene) >= this.towerLimit(scene)) return 'Tower limit reached';
     if (!free && d.kind !== 'tower') {
       const lim = this.limit(scene, type);
+      if (lim === 0) return 'Needs a level ' + this.minCoreLevel(type) + ' Core';
       if (lim !== undefined && this.count(scene, type) >= lim) return (d.name || type) + ' limit reached (' + lim + ')';
     }
     if (!this.canPlace(scene, type, c, r)) return 'Tile is taken';
@@ -110,6 +117,7 @@ EL.Structures = {
 
   upgradeInfo(scene, b) {
     if (!b || b.dead) return { max: true };
+    if (scene && scene.isRaid) return { blocked: 'Not while raiding' };
     if (b.kind === 'block') return { blocked: 'Elements cannot be upgraded' };
     if (b.level >= this.maxLevel(b)) return { max: true };
     if (b.kind === 'core') {
@@ -125,6 +133,7 @@ EL.Structures = {
   },
 
   upgrade(scene, b) {
+    if (scene.isRaid) return 'Not while raiding';
     const s = scene.state;
     const info = this.upgradeInfo(scene, b);
     if (info.max) return 'Already at max level';
@@ -150,6 +159,7 @@ EL.Structures = {
   },
 
   sell(scene, b) {
+    if (scene.isRaid) return 'Not while raiding';
     if (!b || b.kind === 'core') return 'The Core cannot be sold';
     if (b.kind === 'terrain') return EL.Elements.removeTile(scene, b);
     const v = this.sellValue(b);
@@ -172,7 +182,10 @@ EL.Structures = {
     EL.Combat.burst(scene, b.x, b.y, b.element && EL.ELEMENT_COLORS && EL.ELEMENT_COLORS[b.element] !== undefined ? EL.ELEMENT_COLORS[b.element] : 0x9a948a, b.kind === 'core' ? 40 : 12);
     scene.cameras.main.shake(b.kind === 'core' ? 500 : 120, b.kind === 'core' ? 0.012 : 0.004);
     this.remove(scene, b);
-    if (b.kind === 'core') scene.endGame();
+    if (b.kind === 'core') {
+      if (scene.isRaid) { if (scene.onEnemyCoreDestroyed) scene.onEnemyCoreDestroyed(); return; }
+      scene.endGame();
+    }
   },
 
   remove(scene, b) {
@@ -197,6 +210,7 @@ EL.Structures = {
         if (b.flashT > 0) b.sprite.setTint(0xff9a9a); else b.sprite.clearTint();
       }
     }
+    if (scene.isRaid) return;   // raids: no regen, trickle or home economy
     if (s.phase === 'build') {
       // Matter trickles in between waves, up to the Core's cap (fractional is fine).
       const cap = this.matterCap(scene);

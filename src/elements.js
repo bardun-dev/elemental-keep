@@ -53,6 +53,35 @@ EL.Elements = {
     return 'Only Mage Towers and the Core can be infused';
   },
 
+  // Best discount aura in range of `target` for element `el`.
+  // target: { c, r } cell, a structure/tower (size footprint) or a tile. Returns { power, base, discount, source, sourceName }.
+  // Tower/Core targets pay the element's `power`; cells and tiles pay its tile power.
+  cost(scene, el, target) {
+    const d = this.def(el);
+    const tileCost = !target || (target.kind !== 'tower' && target.kind !== 'core');
+    let base = d ? ((tileCost && d.tile) ? d.tile.power : d.power) : 0;
+    base = base || 0;
+    const out = { power: Math.max(1, Math.round(base)), base, discount: 0, source: null, sourceName: null };
+    const t = scene && scene.state && scene.state.terrain;
+    if (!d || !target || typeof target.c !== 'number' || !t) return out;
+    const anc = EL.Tech && EL.Tech.ancestry ? EL.Tech.ancestry(el) : [el];
+    const n = target.size || 1;
+    const scan = (a) => {
+      if (!a || a.dead || a === target || a.category !== 'element') return;
+      const ad = this.def(a.type), td = ad && ad.tile;
+      if (!td || !(td.discount > 0) || anc.indexOf(td.discountFor || 'water') < 0) return;
+      const dx = Math.max(0, a.c - (target.c + n - 1), target.c - a.c);
+      const dy = Math.max(0, a.r - (target.r + n - 1), target.r - a.r);
+      if (Math.max(dx, dy) > (td.discountRadius || 0)) return;
+      if (td.discount > out.discount) { out.discount = td.discount; out.source = a.type; out.sourceName = td.name || ad.name; }
+    };
+    for (const row of t) if (row) for (const a of row) scan(a);
+    const g = scene.state.grid;
+    if (g) for (const row of g) if (row) for (const a of row) scan(a);
+    if (out.discount > 0) out.power = Math.max(1, Math.round(base * (1 - out.discount)));
+    return out;
+  },
+
   coreMatter() {
     const lv = EL.STRUCTURES && EL.STRUCTURES.core && EL.STRUCTURES.core.levels;
     return (lv && lv[1] && lv[1].matter) || 0;
@@ -62,7 +91,7 @@ EL.Elements = {
     const p = this.plan(scene, el, b);
     if (typeof p === 'string') return p;
     if (b.kind === 'core') return scene.state.matter < p.matter ? 'Not enough matter' : true;
-    if (scene.state.power < p.d.power) return 'Not enough power';
+    if (scene.state.power < this.cost(scene, p.target, b).power) return 'Not enough power';
     return true;
   },
 
@@ -76,8 +105,10 @@ EL.Elements = {
       s.matter -= p.matter;
       b.spentMatter = (b.spentMatter || 0) + p.matter;
     } else {
-      s.power -= d.power;
-      b.spentPower = (b.spentPower || 0) + d.power;
+      const pay = this.cost(scene, el, b);
+      s.power -= pay.power;
+      b.spentPower = (b.spentPower || 0) + pay.power;
+      if (pay.discount > 0) EL.Combat.floatText(scene, b.x, b.y - 40, '-' + Math.round(pay.discount * 100) + '% (' + pay.sourceName + ')', '#7fe3ff');
     }
     b.element = el;
     if (b.kind === 'tower') {
@@ -118,14 +149,14 @@ EL.Elements = {
     if (!d.tile) return d.name + ' cannot be placed on the map';
     if (!EL.Structures.inGrid(c, r)) return 'Outside the grid';
     if (scene.state.grid[r][c] || this.terrainAt(scene, c, r)) return 'Tile is taken';
-    if (scene.state.power < d.tile.power) return 'Not enough power';
+    if (scene.state.power < this.cost(scene, el, { c, r }).power) return 'Not enough power';
     return true;
   },
 
   placeTile(scene, el, c, r) {
     const ok = this.canPlaceTile(scene, el, c, r);
     if (ok !== true) return ok;
-    const d = this.def(el), s = scene.state, T = EL.TILE, cost = d.tile.power;
+    const d = this.def(el), s = scene.state, T = EL.TILE, cost = this.cost(scene, el, { c, r }).power;
     s.power -= cost;
     const x = EL.GRID_X + (c + 0.5) * T, y = EL.GRID_Y + (r + 0.5) * T;
     const tex = 'tile_' + el;
@@ -188,7 +219,7 @@ EL.Elements = {
   canCombineTile(scene, el, tile) {
     const p = this.planTile(scene, el, tile);
     if (typeof p === 'string') return p;
-    if (scene.state.power < p.d.tile.power) return 'Not enough power';
+    if (scene.state.power < this.cost(scene, p.target, tile).power) return 'Not enough power';
     return true;
   },
 
@@ -197,7 +228,7 @@ EL.Elements = {
     const ok = this.canCombineTile(scene, el, tile);
     if (ok !== true) return ok;
     const p = this.planTile(scene, el, tile);
-    const s = scene.state, cost = p.d.tile.power;
+    const s = scene.state, cost = this.cost(scene, p.target, tile).power;
     const c = tile.c, r = tile.r;
     const spent = (tile.spentPower || 0) + cost;
     const wasSelected = s.selected === tile;

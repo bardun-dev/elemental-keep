@@ -26,7 +26,7 @@ EL.Tech = (function () {
     hp: { min: 50, max: 1000, step: 10, default: 220 },
     push: { min: 0, max: 120, step: 5, default: 0 }
   };
-  const RETIRED = ['magma', 'storm'];   // built-ins that no longer exist; stale saved copies are dropped
+  const RETIRED = ['magma', 'storm', 'stream'];   // built-ins that no longer exist; stale saved copies are dropped
   const BASE_STORAGE_KEY ='elemental-keep-basestats-v1';
   function pushDirs() {
     return Array.isArray(EL.PUSH_DIRS) && EL.PUSH_DIRS.length ? EL.PUSH_DIRS : ['away', 'toward', 'random', 'back'];
@@ -58,7 +58,9 @@ EL.Tech = (function () {
     hp: { min: 20, max: 400, step: 5, default: 80 },
     mult: { min: 0, max: 3, step: 0.05, default: 1 },
     push: { min: 0, max: 80, step: 5, default: 0 },
-    blind: { min: 0, max: 6000, step: 250, default: 0 }
+    blind: { min: 0, max: 6000, step: 250, default: 0 },
+    discount: { min: 0, max: 0.9, step: 0.05, default: 0 },
+    discountRadius: { min: 0, max: 6, step: 1, default: 0 }
   };
   function tlim(k) {
     const L = EL.TECH_TILE_LIMITS && EL.TECH_TILE_LIMITS[k];
@@ -134,6 +136,7 @@ EL.Tech = (function () {
     }
     return out;
   }
+  function discountForId(v) { return typeof v === 'string' && baseIds().indexOf(v) >= 0 ? v : 'water'; }
   function normTile(t, name) {
     if (!t || typeof t !== 'object') return null;
     const kind = t.kind === 'block' ? 'block' : 'terrain';
@@ -156,7 +159,10 @@ EL.Tech = (function () {
       pushDir: normDir(t.pushDir),
       pushFlyers: t.pushFlyers === undefined ? true : !!t.pushFlyers,
       blind: tclamp('blind', t.blind),
-      blindFlyers: !!t.blindFlyers
+      blindFlyers: !!t.blindFlyers,
+      discount: tclamp('discount', t.discount),
+      discountRadius: tclamp('discountRadius', t.discountRadius),
+      discountFor: discountForId(t.discountFor)
     };
     return out;
   }
@@ -244,7 +250,8 @@ EL.Tech = (function () {
     if (hasL) {
       if (tl.kind !== 'terrain' && tl.kind !== 'block') return 'Tile kind must be terrain or block';
       if (tl.pushDir !== undefined && pushDirs().indexOf(tl.pushDir) < 0) return 'Bad tile pushDir';
-      for (const k of ['power', 'dps', 'slow', 'hp', 'push', 'blind']) {
+      if (tl.discountFor !== undefined && baseIds().indexOf(tl.discountFor) < 0) return 'tile discountFor must be a base element';
+      for (const k of ['power', 'dps', 'slow', 'hp', 'push', 'blind', 'discount', 'discountRadius']) {
         const v = tl[k], l = tlim(k);
         if (v === undefined) continue;
         if (typeof v !== 'number' || !isFinite(v) || v < l.min || v > l.max) return 'tile ' + k + ' must be ' + l.min + '-' + l.max;
@@ -327,7 +334,7 @@ EL.Tech = (function () {
     return JSON.stringify(v);
   }
   const same = (a, b) => stable(a) === stable(b);
-  const TILE_NUM = ['power', 'dps', 'slow', 'hp', 'push', 'blind'];
+  const TILE_NUM = ['power', 'dps', 'slow', 'hp', 'push', 'blind', 'discount', 'discountRadius'];
   const TILE_MAPS = ['dpsMult', 'slowMult', 'resist'];
   const TILE_BOOL = ['dpsFlyers', 'slowFlyers', 'blindFlyers'];
 
@@ -359,6 +366,7 @@ EL.Tech = (function () {
     if (t[k] !== undefined) return t[k];
     if (k === 'pushDir') return 'away';
     if (k === 'pushFlyers') return true;
+    if (k === 'discountFor') return 'water';
     if (k === 'passBy') return [];
     if (TILE_MAPS.indexOf(k) >= 0) return {};
     if (TILE_BOOL.indexOf(k) >= 0) return false;
@@ -428,6 +436,7 @@ EL.Tech = (function () {
         if (t[k] !== undefined && !!t[k] !== snapTile(s, k)) out[k] = !!t[k];
       }
       if (t.pushDir !== undefined && t.pushDir !== snapTile(s, 'pushDir')) out.pushDir = t.pushDir;
+      if (t.discountFor !== undefined && baseIds().indexOf(t.discountFor) >= 0 && t.discountFor !== snapTile(s, 'discountFor')) out.discountFor = t.discountFor;
       if (Object.keys(out).length) ov.tile = out;
     }
     return ov;
@@ -505,6 +514,9 @@ EL.Tech = (function () {
       if (tile.push === undefined) tile.push = 0;
       if (tile.blind === undefined) tile.blind = 0;
       tile.blindFlyers = !!tile.blindFlyers;
+      if (tile.discount === undefined) tile.discount = 0;
+      if (tile.discountRadius === undefined) tile.discountRadius = 0;
+      tile.discountFor = discountForId(tile.discountFor);
       tile.pushDir = normDir(tile.pushDir);
       if (tile.pushFlyers === undefined) tile.pushFlyers = true;
     }

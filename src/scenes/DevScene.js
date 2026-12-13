@@ -473,6 +473,16 @@ window.EL = window.EL || {};
       const bf = cbox('Flyers blinded', t.blindFlyers); tf.blindFlyers = bf.cb;
       r = mk('div', { className: 'row' }); r.appendChild(field('Blind (ms)', tf.blind)); box.appendChild(r);
       box.appendChild(bf.l);
+      tf.discount = num(nv(t.discount, 0), 0, 0.9, 0.05);
+      tf.discountRadius = num(nv(t.discountRadius, 0), 0, 6, 1);
+      tf.discountFor = mk('select');
+      (EL.ELEMENTS || []).forEach(id => {
+        const o = mk('option', { value: id, text: (EL.ELEMENT_NAMES && EL.ELEMENT_NAMES[id]) || id });
+        if ((t.discountFor || 'water') === id) o.selected = true; tf.discountFor.appendChild(o);
+      });
+      r = mk('div', { className: 'row' });
+      r.appendChild(field('Discount (0..0.9)', tf.discount)); r.appendChild(field('Discount radius (0..6)', tf.discountRadius));
+      r.appendChild(field('Discount for', tf.discountFor)); box.appendChild(r);
       tf.pushC = this.pushControls(box, t, 'tile', EL.TECH_TILE_LIMITS && EL.TECH_TILE_LIMITS.push, field, num, true);
 
       // per-element multipliers
@@ -543,6 +553,10 @@ window.EL = window.EL || {};
       };
       const LB = Object.assign({ min: 0, max: 6000 }, L.blind || {});
       tile.blind = clamp(tf.blind, LB, 0); tile.blindFlyers = tf.blindFlyers.checked;
+      const cl = (inp, lo, hi) => { const v = parseFloat(inp.value); return isNaN(v) ? lo : Math.min(hi, Math.max(lo, v)); };
+      tile.discount = cl(tf.discount, 0, 0.9);
+      tile.discountRadius = Math.round(cl(tf.discountRadius, 0, 6));
+      tile.discountFor = tf.discountFor.value || 'water';
       Object.assign(tile, this.readPush(tf.pushC));
       if (block) {
         tile.hp = Math.round(clamp(tf.hp, LH, 80));

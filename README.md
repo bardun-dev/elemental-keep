@@ -8,7 +8,7 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
 
 | | What | Paid with |
 |---|---|---|
-| **Elements** | Water, Air, Earth, Fire, Aether, plus compound elements made from two of them (Steam, Splash, Mud, Flame, Dust, Sunbeam, Sand, Grass, Stream, Mirage, and any you create in Dev Mode). Infused into a structure; Water, Air, Earth and Fire can also be placed as tiles. | **Elemental Power**: earned from defeated minions, first wave clears and building/upgrading Elemental Conduits |
+| **Elements** | Water, Air, Earth, Fire, Aether, plus compound elements made from two of them (Steam, Splash, Mud, Flame, Dust, Sunbeam, Sand, Grass, Water Spring, Mirage, and any you create in Dev Mode). Infused into a structure; Water, Air, Earth and Fire can also be placed as tiles. | **Elemental Power**: earned from defeated minions, first wave clears and building/upgrading Elemental Conduits |
 | **Structures** | Elemental Core, Mage Tower, Elemental Cistern, Elemental Conduit. Placed and upgraded. | **Elemental Matter**: trickles in between waves (stops during a wave), capped by Core level plus Cisterns |
 | **Minions** | The raiders. They come only when you call the wave. | — |
 
@@ -17,14 +17,22 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
 - **Structures cost Elemental Matter only**, the Core included; elements cost Elemental Power.
 - The **Core** (4x4) reaches level 2 when you pick a base element and click it: that element becomes the
   Core's **type** (80 Matter). Level 3 is a normal upgrade (180 Matter). The Core's level sets the limits:
-  Mage Towers 1 / 3 / 6, Cisterns 1 / 2 / 3, Conduits 1 / 2 / 3. The Core fires a weak bolt at minions near it.
+  Mage Towers 1 / 2 / 6, Cisterns 1 / 2 / 3, Conduits 1 / 2 / 3, Summoner's Lodge 0 / 1 / 1. The Core fires a weak bolt at minions near it.
 - **Core type and compounds:** base elements are always available. A compound can only be made if the Core's
-  type is in its recipe (a Water Core allows Steam, Splash, Mud and Stream; a level 1 Core allows none).
+  type is in its recipe (a Water Core allows Steam, Splash, Mud and Water Spring; a level 1 Core allows none).
 - **Elemental Cistern** (2x2) stores extra Matter (+150 cap per level). Cinder Imps steal Matter from it and run
   for the map edge: kill them to get it back.
 - **Elemental Conduit** gives a fixed lump of Power when built (+25) and on each upgrade (+20, +30). Selling one
   takes that Power back; minions can destroy it.
 - Every structure repairs itself between waves.
+- **Summoner's Lodge** (2x2, from a level 2 Core). Its Summoner calls the minions of your **army**, a list you
+  choose in the Lodge screen; each minion type costs energy (slime 10, wisp 12, imp 15, golem 30).
+  - **Defence:** when a wave starts, the Summoner gets a little energy (20 / 30 / 40 by Lodge level) and
+    automatically summons allies next to the Lodge, who fight the raiders. Towers never hit them.
+  - **Raids:** select the Lodge and press **L** (or "Summon / Raid") to edit the army and attack another base
+    with much more energy (100 / 150 / 240). Summon minions in the violet zone at the map edge; destroy the
+    enemy Core to win. Three computer bases (Mossy Outpost, Ember Hold, Tidewall Bastion) pay a reward on the
+    first win. You can also export your own base as a code and import a friend's code to raid it (no reward).
 - **Waves** are a list unlocked by Core level and by the waves you've cleared. Pick one with N (or the
   Next button) and call it with Space. The first clear pays its reward; replays pay none (kills still drop Power).
 
@@ -36,7 +44,7 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
 - **Combining:** infuse an already-infused Mage Tower with a second element to turn it into the compound
   of that recipe. It keeps its level.
   The same works on map tiles: drop Water on a Fire Patch for a Steam Cloud, Fire on an Earth Block for a Sandstone Block.
-  Each compound can be usable in a tower, on the map, or both (Dust, Sand, Grass, Stream and Mirage are map-only).
+  Each compound can be usable in a tower, on the map, or both (Dust, Sand, Grass, Water Spring and Mirage are map-only).
 
 | Recipe | Compound | Tower | Tile |
 |---|---|---|---|
@@ -48,7 +56,7 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
 | Fire + Aether | Sunbeam | Long-range heavy beam that burns | Sunspot: burns, flyers too |
 | Fire + Earth | Sand | — | Sandstone Block: a tough block |
 | Earth + Aether | Grass | — | Grass: placeholder, no effect yet |
-| Aether + Water | Stream | — | Stream: slows and pushes back the way they came |
+| Aether + Water | Water Spring | — | Water Spring: placing or infusing water elements (water and every compound made with water) within 2 tiles costs 30% less Power |
 | Air + Aether | Mirage | — | Mirage Field: blinds walkers for 4 s, no damage |
 
 **Blindness:** a blinded minion is disoriented. It stops chasing its target and wanders in random directions
@@ -70,10 +78,12 @@ until it wears off, then is immune for a moment. Bosses stay blind for less time
 |---|---|---|
 | Main menu: Play / Dev Mode | Enter / D | Play / Dev Mode buttons |
 | Back to the main menu | M | Menu button (top bar) |
-| Pick a structure | 1–3 | Tap it under "Structures" |
-| Pick an element | 4–8 | Tap it under "Elements" |
+| Pick a structure | 1–4 | Tap it under "Structures" |
+| Pick an element | 5–9 | Tap it under "Elements" |
 | Build / infuse / place element tile / select | Enter (move with arrows or WASD) | Tap a tile or a structure |
 | Upgrade / sell | U / X | Upgrade / Sell buttons |
+| Lodge screen: army, raid targets, base codes | L (Lodge built) | Summon / Raid button |
+| Raid: pick a minion / summon / retreat | 1–n / Enter / R | Army buttons / tap the violet zone / Retreat |
 | Choose a wave | N | Next button, or tap the wave name |
 | Call the chosen wave | Space | Call button |
 | Pause | P | — |
@@ -146,12 +156,14 @@ src/elements.js         infusing/combining elements, element tiles
 src/custom-elements.js  built-in compound elements (Dev Mode export goes here)
 src/techtree.js         recipes, validation, Dev Mode storage/export
 src/save.js             localStorage records
+src/basecode.js         base codes (export/import) and building raid bases
 src/towers.js           tower targeting and firing (infused towers only)
 src/combat.js           projectiles, elemental damage, effects
 src/minions.js          minion AI
 src/waves.js            wave composition and build/wave cycle
+src/summoner.js         the Summoner: defence allies, raid deploys
 src/hud.js              HUD, build bar, info panel
-src/scenes/             Boot, Title (main menu), Game, Game Over, Dev (tech tree editor)
+src/scenes/             Boot, Title (main menu), Game, Game Over, Dev (tech tree editor), Lodge, Raid
 tools/check.mjs         quality gate (syntax, banned Phaser 3 APIs, no external assets)
 tools/build.mjs         bundles everything into dist/elemental-keep.html
 tools/serve.mjs         local web server

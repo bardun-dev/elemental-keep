@@ -60,7 +60,7 @@ window.EL = window.EL || {};
         'A Mage Tower does nothing until you infuse it with an element.\n' +
         'Combine elements on towers or on map tiles (Fire + Water = Steam).\n' +
         'Minions attack only when YOU call a wave (Space). Pick which wave with N or the Next wave button.\n' +
-        'Water, Air, Earth and Fire can also be placed on the map as pools, gust fields, blocks and fire patches.', 18, '#e8ecff');
+        'Build a Summoner\'s Lodge (Core Lv 2) to command your own minions: they defend, and you can raid other bases.', 18, '#e8ecff');
       const nS = (EL.STRUCTURE_ORDER || []).length, nE = (EL.ELEMENT_ORDER || EL.ELEMENTS).length;
       txt(this, EL.W / 2, 552,
         '1-' + nS + ' structures  •  ' + (nS + 1) + '-' + (nS + nE) + ' elements  •  Click / Enter: build, infuse or select  •  Arrows / WASD: move cursor\n' +

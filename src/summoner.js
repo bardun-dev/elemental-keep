@@ -1,0 +1,195 @@
+// summoner.js — OWNER: enemy-engineer
+// The Summoner's Lodge army: home defence allies (auto-summoned during waves) and raid deploys.
+window.EL = window.EL || {};
+
+EL.Summoner = {
+  cfg() { return EL.SUMMON || { armySlots: 4, defaultArmy: ['slime', 'slime', 'imp'], cost: {}, attackEnergy: [100], defenceEnergy: [20], interval: 2500, deployInterval: 600, allyHpMult: 1, allyDamageMult: 1 }; },
+
+  init(scene) {
+    const s = scene.state, c = this.cfg();
+    if (!Array.isArray(s.army)) s.army = (c.defaultArmy || []).slice();
+    if (!Array.isArray(s.allies)) s.allies = [];
+    if (!s.summoner) s.summoner = { energy: 0, timer: 0, idx: 0 };
+    return s;
+  },
+
+  armyCost(type) {
+    const v = this.cfg().cost[type];
+    return v == null ? Infinity : v;
+  },
+
+  setArmy(scene, list) {
+    const s = this.init(scene), c = this.cfg();
+    s.army = (list || []).filter(t => EL.MINIONS[t] && this.armyCost(t) < Infinity).slice(0, c.armySlots || 4);
+    s.summoner.idx = 0;
+  },
+
+  lodge(scene) {
+    return scene.state.structures.find(b => b.kind === 'lodge' && !b.dead) || null;
+  },
+
+  startDefence(scene) {
+    if (scene.isRaid) return;
+    const s = this.init(scene), c = this.cfg();
+    this.clearAllies(scene);
+    const l = this.lodge(scene);
+    s.summoner.energy = l ? (c.defenceEnergy[Math.min(l.level, c.defenceEnergy.length) - 1] || 0) : 0;
+    s.summoner.timer = 600;
+    s.summoner.idx = 0;
+  },
+
+  clearAllies(scene) {
+    const s = scene.state;
+    for (const a of (s.allies || [])) this.cleanup(a);
+    s.allies = [];
+  },
+
+  cleanup(a) {
+    a.dead = true;
+    if (a.sprite) a.sprite.destroy();
+    if (a.shadow) a.shadow.destroy();
+    if (a.marker) a.marker.destroy();
+    a.sprite = a.shadow = a.marker = null;
+  },
+
+  // Summon the next affordable army type next to the Lodge.
+  summonOne(scene) {
+    const s = scene.state, sm = s.summoner, l = this.lodge(scene);
+    if (!l || !s.army.length) { sm.energy = 0; return; }
+    let type = null;
+    for (let k = 0; k < s.army.length; k++) {
+      const t = s.army[(sm.idx + k) % s.army.length];
+      if (this.armyCost(t) <= sm.energy) { type = t; sm.idx = (sm.idx + k + 1) % s.army.length; break; }
+    }
+    if (!type) { sm.energy = 0; return; }
+    sm.energy -= this.armyCost(type);
+    const ang = Math.random() * Math.PI * 2, r = l.size * EL.TILE / 2 + 18;
+    const x = Phaser.Math.Clamp(l.x + Math.cos(ang) * r, EL.GRID_X + 8, EL.GRID_X + EL.COLS * EL.TILE - 8);
+    const y = Phaser.Math.Clamp(l.y + Math.sin(ang) * r, EL.GRID_Y + 8, EL.GRID_Y + EL.ROWS * EL.TILE - 8);
+    this.spawnAlly(scene, type, x, y);
+  },
+
+  spawnAlly(scene, type, x, y) {
+    const s = scene.state, d = EL.MINIONS[type], c = this.cfg();
+    if (!d) return null;
+    const a = {
+      type, def: d, element: d.element, ally: true, x, y,
+      hp: d.hp * (c.allyHpMult || 1), maxHp: d.hp * (c.allyHpMult || 1),
+      damage: d.damage * (c.allyDamageMult || 1),
+      speed: d.speed, size: d.size, flying: !!d.flying, cd: 0, bob: Math.random() * 6, dead: false, flashT: 0
+    };
+    a.shadow = scene.add.image(x, y + d.size * 0.6, 'shadow').setScale(d.size / 14, 1).setDepth(y - 1);
+    a.sprite = scene.add.image(x, y, 'enemy_' + type).setDepth(y).setTint(0xa8ffb0);
+    if (scene.textures.exists('fx_ally')) a.marker = scene.add.image(x, y, 'fx_ally');
+    if (scene.textures.exists('fx_summon')) {
+      const ring = scene.add.image(x, y, 'fx_summon').setDepth(y + 3000).setAlpha(0.9);
+      scene.tweens.add({ targets: ring, alpha: 0, scale: 1.8, duration: 450, onComplete: () => ring.destroy() });
+    }
+    s.allies.push(a);
+    return a;
+  },
+
+  damageAlly(scene, a, amount) {
+    if (a.dead) return;
+    a.hp -= amount;
+    a.flashT = 70;
+    if (a.hp <= 0) {
+      if (EL.Combat && EL.Combat.burst) EL.Combat.burst(scene, a.x, a.y, 0x8dffa0, 6);
+      this.cleanup(a);
+    }
+  },
+
+  updateAllies(scene, dt) {
+    const s = scene.state;
+    for (const a of s.allies) {
+      if (a.dead) continue;
+      let t = null, bd = Infinity;
+      for (const m of s.minions) {
+        if (m.dead) continue;
+        const d = Math.hypot(m.x - a.x, m.y - a.y);
+        if (d < bd) { bd = d; t = m; }
+      }
+      if (t) {
+        const reach = (a.size + t.size) * 0.7 + 4;
+        if (bd <= reach) {
+          a.cd -= dt;
+          if (a.cd <= 0) {
+            a.cd = a.def.rate;
+            EL.Minions.damage(scene, t, a.damage);
+            scene.tweens.add({ targets: a.sprite, scale: 1.2, duration: 80, yoyo: true });
+          }
+        } else {
+          const step = a.speed * dt / 1000;
+          let nx = a.x + (t.x - a.x) / bd * step, ny = a.y + (t.y - a.y) / bd * step;
+          if (!a.flying) {   // walk around structures instead of through them
+            const tl = EL.Structures.tileAt(nx, ny);
+            const b = tl && EL.Structures.at(scene, tl.c, tl.r);
+            if (b && !b.dead) {
+              const sx = EL.Structures.at(scene, EL.Structures.tileAt(nx, a.y).c, EL.Structures.tileAt(nx, a.y).r);
+              const sy = EL.Structures.at(scene, EL.Structures.tileAt(a.x, ny).c, EL.Structures.tileAt(a.x, ny).r);
+              if (!sx || sx.dead) ny = a.y; else if (!sy || sy.dead) nx = a.x; else { nx = a.x; ny = a.y; }
+            }
+          }
+          if (Math.abs(t.x - a.x) > 2) a.sprite.setFlipX(t.x < a.x);
+          a.x = nx; a.y = ny;
+        }
+      }
+      a.bob += dt / 160;
+      const lift = a.flying ? 18 + Math.sin(a.bob) * 3 : Math.abs(Math.sin(a.bob)) * 2;
+      a.sprite.setPosition(a.x, a.y - lift).setDepth(a.y + (a.flying ? 2000 : 0));
+      a.shadow.setPosition(a.x, a.y + a.size * 0.6).setDepth(a.y - 1);
+      if (a.marker) a.marker.setPosition(a.x, a.y - lift - a.size - 8).setDepth(a.y + 3000);
+      if (a.flashT > 0) { a.flashT -= dt; a.sprite.setTint(0xffffff); } else a.sprite.setTint(0xa8ffb0);
+    }
+    s.allies = s.allies.filter(a => !a.dead);
+  },
+
+  update(scene, dt) {
+    const s = this.init(scene);
+    if (scene.isRaid) {
+      if (s.raid && s.raid.deployCd > 0) s.raid.deployCd -= dt;
+      return;
+    }
+    if (s.phase !== 'wave') { if (s.allies.length) this.clearAllies(scene); return; }
+    const sm = s.summoner;
+    if (sm.energy > 0) {
+      sm.timer -= dt;
+      if (sm.timer <= 0) { sm.timer = this.cfg().interval || 2500; this.summonOne(scene); }
+    }
+    this.updateAllies(scene, dt);
+  },
+
+  // true | reason
+  canDeploy(scene, type, c, r) {
+    if (!scene.isRaid) return 'Not in a raid';
+    const raid = scene.state.raid;
+    if (!raid) return 'Not in a raid';
+    const cost = this.armyCost(type);
+    if (!EL.MINIONS[type] || cost === Infinity) return 'Cannot summon that';
+    if (!EL.Structures.inGrid(c, r)) return 'Not in the deploy zone';
+    if (c >= 2 && r >= 2 && c < EL.COLS - 2 && r < EL.ROWS - 2) return 'Not in the deploy zone';
+    const b = EL.Structures.at(scene, c, r);
+    if (b && !b.dead) return 'Cell is occupied';
+    if (raid.energy < cost) return 'Not enough energy';
+    if (raid.deployCd > 0) return 'Wait a moment';
+    return true;
+  },
+
+  // Raid: summon a player minion at pixel x,y. Returns the minion or a reason string.
+  deploy(scene, type, x, y) {
+    const tl = EL.Structures.tileAt(x, y);
+    if (!tl) return 'Outside the grid';
+    const ok = this.canDeploy(scene, type, tl.c, tl.r);
+    if (ok !== true) return ok;
+    const raid = scene.state.raid;
+    raid.energy -= this.armyCost(type);
+    raid.deployCd = this.cfg().deployInterval || 0;
+    const cx = EL.GRID_X + (tl.c + 0.5) * EL.TILE, cy = EL.GRID_Y + (tl.r + 0.5) * EL.TILE;
+    const m = EL.Minions.spawnAt(scene, type, cx, cy, 1);
+    if (m && scene.textures.exists('fx_summon')) {
+      const ring = scene.add.image(cx, cy, 'fx_summon').setDepth(cy + 3000).setAlpha(0.9);
+      scene.tweens.add({ targets: ring, alpha: 0, scale: 1.8, duration: 450, onComplete: () => ring.destroy() });
+    }
+    return m;
+  }
+};

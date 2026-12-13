@@ -5,7 +5,7 @@ window.EL = window.EL || {};
 
 EL.Minions = {
   spawn(scene, type, hpScale) {
-    const s = scene.state, d = EL.MINIONS[type];
+    const d = EL.MINIONS[type];
     const left = EL.GRID_X + 6, right = EL.GRID_X + EL.COLS * EL.TILE - 6;
     const top = EL.GRID_Y + 6, bottom = EL.GRID_Y + EL.ROWS * EL.TILE - 6;
     let x, y;
@@ -19,6 +19,14 @@ EL.Minions = {
       const tl = EL.Structures.tileAt(x, y), b = EL.Structures.at(scene, tl.c, tl.r);
       if (!b || b.kind !== 'core') break;   // never spawn inside the Core
     }
+    return this.spawnAt(scene, type, x, y, hpScale);
+  },
+
+  // Spawn at an exact position (raid deploys, tests).
+  spawnAt(scene, type, x, y, hpScale) {
+    const s = scene.state, d = EL.MINIONS[type];
+    if (!d) return null;
+    hpScale = hpScale || 1;
     const e = {
       type, def: d, element: d.element, x, y,
       hp: d.hp * hpScale, maxHp: d.hp * hpScale, speed: d.speed,
@@ -55,6 +63,17 @@ EL.Minions = {
       if (d < bestD) { bestD = d; best = b; }
     }
     return best;
+  },
+
+  // A living ally in contact with this raider, or null.
+  touchingAlly(scene, e) {
+    const al = scene.state.allies;
+    if (!al || !al.length) return null;
+    for (const a of al) {
+      if (a.dead) continue;
+      if (Math.hypot(a.x - e.x, a.y - e.y) <= (a.size + e.size) * 0.7 + 4) return a;
+    }
+    return null;
   },
 
   // Per-minion-element multiplier: map[el], else map.other, else 1.
@@ -238,7 +257,16 @@ EL.Minions = {
       }
       if (!shoved && !blind && !fleeing && (!e.target || e.target.dead)) e.target = this.findTarget(scene, e);
       const t = (shoved || blind || fleeing) ? null : e.target;
-      if (t) {
+      const al = (!shoved && !blind && !fleeing && !scene.isRaid) ? this.touchingAlly(scene, e) : null;
+      if (al) {
+        e.cd -= dt;
+        if (e.cd <= 0) {
+          e.cd = e.def.rate;
+          EL.Summoner.damageAlly(scene, al, e.def.damage);
+          scene.tweens.add({ targets: e.sprite, scale: 1.2, duration: 80, yoyo: true });
+        }
+        if (Math.abs(al.x - e.x) > 2) e.sprite.setFlipX(al.x < e.x);
+      } else if (t) {
         const half = t.size * EL.TILE / 2;
         const dx = t.x - e.x, dy = t.y - e.y, dist = Math.hypot(dx, dy);
         // distance to the building's square footprint (not its centre), so big buildings
@@ -261,7 +289,7 @@ EL.Minions = {
               const bt = this.tileDef(t);
               dmg *= this.mult(bt && bt.resist, e.element);
             }
-            if (e.def.steal > 0 && t.kind === 'cistern' && !(e.carry > 0)) {
+            if (e.def.steal > 0 && !scene.isRaid && t.kind === 'cistern' && !(e.carry > 0)) {
               const take = Math.floor(Math.min(e.def.steal, s.matter));
               if (take > 0) { e.carry = take; s.matter -= take; e.target = null; }
             }
@@ -373,11 +401,13 @@ EL.Minions = {
       if (back > 0) EL.Combat.floatText(scene, e.x, e.y - 40, '+' + back + ' Matter', '#7fd4ff');
       e.carry = 0;
     }
-    s.power += d.reward;
-    s.score += d.score;
-    s.kills += 1;
+    if (!scene.isRaid) {
+      s.power += d.reward;
+      s.score += d.score;
+      s.kills += 1;
+    }
     EL.Combat.burst(scene, e.x, e.y - (e.flying ? 18 : 0), EL.ELEMENT_COLORS[e.element], d.boss ? 30 : 8);
-    EL.Combat.floatText(scene, e.x, e.y - 24, '+' + d.reward, '#ffd34d');
+    if (!scene.isRaid) EL.Combat.floatText(scene, e.x, e.y - 24, '+' + d.reward, '#ffd34d');
     this.cleanup(e);
   }
 };

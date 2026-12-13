@@ -5,6 +5,7 @@ window.EL = window.EL || {};
 
 (function () {
   const D = 9000;  // HUD depth
+  const GREEN = '#7dffb0';
   const GOLD = '#ffd34d', TEAL = '#4fe0d0', RED = '#ff7a6a', GREY = '#8a90a8', WARN = '#ffb347';
   const style = (size, color, bold) => ({
     fontFamily: EL.FONT, fontSize: size + 'px', color: color || '#e8ecff',
@@ -84,6 +85,10 @@ window.EL = window.EL || {};
       h.info = scene.add.text(696, 711, '', style(12, '#c9d0ee')).setDepth(D).setLineSpacing(1).setWordWrapWidth(214);
       h.upBtn = button(scene, 962, 709, 'btnSmall', '', 12, () => scene.tryUpgrade());
       h.sellBtn = button(scene, 962, 744, 'btnSmall', '', 12, () => scene.trySell());
+      h.allies = scene.add.text(474, 33, '', style(11, GREEN, true)).setDepth(D);
+      h.lodgeBtn = button(scene, 800, 754, 'btnSmall', 'Summon / Raid [L]', 11, () => { if (scene.openLodge) scene.openLodge(); });
+      h.lodgeBtn.bg.setDisplaySize(190, 22);
+      h.lodgeBtn.bg.setVisible(false); h.lodgeBtn.txt.setVisible(false);
       h.title.setInteractive({ useHandCursor: true });
       h.title.on('pointerdown', (p, lx, ly, ev) => {
         if (ev && ev.stopPropagation) ev.stopPropagation();
@@ -156,6 +161,8 @@ window.EL = window.EL || {};
       h.coreLv.setText('Core Lv ' + S.coreLevel(scene));
       h.wave.setText('Waves ' + (s.cleared || 0) + '/' + (EL.WAVE_LIST ? EL.WAVE_LIST.length : '?'));
       h.score.setText('Score ' + s.score);
+      const na = (s.allies || []).filter(a => a && !a.dead && (a.hp == null || a.hp > 0)).length;
+      h.allies.setText(na > 0 ? 'Allies: ' + na : '');
 
       const core = s.core, k = core ? Math.max(0, core.hp / core.maxHp) : 0;
       h.coreBar.clear();
@@ -177,6 +184,7 @@ window.EL = window.EL || {};
       }
       h.waveBtn.txt.setFontSize(11).setLineSpacing(0);
 
+      const curTarget = s.cursor ? (S.at(scene, s.cursor.c, s.cursor.r) || { c: s.cursor.c, r: s.cursor.r }) : null;
       for (const sl of h.slots) {
         const isEl = sl.cat === 'element';
         const picked = s.pick && s.pick.cat === sl.cat && s.pick.type === sl.type;
@@ -191,25 +199,33 @@ window.EL = window.EL || {};
           continue;
         }
         sl.lock.setVisible(false);
+        if (!isEl && EL.Hud.limitMax(scene, sl.type) === 0) {
+          sl.icon.setAlpha(0.25);
+          sl.cost.setText('Core Lv 2').setColor(GREY).setX(sl.icon.x).setFontSize(11);
+          sl.cost2.setVisible(false); sl.sep.setVisible(false);
+          continue;
+        }
         if (!isEl && EL.Hud.atLimit(scene, sl.type)) {
           sl.icon.setAlpha(0.25);
           sl.cost.setText('Limit').setColor(GREY).setX(sl.icon.x).setFontSize(13);
           sl.cost2.setVisible(false); sl.sep.setVisible(false);
           continue;
         }
-        const cost = isEl ? elCost(sl.type) : stCost(EL.STRUCTURES[sl.type]);
+        const ec = isEl ? EL.Hud.elCost(scene, sl.type, curTarget) : null;
+        const cost = isEl ? ec.power : stCost(EL.STRUCTURES[sl.type]);
         const have = isEl ? s.power : s.matter;
         const ok = have >= cost;
         const tile = isEl ? elDef(sl.type).tile : null;
+        const dcol = ec && ec.discount > 0 ? GREEN : GOLD;
         if (tile) {
-          const tc = tile.power || 0, tok = have >= tc;
+          const tc = EL.Hud.discounted(tile.power || 0, ec), tok = have >= tc;
           sl.icon.setAlpha(ok || tok ? 1 : 0.45);
-          sl.cost.setText(String(cost)).setColor(ok ? GOLD : RED).setX(sl.icon.x - 19).setFontSize(12);
-          sl.cost2.setText(String(tc)).setColor(tok ? GOLD : RED).setVisible(true);
+          sl.cost.setText(String(cost)).setColor(ok ? dcol : RED).setX(sl.icon.x - 19).setFontSize(12);
+          sl.cost2.setText(String(tc)).setColor(tok ? dcol : RED).setVisible(true);
           sl.sep.setVisible(true);
         } else {
           sl.icon.setAlpha(ok ? 1 : 0.45);
-          sl.cost.setText(cost + (isEl ? ' EP' : ' EM')).setColor(ok ? (isEl ? GOLD : TEAL) : RED).setX(sl.icon.x).setFontSize(13);
+          sl.cost.setText(cost + (isEl ? ' EP' : ' EM')).setColor(ok ? (isEl ? dcol : TEAL) : RED).setX(sl.icon.x).setFontSize(13);
           sl.cost2.setVisible(false); sl.sep.setVisible(false);
         }
       }
@@ -220,6 +236,9 @@ window.EL = window.EL || {};
       const showUp = !!b && !isTile, showSell = !!b && !isCore;
       h.upBtn.bg.setVisible(showUp); h.upBtn.txt.setVisible(showUp);
       h.sellBtn.bg.setVisible(showSell); h.sellBtn.txt.setVisible(showSell);
+      const isLodge = !!b && b.kind === 'lodge';
+      h.lodgeBtn.bg.setVisible(isLodge).setAlpha(building ? 1 : 0.45);
+      h.lodgeBtn.txt.setVisible(isLodge);
 
       if (isTile) {
         const td = elDef(b.type).tile || {};
@@ -260,8 +279,15 @@ window.EL = window.EL || {};
           if (s.pick && s.pick.cat === 'element' && u0.matter != null) lines.push('Choosing ' + elName(s.pick.type) + ': ' + u0.matter + ' Matter');
         } else {
           const lt = EL.Hud.limitText(scene, b.type || b.def.kind);
-          lines.push(EL.Hud.structDesc(b.type || b.def.kind, b.def));
-          if (lt) lines.push(lt);
+          if (b.kind === 'lodge') {
+            const SM = EL.SUMMON || {}, i = Math.max(0, (b.level || 1) - 1);
+            lines.push('Defence energy ' + ((SM.defenceEnergy && SM.defenceEnergy[i]) || 0) +
+              '  Raid energy ' + ((SM.attackEnergy && SM.attackEnergy[i]) || 0));
+            lines.push('Army: ' + EL.Hud.armyText(s.army || SM.defaultArmy || []));
+          } else {
+            lines.push(EL.Hud.structDesc(b.type || b.def.kind, b.def));
+            if (lt) lines.push(lt);
+          }
           const gr = b.def.grant && b.def.grant[b.level];
           if (gr) lines.push('Upgrade: +' + gr + ' Power');
         }
@@ -301,12 +327,15 @@ window.EL = window.EL || {};
           h.title.setText(elName(el) + ' on ' + ((elDef(cur0.type).tile || {}).name || elName(cur0.type)));
           h.info.setText(EL.Hud.tileCombineText(scene, el, cur0));
         } else if (tile) {
-          h.title.setText(elName(el) + ' - infuse ' + elCost(el) + ' | tile ' + (tile.power || 0) + ' EP');
-          const pt = [EL.Hud.pushText(tile), EL.Hud.blindText(tile)].filter(Boolean).join(' â€¢ ');
+          const ec = EL.Hud.elCost(scene, el, curCore);
+          h.title.setText(elName(el) + ' - infuse ' + ec.power + ' | tile ' + EL.Hud.discounted(tile.power || 0, ec) + ' EP');
+          const dt = EL.Hud.discText(ec);
+          const pt = [dt,EL.Hud.pushText(tile), EL.Hud.blindText(tile)].filter(Boolean).join(' â€¢ ');
           h.info.setText(cut(EL.Hud.matchText(el), 38) + '\n' + cut(tile.desc || '', 38) +
             (pt ? '\n' + pt : '') + '\nTower/Core: infuse - empty tile: place');
         } else {
-          h.title.setText(elName(el) + ' - infuse ' + elCost(el) + ' EP');
+          const ec = EL.Hud.elCost(scene, el, curCore);
+          h.title.setText(elName(el) + ' - infuse ' + ec.power + ' EP' + (ec.discount > 0 ? '  ' + EL.Hud.discText(ec) : ''));
           let more = '\nClick a Mage Tower or the Core to infuse';
           const cur = s.cursor && S.at(scene, s.cursor.c, s.cursor.r);
           if (cur && cur.kind === 'tower' && cur.form) {
@@ -369,11 +398,51 @@ window.EL = window.EL || {};
       h.info.setFontSize(12);
       if (h.info.height > 52) h.info.setFontSize(11);
       if (h.info.height > 52) h.info.setFontSize(10);
+      if (h.lodgeBtn && h.lodgeBtn.bg.visible) h.info.setFontSize(10);
     },
 
-    combineText(have, add) {
+    combineText(have, add, scene, target) {
       const c = EL.Tech && EL.Tech.combine ? EL.Tech.combine(have, add) : null;
-      return c ? 'Combine: ' + elName(c) + ' (' + elCost(c) + ' EP)' : 'No recipe';
+      if (!c) return 'No recipe';
+      const ec = EL.Hud.elCost(scene, c, target);
+      return 'Combine: ' + elName(c) + ' (' + ec.power + ' EP)' + (ec.discount > 0 ? ' ' + EL.Hud.discText(ec) : '');
+    },
+
+    // { power, discount, source } for placing/infusing element `el` at `target` (structure or {c,r}).
+    elCost(scene, el, target) {
+      const base = { power: elCost(el), discount: 0, source: '' };
+      try {
+        if (scene && EL.Elements && EL.Elements.cost) {
+          const r = EL.Elements.cost(scene, el, target || null);
+          if (r && typeof r === 'object' && r.power != null) return { power: r.power, discount: r.discount || 0, source: r.source || '' };
+        }
+      } catch (e) { /* fall back to the base cost */ }
+      return base;
+    },
+
+    // apply a cost's discount fraction to another base price (e.g. the tile price)
+    discounted(basePower, ec) {
+      return ec && ec.discount > 0 ? Math.max(1, Math.round(basePower * (1 - ec.discount))) : basePower;
+    },
+
+    // '-30% (Water Spring)' or ''
+    discText(ec) {
+      if (!ec || !(ec.discount > 0)) return '';
+      return '-' + Math.round(ec.discount * 100) + '%' + (ec.source ? ' (' + ec.source + ')' : '');
+    },
+
+    // 'slime x2, imp'
+    armyText(list) {
+      if (!list || !list.length) return 'empty';
+      const out = [];
+      list.forEach(t => { const l = out[out.length - 1]; if (l && l.t === t) l.n++; else out.push({ t, n: 1 }); });
+      return out.map(o => o.t + (o.n > 1 ? ' x' + o.n : '')).join(', ');
+    },
+
+    // structure limit for the current Core level (number) or null
+    limitMax(scene, type) {
+      const l = EL.Hud.limitOf(scene, type);
+      return l ? l.max : null;
     },
 
     // 'Combine tile: Steam Cloud (30 EP)' or the reason from canCombineTile
@@ -384,7 +453,9 @@ window.EL = window.EL || {};
       if (r === true) {
         const c = EL.Tech && EL.Tech.combine ? EL.Tech.combine(tile.type, el) : null;
         const td = c && elDef(c).tile;
-        return 'Combine tile: ' + (td && td.name || (c ? elName(c) : '?')) + ' (' + (td ? td.power : 0) + ' EP)';
+        const ec = c ? EL.Hud.elCost(scene, c, tile) : null;
+        return 'Combine tile: ' + (td && td.name || (c ? elName(c) : '?')) + ' (' + (td ? EL.Hud.discounted(td.power, ec) : 0) + ' EP)' +
+          (ec && ec.discount > 0 ? ' ' + EL.Hud.discText(ec) : '');
       }
       return String(r);
     },
@@ -396,7 +467,7 @@ window.EL = window.EL || {};
         const r = EL.Elements && EL.Elements.canInfuse ? EL.Elements.canInfuse(scene, add, b) : null;
         return typeof r === 'string' ? r : elName(c) + ' cannot go in a tower';
       }
-      return EL.Hud.combineText(have, add);
+      return EL.Hud.combineText(have, add, scene, b);
     },
 
     // 'Pushes 30px away' for anything with push > 0, else ''
@@ -432,6 +503,87 @@ window.EL = window.EL || {};
       const beats = EL.BEATS && EL.BEATS[el], weak = EL.weakTo && EL.weakTo(el);
       if (!beats || !weak) return 'Neutral vs all elements';
       return 'Strong vs ' + EL.ELEMENT_NAMES[beats] + ', weak vs ' + EL.ELEMENT_NAMES[weak];
+    }
+  };
+
+  // ------------------------------------------------------------------ raid HUD
+  const unitCost = t => (EL.Summoner && EL.Summoner.armyCost ? EL.Summoner.armyCost(t) : (EL.SUMMON && EL.SUMMON.cost && EL.SUMMON.cost[t]) || 0);
+
+  EL.RaidHud = {
+    create(scene) {
+      const h = scene.hud = {};
+      const s = scene.state, R = s.raid;
+      const g = scene.add.graphics().setDepth(D - 1);
+      g.fillStyle(0x12152a, 1); g.fillRect(0, 0, EL.W, 48);
+      g.fillStyle(0x2a3050, 1); g.fillRect(0, 47, EL.W, 2);
+      g.fillStyle(0x12152a, 1); g.fillRect(0, 680, EL.W, 88);
+      g.fillStyle(0x2a3050, 1); g.fillRect(0, 680, EL.W, 2);
+
+      h.target = scene.add.text(14, 14, 'Raid: ' + ((R && R.target && R.target.name) || 'enemy base'), style(18, '#ffffff', true)).setDepth(D);
+      h.eIcon = scene.add.image(470, 24, 'icon_summoner').setDepth(D);
+      h.eBar = scene.add.graphics().setDepth(D);
+      h.eTxt = scene.add.text(630, 15, '', style(16, '#bfa8ff', true)).setDepth(D);
+      h.retreat = button(scene, 940, 24, 'btnSmall', 'Retreat [R]', 12, () => { if (scene.retreat) scene.retreat(); });
+      h.retreat.bg.setDisplaySize(120, 32);
+
+      h.hint = scene.add.text(14, 686, 'Deploy: click/Enter in the violet zone', style(12, '#c9a8ff', true)).setDepth(D);
+      h.units = [];
+      const army = (R && R.army) || [];
+      const W = 112, X0 = 8, Y = 729;
+      army.forEach((type, i) => {
+        const x = X0 + W / 2 + i * (W + 4);
+        const bg = scene.add.image(x, Y + 6, 'btn').setDepth(D).setInteractive({ useHandCursor: true });
+        bg.setDisplaySize(W, 52);
+        bg.on('pointerdown', (p, lx, ly, ev) => { if (ev && ev.stopPropagation) ev.stopPropagation(); if (scene.state.raid) scene.state.raid.pick = i; });
+        const tex = 'enemy_' + type;
+        const icon = scene.add.image(x - 34, Y + 6, scene.textures.exists(tex) ? tex : 'spark').setDepth(D + 1);
+        icon.setScale(Math.min(1, 34 / Math.max(icon.width, icon.height, 1)));
+        const key = scene.add.text(x - W / 2 + 4, Y - 18, '[' + (i + 1) + ']', style(11, '#9aa3c7', true)).setDepth(D + 2);
+        const label = scene.add.text(x + 14, Y + 6, type + '\n' + unitCost(type), style(12, '#ffffff', true)).setOrigin(0.5).setAlign('center').setDepth(D + 2);
+        h.units.push({ bg, icon, key, label, type, i });
+      });
+
+      h.banner = scene.add.text(EL.W / 2, 110, '', style(30, '#ffffff', true)).setOrigin(0.5).setDepth(D + 5).setAlpha(0);
+      h.pause = scene.add.text(EL.W / 2, 360, 'PAUSED\nP to resume', style(44, '#ffffff', true))
+        .setOrigin(0.5).setAlign('center').setDepth(D + 6).setVisible(false);
+    },
+
+    update(scene) {
+      const h = scene.hud, s = scene.state, R = s.raid;
+      if (!h || !R) return;
+      const e = Math.max(0, Math.floor(R.energy)), mx = Math.max(1, R.maxEnergy || 1);
+      h.eBar.clear();
+      h.eBar.fillStyle(0x2a2f4a, 1); h.eBar.fillRoundedRect(490, 17, 130, 16, 5);
+      h.eBar.fillStyle(0xa07bff, 1);
+      if (e > 0) h.eBar.fillRoundedRect(490, 17, 130 * Math.min(1, e / mx), 16, 5);
+      h.eTxt.setText('Energy ' + e + '/' + Math.floor(mx));
+      h.retreat.bg.setAlpha(R.over ? 0.4 : 1);
+      for (const u of h.units) {
+        const cost = unitCost(u.type), ok = R.energy >= cost, sel = R.pick === u.i;
+        u.bg.setTexture(sel ? 'btnSel' : 'btn').setDisplaySize(112, 52);
+        u.bg.setAlpha(ok ? 1 : 0.45); u.icon.setAlpha(ok ? 1 : 0.35);
+        u.label.setColor(ok ? '#ffffff' : RED);
+      }
+    },
+
+    result(scene, won) {
+      const h = scene.hud;
+      if (!h || h.resultShown) return;
+      h.resultShown = true;
+      const o = scene.add.graphics().setDepth(D + 7);
+      o.fillStyle(0x000000, 0.6); o.fillRect(0, 0, EL.W, EL.H);
+      scene.add.text(EL.W / 2, 290, won ? 'VICTORY' : 'RAID FAILED', style(64, won ? GOLD : RED, true)).setOrigin(0.5).setDepth(D + 8);
+      const R = scene.state.raid, tg = R && R.target;
+      let sub = won ? 'The enemy Core has fallen.' : 'Your summoned minions could not finish the job.';
+      if (won && tg && tg.reward) sub += '\nReward: ' + (tg.reward.power || 0) + ' Power, ' + (tg.reward.matter || 0) + ' Matter (first win only)';
+      scene.add.text(EL.W / 2, 370, sub, style(20, '#e8ecff')).setOrigin(0.5).setAlign('center').setDepth(D + 8);
+      let left = false;
+      const leave = () => { if (left) return; left = true; if (scene.leave) scene.leave(); };
+      const btn = button(scene, EL.W / 2, 460, 'btnWave', 'Back to your base [Enter]', 20, leave);
+      btn.bg.setDisplaySize(340, 56).setDepth(D + 8); btn.txt.setDepth(D + 9);
+      scene.time.delayedCall(500, () => {
+        scene.input.keyboard.on('keydown', ev => { if ((ev.key || '') === 'Enter') leave(); });
+      });
     }
   };
 })();

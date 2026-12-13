@@ -426,6 +426,99 @@ During the build phase every living structure (Core, Mage Towers, Cisterns, Cond
 don't heal) repairs `EL.STRUCTURE_REGEN` x maxHp per second (fraction, e.g. 0.05 = full in 20 s), replacing
 `EL.CORE_REGEN` (keep the Core healing at least as fast as before, ~40 HP/s).
 
+## v11: Water Spring, Summoner's Lodge, raids
+
+### Stream removed; Water + Aether = Water Spring
+- `stream` is removed from `EL.CUSTOM_ELEMENTS` and added to the retired ids (old browser saves drop it).
+- **Water Spring** (id `spring`, recipe water + aether, colour #7fe3ff, tile only: `tower: null`).
+  Tile **Water Spring**: terrain, ~15 EP, no dps/slow/push/blind. Its job is a **discount aura**.
+- New generic tile fields (any element can use them, Dev Mode edits them):
+  ```
+  discount: 0,          // 0..0.9 fraction taken off the Power cost
+  discountRadius: 0,    // in tiles (Chebyshev distance from the aura tile to the target cell/footprint)
+  discountFor: 'water'  // base element id: applies to elements whose recipe ancestry includes it (water itself too)
+  ```
+  Spring: discount ~0.3, radius 2, discountFor 'water'.
+- Power is a **one-time** cost (unchanged). The discount lowers the one-time cost of: placing a tile,
+  combining a tile, and infusing/combining a Mage Tower, when the resulting element "uses water" (ancestry has
+  `discountFor`) and the target is within `discountRadius` of a tile that has the aura. Several auras don't stack:
+  the best one applies. `EL.Elements.cost(scene, el, target)` → { power, discount } is the single place that
+  computes it (base-builder); HUD shows "-30% (Spring)".
+
+### Summoner's Lodge (structure `lodge`, kind `'lodge'`, texture `'lodge'`, 2x2)
+- Costs Matter, upgradeable with Matter, `limit: [0, 1, 1]` → available from **Core level 2** (bar slot shows
+  "Core Lv 2" when the limit is 0). `STRUCTURE_ORDER = ['mage','cistern','conduit','lodge']` (keys 1-4,
+  elements 5-9).
+- **Army (pre-selection):** `state.army` = ordered list of up to `EL.SUMMON.armySlots` minion types the player
+  chose (home state; default e.g. ['slime','slime','imp']). Summonable types and their **energy cost** are in
+  `EL.SUMMON.cost` (balance-designer, e.g. slime 10, wisp 12, imp 15, golem 30; the boss wraith not summonable).
+- **The Summoner's energy:** much more when attacking than when defending, scaling with Lodge level:
+  `EL.SUMMON.attackEnergy[lv-1]` (e.g. 100/140/180) and `EL.SUMMON.defenceEnergy[lv-1]` (e.g. 20/30/40).
+- **Defence (automatic):** when a defence wave is called, a living Lodge gets its defence energy and, every
+  `EL.SUMMON.interval` ms, summons the next army minion it can afford next to the Lodge, cycling through the army,
+  until energy runs out. These are **allies** (`state.allies`): they walk to the nearest raider and fight it;
+  raiders that touch an ally (or are blocked by one) fight back. Towers never shoot allies. Allies left when the
+  wave ends vanish. Allies give no rewards. Small `fx_ally` marker (art-director) over allies.
+- `EL.Summoner` (enemy-engineer, new file `src/summoner.js`): `armyCost(type)`, `setArmy(scene, list)`,
+  `startDefence(scene)` (called by `EL.Waves.start`), `update(scene, dt)` (home: allies AI and auto-summon;
+  raid: nothing automatic), `deploy(scene, type, x, y)` → minion | reason (raid: spends energy, spawns a
+  **player** minion at x,y via `EL.Minions.spawnAt`), `canDeploy(scene, type, c, r)` → true | reason.
+  `EL.Minions.spawnAt(scene, type, x, y, hpScale)` (enemy-engineer) = spawn without picking an edge.
+
+### Raids (attacking other bases)
+- From the home base, in the build phase, with a living Lodge: select the Lodge and press **L** (or its
+  "Summon / Raid [L]" button) → the **Lodge screen** (`src/scenes/LodgeScene.js`, ui-engineer, launched over the
+  paused home scene): edit the army (add/remove/reorder types, see costs), pick a target, export your own base
+  code, import someone's code, and **Raid!** Keyboard and click for everything; never Escape. "Back [B]" returns.
+- **Targets:** `EL.RAID_BASES` (config, balance-designer): AI bases of rising difficulty, each
+  `{ id, name, reward: { power, matter }, layout }`; plus **imported base codes** (no reward: they could be
+  crafted). AI bases pay their reward on the **first** victory only (`state.raidsWon[id]`).
+- **Base layout format** (also the decoded base code):
+  ```
+  { v: 1, name: 'Outpost',
+    core: { level: 1|2|3, element: null|'water'... },        // Core is always at its home position (centre)
+    structures: [ { t: 'mage'|'cistern'|'conduit'|'lodge', c, r, lv, el: null|'fire'|'steam'... } ],
+    tiles:      [ { el: 'water'|'mud'..., c, r } ] }
+  ```
+  `EL.BaseCode` (base-builder, new file `src/basecode.js`): `encode(state)` → string `"EK1:" + base64(JSON)` of the
+  home base; `decode(str)` → layout | reason (validates types, cells, sizes, overlaps; drops anything invalid;
+  caps counts at the Core level's limits); `build(scene, layout)` → places the enemy base into a raid scene for free
+  (structures, levels, infusions incl. compounds, tiles), ignoring costs, limits and Core-type rules.
+- **Raid scene** (`src/scenes/RaidScene.js`, lead): its own `state` (same shape as the home one: grid, terrain,
+  structures, minions, projectiles...), the enemy base built with `EL.BaseCode.build`. The **player's** summoned
+  minions live in `state.minions`, so the existing minion AI attacks the enemy structures and the enemy towers,
+  Core bolt and tiles fight them — the same code as home defence, roles reversed.
+  - The player picks an army type (keys 1–n or the raid bar) and taps/Enter on a cell in the **deploy zone**
+    (the outer 2 rings of cells, not on a structure or block) to summon it, paying its energy cost from the raid
+    energy pool (`attackEnergy` of the home Lodge's level).
+  - **Victory:** the enemy Core is destroyed → reward (if any) is added to the home state; banner; back home.
+  - **Defeat:** no player minion alive and not enough energy for any army type, or **Retreat [R]** → back home.
+  - No Power/score from kills in a raid. The home base is untouched while raiding (it is asleep).
+  - `EL.RaidHud` (ui-engineer, in hud.js): energy bar, army buttons with costs, target name, Retreat button,
+    result banner.
+
+### Scene wiring (lead) and shared names
+- Home `GameScene` state gains `army` (default `EL.SUMMON.defaultArmy`), `allies: []`, `raidsWon: {}`,
+  `summoner: { energy, timer, idx }`. `scene.isRaid` is false at home, true in `RaidScene`.
+- `GameScene.openLodge()` (L key / button): only in the build phase with a living, selected-or-any Lodge →
+  `this.scene.pause(); this.scene.launch('Lodge', { home: this })`. LodgeScene calls `home.closeLodge()` to come
+  back, or `home.startRaid(target)` with `target = { id|null, name, reward|null, layout }`.
+- `startRaid(target)`: home sleeps, `this.scene.launch('Raid', { home: this, target })`. RaidScene calls
+  `home.endRaid({ won, target })` when done: home adds the reward on a first AI win, sets `raidsWon`, wakes, banner.
+- RaidScene state = home-shaped (`grid, terrain, structures, minions, projectiles, beams, rings, power: 0,
+  matter: 0, phase: 'wave', cursor, core`) + `raid: { energy, maxEnergy, army, pick, target, over }`.
+  `EL.Structures.update` must skip regen/Matter trickle/wave logic when `scene.isRaid` (base-builder);
+  `EL.Minions` gives no Power/score/steal-to-home when `scene.isRaid` (enemy-engineer); a destroyed Core in a raid
+  calls `scene.onEnemyCoreDestroyed()` instead of ending the game (base-builder: in the Core-destroy path,
+  `if (scene.isRaid) return scene.onEnemyCoreDestroyed()`).
+- `EL.RaidHud.create(scene)`, `.update(scene)`, `.result(scene, won)` (ui-engineer). Raid bar keys: 1..n pick an
+  army type, Enter/click deploys at the cursor, R retreats, P pauses. `EL.Summoner.canDeploy` decides the zone.
+- Texture names (art-director): `lodge` (2x2, 96x96), `tile_spring` (and `el_spring` icon), `fx_ally` (small
+  green chevron/halo), `fx_summon` (summon flash ring), `deploy_zone` (translucent 48x48 cell overlay).
+
+### Core level 2 allows 2 Mage Towers
+`STRUCTURES.core.levels[1].towers = 2` (the Lodge's defenders make up for it).
+
 ## Other structures
 - Elemental Cistern `cistern` (kind `'cistern'`, +`store` x level Matter cap, minions with `steal` rob it) and
   Elemental Conduit `conduit` (kind `'conduit'`, gives `income` EP/s per level during waves) — see v9.

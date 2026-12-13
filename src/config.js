@@ -145,7 +145,7 @@ EL.STRUCTURES = {
       // v9: Core 1 allows ONE tower (the first wave is 3 slimes); 3 and 6 fit the easy level-2 waves.
       { hp: 2400, towers: 1, matterCap: 300 },
       // v10: level 2 = pick the Core's type, paid in Matter only (80 EM ~ 13 s of trickle; was too high).
-      { hp: 3200, towers: 3, matterCap: 400, matter: 80 },
+      { hp: 3200, towers: 2, matterCap: 400, matter: 80 },
       { hp: 4000, towers: 6, matterCap: 600, matter: 180 }
     ]
   },
@@ -170,7 +170,62 @@ EL.STRUCTURES = {
     desc: '+25 Power when built, +20 on level 2, +30 on level 3'
   }
 };
-EL.STRUCTURE_ORDER = ['mage', 'cistern', 'conduit'];
+// Summoner's Lodge (v11): 2x2, available from Core level 2 (limit 0 at level 1). Army/energy numbers: EL.SUMMON.
+EL.STRUCTURES.lodge = {
+  name: "Summoner's Lodge", category: 'structure', kind: 'lodge', texture: 'lodge', size: 2,
+  matter: 90, hp: 350, unlock: 0, upgradeMatter: [70, 110], limit: [0, 1, 1],
+  desc: 'Summons your army: defends automatically, raids other bases [L]'
+};
+EL.STRUCTURE_ORDER = ['mage', 'cistern', 'conduit', 'lodge'];
+
+// ---- Summoner (v11) ---------------------------------------------------------
+// Costs follow minion strength (hp x damage, speed). Attack energy is ~5x defence energy so raids are worth it.
+// Lodge L1 defence 20 = two slimes; attack 100 = ten slimes' worth.
+EL.SUMMON = {
+  armySlots: 6,
+  defaultArmy: ['slime', 'slime', 'imp'],
+  cost: { slime: 10, wisp: 12, imp: 15, golem: 30 },   // wraith (boss) is not summonable
+  attackEnergy: [100, 150, 240],     // raid pool by Lodge level
+  defenceEnergy: [20, 30, 40],       // per defence wave by Lodge level
+  interval: 1200,                    // ms between defence summons
+  deployInterval: 250,               // min ms between raid deploys
+  allyHpMult: 1,
+  allyDamageMult: 1,
+  // Enemy HP multipliers in raids (playtest: 100 energy dealt ~800 dmg, a full 2400 HP Core was unbeatable).
+  // Core 0.3 -> 720 / 960 / 1200 HP at Core lv1/2/3, vs ~800 / ~1100 / ~1440 dealt by 100/140/180 energy.
+  raidCoreHpMult: 0.3,
+  raidHpMult: 0.8
+};
+
+// ---- Raid bases (v11) -------------------------------------------------------
+// Grid 20x13; the 4x4 Core sits at c=8..11, r=4..7 (implicit). Outer 2 rings (c/r 0-1, c 18-19, r 11-12) stay empty
+// (deploy zone). Everything below lies inside c 2..17, r 2..10 and overlaps neither the Core nor another piece.
+// Beatable with the Lodge level that unlocks them: L1 100 energy, L2 140, L3 180.
+EL.RAID_BASES = [
+  { id: 'mossy', name: 'Mossy Outpost', reward: { power: 20, matter: 60 },
+    layout: { v: 1, name: 'Mossy Outpost',
+      core: { level: 1, element: null },
+      structures: [ { t: 'mage', c: 5, r: 5, lv: 1, el: 'water' } ],
+      tiles: [ { el: 'water', c: 6, r: 3 }, { el: 'earth', c: 13, r: 8 } ] } },
+  { id: 'ember', name: 'Ember Hold', reward: { power: 40, matter: 120 },
+    layout: { v: 1, name: 'Ember Hold',
+      core: { level: 2, element: 'fire' },
+      structures: [
+        { t: 'mage', c: 6, r: 3, lv: 2, el: 'fire' },
+        { t: 'mage', c: 13, r: 8, lv: 1, el: 'steam' },
+        { t: 'cistern', c: 4, r: 7, lv: 1, el: null } ],
+      tiles: [ { el: 'fire', c: 7, r: 9 }, { el: 'fire', c: 12, r: 3 }, { el: 'fire', c: 14, r: 6 }, { el: 'fire', c: 5, r: 5 } ] } },
+  { id: 'tidewall', name: 'Tidewall Bastion', reward: { power: 70, matter: 200 },
+    layout: { v: 1, name: 'Tidewall Bastion',
+      core: { level: 3, element: 'water' },
+      structures: [
+        { t: 'mage', c: 5, r: 3, lv: 1, el: 'splash' },
+        { t: 'mage', c: 14, r: 3, lv: 1, el: 'mud' },
+        { t: 'mage', c: 14, r: 9, lv: 1, el: 'splash' },
+        { t: 'conduit', c: 3, r: 6, lv: 1, el: null },
+        { t: 'cistern', c: 15, r: 6, lv: 1, el: null } ],
+      tiles: [ { el: 'mud', c: 12, r: 9 }, { el: 'mud', c: 6, r: 6 }, { el: 'water', c: 10, r: 9 } ] } }
+];
 
 // Mage Tower forms, one per infused element (old per-element tower stats).
 // rate = ms between shots. splash = radius in px. minRange = blind spot.

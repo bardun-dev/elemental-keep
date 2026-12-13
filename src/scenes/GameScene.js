@@ -16,8 +16,11 @@ EL.GameScene = class extends Phaser.Scene {
       grid, terrain, structures: [], minions: [], projectiles: [], beams: [], rings: [],
       spawnQueue: [], spawnTimer: 0, spawnInterval: 1000, hpScale: 1, wellTimer: 0, conduitTimer: 0,
       wavesDone: {}, waveId: (EL.WAVE_LIST && EL.WAVE_LIST[0] && EL.WAVE_LIST[0].id) || null,
-      pick: null, selected: null, cursor: { c: 8, r: 5 }, core: null, over: false
+      pick: null, selected: null, cursor: { c: 8, r: 5 }, core: null, over: false,
+      army: ((EL.SUMMON && EL.SUMMON.defaultArmy) || []).slice(), allies: [], raidsWon: {},
+      summoner: { energy: 0, timer: 0, idx: 0 }
     };
+    this.isRaid = false;
     this.paused = false;
     this.best = EL.Save.load().best;
 
@@ -83,6 +86,7 @@ EL.GameScene = class extends Phaser.Scene {
     if (k === 'enter') this.activateCursor();
     else if (k === ' ') EL.Waves.call(this);
     else if (k === 'n') { if (EL.Waves.next) EL.Waves.next(this); }
+    else if (k === 'l') this.openLodge();
     else if (k === 'u') this.tryUpgrade();
     else if (k === 'x') this.trySell();
     else if (k === 'q' || k === '0') { s.pick = null; s.selected = null; }
@@ -154,6 +158,43 @@ EL.GameScene = class extends Phaser.Scene {
     EL.Combat.floatText(this, EL.GRID_X + (c + 0.5) * EL.TILE, EL.GRID_Y + r * EL.TILE, msg, '#ff8a7a');
   }
 
+  // ---- Summoner's Lodge and raids (docs/DESIGN.md v11 "Scene wiring") ----
+  livingLodge() { return this.state.structures.find(b => b.kind === 'lodge' && !b.dead) || null; }
+
+  openLodge() {
+    const s = this.state;
+    if (!this.livingLodge()) { this.say("Build a Summoner's Lodge first"); return; }
+    if (s.phase !== 'build') { this.say('Wait for the wave to end'); return; }
+    this.scene.pause();
+    this.scene.launch('Lodge', { home: this });
+  }
+
+  closeLodge() {
+    this.scene.stop('Lodge');
+    this.scene.resume();
+  }
+
+  startRaid(target) {
+    this.scene.stop('Lodge');
+    this.scene.resume();
+    this.scene.sleep();
+    this.scene.launch('Raid', { home: this, target });
+  }
+
+  endRaid(result) {
+    const s = this.state, t = result.target;
+    this.scene.wake();
+    let msg = result.won ? 'Raid won: ' + t.name : 'Raid failed: ' + t.name;
+    if (result.won && t.id && t.reward && !s.raidsWon[t.id]) {
+      s.power += t.reward.power || 0;
+      s.matter += t.reward.matter || 0;
+      if (EL.Structures.matterCap) s.matter = Math.min(s.matter, EL.Structures.matterCap(this));
+      msg += '\n+' + (t.reward.power || 0) + ' Power, +' + (t.reward.matter || 0) + ' Matter';
+    } else if (result.won && t.id && s.raidsWon[t.id]) msg += '\n(already won: no reward)';
+    if (result.won && t.id) s.raidsWon[t.id] = true;
+    EL.Hud.banner(this, msg);
+  }
+
   togglePause() {
     this.paused = !this.paused;
     this.hud.pause.setVisible(this.paused);
@@ -176,6 +217,7 @@ EL.GameScene = class extends Phaser.Scene {
     EL.Towers.update(this, dt);
     EL.Combat.update(this, dt);
     EL.Structures.update(this, dt);
+    if (EL.Summoner) EL.Summoner.update(this, dt);
     if (this.state.over) return;
 
     this.fx.clear();

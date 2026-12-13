@@ -1,0 +1,331 @@
+// LodgeScene.js — OWNER: ui-engineer
+// The Summoner's Lodge screen, launched over the paused home scene with { home }.
+// Army editor, raid target list, base export/import (DOM textareas), Raid! and Back.
+// Keys: W/S/Up/Down move, A/D/Left/Right switch pane, 1-9 add a type, Q/E move slot, X remove,
+// Y copy my base code, I focus the import box, Enter raid, B back. Never Escape.
+window.EL = window.EL || {};
+
+(function () {
+  const GOLD = '#ffd34d', TEAL = '#4fe0d0', RED = '#ff7a6a', GREY = '#8a90a8', GREEN = '#7dffb0', VIOLET = '#bfa8ff';
+  const ROWS = 7;
+
+  EL.LodgeScene = class extends Phaser.Scene {
+    constructor() { super('Lodge'); }
+
+    init(data) { this.home = (data && data.home) || null; }
+
+    create() {
+      const home = this.home;
+      if (!home) { this.scene.stop(); return; }
+      this.cleaned = false;
+      this.st = home.state;
+      this.army = (this.st.army || (EL.SUMMON && EL.SUMMON.defaultArmy) || []).slice();
+      this.pane = 'target';
+      this.armySel = 0;
+      this.tSel = 0; this.tTop = 0;
+      this.dyn = [];
+      home.importedBases = home.importedBases || [];
+      this.targets = this.buildTargets();
+      this.flash = { text: '', color: GREY };
+
+      const g = this.add.graphics();
+      g.fillStyle(0x0b0d1a, 0.94); g.fillRect(0, 0, EL.W, EL.H);
+      g.fillStyle(0x1a1e36, 1); g.fillRoundedRect(16, 70, 512, 580, 12); g.fillRoundedRect(536, 70, 472, 580, 12);
+      this.fxt(EL.W / 2, 34, "Summoner's Lodge", 34, '#ffffff', true);
+      this.fxt(272, 90, 'Army', 18, TEAL, true);
+      this.fxt(772, 90, 'Targets', 18, VIOLET, true);
+
+      this.buildDom();
+      this.onResize = () => this.placeDom();
+      window.addEventListener('resize', this.onResize);
+      this.scale.on('resize', this.onResize);
+      this.events.once('shutdown', () => this.cleanup());
+      this.events.once('destroy', () => this.cleanup());
+
+      this.input.keyboard.on('keydown', ev => this.onKey(ev));
+      this.redraw();
+      this.time.delayedCall(50, () => this.placeDom());
+    }
+
+    // ------------------------------------------------------------ helpers
+    fxt(x, y, str, size, color, bold) {
+      return this.add.text(x, y, str, {
+        fontFamily: EL.FONT, fontSize: size + 'px', color: color || '#e8ecff',
+        fontStyle: bold ? 'bold' : 'normal', stroke: '#0b0d16', strokeThickness: bold ? 3 : 0
+      }).setOrigin(0.5);
+    }
+
+    dynText(x, y, str, size, color, bold, origin) {
+      const t = this.fxt(x, y, str, size, color, bold);
+      if (origin != null) t.setOrigin(origin, 0.5);
+      this.dyn.push(t);
+      return t;
+    }
+
+    dynBtn(x, y, w, h, label, size, onClick, enabled, tex) {
+      const bg = this.add.image(x, y, tex || 'btnSmall').setDisplaySize(w, h).setInteractive({ useHandCursor: true });
+      const t = this.fxt(x, y, label, size, '#ffffff', true);
+      bg.on('pointerdown', (p, lx, ly, ev) => { if (ev && ev.stopPropagation) ev.stopPropagation(); onClick(); });
+      if (enabled === false) { bg.setAlpha(0.45); t.setAlpha(0.6); }
+      this.dyn.push(bg, t);
+      return bg;
+    }
+
+    types() {
+      const c = (EL.SUMMON && EL.SUMMON.cost) || {};
+      return Object.keys(c).filter(k => c[k] > 0);
+    }
+    cost(t) {
+      if (EL.Summoner && EL.Summoner.armyCost) { const v = EL.Summoner.armyCost(t); if (v != null) return v; }
+      return ((EL.SUMMON && EL.SUMMON.cost) || {})[t] || 0;
+    }
+    lodgeLevel() {
+      const l = (this.st.structures || []).find(b => b.kind === 'lodge' && !b.dead);
+      return l ? l.level || 1 : 1;
+    }
+    raidEnergy() {
+      const a = EL.SUMMON && EL.SUMMON.attackEnergy;
+      return (a && a[this.lodgeLevel() - 1]) || 0;
+    }
+
+    buildTargets() {
+      const out = [];
+      (EL.RAID_BASES || []).forEach(b => out.push({ id: b.id, name: b.name, reward: b.reward || null, layout: b.layout, imported: false }));
+      this.home.importedBases.forEach(b => out.push(b));
+      return out;
+    }
+
+    saveArmy() {
+      if (EL.Summoner && EL.Summoner.setArmy) {
+        EL.Summoner.setArmy(this.home, this.army.slice());
+        if (this.st.army) this.army = this.st.army.slice();
+      } else this.st.army = this.army.slice();
+      this.armySel = Math.min(this.armySel, Math.max(0, this.army.length - 1));
+    }
+
+    say(text, color) { this.flash = { text: text || '', color: color || GREY }; if (this.flashTxt) this.flashTxt.setText(this.flash.text).setColor(this.flash.color); }
+
+    // ------------------------------------------------------------ army actions
+    addType(t) {
+      const max = (EL.SUMMON && EL.SUMMON.armySlots) || 6;
+      if (this.army.length >= max) { this.say('Army is full (' + max + ' slots)', RED); this.redraw(); return; }
+      this.army.push(t); this.armySel = this.army.length - 1; this.saveArmy(); this.say('', GREY); this.redraw();
+    }
+    removeSel() {
+      if (!this.army.length) return;
+      this.army.splice(this.armySel, 1); this.saveArmy(); this.redraw();
+    }
+    moveSel(d) {
+      const i = this.armySel, j = i + d;
+      if (j < 0 || j >= this.army.length) return;
+      const t = this.army[i]; this.army[i] = this.army[j]; this.army[j] = t;
+      this.armySel = j; this.saveArmy(); this.redraw();
+    }
+
+    // ------------------------------------------------------------ actions
+    raid() {
+      const t = this.targets[this.tSel];
+      if (!t) { this.say('Pick a target first', RED); return; }
+      if (!this.army.length) { this.say('Add at least one minion to your army', RED); this.pane = 'army'; this.redraw(); return; }
+      const home = this.home;
+      this.saveArmy();
+      this.scene.stop();
+      home.startRaid({ id: t.id || null, name: t.name, reward: t.imported ? null : (t.reward || null), layout: t.layout });
+    }
+
+    back() {
+      const home = this.home;
+      if (home && home.closeLodge) home.closeLodge();
+      if (this.scene.isActive('Lodge')) this.scene.stop();
+    }
+
+    onKey(ev) {
+      const k = (ev.key || '').toLowerCase();
+      if (k === 'enter') { this.raid(); return; }
+      if (k === 'b') { this.back(); return; }
+      if (k === 'y') { this.copyExport(); return; }
+      if (k === 'i') { if (this.importArea) { this.importArea.focus(); ev.preventDefault && ev.preventDefault(); } return; }
+      if (k === 'arrowleft' || k === 'a') { this.pane = 'army'; this.redraw(); return; }
+      if (k === 'arrowright' || k === 'd') { this.pane = 'target'; this.redraw(); return; }
+      if (k === 'arrowup' || k === 'w') { this.step(-1); return; }
+      if (k === 'arrowdown' || k === 's') { this.step(1); return; }
+      if (k === 'q') { this.moveSel(-1); return; }
+      if (k === 'e') { this.moveSel(1); return; }
+      if (k === 'x' || k === 'delete' || k === 'backspace') { this.removeSel(); return; }
+      if (/^[1-9]$/.test(k)) { const t = this.types()[parseInt(k, 10) - 1]; if (t) this.addType(t); }
+    }
+
+    step(d) {
+      if (this.pane === 'army') {
+        if (!this.army.length) return;
+        this.armySel = (this.armySel + d + this.army.length) % this.army.length;
+      } else {
+        if (!this.targets.length) return;
+        this.tSel = (this.tSel + d + this.targets.length) % this.targets.length;
+      }
+      this.redraw();
+    }
+
+    // ------------------------------------------------------------ drawing
+    redraw() {
+      this.dyn.forEach(o => o.destroy()); this.dyn = [];
+      const SM = EL.SUMMON || {}, max = SM.armySlots || 6;
+      const armyActive = this.pane === 'army';
+
+      // army rows
+      this.dynText(272, 114, 'Slot order = summon order  (' + this.army.length + '/' + max + ')', 12, GREY, false);
+      for (let i = 0; i < max; i++) {
+        const y = 140 + i * 34, t = this.army[i], sel = armyActive && i === this.armySel;
+        const bg = this.add.image(272, y, sel ? 'btnSel' : 'btn').setDisplaySize(480, 30).setInteractive({ useHandCursor: true });
+        bg.setAlpha(t ? 1 : 0.35);
+        bg.on('pointerdown', (p, lx, ly, ev) => { if (ev && ev.stopPropagation) ev.stopPropagation(); this.pane = 'army'; if (t) this.armySel = i; this.redraw(); });
+        this.dyn.push(bg);
+        if (t) {
+          const tex = 'enemy_' + t;
+          if (this.textures.exists(tex)) {
+            const ic = this.add.image(50, y, tex); ic.setScale(Math.min(1, 24 / Math.max(ic.width, ic.height, 1))); this.dyn.push(ic);
+          }
+          this.dynText(74, y, (i + 1) + '. ' + t, 16, '#ffffff', true, 0);
+          this.dynText(500, y, this.cost(t) + ' energy', 14, VIOLET, true, 1);
+        } else this.dynText(74, y, (i + 1) + '. (empty)', 14, GREY, false, 0);
+      }
+      const rowsEnd = 140 + max * 34;
+      const hasSel = this.army.length > 0;
+      this.dynBtn(110, rowsEnd + 6, 160, 30, 'Move up [Q]', 13, () => { this.pane = 'army'; this.moveSel(-1); }, hasSel && this.armySel > 0);
+      this.dynBtn(272, rowsEnd + 6, 160, 30, 'Move down [E]', 13, () => { this.pane = 'army'; this.moveSel(1); }, hasSel && this.armySel < this.army.length - 1);
+      this.dynBtn(434, rowsEnd + 6, 160, 30, 'Remove [X]', 13, () => { this.pane = 'army'; this.removeSel(); }, hasSel);
+
+      // add buttons
+      const types = this.types();
+      const ay = rowsEnd + 50;
+      types.forEach((t, i) => {
+        const x = 150 + (i % 2) * 244, y = ay + Math.floor(i / 2) * 34;
+        this.dynBtn(x, y, 232, 30, '+ ' + t + '  ' + this.cost(t) + ' [' + (i + 1) + ']', 13, () => this.addType(t), this.army.length < max);
+      });
+      const total = this.army.reduce((n, t) => n + this.cost(t), 0), en = this.raidEnergy();
+      this.dynText(272, 620, 'Army cost ' + total + '   |   Raid energy ' + en + (total > en ? '  (more than you can deploy at once)' : ''),
+        13, total > en ? RED : GOLD, true);
+
+      // targets
+      const n = this.targets.length;
+      if (this.tSel < this.tTop) this.tTop = this.tSel;
+      if (this.tSel >= this.tTop + ROWS) this.tTop = this.tSel - ROWS + 1;
+      for (let k = 0; k < ROWS; k++) {
+        const i = this.tTop + k, t = this.targets[i];
+        if (!t) break;
+        const y = 126 + k * 40, sel = i === this.tSel;
+        const bg = this.add.image(772, y, sel ? 'btnSel' : 'btn').setDisplaySize(448, 36).setInteractive({ useHandCursor: true });
+        bg.setAlpha(armyActive && sel ? 0.7 : 1);
+        bg.on('pointerdown', (p, lx, ly, ev) => { if (ev && ev.stopPropagation) ev.stopPropagation(); this.pane = 'target'; this.tSel = i; this.redraw(); });
+        this.dyn.push(bg);
+        const lv = (t.layout && t.layout.core && t.layout.core.level) || 1;
+        this.dynText(556, y - 7, t.name, 15, '#ffffff', true, 0);
+        this.dynText(556, y + 9, 'Core Lv ' + lv + (t.imported ? '  (imported)' : ''), 11, GREY, false, 0);
+        let rw, rc = GOLD;
+        if (t.imported) { rw = 'no reward'; rc = GREY; }
+        else if (this.st.raidsWon && this.st.raidsWon[t.id]) { rw = 'won'; rc = GREEN; }
+        else if (t.reward) rw = '+' + (t.reward.power || 0) + ' EP  +' + (t.reward.matter || 0) + ' EM';
+        else { rw = 'no reward'; rc = GREY; }
+        this.dynText(988, y, rw, 13, rc, true, 1);
+      }
+      if (this.tTop > 0) this.dynText(772, 108, 'more above (W)', 10, GREY, false);
+      if (this.tTop + ROWS < n) this.dynText(772, 126 + ROWS * 40 - 8, 'more below (S)', 10, GREY, false);
+      if (!n) this.dynText(772, 200, 'No targets yet. Import a base code below.', 14, GREY, false);
+
+      // footer
+      this.flashTxt = this.dynText(EL.W / 2, 666, this.flash.text, 15, this.flash.color, true);
+      this.dynBtn(200, 724, 260, 48, 'Back [B]', 22, () => this.back(), true, 'btnWave');
+      this.dynBtn(740, 724, 340, 48, 'Raid! [Enter]', 24, () => this.raid(), this.army.length > 0 && n > 0, 'btnWave');
+      this.dynText(EL.W / 2, 696, 'W/S pick   A/D switch Army and Targets   1-' + Math.max(1, types.length) + ' add a minion   Y copy my base   I import', 11, GREY, false);
+    }
+
+    // ------------------------------------------------------------ DOM (export / import)
+    buildDom() {
+      const css = document.createElement('style');
+      css.textContent =
+        '.ekl{position:fixed;box-sizing:border-box;overflow:hidden;color:#e8ecff;font-family:system-ui,Segoe UI,Arial,sans-serif;z-index:50}' +
+        '.ekl *{box-sizing:border-box;font-family:inherit}' +
+        '.ekl label{display:block;color:#9aa3c7;margin:2px 0}' +
+        '.ekl textarea{width:100%;height:46px;resize:none;background:#12152a;color:#e8ecff;border:1px solid #3a4272;border-radius:4px;padding:3px 5px;font:11px monospace}' +
+        '.ekl button{background:#2b3354;color:#fff;border:1px solid #5a648f;border-radius:5px;padding:3px 9px;margin:2px 4px 2px 0;cursor:pointer;font-weight:600;font-size:inherit}' +
+        '.ekl button:hover{background:#3b4574}.ekl .m{min-height:16px;font-weight:600}';
+      const mk = (tag, props) => {
+        const e = document.createElement(tag);
+        if (props) Object.keys(props).forEach(k => { if (k === 'text') e.textContent = props[k]; else e[k] = props[k]; });
+        return e;
+      };
+      const root = mk('div', { className: 'ekl' });
+      root.appendChild(css);
+      this.root = root;
+      const btn = (label, fn) => { const b = mk('button', { text: label, type: 'button' }); b.addEventListener('click', () => { fn(); b.blur(); }); return b; };
+
+      root.appendChild(mk('label', { text: 'Export my base (code to share)' }));
+      this.exportArea = mk('textarea', { readOnly: true });
+      let code = '';
+      try { code = EL.BaseCode && EL.BaseCode.encode ? EL.BaseCode.encode(this.st) : ''; } catch (e) { code = ''; }
+      this.exportArea.value = code || '(base code not available)';
+      root.appendChild(this.exportArea);
+      root.appendChild(btn('Copy [Y]', () => this.copyExport()));
+
+      root.appendChild(mk('label', { text: 'Import base code (paste, then Load)' }));
+      this.importArea = mk('textarea', { placeholder: 'EK1:...' });
+      root.appendChild(this.importArea);
+      root.appendChild(btn('Load [Enter in box]', () => this.doImport()));
+      root.appendChild(btn('Focus box [I]', () => this.importArea.focus()));
+      this.domMsg = mk('div', { className: 'm' });
+      root.appendChild(this.domMsg);
+
+      root.addEventListener('keydown', e => {
+        e.stopPropagation();
+        if (e.key === 'Tab') { e.preventDefault(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); return; }
+        if (e.key === 'Enter' && e.target === this.importArea) { e.preventDefault(); this.doImport(); }
+      });
+      document.body.appendChild(root);
+      this.placeDom();
+    }
+
+    placeDom() {
+      if (!this.root || !this.game || !this.game.canvas) return;
+      const r = this.game.canvas.getBoundingClientRect(), s = r.width / EL.W;
+      const st = this.root.style;
+      st.left = (r.left + 548 * s) + 'px'; st.top = (r.top + 424 * s) + 'px';
+      st.width = (448 * s) + 'px'; st.height = (222 * s) + 'px';
+      st.fontSize = Math.max(9, 12 * s) + 'px';
+    }
+
+    domSay(text, color) { if (this.domMsg) { this.domMsg.textContent = text || ''; this.domMsg.style.color = color || '#9aa3c7'; } }
+
+    copyExport() {
+      const a = this.exportArea; if (!a) return;
+      const ok = () => this.domSay('Copied.', '#7dffb0');
+      const fallback = () => { a.focus(); a.select(); try { document.execCommand('copy'); ok(); } catch (e) { this.domSay('Press Ctrl+C to copy.', '#ffd34d'); } a.blur(); };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(a.value).then(ok, fallback);
+      else fallback();
+    }
+
+    doImport() {
+      const str = (this.importArea.value || '').trim();
+      if (!str) { this.domSay('Paste a base code first.', '#ff7a6a'); return; }
+      if (!EL.BaseCode || !EL.BaseCode.decode) { this.domSay('Importing is not available.', '#ff7a6a'); return; }
+      let res;
+      try { res = EL.BaseCode.decode(str); } catch (e) { res = 'Could not read that code.'; }
+      if (typeof res === 'string' || !res) { this.domSay(typeof res === 'string' ? res : 'Could not read that code.', '#ff7a6a'); return; }
+      const t = { id: null, name: res.name || 'Imported base', reward: null, layout: res, imported: true };
+      this.home.importedBases.push(t);
+      this.targets = this.buildTargets();
+      this.tSel = this.targets.length - 1; this.pane = 'target';
+      this.importArea.value = '';
+      this.domSay('Loaded: ' + t.name + ' (no reward)', '#7dffb0');
+      this.importArea.blur();
+      this.redraw();
+    }
+
+    cleanup() {
+      if (this.cleaned) return; this.cleaned = true;
+      window.removeEventListener('resize', this.onResize);
+      if (this.scale) this.scale.off('resize', this.onResize);
+      if (this.root && this.root.parentNode) this.root.parentNode.removeChild(this.root);
+      this.root = null;
+    }
+  };
+})();

@@ -6,7 +6,7 @@ window.EL = window.EL || {};
 
 EL.Save = {
   KEY: 'elemental-siege-save-v1',   // from the game's first name; kept so existing saves still load
-  DEFAULTS: { best: 0, bestWave: 0, games: 0, kills: 0 },
+  DEFAULTS: { best: 0, bestWave: 0, games: 0, kills: 0, raidsWon: {} },
 
   load() {
     let data = {};

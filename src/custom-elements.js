@@ -187,23 +187,25 @@ EL.CUSTOM_ELEMENTS = [
     }
   },
   {
-    "id": "stream",
-    "name": "Stream",
-    "color": "#4fd1c5",
-    "recipe": ["aether", "water"],
-    "power": 95,
+    "id": "spring",
+    "name": "Water Spring",
+    "color": "#7fe3ff",
+    "recipe": ["water", "aether"],
+    "power": 60,
     "unlock": 0,
-    "desc": "Chaining current that pushes back",
+    "desc": "Cheaper water magic nearby",
     "strongVs": ["fire"],
     "weakVs": ["earth"],
     "tower": null,
     "tile": {
-      "name": "Stream", "kind": "terrain", "power": 20,
-      "desc": "Current that slows and carries minions back",
+      "name": "Water Spring", "kind": "terrain", "power": 15,
+      "desc": "Water elements nearby cost 30% less Power",
       "dps": 0, "dpsMult": { "other": 1 }, "dpsFlyers": false,
-      "slow": 0.15, "slowMult": { "other": 1 }, "slowFlyers": false,
+      "slow": 0, "slowMult": { "other": 1 }, "slowFlyers": false,
       "hp": 80, "resist": {}, "passBy": [],
-      "push": 25, "pushDir": "back", "pushFlyers": false
+      "push": 0, "pushDir": "away", "pushFlyers": false,
+      "blind": 0, "blindFlyers": false,
+      "discount": 0.3, "discountRadius": 2, "discountFor": "water"
     }
   },
   {

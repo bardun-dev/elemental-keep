@@ -149,6 +149,37 @@ window.EL = window.EL || {};
       g.fillTriangle(3, 5, 4.5, 2.5, 1.5, 2.5); g.fillTriangle(15, 5, 16.5, 2.5, 13.5, 2.5);
     });
 
+    // v11 raid/summon effects and icons
+    make(scene, 'fx_ally', 16, 10, g => {
+      g.fillStyle(0x7dffb0, 0.3); g.fillEllipse(8, 5, 16, 10);
+      g.fillStyle(0x1d6b3a, 1); g.fillTriangle(1, 7, 8, 0, 15, 7); g.fillTriangle(4, 7, 8, 3, 12, 7);
+      g.fillStyle(0x7dffb0, 1); g.fillTriangle(2, 6, 8, 1, 14, 6); g.fillStyle(0x1d6b3a, 1); g.fillTriangle(5, 7, 8, 3.5, 11, 7);
+      g.fillStyle(0xeafff2, 1); g.fillRect(7, 8, 2, 2);
+    });
+    make(scene, 'fx_summon', T, T, g => {
+      g.lineStyle(5, 0x9b5de5, 0.35); g.strokeCircle(24, 24, 20);
+      g.lineStyle(3, 0xd9b8ff, 0.9); g.strokeCircle(24, 24, 18);
+      g.lineStyle(2, 0xffffff, 1); g.strokeCircle(24, 24, 14);
+      g.fillStyle(0xffffff, 0.35); g.fillCircle(24, 24, 10);
+      g.fillStyle(0xffffff, 1); g.fillTriangle(24, 8, 26, 24, 22, 24); g.fillTriangle(24, 40, 26, 24, 22, 24);
+      g.fillTriangle(8, 24, 24, 22, 24, 26); g.fillTriangle(40, 24, 24, 22, 24, 26);
+    });
+    make(scene, 'deploy_zone', T, T, g => {
+      g.fillStyle(0x9b5de5, 0.22); g.fillRect(0, 0, T, T);
+      g.fillStyle(0xc77dff, 0.12); g.fillRect(4, 4, T - 8, T - 8);
+      g.lineStyle(2, 0xc77dff, 0.7); g.strokeRect(1, 1, T - 2, T - 2);
+      g.fillStyle(0xe6ccff, 0.8);
+      g.fillRect(0, 0, 5, 2); g.fillRect(0, 0, 2, 5); g.fillRect(43, 0, 5, 2); g.fillRect(46, 0, 2, 5);
+      g.fillRect(0, 46, 5, 2); g.fillRect(0, 43, 2, 5); g.fillRect(43, 46, 5, 2); g.fillRect(46, 43, 2, 5);
+    });
+    make(scene, 'icon_summoner', 24, 24, g => {
+      g.fillStyle(0x9b5de5, 0.3); g.fillCircle(12, 12, 12);
+      g.lineStyle(2, 0xd9b8ff, 1); g.strokeCircle(12, 12, 9);
+      g.fillStyle(0x7dffb0, 1);
+      g.fillTriangle(12, 4, 15, 12, 9, 12); g.fillTriangle(12, 20, 15, 12, 9, 12);
+      g.fillStyle(0xffffff, 1); g.fillCircle(12, 12, 2);
+    });
+
     // --- element tiles (v3): placed straight on the grass ----------------------
     make(scene, 'tile_water', T, T, g => {
       g.fillStyle(0x1f6fb5, 1);   g.fillRoundedRect(1, 2, 46, 44, 14);   // wet bank
@@ -225,6 +256,35 @@ window.EL = window.EL || {};
       g.fillStyle(0x16535a, 1); g.fillCircle(24, 24, 11);
       g.fillStyle(0x2fe0d0, 1); g.fillCircle(24, 24, 8);
       g.fillStyle(0xffffff, 0.8); g.fillCircle(21, 21, 2.5); g.fillCircle(27, 26, 1.5);
+    });
+    // v11: Summoner's Lodge (2x2): stone hut with glowing runes and a summoning circle
+    make(scene, 'lodge', T * 2, T * 2, g => {
+      g.fillStyle(0x000000, 0.3); g.fillEllipse(48, 87, 86, 12);
+      // summoning circle on the ground
+      g.lineStyle(2, 0x9b5de5, 0.8); g.strokeEllipse(48, 80, 76, 14);
+      g.lineStyle(1, 0x7dffb0, 0.8); g.strokeEllipse(48, 80, 56, 9);
+      g.fillStyle(0x7dffb0, 1); g.fillRect(11, 79, 3, 3); g.fillRect(82, 79, 3, 3); g.fillRect(46, 85, 4, 2);
+      // hut walls
+      g.fillStyle(0x4a3a5c, 1); g.fillRoundedRect(16, 40, 64, 38, 5);
+      g.fillStyle(0x6a5580, 1); g.fillRoundedRect(16, 40, 64, 32, 5);
+      g.fillStyle(0x3a2d4a, 1); g.fillRect(18, 56, 60, 1.5); g.fillRect(36, 42, 1.5, 14); g.fillRect(60, 42, 1.5, 14);
+      // roof
+      g.fillStyle(0x2d1f45, 1); g.fillTriangle(8, 44, 88, 44, 48, 8);
+      g.fillStyle(0x5b2f9a, 1); g.fillTriangle(8, 44, 48, 44, 48, 8);
+      g.fillStyle(0x7d4fc4, 1); g.fillTriangle(48, 8, 48, 20, 28, 30);
+      g.fillStyle(0x3a2266, 1); g.fillRect(8, 43, 80, 3);
+      // roof rune and tip crystal
+      g.fillStyle(0x7dffb0, 1); g.fillTriangle(48, 20, 53, 28, 43, 28); g.fillTriangle(43, 28, 53, 28, 48, 36);
+      g.fillStyle(0xd9b8ff, 1); g.fillTriangle(48, 0, 52, 8, 44, 8);
+      g.fillStyle(0xffffff, 0.8); g.fillCircle(48, 5, 1.5);
+      // door with green glow
+      g.fillStyle(0x7dffb0, 0.35); g.fillRoundedRect(35, 51, 26, 27, 8);
+      g.fillStyle(0x1c1530, 1); g.fillRoundedRect(38, 54, 20, 24, 7);
+      g.fillStyle(0x7dffb0, 0.9); g.fillRoundedRect(42, 60, 12, 18, 5);
+      // glowing runes on walls
+      g.fillStyle(0xc77dff, 1);
+      g.fillRect(22, 48, 2, 7); g.fillRect(25, 50, 4, 2); g.fillRect(68, 48, 2, 7); g.fillRect(66, 52, 4, 2);
+      g.fillStyle(0x7dffb0, 1); g.fillCircle(24, 64, 2); g.fillCircle(72, 64, 2);
     });
     // v9: Elemental Cistern (stores Matter)
     make(scene, 'cistern', T * 2, T * 2, g => {
@@ -472,6 +532,14 @@ window.EL = window.EL || {};
       g.fillStyle(0x000000, 0.22); g.fillCircle(20, 22, 12);
       g.fillStyle(col, 0.55); g.fillCircle(20, 20, 12);
       g.lineStyle(2, 0xffffff, 0.8); g.strokeCircle(20, 20, 16);
+      if (id === 'spring') {
+        // water drop over ripples, with an aether sparkle
+        g.lineStyle(1.5, light, 0.9); g.strokeEllipse(20, 27, 20, 8); g.strokeEllipse(20, 27, 11, 4);
+        g.fillStyle(0xffffff, 1); g.fillCircle(20, 19, 5); g.fillTriangle(15.3, 17.5, 24.7, 17.5, 20, 8);
+        g.fillStyle(dark, 1); g.fillCircle(18.5, 20, 1.5);
+        g.fillStyle(0xd9b8ff, 1); g.fillTriangle(30, 11, 31.5, 15, 28.5, 15); g.fillTriangle(30, 19, 31.5, 15, 28.5, 15);
+        return;
+      }
       // two-tone orb with swirl
       g.fillStyle(dark, 1); g.fillCircle(20, 20, 8);
       g.fillStyle(light, 1); g.fillCircle(18, 18, 5.5);
@@ -482,7 +550,24 @@ window.EL = window.EL || {};
     const baseIds = ['water', 'air', 'earth', 'fire', 'aether'];
     const tkey = 'tile_' + id;
     if (id === 'water' || id === 'air' || id === 'earth' || id === 'fire') return;
-    if (tileKind === 'terrain') {
+    if (id === 'spring') {
+      redo(tkey, T, T, g => {
+        g.fillStyle(0x000000, 0.25); g.fillEllipse(24, 41, 42, 8);
+        // stone ring
+        g.fillStyle(0x4f5566, 1); g.fillCircle(24, 24, 22);
+        g.fillStyle(0x7b8296, 1); g.fillCircle(24, 23, 21);
+        g.fillStyle(0x9aa1b6, 1);
+        [0, 1, 2, 3, 4, 5, 6, 7].forEach(i => { const a = i * Math.PI / 4 + 0.2; g.fillCircle(24 + Math.cos(a) * 18, 23 + Math.sin(a) * 18, 4); });
+        // water
+        g.fillStyle(0x2a7fb0, 1); g.fillCircle(24, 24, 15);
+        g.fillStyle(col, 1); g.fillCircle(24, 24, 13);
+        g.lineStyle(1.5, 0xffffff, 0.85); g.strokeCircle(24, 24, 10); g.strokeCircle(24, 24, 6);
+        g.lineStyle(1, 0xd9f6ff, 0.7); g.strokeCircle(24, 24, 12.5);
+        // bubbles and central spout
+        g.fillStyle(0xffffff, 0.95); g.fillCircle(24, 24, 2.5); g.fillCircle(30, 18, 1.8); g.fillCircle(18, 29, 1.5); g.fillCircle(31, 30, 1.2);
+        g.fillStyle(0xd9b8ff, 1); g.fillRect(23, 14, 2, 2); g.fillRect(14, 20, 2, 2);
+      });
+    } else if (tileKind === 'terrain') {
       const rim = mix(col, 0x000000, 0.4), mid = mix(col, 0x000000, 0.15), hi = mix(col, 0xffffff, 0.4);
       redo(tkey, T, T, g => {
         g.fillStyle(rim, 1);   g.fillRoundedRect(1, 2, 46, 44, 14);

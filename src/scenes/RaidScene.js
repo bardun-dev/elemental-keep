@@ -1,0 +1,205 @@
+// RaidScene.js — OWNER: lead (integrator)
+// The player attacks another base with the Summoner. The enemy base is built from a layout
+// (EL.BaseCode.build); the player's summoned minions live in state.minions, so the normal minion AI
+// attacks the enemy structures while the enemy towers, Core bolt and tiles fight back.
+// See docs/DESIGN.md "v11: Raids".
+window.EL = window.EL || {};
+
+EL.RaidScene = class extends Phaser.Scene {
+  constructor() { super('Raid'); }
+
+  init(data) {
+    this.home = data.home;
+    this.target = data.target;
+  }
+
+  create() {
+    this.isRaid = true;
+    this.left = false;          // the scene object is reused between raids
+    this.paused = false;
+    const grid = [], terrain = [];
+    for (let r = 0; r < EL.ROWS; r++) { grid.push(new Array(EL.COLS).fill(null)); terrain.push(new Array(EL.COLS).fill(null)); }
+    const home = this.home.state;
+    const lodge = home.structures.find(b => b.kind === 'lodge' && !b.dead);
+    const lv = lodge ? lodge.level : 1;
+    const energy = EL.SUMMON.attackEnergy[Math.min(lv, EL.SUMMON.attackEnergy.length) - 1];
+    const army = (home.army && home.army.length ? home.army : EL.SUMMON.defaultArmy).slice();
+    const types = army.filter((t, i) => army.indexOf(t) === i);   // unique, in army order
+    this.state = {
+      power: 0, matter: 0, score: 0, wave: 0, kills: 0, cleared: 0, phase: 'wave',
+      grid, terrain, structures: [], minions: [], projectiles: [], beams: [], rings: [], allies: [],
+      spawnQueue: [], spawnTimer: 0, spawnInterval: 1000, hpScale: 1, wellTimer: 0, conduitTimer: 0,
+      wavesDone: {}, waveId: null, army: army,
+      pick: null, selected: null, cursor: { c: 0, r: Math.floor(EL.ROWS / 2) }, core: null, over: false,
+      raid: { energy, maxEnergy: energy, army: types, pick: 0, target: this.target, over: false,
+              lodgeLevel: lv }
+    };
+    this.paused = false;
+
+    this.cameras.main.setBackgroundColor('#140d20');
+    for (let r = 0; r < EL.ROWS; r++) for (let c = 0; c < EL.COLS; c++) {
+      this.add.image(EL.GRID_X + c * EL.TILE, EL.GRID_Y + r * EL.TILE, 'tile' + ((r + c) % 2)).setOrigin(0).setDepth(-10);
+    }
+    this.fx = this.add.graphics().setDepth(5000);
+    this.bars = this.add.graphics().setDepth(6000);
+    this.cursorG = this.add.graphics().setDepth(4000);
+
+    EL.BaseCode.build(this, this.target.layout);
+    this.state.core = this.state.structures.find(b => b.kind === 'core') || this.state.core;
+
+    // Deploy zone overlay: every cell the Summoner may deploy on.
+    const probe = this.pickType() || 'slime';
+    this.zone = [];
+    for (let r = 0; r < EL.ROWS; r++) for (let c = 0; c < EL.COLS; c++) {
+      if (this.inZone(probe, c, r)) this.zone.push(this.add.image(EL.GRID_X + c * EL.TILE, EL.GRID_Y + r * EL.TILE, 'deploy_zone').setOrigin(0).setDepth(-5));
+    }
+
+    EL.RaidHud.create(this);
+    this.setupInput();
+  }
+
+  // A cell is in the zone when canDeploy would only object to the energy or the timer.
+  inZone(type, c, r) {
+    const res = EL.Summoner.canDeploy(this, type, c, r);
+    return res === true || (typeof res === 'string' && /energy|wait|ready|cooldown/i.test(res));
+  }
+
+  setupInput() {
+    const kb = this.input.keyboard;
+    kb.addCapture('UP,DOWN,LEFT,RIGHT,ENTER');
+    kb.on('keydown', ev => this.onKey(ev));
+    this.events.once('shutdown', () => { kb.removeAllListeners('keydown'); this.input.off('pointermove'); this.input.off('pointerdown'); });
+    this.input.on('pointermove', p => {
+      const t = EL.Structures.tileAt(p.x, p.y);
+      if (EL.Structures.inGrid(t.c, t.r)) this.state.cursor = t;
+    });
+    this.input.on('pointerdown', (p, over) => {
+      if (over && over.length) return;          // a HUD button took it
+      if (this.paused || this.state.raid.over) return;
+      const t = EL.Structures.tileAt(p.x, p.y);
+      if (!EL.Structures.inGrid(t.c, t.r)) return;
+      this.state.cursor = t;
+      this.deployAtCursor();
+    });
+  }
+
+  onKey(ev) {
+    const s = this.state, k = ev.key.toLowerCase();
+    if (s.raid.over) { if (k === 'enter' || k === ' ') this.leave(); return; }
+    if (k === 'p') { this.togglePause(); return; }
+    if (this.paused) return;
+    if (k === 'r') { this.retreat(); return; }
+    const idx = '123456789'.slice(0, s.raid.army.length).indexOf(k);
+    if (idx >= 0 && k.length === 1) { this.pickArmy(s.raid.army[idx]); return; }
+    const moves = { arrowleft: [-1, 0], a: [-1, 0], arrowright: [1, 0], d: [1, 0], arrowup: [0, -1], w: [0, -1], arrowdown: [0, 1], s: [0, 1] };
+    if (moves[k]) {
+      s.cursor = {
+        c: Phaser.Math.Clamp(s.cursor.c + moves[k][0], 0, EL.COLS - 1),
+        r: Phaser.Math.Clamp(s.cursor.r + moves[k][1], 0, EL.ROWS - 1)
+      };
+      return;
+    }
+    if (k === 'enter' || k === ' ') this.deployAtCursor();
+  }
+
+  // state.raid.pick is an index into state.raid.army (the raid HUD sets it the same way).
+  pickType() { const r = this.state.raid; return r.army[r.pick] || null; }
+  pickArmy(type) { const i = this.state.raid.army.indexOf(type); if (i >= 0) this.state.raid.pick = i; }
+
+  deployAtCursor() {
+    const s = this.state, { c, r } = s.cursor, type = this.pickType();
+    if (!type) return;
+    const ok = EL.Summoner.canDeploy(this, type, c, r);
+    if (ok !== true) { this.say(ok); return; }
+    const x = EL.GRID_X + (c + 0.5) * EL.TILE, y = EL.GRID_Y + (r + 0.5) * EL.TILE;
+    const res = EL.Summoner.deploy(this, type, x, y);   // plays its own fx_summon ring
+    if (typeof res === 'string') this.say(res);
+  }
+
+  say(msg) {
+    const { c, r } = this.state.cursor;
+    EL.Combat.floatText(this, EL.GRID_X + (c + 0.5) * EL.TILE, EL.GRID_Y + r * EL.TILE, msg, '#ff8a7a');
+  }
+
+  togglePause() {
+    this.paused = !this.paused;
+    if (this.hud && this.hud.pause) this.hud.pause.setVisible(this.paused);
+    if (this.paused) this.tweens.pauseAll(); else this.tweens.resumeAll();
+  }
+
+  // Called by EL.Structures when the enemy Core falls.
+  onEnemyCoreDestroyed() { this.finish(true); }
+  // Defensive: if any module still calls endGame in a raid, treat it as the enemy Core falling.
+  endGame() { this.finish(true); }
+
+  retreat() { if (!this.state.raid.over) this.finish(false); }
+
+  finish(won) {
+    const raid = this.state.raid;
+    if (raid.over) return;
+    raid.over = true; raid.won = won;
+    this.state.over = true;
+    EL.RaidHud.result(this, won);
+  }
+
+  leave() {
+    if (this.left) return;      // the result banner and the scene's own keys can both call this
+    this.left = true;
+    const won = !!this.state.raid.won;
+    const home = this.home;
+    this.scene.stop();
+    home.endRaid({ won, target: this.target });
+  }
+
+  update(time, delta) {
+    const s = this.state;
+    if (!s.raid.over && !this.paused) {
+      const dt = Math.min(delta, 50);
+      EL.Summoner.update(this, dt);
+      EL.Minions.update(this, dt);
+      EL.Towers.update(this, dt);
+      EL.Combat.update(this, dt);
+      EL.Structures.update(this, dt);
+      if (!s.raid.over && this.isDefeated()) this.finish(false);
+      this.fx.clear();
+      EL.Combat.drawFx(this, dt);
+      this.drawBars();
+      this.drawCursor();
+    }
+    EL.RaidHud.update(this);
+  }
+
+  // Defeat: nobody left fighting and not enough energy to summon anything.
+  isDefeated() {
+    const s = this.state;
+    if (s.minions.some(m => !m.dead)) return false;
+    const costs = s.raid.army.map(t => EL.Summoner.armyCost(t));
+    return !costs.some(cst => cst <= s.raid.energy);
+  }
+
+  drawBars() {
+    const g = this.bars, s = this.state;
+    g.clear();
+    const bar = (x, y, w, k, col) => {
+      g.fillStyle(0x000000, 0.6); g.fillRect(x - w / 2 - 1, y - 1, w + 2, 6);
+      g.fillStyle(col, 1); g.fillRect(x - w / 2, y, w * Math.max(0, k), 4);
+    };
+    for (const b of s.structures) {
+      const top = b.y - b.size * EL.TILE / 2;
+      if (b.hp < b.maxHp) bar(b.x, top - 2, b.kind === 'core' ? 80 : 36, b.hp / b.maxHp, 0xff6a5a);
+    }
+    for (const e of s.minions) {
+      if (e.hp < e.maxHp) bar(e.x, e.y - e.size - (e.flying ? 30 : 12), 26, e.hp / e.maxHp, 0x5fe08a);
+    }
+  }
+
+  drawCursor() {
+    const s = this.state, g = this.cursorG, T = EL.TILE;
+    g.clear();
+    const { c, r } = s.cursor;
+    const type = this.pickType();
+    const ok = type && EL.Summoner.canDeploy(this, type, c, r) === true;
+    g.lineStyle(2, ok ? 0xc08aff : 0xff6a5a, 0.9);
+    g.strokeRect(EL.GRID_X + c * T + 1, EL.GRID_Y + r * T + 1, T - 2, T - 2);
+  }
+};

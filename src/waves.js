@@ -89,6 +89,7 @@ EL.Waves = {
     let msg = w.name + ' — ' + s.spawnQueue.length + ' minions';
     if (s.curReplay) msg += '\nReplay — no reward';
     EL.Hud.banner(scene, msg);
+    if (EL.Summoner) EL.Summoner.startDefence(scene);
   },
 
   call(scene) {
