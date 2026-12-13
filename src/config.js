@@ -67,14 +67,14 @@ EL.weakTo = function (el) {
 // so the player must be able to infuse before wave 1. Aether is the late-game prize.
 // Costs reflect strength: earth (big splash, ground only) and aether (chain) cost more.
 EL.ELEMENT_DEFS = {
-  water:  { name: 'Water',  category: 'element', power: 40, unlock: 0, desc: 'Splash that slows foes',
+  water:  { name: 'Water',  category: 'element', power: 10, unlock: 0, desc: 'Splash that slows foes',
     // Element tile (v3). tile.power = EP cost; cheaper than infusing (35-90) so it is a mid-game sink.
     // Strong vs Fire minions (burns them), Earth minions resist 25% of the slow.
     tile: { name: 'Water Pool', kind: 'terrain', power: 12, desc: 'Slows ground minions; burns Fire minions',
       dps: 8, dpsMult: { fire: 1, other: 0 }, dpsFlyers: false,
       slow: 0.4, slowMult: { earth: 0.25, other: 1 }, slowFlyers: false,
       hp: 0, resist: { other: 1 }, passBy: [] } },
-  air:    { name: 'Air',    category: 'element', power: 35, unlock: 0, desc: 'Rapid fire, x2 vs flyers',
+  air:    { name: 'Air',    category: 'element', power: 11, unlock: 0, desc: 'Rapid fire, x2 vs flyers',
     // Gust Field (v7): a utility tile, no damage. 10 EP (between Earth Block 8 and Water Pool 12)
     // because a 15 px random jostle every tilePulse (900 ms) only delays a little; it also hits flyers.
     tile: { name: 'Gust Field', kind: 'terrain', power: 10, desc: 'Weakly and randomly pushes enemies around',
@@ -82,19 +82,19 @@ EL.ELEMENT_DEFS = {
       slow: 0, slowMult: { other: 1 }, slowFlyers: false,
       hp: 0, resist: { other: 1 }, passBy: [],
       push: 15, pushDir: 'random', pushFlyers: true } },
-  earth:  { name: 'Earth',  category: 'element', power: 50, unlock: 0, desc: 'Big splash, ground only',
+  earth:  { name: 'Earth',  category: 'element', power: 12, unlock: 0, desc: 'Big splash, ground only',
     // Cheapest tile: a cheap block (80 hp, a few minion hits); Water minions erode it at half speed.
     tile: { name: 'Earth Block', kind: 'block', power: 8, desc: 'Cheap block; Air minions pass through',
       dps: 0, dpsMult: { other: 1 }, dpsFlyers: false,
       slow: 0, slowMult: { other: 1 }, slowFlyers: false,
       hp: 80, resist: { water: 0.5, other: 1 }, passBy: ['air'] } },
-  fire:   { name: 'Fire',   category: 'element', power: 45, unlock: 0, desc: 'Sets foes ablaze',
+  fire:   { name: 'Fire',   category: 'element', power: 11, unlock: 0, desc: 'Sets foes ablaze',
     // Priciest tile (18 EP): 10 dps to everything; x0.5 vs Water, x1.5 vs Air (cycle: water>fire>air).
     tile: { name: 'Fire Patch', kind: 'terrain', power: 18, desc: 'Burns every minion over it',
       dps: 10, dpsMult: { water: 0.5, air: 1.5, other: 1 }, dpsFlyers: true,
       slow: 0, slowMult: { other: 1 }, slowFlyers: false,
       hp: 0, resist: { other: 1 }, passBy: [] } },
-  aether: { name: 'Aether', category: 'element', power: 45, unlock: 0, desc: 'Arcs through 3 foes' }   // v13: 90 -> 45, level with Fire; damage lowered so it is not strictly best
+  aether: { name: 'Aether', category: 'element', power: 22, unlock: 0, desc: 'Arcs through 3 foes' }   // user-set 22 (Dev Mode, 2026-12-13)
 };
 
 // Dev Mode limits for tile numbers (about 0 to 2.5x the base tiles; defaults = a mid Fire Patch / Water Pool).
