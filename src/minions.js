@@ -6,20 +6,43 @@ window.EL = window.EL || {};
 EL.Minions = {
   spawn(scene, type, hpScale) {
     const d = EL.MINIONS[type];
-    const left = EL.GRID_X + 6, right = EL.GRID_X + EL.COLS * EL.TILE - 6;
-    const top = EL.GRID_Y + 6, bottom = EL.GRID_Y + EL.ROWS * EL.TILE - 6;
-    let x, y;
-    for (let tries = 0; tries < 10; tries++) {
+    const R = this.ring(scene);
+    const left = R.x0, right = R.x1, top = R.y0, bottom = R.y1;
+    let x = left, y = top;
+    for (let tries = 0; tries < 20; tries++) {
       switch (Phaser.Math.Between(0, 3)) {
         case 0: x = Phaser.Math.Between(left, right); y = top; break;
         case 1: x = Phaser.Math.Between(left, right); y = bottom; break;
         case 2: x = left; y = Phaser.Math.Between(top, bottom); break;
         default: x = right; y = Phaser.Math.Between(top, bottom);
       }
-      const tl = EL.Structures.tileAt(x, y), b = EL.Structures.at(scene, tl.c, tl.r);
-      if (!b || b.kind !== 'core') break;   // never spawn inside the Core
+      const tl = EL.Structures.tileAt(x, y);
+      const b = tl && EL.Structures.at(scene, tl.c, tl.r);
+      if (!b || b.dead) break;   // never spawn inside a structure or block
     }
     return this.spawnAt(scene, type, x, y, hpScale);
+  },
+
+  // The spawn / escape ring in pixels: baseBounds + EL.SPAWN.margin, at least minRadius from the Core centre,
+  // clamped to the map. Cheap: one pass over structures, no grid scan.
+  ring(scene) {
+    const sp = EL.SPAWN || { margin: 9, minRadius: 12 };
+    const core = scene.state.structures.find(b => b.kind === 'core' && !b.dead);
+    const sz = core ? (core.size || 1) : 1;
+    let bb = EL.Structures.baseBounds && EL.Structures.baseBounds(scene);
+    if (!bb) bb = core ? { c0: core.c, r0: core.r, c1: core.c + sz - 1, r1: core.r + sz - 1 }
+      : { c0: Math.floor(EL.COLS / 2), r0: Math.floor(EL.ROWS / 2), c1: Math.floor(EL.COLS / 2), r1: Math.floor(EL.ROWS / 2) };
+    let c0 = bb.c0 - sp.margin, r0 = bb.r0 - sp.margin, c1 = bb.c1 + sp.margin, r1 = bb.r1 + sp.margin;
+    const cc = core ? core.c + (sz - 1) / 2 : (bb.c0 + bb.c1) / 2, cr = core ? core.r + (sz - 1) / 2 : (bb.r0 + bb.r1) / 2;
+    c0 = Math.min(c0, Math.floor(cc - sp.minRadius)); c1 = Math.max(c1, Math.ceil(cc + sp.minRadius));
+    r0 = Math.min(r0, Math.floor(cr - sp.minRadius)); r1 = Math.max(r1, Math.ceil(cr + sp.minRadius));
+    c0 = Math.max(0, c0); r0 = Math.max(0, r0); c1 = Math.min(EL.COLS - 1, c1); r1 = Math.min(EL.ROWS - 1, r1);
+    const T = EL.TILE;
+    return {
+      c0, r0, c1, r1,
+      x0: EL.GRID_X + c0 * T + 6, x1: EL.GRID_X + (c1 + 1) * T - 6,
+      y0: EL.GRID_Y + r0 * T + 6, y1: EL.GRID_Y + (r1 + 1) * T - 6
+    };
   },
 
   // Spawn at an exact position (raid deploys, tests).
@@ -345,7 +368,8 @@ EL.Minions = {
   flee(scene, e, dt, mul) {
     const x0 = EL.GRID_X, x1 = EL.GRID_X + EL.COLS * EL.TILE;
     const y0 = EL.GRID_Y, y1 = EL.GRID_Y + EL.ROWS * EL.TILE;
-    const ds = [e.x - x0, x1 - e.x, e.y - y0, y1 - e.y];
+    const R = this.ring(scene);   // escape when past the spawn ring
+    const ds = [e.x - R.x0, R.x1 - e.x, e.y - R.y0, R.y1 - e.y];
     const m = Math.min(...ds), i = ds.indexOf(m);
     if (m <= 4) { this.escape(scene, e); return true; }
     const dir = [[-1, 0], [1, 0], [0, -1], [0, 1]][i];

@@ -268,7 +268,7 @@ window.EL = window.EL || {};
       root.appendChild(btn('Copy [Y]', () => this.copyExport()));
 
       root.appendChild(mk('label', { text: 'Import base code (paste, then Load)' }));
-      this.importArea = mk('textarea', { placeholder: 'EK1:...' });
+      this.importArea = mk('textarea', { placeholder: 'EK2:...' });
       root.appendChild(this.importArea);
       root.appendChild(btn('Load [Enter in box]', () => this.doImport()));
       root.appendChild(btn('Focus box [I]', () => this.importArea.focus()));

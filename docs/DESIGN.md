@@ -519,6 +519,44 @@ don't heal) repairs `EL.STRUCTURE_REGEN` x maxHp per second (fraction, e.g. 0.05
 ### Core level 2 allows 2 Mage Towers
 `STRUCTURES.core.levels[1].towers = 2` (the Lodge's defenders make up for it).
 
+## v12: Big map (200x200), camera zoom and pan
+
+### World and camera
+- `EL.COLS = EL.ROWS = 200`, `EL.TILE = 48` → the world is 9600 x 9600 px. `EL.GRID_X = EL.GRID_Y = 0`: grid
+  cells are **world** coordinates. The canvas stays 1024 x 768; the HUD stays in **screen** coordinates.
+- The Core starts at the map centre (`Math.floor((COLS - size) / 2)` as today → c = r = 98 for a 4x4 Core).
+- Two cameras (lead): `cameras.main` shows the world (zoom, scroll); `scene.uiCam` (zoom 1, never scrolls) shows
+  the HUD. Every object created inside `EL.Hud.create` / `EL.RaidHud.create` is HUD; any HUD object created later
+  (result banners, popups) must be passed through `scene.ui(obj)` (returns obj). Everything else is world.
+- `EL.VIEW = { zoomMin: 0.2, zoomMax: 2, zoomStep: 1.2, start: 1, panKeys: 900 /* px/s at zoom 1 */,
+  dragThreshold: 8, follow: 0.18 /* keep the cursor this fraction away from the screen edge */ }` (config).
+- Ground: one `TileSprite` of texture `'ground'` (art-director: 96x96 = 2x2 checker of the two tile colours) over the
+  whole world, plus a border line (lead). Never one image per cell.
+- Lead's scene API (both GameScene and RaidScene): `zoomBy(f, screenX?, screenY?)`, `zoomTo(z)`,
+  `centerOn(x, y)`, `centerOnCore()`, `ui(obj)`, `worldPoint(p)` (pointer → world).
+- Controls: mouse wheel / pinch zoom (toward the pointer); **+ / =** and **-** zoom; **H** centres on the Core;
+  drag (mouse or one finger, past `dragThreshold`) pans and does not click; arrow keys/WASD move the cursor and the
+  camera follows it. HUD buttons **+**, **-**, **Home** (ui-engineer) call `scene.zoomBy(EL.VIEW.zoomStep)`,
+  `scene.zoomBy(1/EL.VIEW.zoomStep)`, `scene.centerOnCore()`. Never Escape.
+
+### The base area: spawning and deploy zone
+- `EL.Structures.baseBounds(scene)` (base-builder) → `{ c0, r0, c1, r1 }`: the bounding box, in cells (inclusive),
+  of every living structure (Core, towers, cistern, conduit, lodge, block tiles) and every ground element tile.
+  Cheap: iterate `state.structures` and a terrain list, never all 40,000 cells. Cache per frame is fine.
+- **Minions spawn** on the border of `baseBounds` expanded by `EL.SPAWN.margin` (config, ~9 cells) and at least
+  `EL.SPAWN.minRadius` (~12) cells from the Core centre, clamped to the map (enemy-engineer). Thieves **escape** when
+  they get past that same ring (not the map edge). Knockback/blind walk stay clamped to the map.
+- **Raid deploy zone**: cells outside `baseBounds` expanded by `EL.SUMMON.deployInner` (~3) and inside it expanded
+  by `EL.SUMMON.deployOuter` (~7), inside the map and free (enemy-engineer, `canDeploy`). The raid camera starts
+  centred on the enemy Core at a zoom that fits the zone (lead).
+
+### Base codes v2 (base-builder)
+- Positions become **relative to the Core's top-left cell**: structures/tiles `{ dc, dr }` instead of `{ c, r }`.
+  `encode` writes `"EK2:" + base64(JSON {v: 2, ...})`. `decode` accepts EK2 and the old EK1 (absolute cells on the
+  old 20x13 grid, Core at c 8, r 4: convert with dc = c - 8, dr = r - 4). `build` places the Core at the map centre
+  and everything relative to it.
+- `EL.RAID_BASES` layouts (config, balance-designer) are converted to v2 (`v: 2`, `dc/dr`) — same bases.
+
 ## Other structures
 - Elemental Cistern `cistern` (kind `'cistern'`, +`store` x level Matter cap, minions with `steal` rob it) and
   Elemental Conduit `conduit` (kind `'conduit'`, gives `income` EP/s per level during waves) — see v9.

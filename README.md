@@ -86,8 +86,14 @@ until it wears off, then is immune for a moment. Bosses stay blind for less time
 | Raid: pick a minion / summon / retreat | 1–n / Enter / R | Army buttons / tap the violet zone / Retreat |
 | Choose a wave | N | Next button, or tap the wave name |
 | Call the chosen wave | Space | Call button |
+| Zoom in / out | + / - | Mouse wheel, pinch, or the + / - buttons (top right) |
+| Pan the map | Arrow keys/WASD move the cursor and the view follows | Drag the map |
+| Centre on the Core | H | Home button (top right) |
 | Pause | P | — |
 | Clear pick | Q or 0 | Tap an empty tile with nothing picked |
+
+The map is **200 x 200 cells**, with the Core in the middle, so bases can grow as Core levels are added.
+Minions spawn on a ring a few cells outside your base (it grows with the base), not at the map edge.
 
 **Elemental cycle:** Water beats Fire, Fire beats Air, Air beats Earth, Earth beats Water
 (x1.6 damage; x0.6 the other way). Aether is neutral to all and crushes Aether foes, who resist the other four.
@@ -163,6 +169,7 @@ src/minions.js          minion AI
 src/waves.js            wave composition and build/wave cycle
 src/summoner.js         the Summoner: defence allies, raid deploys
 src/hud.js              HUD, build bar, info panel
+src/scenes/view.js      big-map camera: zoom, pan, HUD camera
 src/scenes/             Boot, Title (main menu), Game, Game Over, Dev (tech tree editor), Lodge, Raid
 tools/check.mjs         quality gate (syntax, banned Phaser 3 APIs, no external assets)
 tools/build.mjs         bundles everything into dist/elemental-keep.html

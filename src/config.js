@@ -10,10 +10,14 @@ window.EL = window.EL || {};
 EL.W = 1024;
 EL.H = 768;
 EL.TILE = 48;
-EL.COLS = 20;
-EL.ROWS = 13;
-EL.GRID_X = 32;           // left edge of the battlefield
-EL.GRID_Y = 52;           // top edge of the battlefield (below the top HUD bar)
+EL.COLS = 200;            // v12 big map: 200x200 cells = 9600x9600 px world
+EL.ROWS = 200;
+EL.GRID_X = 0;            // grid cells are world coordinates (the HUD has its own camera)
+EL.GRID_Y = 0;
+// Camera (v12). panKeys in px/s at zoom 1; follow = fraction of the screen the cursor may approach the edge.
+EL.VIEW = { zoomMin: 0.2, zoomMax: 2, zoomStep: 1.2, start: 1, panKeys: 900, dragThreshold: 8, follow: 0.18 };
+// Minion spawn ring around the base bounds (cells).
+EL.SPAWN = { margin: 9, minRadius: 12 };
 EL.FONT = '"Trebuchet MS", Verdana, sans-serif';
 
 // ============================================================================
@@ -188,6 +192,8 @@ EL.SUMMON = {
   attackEnergy: [100, 150, 240],     // raid pool by Lodge level
   defenceEnergy: [20, 30, 40],       // per defence wave by Lodge level
   interval: 1200,                    // ms between defence summons
+  deployInner: 3,                    // raid deploy zone: cells beyond the base bounds expanded by this...
+  deployOuter: 7,                    // ...and within the bounds expanded by this
   deployInterval: 250,               // min ms between raid deploys
   allyHpMult: 1,
   allyDamageMult: 1,
@@ -198,33 +204,33 @@ EL.SUMMON = {
 };
 
 // ---- Raid bases (v11) -------------------------------------------------------
-// Grid 20x13; the 4x4 Core sits at c=8..11, r=4..7 (implicit). Outer 2 rings (c/r 0-1, c 18-19, r 11-12) stay empty
-// (deploy zone). Everything below lies inside c 2..17, r 2..10 and overlaps neither the Core nor another piece.
+// v2 layouts: dc/dr are offsets from the Core's top-left cell (converted from the old 20x13 grid, Core at c 8, r 4).
+// The Core is 4x4 (dc 0..3, dr 0..3, implicit). Pieces overlap neither the Core nor each other.
 // Beatable with the Lodge level that unlocks them: L1 100 energy, L2 140, L3 180.
 EL.RAID_BASES = [
   { id: 'mossy', name: 'Mossy Outpost', reward: { power: 20, matter: 60 },
-    layout: { v: 1, name: 'Mossy Outpost',
+    layout: { v: 2, name: 'Mossy Outpost',
       core: { level: 1, element: null },
-      structures: [ { t: 'mage', c: 5, r: 5, lv: 1, el: 'water' } ],
-      tiles: [ { el: 'water', c: 6, r: 3 }, { el: 'earth', c: 13, r: 8 } ] } },
+      structures: [ { t: 'mage', dc: -3, dr: 1, lv: 1, el: 'water' } ],
+      tiles: [ { el: 'water', dc: -2, dr: -1 }, { el: 'earth', dc: 5, dr: 4 } ] } },
   { id: 'ember', name: 'Ember Hold', reward: { power: 40, matter: 120 },
-    layout: { v: 1, name: 'Ember Hold',
+    layout: { v: 2, name: 'Ember Hold',
       core: { level: 2, element: 'fire' },
       structures: [
-        { t: 'mage', c: 6, r: 3, lv: 2, el: 'fire' },
-        { t: 'mage', c: 13, r: 8, lv: 1, el: 'steam' },
-        { t: 'cistern', c: 4, r: 7, lv: 1, el: null } ],
-      tiles: [ { el: 'fire', c: 7, r: 9 }, { el: 'fire', c: 12, r: 3 }, { el: 'fire', c: 14, r: 6 }, { el: 'fire', c: 5, r: 5 } ] } },
+        { t: 'mage', dc: -2, dr: -1, lv: 2, el: 'fire' },
+        { t: 'mage', dc: 5, dr: 4, lv: 1, el: 'steam' },
+        { t: 'cistern', dc: -4, dr: 3, lv: 1, el: null } ],
+      tiles: [ { el: 'fire', dc: -1, dr: 5 }, { el: 'fire', dc: 4, dr: -1 }, { el: 'fire', dc: 6, dr: 2 }, { el: 'fire', dc: -3, dr: 1 } ] } },
   { id: 'tidewall', name: 'Tidewall Bastion', reward: { power: 70, matter: 200 },
-    layout: { v: 1, name: 'Tidewall Bastion',
+    layout: { v: 2, name: 'Tidewall Bastion',
       core: { level: 3, element: 'water' },
       structures: [
-        { t: 'mage', c: 5, r: 3, lv: 1, el: 'splash' },
-        { t: 'mage', c: 14, r: 3, lv: 1, el: 'mud' },
-        { t: 'mage', c: 14, r: 9, lv: 1, el: 'splash' },
-        { t: 'conduit', c: 3, r: 6, lv: 1, el: null },
-        { t: 'cistern', c: 15, r: 6, lv: 1, el: null } ],
-      tiles: [ { el: 'mud', c: 12, r: 9 }, { el: 'mud', c: 6, r: 6 }, { el: 'water', c: 10, r: 9 } ] } }
+        { t: 'mage', dc: -3, dr: -1, lv: 1, el: 'splash' },
+        { t: 'mage', dc: 6, dr: -1, lv: 1, el: 'mud' },
+        { t: 'mage', dc: 6, dr: 5, lv: 1, el: 'splash' },
+        { t: 'conduit', dc: -5, dr: 2, lv: 1, el: null },
+        { t: 'cistern', dc: 7, dr: 2, lv: 1, el: null } ],
+      tiles: [ { el: 'mud', dc: 4, dr: 5 }, { el: 'mud', dc: -2, dr: 2 }, { el: 'water', dc: 2, dr: 5 } ] } }
 ];
 
 // Mage Tower forms, one per infused element (old per-element tower stats).

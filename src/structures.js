@@ -14,6 +14,30 @@ EL.Structures = {
 
   inGrid(c, r) { return c >= 0 && r >= 0 && c < EL.COLS && r < EL.ROWS; },
 
+  // Bounding box (inclusive cells) of every living structure and ground element tile.
+  // Iterates state.structures and state.tiles only; cached until something is placed/removed.
+  baseBounds(scene) {
+    const s = scene.state;
+    if (s._bounds) return s._bounds;
+    let c0 = Infinity, r0 = Infinity, c1 = -Infinity, r1 = -Infinity;
+    const add = (b) => {
+      if (!b || b.dead) return;
+      const n = b.size || 1;
+      if (b.c < c0) c0 = b.c;
+      if (b.r < r0) r0 = b.r;
+      if (b.c + n - 1 > c1) c1 = b.c + n - 1;
+      if (b.r + n - 1 > r1) r1 = b.r + n - 1;
+    };
+    for (const b of s.structures || []) add(b);
+    for (const t of s.tiles || []) add(t);
+    if (c0 === Infinity) {
+      const n = (EL.STRUCTURES.core && EL.STRUCTURES.core.size) || 1;
+      c0 = c1 = Math.floor((EL.COLS - n) / 2); r0 = r1 = Math.floor((EL.ROWS - n) / 2);
+      c1 += n - 1; r1 += n - 1;
+    }
+    return (s._bounds = { c0, r0, c1, r1 });
+  },
+
   at(scene, c, r) { return this.inGrid(c, r) ? scene.state.grid[r][c] : null; },
 
   isUnlocked(scene, type) {
@@ -100,6 +124,7 @@ EL.Structures = {
     b.sprite = scene.add.image(x, y - (n === 1 ? 4 : 6), d.texture).setDepth(y);
     for (let dr = 0; dr < n; dr++) for (let dc = 0; dc < n; dc++) s.grid[r + dr][c + dc] = b;
     s.structures.push(b);
+    s._bounds = null;
 
     b.sprite.setScale(0.5);
     scene.tweens.add({ targets: b.sprite, scale: 1, duration: 220, ease: 'Back.Out' });
@@ -196,6 +221,7 @@ EL.Structures = {
     }
     const i = s.structures.indexOf(b);
     if (i >= 0) s.structures.splice(i, 1);
+    s._bounds = null;
     b.sprite.destroy();
     if (s.selected === b) s.selected = null;
     // Losing a Cistern shrinks the cap: clamp stored matter.

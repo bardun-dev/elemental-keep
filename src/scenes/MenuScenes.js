@@ -64,7 +64,8 @@ window.EL = window.EL || {};
       const nS = (EL.STRUCTURE_ORDER || []).length, nE = (EL.ELEMENT_ORDER || EL.ELEMENTS).length;
       txt(this, EL.W / 2, 552,
         '1-' + nS + ' structures  •  ' + (nS + 1) + '-' + (nS + nE) + ' elements  •  Click / Enter: build, infuse or select  •  Arrows / WASD: move cursor\n' +
-        'U: upgrade   •   X: sell   •   N: next wave   •   Space: call wave   •   P: pause   •   M: menu', 16, '#9aa3c7');
+        'U: upgrade   •   X: sell   •   N: next wave   •   Space: call wave   •   P: pause   •   M: menu\n' +
+        'Wheel or +/- zoom, drag to pan, H centres on the Core', 16, '#9aa3c7');
 
       // main menu buttons (tap or key)
       const mkBtn = (x, label, fn) => {

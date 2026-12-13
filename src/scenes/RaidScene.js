@@ -37,9 +37,7 @@ EL.RaidScene = class extends Phaser.Scene {
     this.paused = false;
 
     this.cameras.main.setBackgroundColor('#140d20');
-    for (let r = 0; r < EL.ROWS; r++) for (let c = 0; c < EL.COLS; c++) {
-      this.add.image(EL.GRID_X + c * EL.TILE, EL.GRID_Y + r * EL.TILE, 'tile' + ((r + c) % 2)).setOrigin(0).setDepth(-10);
-    }
+    EL.View.install(this);       // world camera (zoom/pan), HUD camera, ground (v12 big map)
     this.fx = this.add.graphics().setDepth(5000);
     this.bars = this.add.graphics().setDepth(6000);
     this.cursorG = this.add.graphics().setDepth(4000);
@@ -47,14 +45,20 @@ EL.RaidScene = class extends Phaser.Scene {
     EL.BaseCode.build(this, this.target.layout);
     this.state.core = this.state.structures.find(b => b.kind === 'core') || this.state.core;
 
-    // Deploy zone overlay: every cell the Summoner may deploy on.
+    // Deploy zone overlay: every cell the Summoner may deploy on (only the zone's box is scanned).
     const probe = this.pickType() || 'slime';
+    const z = EL.Summoner.deployZone(this), o = z.outer;
     this.zone = [];
-    for (let r = 0; r < EL.ROWS; r++) for (let c = 0; c < EL.COLS; c++) {
+    for (let r = o.r0; r <= o.r1; r++) for (let c = o.c0; c <= o.c1; c++) {
       if (this.inZone(probe, c, r)) this.zone.push(this.add.image(EL.GRID_X + c * EL.TILE, EL.GRID_Y + r * EL.TILE, 'deploy_zone').setOrigin(0).setDepth(-5));
     }
+    // Camera: centred on the enemy Core, zoomed so the whole zone fits between the HUD bars.
+    const T = EL.TILE, zw = (o.c1 - o.c0 + 1) * T, zh = (o.r1 - o.r0 + 1) * T;
+    this.zoomTo(Math.min(EL.W / zw, (EL.H - 150) / zh));
+    this.centerOn(EL.GRID_X + (o.c0 + o.c1 + 1) / 2 * T, EL.GRID_Y + (o.r0 + o.r1 + 1) / 2 * T + 20 / this.cameras.main.zoom);
+    this.state.cursor = { c: o.c0, r: Math.floor((o.r0 + o.r1) / 2) };
 
-    EL.RaidHud.create(this);
+    EL.View.hud(this, () => EL.RaidHud.create(this));
     this.setupInput();
   }
 
@@ -68,19 +72,13 @@ EL.RaidScene = class extends Phaser.Scene {
     const kb = this.input.keyboard;
     kb.addCapture('UP,DOWN,LEFT,RIGHT,ENTER');
     kb.on('keydown', ev => this.onKey(ev));
-    this.events.once('shutdown', () => { kb.removeAllListeners('keydown'); this.input.off('pointermove'); this.input.off('pointerdown'); });
-    this.input.on('pointermove', p => {
-      const t = EL.Structures.tileAt(p.x, p.y);
-      if (EL.Structures.inGrid(t.c, t.r)) this.state.cursor = t;
-    });
-    this.input.on('pointerdown', (p, over) => {
-      if (over && over.length) return;          // a HUD button took it
+    this.events.once('shutdown', () => kb.removeAllListeners('keydown'));
+    // Pointer: EL.View handles hover, drag-to-pan, wheel/pinch zoom, and calls this on a tap (no drag).
+    this.onMapTap = t => {
       if (this.paused || this.state.raid.over) return;
-      const t = EL.Structures.tileAt(p.x, p.y);
-      if (!EL.Structures.inGrid(t.c, t.r)) return;
       this.state.cursor = t;
       this.deployAtCursor();
-    });
+    };
   }
 
   onKey(ev) {
@@ -97,6 +95,7 @@ EL.RaidScene = class extends Phaser.Scene {
         c: Phaser.Math.Clamp(s.cursor.c + moves[k][0], 0, EL.COLS - 1),
         r: Phaser.Math.Clamp(s.cursor.r + moves[k][1], 0, EL.ROWS - 1)
       };
+      EL.View.follow(this);
       return;
     }
     if (k === 'enter' || k === ' ') this.deployAtCursor();

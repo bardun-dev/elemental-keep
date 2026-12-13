@@ -29,9 +29,7 @@ EL.GameScene = class extends Phaser.Scene {
       .concat(EL.ELEMENT_ORDER.map(t => ({ cat: 'element', type: t })));
 
     this.cameras.main.setBackgroundColor('#0d1020');
-    for (let r = 0; r < EL.ROWS; r++) for (let c = 0; c < EL.COLS; c++) {
-      this.add.image(EL.GRID_X + c * EL.TILE, EL.GRID_Y + r * EL.TILE, 'tile' + ((r + c) % 2)).setOrigin(0).setDepth(-10);
-    }
+    EL.View.install(this);       // world camera (zoom/pan), HUD camera, ground (v12 big map)
 
     this.fx = this.add.graphics().setDepth(5000);
     this.bars = this.add.graphics().setDepth(6000);
@@ -41,7 +39,10 @@ EL.GameScene = class extends Phaser.Scene {
     // Centre the Core on the grid, whatever its size.
     const hs = EL.STRUCTURES.core.size || 1;
     this.state.core = EL.Structures.place(this, 'core', Math.floor((EL.COLS - hs) / 2), Math.floor((EL.ROWS - hs) / 2), true);
-    EL.Hud.create(this);
+    const core = this.state.core;
+    this.state.cursor = { c: core.c + core.size, r: core.r + Math.floor(core.size / 2) };
+    EL.View.hud(this, () => EL.Hud.create(this));
+    this.centerOnCore();
     this.setupInput();
     EL.Hud.banner(this, 'Build Mage Towers, infuse them with elements,\nthen call the wave with Space');
   }
@@ -50,20 +51,13 @@ EL.GameScene = class extends Phaser.Scene {
     const kb = this.input.keyboard;
     kb.addCapture('SPACE,UP,DOWN,LEFT,RIGHT,ENTER');
     kb.on('keydown', ev => this.onKey(ev));
-    this.events.once('shutdown', () => { kb.removeAllListeners('keydown'); this.input.off('pointermove'); this.input.off('pointerdown'); });
-
-    this.input.on('pointermove', p => {
-      const t = EL.Structures.tileAt(p.x, p.y);
-      if (EL.Structures.inGrid(t.c, t.r)) this.state.cursor = t;
-    });
-    this.input.on('pointerdown', (p, over) => {
-      if (over && over.length) return;          // a HUD button took it
+    this.events.once('shutdown', () => kb.removeAllListeners('keydown'));
+    // Pointer: EL.View handles hover, drag-to-pan, wheel/pinch zoom, and calls this on a tap (no drag).
+    this.onMapTap = t => {
       if (this.paused || this.state.over) return;
-      const t = EL.Structures.tileAt(p.x, p.y);
-      if (!EL.Structures.inGrid(t.c, t.r)) return;
       this.state.cursor = t;
       this.activateCursor();
-    });
+    };
   }
 
   onKey(ev) {
@@ -81,6 +75,7 @@ EL.GameScene = class extends Phaser.Scene {
         c: Phaser.Math.Clamp(s.cursor.c + moves[k][0], 0, EL.COLS - 1),
         r: Phaser.Math.Clamp(s.cursor.r + moves[k][1], 0, EL.ROWS - 1)
       };
+      EL.View.follow(this);
       return;
     }
     if (k === 'enter') this.activateCursor();

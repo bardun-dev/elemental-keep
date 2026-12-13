@@ -159,6 +159,22 @@ EL.Summoner = {
     this.updateAllies(scene, dt);
   },
 
+  // Raid deploy zone: cells inside `outer` and outside `inner` (inclusive cell boxes, clamped to the map).
+  deployZone(scene) {
+    const sm = EL.SUMMON || {}, di = sm.deployInner == null ? 3 : sm.deployInner, dO = sm.deployOuter == null ? 7 : sm.deployOuter;
+    let bb = EL.Structures.baseBounds && EL.Structures.baseBounds(scene);
+    if (!bb) {
+      const core = scene.state.structures.find(b => b.kind === 'core' && !b.dead);
+      bb = core ? { c0: core.c, r0: core.r, c1: core.c + (core.size || 1) - 1, r1: core.r + (core.size || 1) - 1 }
+        : { c0: EL.COLS >> 1, r0: EL.ROWS >> 1, c1: EL.COLS >> 1, r1: EL.ROWS >> 1 };
+    }
+    const ex = (d) => ({
+      c0: Math.max(0, bb.c0 - d), r0: Math.max(0, bb.r0 - d),
+      c1: Math.min(EL.COLS - 1, bb.c1 + d), r1: Math.min(EL.ROWS - 1, bb.r1 + d)
+    });
+    return { inner: ex(di), outer: ex(dO) };
+  },
+
   // true | reason
   canDeploy(scene, type, c, r) {
     if (!scene.isRaid) return 'Not in a raid';
@@ -167,7 +183,9 @@ EL.Summoner = {
     const cost = this.armyCost(type);
     if (!EL.MINIONS[type] || cost === Infinity) return 'Cannot summon that';
     if (!EL.Structures.inGrid(c, r)) return 'Not in the deploy zone';
-    if (c >= 2 && r >= 2 && c < EL.COLS - 2 && r < EL.ROWS - 2) return 'Not in the deploy zone';
+    const z = this.deployZone(scene);
+    const inBox = (b) => c >= b.c0 && c <= b.c1 && r >= b.r0 && r <= b.r1;
+    if (inBox(z.inner) || !inBox(z.outer)) return 'Not in the deploy zone';
     const b = EL.Structures.at(scene, c, r);
     if (b && !b.dead) return 'Cell is occupied';
     if (raid.energy < cost) return 'Not enough energy';

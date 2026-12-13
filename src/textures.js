@@ -36,6 +36,35 @@ window.EL = window.EL || {};
       }
     }));
 
+    // 2x2 checker of tile0/tile1 for a repeating TileSprite (big map).
+    make(scene, 'ground', T * 2, T * 2, g => {
+      for (let cy = 0; cy < 2; cy++) for (let cx = 0; cx < 2; cx++) {
+        const i = (cx + cy) % 2, p = grass[i], ox = cx * T, oy = cy * T;
+        g.fillStyle(p[0], 1); g.fillRect(ox, oy, T, T);
+        g.fillStyle(p[1], 1); g.fillRect(ox + 1, oy + 1, T - 2, T - 2);
+        g.fillStyle(p[2], 1);
+        for (let k = 0; k < 6; k++) {
+          const x = (k * 17 + i * 9) % 40 + 4, y = (k * 29 + i * 13) % 40 + 4;
+          g.fillRect(ox + x, oy + y, 2, 4); g.fillRect(ox + x + 3, oy + y + 1, 2, 3);
+        }
+      }
+    });
+
+    // --- HUD icons (white, 24x24) ---
+    const lens = g => { g.lineStyle(3, 0xffffff, 1); g.strokeCircle(10, 10, 7); g.lineBetween(15, 15, 21, 21); };
+    make(scene, 'icon_zoom_in', 24, 24, g => {
+      lens(g); g.lineStyle(2, 0xffffff, 1); g.lineBetween(6, 10, 14, 10); g.lineBetween(10, 6, 10, 14);
+    });
+    make(scene, 'icon_zoom_out', 24, 24, g => {
+      lens(g); g.lineStyle(2, 0xffffff, 1); g.lineBetween(6, 10, 14, 10);
+    });
+    make(scene, 'icon_home', 24, 24, g => {
+      g.fillStyle(0xffffff, 1);
+      g.fillTriangle(12, 3, 2, 12, 22, 12);
+      g.fillRect(5, 12, 14, 9);
+      g.fillStyle(0x000000, 0.6); g.fillRect(10, 15, 4, 6);
+    });
+
     // --- towers -----------------------------------------------------------
     // Elemental Mage Towers: same silhouette as 'tower_mage' (turret, pointed roof, orb)
     // recoloured per element, each with one motif on the turret face.

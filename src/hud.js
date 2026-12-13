@@ -19,6 +19,31 @@ window.EL = window.EL || {};
     return { bg, txt };
   }
 
+  // zoom buttons on the right, just below the top bar: + - Home, plus a zoom readout
+  function zoomControls(scene, h) {
+    const step = (EL.VIEW && EL.VIEW.zoomStep) || 1.2;
+    const defs = [
+      ['icon_zoom_in', '+', '[+]', () => scene.zoomBy && scene.zoomBy(step)],
+      ['icon_zoom_out', '-', '[-]', () => scene.zoomBy && scene.zoomBy(1 / step)],
+      ['icon_home', 'H', '[H]', () => scene.centerOnCore && scene.centerOnCore()]
+    ];
+    h.zoomBtns = defs.map((d, i) => {
+      const y = 70 + i * 34, x = 996;
+      const b = button(scene, x, y, 'btnSmall', scene.textures.exists(d[0]) ? '' : d[1], 16, d[3]);
+      b.bg.setDisplaySize(40, 30);
+      if (scene.textures.exists(d[0])) {
+        b.icon = scene.add.image(x - 6, y, d[0]).setDepth(D + 1);
+        b.icon.setScale(Math.min(1, 20 / Math.max(b.icon.width, b.icon.height, 1)));
+      }
+      b.key = scene.add.text(x + 10, y + 2, d[2].replace(/[\[\]]/g, ''), style(10, '#9aa3c7', true)).setOrigin(0.5).setDepth(D + 2);
+      return b;
+    });
+    h.zoomTxt = scene.add.text(996, 70 + 3 * 34 - 8, '', style(11, '#c9d0ee', true)).setOrigin(0.5).setDepth(D);
+  }
+  function zoomUpdate(scene, h) {
+    if (h.zoomTxt && scene.cameras && scene.cameras.main) h.zoomTxt.setText('x' + scene.cameras.main.zoom.toFixed(1));
+  }
+
   const structOrder = () => EL.STRUCTURE_ORDER || [];
   const elemOrder = () => EL.ELEMENT_ORDER || EL.ELEMENTS || [];
   const elDef = el => (EL.ELEMENT_DEFS && EL.ELEMENT_DEFS[el]) || {};
@@ -98,6 +123,7 @@ window.EL = window.EL || {};
       h.banner = scene.add.text(EL.W / 2, 110, '', style(30, '#ffffff', true)).setOrigin(0.5).setDepth(D + 5).setAlpha(0);
       h.pause = scene.add.text(EL.W / 2, 360, 'PAUSED\nP to resume', style(44, '#ffffff', true))
         .setOrigin(0.5).setAlign('center').setDepth(D + 6).setVisible(false);
+      zoomControls(scene, h);
     },
 
     pick(scene, cat, type) {
@@ -149,6 +175,7 @@ window.EL = window.EL || {};
     update(scene) {
       const s = scene.state, h = scene.hud;
       const S = EL.Structures;
+      zoomUpdate(scene, h);
       const cap = S.matterCap(scene);
       const building = s.phase === 'build';
 
@@ -546,11 +573,13 @@ window.EL = window.EL || {};
       h.banner = scene.add.text(EL.W / 2, 110, '', style(30, '#ffffff', true)).setOrigin(0.5).setDepth(D + 5).setAlpha(0);
       h.pause = scene.add.text(EL.W / 2, 360, 'PAUSED\nP to resume', style(44, '#ffffff', true))
         .setOrigin(0.5).setAlign('center').setDepth(D + 6).setVisible(false);
+      zoomControls(scene, h);
     },
 
     update(scene) {
       const h = scene.hud, s = scene.state, R = s.raid;
       if (!h || !R) return;
+      zoomUpdate(scene, h);
       const e = Math.max(0, Math.floor(R.energy)), mx = Math.max(1, R.maxEnergy || 1);
       h.eBar.clear();
       h.eBar.fillStyle(0x2a2f4a, 1); h.eBar.fillRoundedRect(490, 17, 130, 16, 5);
@@ -570,16 +599,18 @@ window.EL = window.EL || {};
       const h = scene.hud;
       if (!h || h.resultShown) return;
       h.resultShown = true;
-      const o = scene.add.graphics().setDepth(D + 7);
+      const ui = o => (scene.ui ? scene.ui(o) : o);
+      const o = ui(scene.add.graphics().setDepth(D + 7));
       o.fillStyle(0x000000, 0.6); o.fillRect(0, 0, EL.W, EL.H);
-      scene.add.text(EL.W / 2, 290, won ? 'VICTORY' : 'RAID FAILED', style(64, won ? GOLD : RED, true)).setOrigin(0.5).setDepth(D + 8);
+      ui(scene.add.text(EL.W / 2, 290, won ? 'VICTORY' : 'RAID FAILED', style(64, won ? GOLD : RED, true)).setOrigin(0.5).setDepth(D + 8));
       const R = scene.state.raid, tg = R && R.target;
       let sub = won ? 'The enemy Core has fallen.' : 'Your summoned minions could not finish the job.';
       if (won && tg && tg.reward) sub += '\nReward: ' + (tg.reward.power || 0) + ' Power, ' + (tg.reward.matter || 0) + ' Matter (first win only)';
-      scene.add.text(EL.W / 2, 370, sub, style(20, '#e8ecff')).setOrigin(0.5).setAlign('center').setDepth(D + 8);
+      ui(scene.add.text(EL.W / 2, 370, sub, style(20, '#e8ecff')).setOrigin(0.5).setAlign('center').setDepth(D + 8));
       let left = false;
       const leave = () => { if (left) return; left = true; if (scene.leave) scene.leave(); };
       const btn = button(scene, EL.W / 2, 460, 'btnWave', 'Back to your base [Enter]', 20, leave);
+      ui(btn.bg); ui(btn.txt);
       btn.bg.setDisplaySize(340, 56).setDepth(D + 8); btn.txt.setDepth(D + 9);
       scene.time.delayedCall(500, () => {
         scene.input.keyboard.on('keydown', ev => { if ((ev.key || '') === 'Enter') leave(); });

@@ -62,8 +62,8 @@ EL.Elements = {
     let base = d ? ((tileCost && d.tile) ? d.tile.power : d.power) : 0;
     base = base || 0;
     const out = { power: Math.max(1, Math.round(base)), base, discount: 0, source: null, sourceName: null };
-    const t = scene && scene.state && scene.state.terrain;
-    if (!d || !target || typeof target.c !== 'number' || !t) return out;
+    const st = scene && scene.state;
+    if (!d || !target || typeof target.c !== 'number' || !st) return out;
     const anc = EL.Tech && EL.Tech.ancestry ? EL.Tech.ancestry(el) : [el];
     const n = target.size || 1;
     const scan = (a) => {
@@ -75,9 +75,9 @@ EL.Elements = {
       if (Math.max(dx, dy) > (td.discountRadius || 0)) return;
       if (td.discount > out.discount) { out.discount = td.discount; out.source = a.type; out.sourceName = td.name || ad.name; }
     };
-    for (const row of t) if (row) for (const a of row) scan(a);
-    const g = scene.state.grid;
-    if (g) for (const row of g) if (row) for (const a of row) scan(a);
+    // Only the tile list (terrain) and the structure list (blocks): never the whole grid.
+    if (st.tiles) for (const a of st.tiles) scan(a);
+    if (st.structures) for (const a of st.structures) if (a.kind === 'block') scan(a);
     if (out.discount > 0) out.power = Math.max(1, Math.round(base * (1 - out.discount)));
     return out;
   },
@@ -137,6 +137,12 @@ EL.Elements = {
     return { col, hex: '#' + col.toString(16).padStart(6, '0') };
   },
 
+  // Removes a terrain tile from the state.tiles list and invalidates the base-bounds cache.
+  dropTile(s, tile) {
+    if (s.tiles) { const i = s.tiles.indexOf(tile); if (i >= 0) s.tiles.splice(i, 1); }
+    s._bounds = null;
+  },
+
   terrainAt(scene, c, r) {
     const t = scene.state && scene.state.terrain;
     return (t && t[r] && t[r][c]) || null;
@@ -190,9 +196,12 @@ EL.Elements = {
       tile = { type: el, category: 'element', kind: 'terrain', c, r, x, y, size: 1, spentPower, dead: false };
       tile.sprite = scene.add.image(x, y, tex).setDepth(-5);
       s.terrain[r][c] = tile;
+      if (!s.tiles) s.tiles = [];
+      s.tiles.push(tile);
       tile.sprite.setAlpha(0);
       scene.tweens.add({ targets: tile.sprite, alpha: 1, duration: 220 });
     }
+    s._bounds = null;
     return tile;
   },
 
@@ -239,6 +248,7 @@ EL.Elements = {
     } else {
       tile.dead = true;
       if (s.terrain && s.terrain[r] && s.terrain[r][c] === tile) s.terrain[r][c] = null;
+      this.dropTile(s, tile);
       if (tile.sprite) tile.sprite.destroy();
     }
     const nt = this.makeTile(scene, p.target, c, r, spent);
@@ -260,6 +270,7 @@ EL.Elements = {
     } else {
       tile.dead = true;
       if (s.terrain && s.terrain[tile.r] && s.terrain[tile.r][tile.c] === tile) s.terrain[tile.r][tile.c] = null;
+      this.dropTile(s, tile);
       if (tile.sprite) tile.sprite.destroy();
       if (s.selected === tile) s.selected = null;
     }
