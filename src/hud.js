@@ -387,6 +387,8 @@ window.EL = window.EL || {};
     // { n, max } for a structure type, or null when the API is missing
     limitOf(scene, type) {
       const S = EL.Structures;
+      const sd = EL.STRUCTURES && EL.STRUCTURES[type];
+      if (S && sd && sd.kind === 'tower' && S.towerCount && S.towerLimit) return { n: S.towerCount(scene), max: S.towerLimit(scene) };
       if (!S || !S.limit || !S.count) return null;
       const max = S.limit(scene, type);
       if (max == null) return null;

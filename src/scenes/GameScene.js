@@ -271,12 +271,23 @@ EL.GameScene = class extends Phaser.Scene {
     let col = 0xffffff, alpha = 0.5;
     if (pick && pick.cat === 'structure') {
       const d = EL.Structures.def(pick.type);
-      const free = EL.Structures.canPlace(this, pick.type, c, r);
-      const ok = free && EL.Structures.isUnlocked(this, pick.type) && s.matter >= d.matter &&
-        (d.kind !== 'tower' || EL.Structures.towerCount(this) < EL.Structures.towerLimit(this));
-      this.ghost.setTexture(d.texture).setScale(1).setPosition(x + T / 2, y + T / 2 - 4).setVisible(free);
+      const S = EL.Structures, n = d.size || 1;      // the cursor cell is the footprint's top-left
+      const free = S.canPlace(this, pick.type, c, r);
+      const max = d.kind === 'tower' ? S.towerLimit(this) : (S.limit ? S.limit(this, pick.type) : null);
+      const have = d.kind === 'tower' ? S.towerCount(this) : (S.count ? S.count(this, pick.type) : 0);
+      const ok = free && S.isUnlocked(this, pick.type) && s.matter >= d.matter && (max == null || have < max);
+      this.ghost.setTexture(d.texture).setScale(1).setPosition(x + n * T / 2, y + n * T / 2 - 4).setVisible(free);
       if (ok) this.ghost.clearTint(); else this.ghost.setTint(0xff6a5a);
-      col = ok ? 0xffffff : 0xff6a5a; alpha = 0.9;
+      // Outline every cell of the footprint: white when buildable, red where the cell is taken or off the map
+      // (and every cell red when the structure can't be built here for another reason).
+      for (let dr = 0; dr < n; dr++) for (let dc = 0; dc < n; dc++) {
+        const cc = c + dc, rr = r + dr;
+        const cellFree = S.inGrid(cc, rr) && !S.at(this, cc, rr) && !(EL.Elements.terrainAt && EL.Elements.terrainAt(this, cc, rr));
+        g.lineStyle(2, ok ? 0xffffff : (cellFree && free ? 0xff6a5a : 0xff3a2a), cellFree ? 0.9 : 1);
+        if (!cellFree) { g.fillStyle(0xff3a2a, 0.25); g.fillRect(x + dc * T + 1, y + dr * T + 1, T - 2, T - 2); }
+        g.strokeRect(x + dc * T + 1, y + dr * T + 1, T - 2, T - 2);
+      }
+      return;                                         // footprint drawn; skip the single-cell cursor
     } else if (pick && pick.cat === 'element') {
       // Ring every structure this element can be infused into.
       const ecol = EL.ELEMENT_COLORS[pick.type];
