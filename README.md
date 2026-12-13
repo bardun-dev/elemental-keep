@@ -8,8 +8,8 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
 
 | | What | Paid with |
 |---|---|---|
-| **Elements** | Water, Air, Earth, Fire, Aether, plus compound elements made from two of them (Steam, Splash, Mud, Flame, Dust, Sunbeam, Sand, Grass, Water Spring, Mirage, and any you create in Dev Mode). Infused into a structure; Water, Air, Earth and Fire can also be placed as tiles. | **Elemental Power**: earned from defeated minions, first wave clears and building/upgrading Elemental Conduits |
-| **Structures** | Elemental Core, Mage Tower, Elemental Cistern, Elemental Conduit. Placed and upgraded. | **Elemental Matter**: trickles in between waves (stops during a wave), capped by Core level plus Cisterns |
+| **Elements** | Water, Air, Earth, Fire, Aether, plus compound elements made from two of them (Steam, Splash, Mud, Flame, Dust, Sunbeam, Sand, Grass, Water Spring, Mirage, and any you create in Dev Mode). Infused into a structure; Water, Air, Earth and Fire can also be placed as tiles. | **Elemental Power**: a budget, never a reward. You start with 100 and get more only by building/upgrading Elemental Conduits. Removing a placed element tile refunds its full cost |
+| **Structures** | Elemental Core, Mage Tower, Elemental Cistern, Elemental Conduit, Elemental Generator, Summoner's Lodge. Placed and upgraded. | **Elemental Matter**: trickles in between waves (Generators also produce it during waves), pays wave and raid rewards, capped by Core level plus Cisterns |
 | **Minions** | The raiders. They come only when you call the wave. | — |
 
 - A **Mage Tower** does nothing until you infuse an element into it. It becomes a Water, Air,
@@ -17,12 +17,13 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
 - **Structures cost Elemental Matter only**, the Core included; elements cost Elemental Power.
 - The **Core** (4x4) reaches level 2 when you pick a base element and click it: that element becomes the
   Core's **type** (80 Matter). Level 3 is a normal upgrade (180 Matter). The Core's level sets the limits:
-  Mage Towers 1 / 2 / 6, Cisterns 1 / 2 / 3, Conduits 0 / 2 / 3, Summoner's Lodge 0 / 1 / 1. The Core fires a weak bolt at minions near it.
+  Mage Towers 1 / 2 / 6, Cisterns 1 / 2 / 3, Conduits 0 / 2 / 3, Generators 0 / 1 / 2, Summoner's Lodge 0 / 1 / 1. The Core fires a weak bolt at minions near it.
 - **Core type and compounds:** base elements are always available. A compound can only be made if the Core's
   type is in its recipe (a Water Core allows Steam, Splash, Mud and Water Spring; a level 1 Core allows none).
 - **Elemental Cistern** (2x2) stores extra Matter (+150 cap per level). Cinder Imps steal Matter from it and run
   for the map edge: kill them to get it back.
-- **Elemental Conduit** gives a fixed lump of Power when built (+25) and on each upgrade (+20, +30). Selling one
+- **Elemental Generator** (from a level 2 Core) produces a trickle of Matter, during waves too (+1.5 / 2.5 / 3.5 per second).
+- **Elemental Conduit** gives a fixed lump of Power when built (+30) and on each upgrade (+25, +35). Selling one
   takes that Power back; minions can destroy it.
 - Every structure repairs itself between waves.
 - **Summoner's Lodge** (2x2, from a level 2 Core). Its Summoner calls the minions of your **army**, a list you
@@ -31,8 +32,8 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
     automatically summons allies next to the Lodge, who fight the raiders. Towers never hit them.
   - **Raids:** select the Lodge and press **L** (or "Summon / Raid") to edit the army and attack another base
     with much more energy (100 / 150 / 240). Summon minions in the violet zone at the map edge; destroy the
-    enemy Core to win. Three computer bases (Mossy Outpost, Ember Hold, Tidewall Bastion) pay a reward on the
-    first win. You can also export your own base as a code and import a friend's code to raid it (no reward).
+    enemy Core to win. Three computer bases (Mossy Outpost, Ember Hold, Tidewall Bastion) pay a Matter reward on
+    the first win. You can also export your own base as a code and import a friend's code to raid it (no reward).
 - **Waves** are a list unlocked by Core level and by the waves you've cleared. Pick one with N (or the
   Next button) and call it with Space. The first clear pays its reward; replays pay none (kills still drop Power).
 
@@ -78,8 +79,8 @@ until it wears off, then is immune for a moment. Bosses stay blind for less time
 |---|---|---|
 | Main menu: Play / Dev Mode | Enter / D | Play / Dev Mode buttons |
 | Back to the main menu | M | Menu button (top bar) |
-| Pick a structure | 1–4 | Tap it under "Structures" |
-| Pick an element | 5–9 | Tap it under "Elements" |
+| Pick a structure | 1–5 | Tap it under "Structures" |
+| Pick an element | 6–9, 0 | Tap it under "Elements" |
 | Build / infuse / place element tile / select | Enter (move with arrows or WASD) | Tap a tile or a structure |
 | Upgrade / sell | U / X | Upgrade / Sell buttons |
 | Recipe book | B | Recipes button (top left) |
@@ -91,13 +92,17 @@ until it wears off, then is immune for a moment. Bosses stay blind for less time
 | Pan the map | Arrow keys/WASD move the cursor and the view follows | Drag the map |
 | Centre on the Core | H | Home button (top right) |
 | Pause | P | — |
-| Clear pick | Q or 0 | Tap an empty tile with nothing picked |
+| Clear pick | Q | Tap an empty tile with nothing picked |
 
 The map is **200 x 200 cells**, with the Core in the middle, so bases can grow as Core levels are added.
 Minions spawn on a ring a few cells outside your base (it grows with the base), not at the map edge.
 
 **Elemental cycle:** Water beats Fire, Fire beats Air, Air beats Earth, Earth beats Water
 (x1.6 damage; x0.6 the other way). Aether is neutral to all and crushes Aether foes, who resist the other four.
+
+Killing minions gives nothing; clearing a wave for the first time pays Matter. Combining an element onto a tower or
+tile costs the price of the element you add there (its infusion or tile price), not the compound's price.
+Your summoned defenders ignore structures and go straight for the raiders.
 
 Ground minions find their way around walls and towers when a detour is cheaper than breaking through,
 and break the weakest point when it is not. Minions have favourites: Rock Golems go for towers, Cinder Imps raid Cisterns and Conduits, and Gust Wisps

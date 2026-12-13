@@ -91,7 +91,7 @@ EL.Elements = {
     const p = this.plan(scene, el, b);
     if (typeof p === 'string') return p;
     if (b.kind === 'core') return scene.state.matter < p.matter ? 'Not enough matter' : true;
-    if (scene.state.power < this.cost(scene, p.target, b).power) return 'Not enough power';
+    if (scene.state.power < this.cost(scene, el, b).power) return 'Not enough power';
     return true;
   },
 
@@ -99,13 +99,14 @@ EL.Elements = {
     const ok = this.canInfuse(scene, el, b);
     if (ok !== true) return ok;
     const p = this.plan(scene, el, b);
+    const added = el;
     el = p.target;
     const d = p.d, s = scene.state;
     if (b.kind === 'core') {
       s.matter -= p.matter;
       b.spentMatter = (b.spentMatter || 0) + p.matter;
     } else {
-      const pay = this.cost(scene, el, b);
+      const pay = this.cost(scene, added, b);
       s.power -= pay.power;
       b.spentPower = (b.spentPower || 0) + pay.power;
       if (pay.discount > 0) EL.Combat.floatText(scene, b.x, b.y - 40, '-' + Math.round(pay.discount * 100) + '% (' + pay.sourceName + ')', '#7fe3ff');
@@ -229,7 +230,7 @@ EL.Elements = {
   canCombineTile(scene, el, tile) {
     const p = this.planTile(scene, el, tile);
     if (typeof p === 'string') return p;
-    if (scene.state.power < this.cost(scene, p.target, tile).power) return 'Not enough power';
+    if (scene.state.power < this.cost(scene, el, tile).power) return 'Not enough power';
     return true;
   },
 
@@ -238,7 +239,7 @@ EL.Elements = {
     const ok = this.canCombineTile(scene, el, tile);
     if (ok !== true) return ok;
     const p = this.planTile(scene, el, tile);
-    const s = scene.state, cost = this.cost(scene, p.target, tile).power;
+    const s = scene.state, cost = this.cost(scene, el, tile).power;
     const c = tile.c, r = tile.r;
     const spent = (tile.spentPower || 0) + cost;
     const wasSelected = s.selected === tile;
@@ -264,7 +265,7 @@ EL.Elements = {
   removeTile(scene, tile) {
     if (!tile) return true;
     const s = scene.state;
-    const refund = Math.floor(EL.SELL_REFUND * (tile.spentPower || 0));
+    const refund = Math.floor(tile.spentPower || 0);   // v14: 100% refund
     s.power += refund;
     if (tile.kind === 'block') {
       EL.Structures.remove(scene, tile);

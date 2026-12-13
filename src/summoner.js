@@ -121,15 +121,7 @@ EL.Summoner = {
         } else {
           const step = a.speed * dt / 1000;
           let nx = a.x + (t.x - a.x) / bd * step, ny = a.y + (t.y - a.y) / bd * step;
-          if (!a.flying) {   // walk around structures instead of through them
-            const tl = EL.Structures.tileAt(nx, ny);
-            const b = tl && EL.Structures.at(scene, tl.c, tl.r);
-            if (b && !b.dead) {
-              const sx = EL.Structures.at(scene, EL.Structures.tileAt(nx, a.y).c, EL.Structures.tileAt(nx, a.y).r);
-              const sy = EL.Structures.at(scene, EL.Structures.tileAt(a.x, ny).c, EL.Structures.tileAt(a.x, ny).r);
-              if (!sx || sx.dead) ny = a.y; else if (!sy || sy.dead) nx = a.x; else { nx = a.x; ny = a.y; }
-            }
-          }
+          // allies ignore structures and blocks completely: straight line to the raider
           if (Math.abs(t.x - a.x) > 2) a.sprite.setFlipX(t.x < a.x);
           a.x = nx; a.y = ny;
         }

@@ -61,7 +61,8 @@ Status: `[ ]` open · `[~]` in progress · `[x]` done
 - [x] F15 v13 (2026-12-13), contract DESIGN.md "v13" — lead: fixed drawCursor crash (element over a ground tile, Core Lv 2+), recipe book wiring, tests; balance-designer: Aether 90→45, compounds 35–50 EP, Conduit limit [0,2,3], START_POWER 80, EL.PATHING; enemy-engineer: src/pathing.js A* (walls/structures cost their break time), path cache on layoutVersion; base-builder: layoutVersion; ui-engineer: RecipeScene, Recipes [B] button, combine preview text.
 - [x] F16 Fix: built-ins (Sand) hidden forever by automatic 'deleted' markers in Dev Mode storage (2026-12-13) — base-builder: only Dev Mode deletes are stored (by:'user'), legacy markers ignored and cleaned; lead: reproduced + tested.
 - [x] F17 Placement cursor outlines the whole footprint (2x2 Cistern/Lodge), red cells where blocked; Mage Tower slot shows "Limit" (2026-12-13) — lead: GameScene.drawCursor; ui-engineer: Hud.limitOf uses towerCount/towerLimit for towers.
-- [ ] Allies (summoner.js) still walk straight; could use EL.Pathing.find — enemy-engineer.
+- [x] F18 v14 (2026-12-13), contract DESIGN.md "v14" — balance-designer: no kill/wave/raid EP (waves+raids pay Matter), START_POWER 100, Conduit grants 30/25/35, Generator numbers; base-builder: full tile refund, combine = added element's price, Generator trickle; enemy-engineer: no kill EP, Matter wave rewards, allies ignore structures, imps target Generators; art-director: generator texture; ui-engineer: 10-slot bar with [0], reward/refund/Generator texts; lead: keys 0/Q, Matter-only raid rewards, tests.
+- [x] Allies ignore structures now (v14), so they need no pathing.
 - [ ] Level 3 Core waves (not designed yet) — balance-designer + enemy-engineer.
 - [ ] Grass is a placeholder with no effect — give it a role later.
 

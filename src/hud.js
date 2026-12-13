@@ -44,6 +44,7 @@ window.EL = window.EL || {};
     if (h.zoomTxt && scene.cameras && scene.cameras.main) h.zoomTxt.setText('x' + scene.cameras.main.zoom.toFixed(1));
   }
 
+  const SW_BG = 60;
   const structOrder = () => EL.STRUCTURE_ORDER || [];
   const elemOrder = () => EL.ELEMENT_ORDER || EL.ELEMENTS || [];
   const elDef = el => (EL.ELEMENT_DEFS && EL.ELEMENT_DEFS[el]) || {};
@@ -84,21 +85,21 @@ window.EL = window.EL || {};
       // bottom bar: two groups of slots
       const nS = structOrder().length;
       h.slots = [];
-      const SW = 77, X0 = 8, GAP = 14, Y = 729;
+      const SW = 63, X0 = 6, GAP = 10, Y = 729;
       scene.add.text(X0 + 2, 684, 'Structures (EM)', style(11, TEAL, true)).setDepth(D);
       scene.add.text(X0 + nS * SW + GAP + 2, 684, 'Elements (EP)', style(11, GOLD, true)).setDepth(D);
       const mk = (cat, type, i, keyNo, x) => {
         const bg = scene.add.image(x, Y, 'btn').setDepth(D).setInteractive({ useHandCursor: true });
-        bg.setDisplaySize(SW - 3, 60);
+        bg.setDisplaySize(SW_BG, 60);
         bg.on('pointerdown', (p, lx, ly, ev) => { if (ev && ev.stopPropagation) ev.stopPropagation(); EL.Hud.pick(scene, cat, type); });
         const tex = cat === 'element' ? 'el_' + type : (EL.STRUCTURES[type] && EL.STRUCTURES[type].texture) || type;
         const icon = scene.add.image(x, Y - 7, tex).setDepth(D + 1);
         const sc = Math.min(1, 34 / Math.max(icon.width, icon.height, 1));
         icon.setScale(sc);
-        const key = scene.add.text(x - 34, Y - 29, '[' + keyNo + ']', style(11, '#9aa3c7', true)).setDepth(D + 2);
+        const key = scene.add.text(x - 29, Y - 29, '[' + (keyNo % 10) + ']', style(11, '#9aa3c7', true)).setDepth(D + 2);
         const cost = scene.add.text(x, Y + 20, '', style(13, GOLD, true)).setOrigin(0.5).setDepth(D + 2);
         const lock = scene.add.image(x, Y - 5, 'lock').setDepth(D + 3).setVisible(false);
-        const cost2 = scene.add.text(x + 19, Y + 20, '', style(12, GOLD, true)).setOrigin(0.5).setDepth(D + 2).setVisible(false);
+        const cost2 = scene.add.text(x + 15, Y + 20, '', style(12, GOLD, true)).setOrigin(0.5).setDepth(D + 2).setVisible(false);
         const sep = scene.add.text(x, Y + 20, '|', style(12, GREY, true)).setOrigin(0.5).setDepth(D + 2).setVisible(false);
         h.slots.push({ cat, type, bg, icon, key, cost, cost2, sep, lock, sc });
       };
@@ -163,8 +164,8 @@ window.EL = window.EL || {};
         return { name: '', sub: locked ? W.lockReason(scene, locked.id) : 'No wave available', ok: false };
       }
       const done = (s.wavesDone && s.wavesDone[def.id]) > 0;
-      const rw = def.reward && def.reward.power;
-      return { name: def.name, sub: done ? 'Replay: no reward' : 'Reward: ' + (rw || 0) + ' Power', ok: true };
+      const rw = def.reward && def.reward.matter;
+      return { name: def.name, sub: done ? 'Replay: no reward' : 'Reward: ' + (rw || 0) + ' Matter', ok: true };
     },
 
     banner(scene, msg) {
@@ -183,8 +184,9 @@ window.EL = window.EL || {};
 
       h.power.setText(String(Math.floor(s.power)));
       let mt = Math.floor(s.matter) + ' / ' + cap;
-      if (building) mt += '  +' + (EL.MATTER_RATE || 0) + '/s';
-      h.matter.setText(mt).setColor(building ? TEAL : GREY);
+      const genRate = EL.Hud.generatorRate(scene);
+      if (building || genRate > 0) mt += '  +' + (Math.round(((building ? (EL.MATTER_RATE || 0) : 0) + genRate) * 10) / 10) + '/s';
+      h.matter.setText(mt).setColor(building || genRate > 0 ? TEAL : GREY);
       h.matterIcon.setAlpha(building ? 1 : 0.5);
       h.towers.setText('Towers ' + S.towerCount(scene) + ' / ' + S.towerLimit(scene));
       h.coreLv.setText('Core Lv ' + S.coreLevel(scene));
@@ -218,7 +220,7 @@ window.EL = window.EL || {};
       for (const sl of h.slots) {
         const isEl = sl.cat === 'element';
         const picked = s.pick && s.pick.cat === sl.cat && s.pick.type === sl.type;
-        sl.bg.setTexture(picked ? 'btnSel' : 'btn').setDisplaySize(74, 60);
+        sl.bg.setTexture(picked ? 'btnSel' : 'btn').setDisplaySize(SW_BG, 60);
         const unlocked = isEl ? true : S.isUnlocked(scene, sl.type);
         if (!unlocked) {
           const need = EL.STRUCTURES[sl.type].unlock;
@@ -250,7 +252,7 @@ window.EL = window.EL || {};
         if (tile) {
           const tc = EL.Hud.discounted(tile.power || 0, ec), tok = have >= tc;
           sl.icon.setAlpha(ok || tok ? 1 : 0.45);
-          sl.cost.setText(String(cost)).setColor(ok ? dcol : RED).setX(sl.icon.x - 19).setFontSize(12);
+          sl.cost.setText(String(cost)).setColor(ok ? dcol : RED).setX(sl.icon.x - 15).setFontSize(12);
           sl.cost2.setText(String(tc)).setColor(tok ? dcol : RED).setVisible(true);
           sl.sep.setVisible(true);
         } else {
@@ -281,8 +283,10 @@ window.EL = window.EL || {};
         const pt = EL.Hud.pushText(td); if (pt) lines.push(pt);
         const bt = EL.Hud.blindText(td); if (bt) lines.push(bt);
         if (s.pick && s.pick.cat === 'element') { lines.push(EL.Hud.tileCombineText(scene, s.pick.type, b)); combineWarn = EL.Hud.lastCombineWarn; }
+        const refund = Math.floor(b.spentPower || 0);
+        lines.push('Remove [X]: +' + refund + ' EP (full refund)');
         h.info.setText(lines.join('\n'));
-        h.sellBtn.txt.setText('Remove +' + Math.floor((EL.SELL_REFUND || 0) * (b.spentPower || 0)) + ' EP [X]');
+        h.sellBtn.txt.setText('Remove +' + refund + ' EP [X]');
       } else if (b) {
         const unattuned = b.kind === 'tower' && !b.form;
         const name = b.form ? b.form.name : unattuned ? 'Mage Tower (no element)' : b.def.name;
@@ -320,6 +324,11 @@ window.EL = window.EL || {};
           }
           const gr = b.def.grant && b.def.grant[b.level];
           if (gr) lines.push('Upgrade: +' + gr + ' Power');
+          const mr = b.def.matterRate;
+          if (mr && b.kind === 'generator') {
+            lines.push('+' + (mr[b.level - 1] || 0) + ' Matter/s (level ' + b.level + ')');
+            if (mr[b.level] != null) lines.push('Next level: +' + mr[b.level] + ' Matter/s');
+          }
         }
         h.info.setText(lines.join('\n'));
 
@@ -382,6 +391,15 @@ window.EL = window.EL || {};
       if (wn && h.info.text.indexOf(wn) < 0) h.info.setText(h.info.text + '\n' + wn);
       h.info.setColor(wn || combineWarn ? WARN : '#c9d0ee');
       EL.Hud.fitInfo(h);
+    },
+
+    // Matter/s from living Generators (sum of matterRate[level-1])
+    generatorRate(scene) {
+      let t = 0;
+      for (const b of (scene.state.structures || [])) {
+        if (b && b.kind === 'generator' && !b.dead && b.def && b.def.matterRate) t += b.def.matterRate[(b.level || 1) - 1] || 0;
+      }
+      return t;
     },
 
     // { n, max } for a structure type, or null when the API is missing

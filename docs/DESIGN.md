@@ -598,6 +598,38 @@ don't heal) repairs `EL.STRUCTURE_REGEN` x maxHp per second (fraction, e.g. 0.05
   "Water + Fire → Steam Mage Tower — 45 EP" and, if short, "Need 45 EP (you have 35)" in amber.
 - Lead: `GameScene.openRecipes()` / `closeRecipes()` (pause + launch 'Recipes' with `{ home: this }`).
 
+## v14: Power is a budget, not a reward; Elemental Generator
+
+### Elemental Power is never a reward
+- EP comes only from `START_POWER` and Elemental Conduits (their one-time grant), and comes back as refunds.
+- Killing enemy minions gives **no** reward: no EP (score may stay). `MINIONS[*].reward` = 0 / ignored.
+- Wave rewards give **Matter** (first clear only), never EP: `WAVE_LIST[*].reward = { matter, score }`.
+  `EL.WAVE_BONUS` (legacy EP bonus) must not be used anywhere.
+- Raid rewards give **Matter** only: `RAID_BASES[*].reward = { matter }` (lead ignores any `power`).
+
+### Element costs and refunds (base-builder)
+- **Removing a placed element tile refunds 100%** of the EP spent on it. `tile.spentPower` = total EP paid for that
+  tile, including combines onto it; combining replaces the old tile and carries its `spentPower` over.
+- **Combining costs the added element's own price where the target is:** dropping element X onto
+  - a ground/block tile → X's **tile** placement cost (`ELEMENT_DEFS[X].tile.power`, with Spring discount),
+  - an infused Mage Tower (or the Core) → X's **infusion** cost (`ELEMENT_DEFS[X].power`, with discount),
+  not the resulting compound's price. `EL.Elements.cost(scene, el, target)` keeps returning the price of using `el`
+  on `target`, so the HUD shows the right number (ui-engineer: "Water + Fire → Steam Mage Tower — 45 EP", where 45
+  is Fire's infusion cost). A compound's own `power` is now only used if it is ever placed directly.
+- Selling a structure: unchanged (`SELL_REFUND` of Matter and of the EP infused into it).
+
+### Allies ignore structures (enemy-engineer)
+- Summoned defenders never target, attack, collide with or get blocked by any structure or block (theirs or
+  otherwise); they move freely (straight line) to raiders and only fight raiders. Raiders may still attack them.
+
+### Elemental Generator (structure `generator`, kind `'generator'`, texture `'generator'`, 1x1)
+- Costs Matter, upgradeable, `limit: [0, 1, 2]` → from Core level 2. Produces a **trickle of Matter**:
+  `matterRate: [lv1, lv2, lv3]` EM/s, in **both** phases (build and wave), capped by the Matter cap like the Core
+  trickle. Minions that favour resources (Cinder Imps) also target Generators. Destroyable, regen like others.
+- `STRUCTURE_ORDER = ['mage', 'cistern', 'conduit', 'generator', 'lodge']` → 5 structures + 5 elements = 10 picks:
+  keys **1–9 and 0** (0 = the 10th pick, Aether). Clearing the pick is **Q** only (lead, GameScene). HUD key labels
+  show `[0]` on the 10th slot (ui-engineer).
+
 ## Other structures
 - Elemental Cistern `cistern` (kind `'cistern'`, +`store` x level Matter cap, minions with `steal` rob it) and
   Elemental Conduit `conduit` (kind `'conduit'`, gives `income` EP/s per level during waves) — see v9.

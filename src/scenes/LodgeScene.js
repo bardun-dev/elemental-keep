@@ -224,7 +224,7 @@ window.EL = window.EL || {};
         let rw, rc = GOLD;
         if (t.imported) { rw = 'no reward'; rc = GREY; }
         else if (this.st.raidsWon && this.st.raidsWon[t.id]) { rw = 'won'; rc = GREEN; }
-        else if (t.reward) rw = '+' + (t.reward.power || 0) + ' EP  +' + (t.reward.matter || 0) + ' EM';
+        else if (t.reward) rw = '+' + (t.reward.matter || 0) + ' Matter';
         else { rw = 'no reward'; rc = GREY; }
         this.dynText(988, y, rw, 13, rc, true, 1);
       }

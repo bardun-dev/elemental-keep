@@ -184,6 +184,7 @@ EL.Structures = {
   },
 
   sellValue(b) {
+    if (b.kind === 'block' || b.kind === 'terrain') return { matter: 0, power: Math.floor(b.spentPower || 0) };   // v14: 100% EP refund
     return {
       matter: Math.floor((b.spentMatter || 0) * EL.SELL_REFUND),
       power: Math.floor((b.spentPower || 0) * EL.SELL_REFUND)
@@ -193,7 +194,7 @@ EL.Structures = {
   sell(scene, b) {
     if (scene.isRaid) return 'Not while raiding';
     if (!b || b.kind === 'core') return 'The Core cannot be sold';
-    if (b.kind === 'terrain') return EL.Elements.removeTile(scene, b);
+    if (b.kind === 'terrain' || b.kind === 'block') return EL.Elements.removeTile(scene, b);
     const v = this.sellValue(b);
     scene.state.matter += v.matter;
     scene.state.power += v.power;
@@ -244,6 +245,19 @@ EL.Structures = {
       }
     }
     if (scene.isRaid) return;   // raids: no regen, trickle or home economy
+    // Elemental Generators: Matter trickle in both phases, capped like the Core trickle.
+    {
+      let gen = 0;
+      for (const b of s.structures) {
+        if (b.dead || b.kind !== 'generator') continue;
+        const mr = b.def.matterRate;
+        gen += Array.isArray(mr) ? (mr[Math.min(b.level, mr.length) - 1] || 0) : (mr || 0);
+      }
+      if (gen > 0) {
+        const cap = this.matterCap(scene);
+        if (s.matter < cap) s.matter = Math.min(cap, s.matter + gen * dt / 1000);
+      }
+    }
     if (s.phase === 'build') {
       // Matter trickles in between waves, up to the Core's cap (fractional is fine).
       const cap = this.matterCap(scene);

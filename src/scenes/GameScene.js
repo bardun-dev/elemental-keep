@@ -67,7 +67,7 @@ EL.GameScene = class extends Phaser.Scene {
     if (k === 'p') { this.togglePause(); return; }
     if (k === 'm') { this.scene.start('Title'); return; } // back to the main menu (abandons the run)
     if (this.paused) return;
-    const idx = '123456789'.slice(0, this.picks.length).indexOf(k);
+    const idx = '1234567890'.slice(0, this.picks.length).indexOf(k);   // 0 = the 10th pick (v14)
     if (idx >= 0 && k.length === 1) { const p = this.picks[idx]; EL.Hud.pick(this, p.cat, p.type); return; }
     const moves = { arrowleft: [-1, 0], a: [-1, 0], arrowright: [1, 0], d: [1, 0], arrowup: [0, -1], w: [0, -1], arrowdown: [0, 1], s: [0, 1] };
     if (moves[k]) {
@@ -85,7 +85,7 @@ EL.GameScene = class extends Phaser.Scene {
     else if (k === 'b') this.openRecipes();
     else if (k === 'u') this.tryUpgrade();
     else if (k === 'x') this.trySell();
-    else if (k === 'q' || k === '0') { s.pick = null; s.selected = null; }
+    else if (k === 'q') { s.pick = null; s.selected = null; }
   }
 
   // Click / Enter on the cursor tile:
@@ -194,10 +194,10 @@ EL.GameScene = class extends Phaser.Scene {
     this.scene.wake();
     let msg = result.won ? 'Raid won: ' + t.name : 'Raid failed: ' + t.name;
     if (result.won && t.id && t.reward && !s.raidsWon[t.id]) {
-      s.power += t.reward.power || 0;
+      // v14: Elemental Power is never a reward; raids pay Matter only.
       s.matter += t.reward.matter || 0;
       if (EL.Structures.matterCap) s.matter = Math.min(s.matter, EL.Structures.matterCap(this));
-      msg += '\n+' + (t.reward.power || 0) + ' Power, +' + (t.reward.matter || 0) + ' Matter';
+      msg += '\n+' + (t.reward.matter || 0) + ' Matter';
     } else if (result.won && t.id && s.raidsWon[t.id]) msg += '\n(already won: no reward)';
     if (result.won && t.id) s.raidsWon[t.id] = true;
     EL.Hud.banner(this, msg);

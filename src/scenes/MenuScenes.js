@@ -63,7 +63,7 @@ window.EL = window.EL || {};
         'Build a Summoner\'s Lodge (Core Lv 2) to command your own minions: they defend, and you can raid other bases.', 18, '#e8ecff');
       const nS = (EL.STRUCTURE_ORDER || []).length, nE = (EL.ELEMENT_ORDER || EL.ELEMENTS).length;
       txt(this, EL.W / 2, 552,
-        '1-' + nS + ' structures  •  ' + (nS + 1) + '-' + (nS + nE) + ' elements  •  Click / Enter: build, infuse or select  •  Arrows / WASD: move cursor\n' +
+        'Keys 1-9 and 0 pick a structure or element  •  Q clears the pick  •  Click / Enter: build, infuse or select  •  Arrows / WASD: move cursor\n' +
         'U: upgrade   •   X: sell   •   N: next wave   •   Space: call wave   •   B: recipe book   •   P: pause   •   M: menu\n' +
         'Wheel or +/- zoom, drag to pan, H centres on the Core', 16, '#9aa3c7');
 

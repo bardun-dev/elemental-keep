@@ -118,7 +118,9 @@ EL.ELEMENT_ORDER = ['water', 'air', 'earth', 'fire', 'aether'];
 // ---- Economy ----------------------------------------------------------------
 // Opening (v9): 1 tower allowed. 120 EM = tower 50 + Cistern 45 (+25 spare, trickle refills it);
 // 75 EP infuses the tower (35-50) with ~25-40 EP left toward a second element or a Fire/Water tile.
-EL.START_POWER = 80;   // v13: +5 because the level-1 Conduit (+25 Power) is gone; Water tower 40 leaves 40, +31 wave bonus = 71 at Core 2
+// v14: 80 -> 100. EP now only comes from here and Conduits (no wave bonus, no kill drops): Water tower 40 leaves 60,
+// enough for a second tower's infusion (35-50) at Core 2 or a few tiles (8-18), with refunds as a safety net.
+EL.START_POWER = 100;
 
 // v13 pathing: search window (tiles), hazard tile extra cost, A* budget per frame, repath interval (ms).
 EL.PATHING = { window: 4, hazardCost: 3, maxSearchesPerFrame: 4, repathMs: 1500 };
@@ -132,6 +134,7 @@ EL.CORE_REGEN = 40;   // LEGACY (v10): replaced by EL.STRUCTURE_REGEN; kept in c
 // 0.02 = full in 50 s: Core 2400 HP -> 48 HP/s (>= old 40), Mage Tower 200 -> 4/s, Cistern 300 -> 6/s.
 EL.STRUCTURE_REGEN = 0.02;
 EL.SELL_REFUND = 0.5;       // fraction of everything spent on a structure / element
+// LEGACY / UNUSED since v14: Power is never a wave reward (waves give Matter via WAVE_LIST[*].reward.matter).
 EL.WAVE_BONUS = function (wave) { return 25 + wave * 6; };   // Elemental Power for clearing a wave
 EL.WAVE_SCORE = function (wave) { return wave * 100; };
 
@@ -173,8 +176,16 @@ EL.STRUCTURES = {
   conduit: {
     name: 'Elemental Conduit', category: 'structure', kind: 'conduit', texture: 'conduit',
     matter: 60, hp: 200, unlock: 0, upgradeMatter: [50, 80], limit: [0, 2, 3],   // v13: from Core level 2
-    grant: [25, 20, 30],
-    desc: '+25 Power when built, +20 on level 2, +30 on level 3'
+    grant: [30, 25, 35],   // v14: was [25, 20, 30]; Conduit is now the only EP source after START_POWER (90 total)
+    desc: '+30 Power when built, +25 on level 2, +35 on level 3'
+  },
+  // Elemental Generator (v14): 1x1, from Core level 2. Trickle of Matter in BOTH phases (matterRate[L-1] EM/s).
+  // Build-phase Core trickle is 6/s, so even 3.5/s is a supplement; level 1 pays back its 70 EM in ~47 s.
+  generator: {
+    name: 'Elemental Generator', category: 'structure', kind: 'generator', texture: 'generator', size: 1,
+    matter: 70, hp: 220, unlock: 0, upgradeMatter: [55, 90], limit: [0, 1, 2],
+    matterRate: [1.5, 2.5, 3.5],
+    desc: 'Produces a trickle of Elemental Matter'
   }
 };
 // Summoner's Lodge (v11): 2x2, available from Core level 2 (limit 0 at level 1). Army/energy numbers: EL.SUMMON.
@@ -183,7 +194,7 @@ EL.STRUCTURES.lodge = {
   matter: 90, hp: 350, unlock: 0, upgradeMatter: [70, 110], limit: [0, 1, 1],
   desc: 'Summons your army: defends automatically, raids other bases [L]'
 };
-EL.STRUCTURE_ORDER = ['mage', 'cistern', 'conduit', 'lodge'];
+EL.STRUCTURE_ORDER = ['mage', 'cistern', 'conduit', 'generator', 'lodge'];
 
 // ---- Summoner (v11) ---------------------------------------------------------
 // Costs follow minion strength (hp x damage, speed). Attack energy is ~5x defence energy so raids are worth it.
@@ -211,12 +222,12 @@ EL.SUMMON = {
 // The Core is 4x4 (dc 0..3, dr 0..3, implicit). Pieces overlap neither the Core nor each other.
 // Beatable with the Lodge level that unlocks them: L1 100 energy, L2 140, L3 180.
 EL.RAID_BASES = [
-  { id: 'mossy', name: 'Mossy Outpost', reward: { power: 20, matter: 60 },
+  { id: 'mossy', name: 'Mossy Outpost', reward: { matter: 80 },
     layout: { v: 2, name: 'Mossy Outpost',
       core: { level: 1, element: null },
       structures: [ { t: 'mage', dc: -3, dr: 1, lv: 1, el: 'water' } ],
       tiles: [ { el: 'water', dc: -2, dr: -1 }, { el: 'earth', dc: 5, dr: 4 } ] } },
-  { id: 'ember', name: 'Ember Hold', reward: { power: 40, matter: 120 },
+  { id: 'ember', name: 'Ember Hold', reward: { matter: 170 },
     layout: { v: 2, name: 'Ember Hold',
       core: { level: 2, element: 'fire' },
       structures: [
@@ -224,7 +235,7 @@ EL.RAID_BASES = [
         { t: 'mage', dc: 5, dr: 4, lv: 1, el: 'steam' },
         { t: 'cistern', dc: -4, dr: 3, lv: 1, el: null } ],
       tiles: [ { el: 'fire', dc: -1, dr: 5 }, { el: 'fire', dc: 4, dr: -1 }, { el: 'fire', dc: 6, dr: 2 }, { el: 'fire', dc: -3, dr: 1 } ] } },
-  { id: 'tidewall', name: 'Tidewall Bastion', reward: { power: 70, matter: 200 },
+  { id: 'tidewall', name: 'Tidewall Bastion', reward: { matter: 270 },
     layout: { v: 2, name: 'Tidewall Bastion',
       core: { level: 3, element: 'water' },
       structures: [
@@ -283,13 +294,13 @@ EL.TECH_BOOL_DEFAULTS = { hitsAir: true, lob: false };
 // MINIONS
 // ============================================================================
 // target: 'any' (nearest structure), 'defense' (towers), 'resource' (cisterns and conduits), 'core'
-// reward = Elemental Power dropped on death. steal = Matter taken from a Cistern per theft (then flees).
+// reward = 0 for all (v14: kills give no Power; field kept for compatibility). steal = Matter taken from a Cistern per theft (then flees).
 EL.MINIONS = {
-  slime:  { name: 'Tide Slime',    category: 'minion', element: 'water',  hp: 60,  speed: 42, damage: 10, rate: 800,  reward: 6,  score: 10,  target: 'any',      size: 14 },
-  wisp:   { name: 'Gust Wisp',     category: 'minion', element: 'air',    hp: 36,  speed: 78, damage: 6,  rate: 600,  reward: 5,  score: 12,  target: 'any',      size: 14, flying: true },
-  imp:    { name: 'Cinder Imp',    category: 'minion', element: 'fire',   hp: 52,  speed: 66, damage: 14, rate: 700,  reward: 8,  score: 15,  target: 'resource', size: 14, steal: 15 },
-  golem:  { name: 'Rock Golem',    category: 'minion', element: 'earth',  hp: 230, speed: 25, damage: 32, rate: 1200, reward: 14, score: 25,  target: 'defense',  size: 19 },
-  wraith: { name: 'Aether Wraith', category: 'minion', element: 'aether', hp: 650, speed: 28, damage: 35, rate: 1100, reward: 60, score: 200, target: 'core',     size: 26, boss: true }
+  slime:  { name: 'Tide Slime',    category: 'minion', element: 'water',  hp: 60,  speed: 42, damage: 10, rate: 800,  reward: 0,  score: 10, target: 'any',      size: 14 },
+  wisp:   { name: 'Gust Wisp',     category: 'minion', element: 'air',    hp: 36,  speed: 78, damage: 6,  rate: 600,  reward: 0,  score: 12, target: 'any',      size: 14, flying: true },
+  imp:    { name: 'Cinder Imp',    category: 'minion', element: 'fire',   hp: 52,  speed: 66, damage: 14, rate: 700,  reward: 0,  score: 15, target: 'resource', size: 14, steal: 15 },
+  golem:  { name: 'Rock Golem',    category: 'minion', element: 'earth',  hp: 230, speed: 25, damage: 32, rate: 1200, reward: 0,  score: 25, target: 'defense',  size: 19 },
+  wraith: { name: 'Aether Wraith', category: 'minion', element: 'aether', hp: 650, speed: 28, damage: 35, rate: 1100, reward: 0,  score: 200, target: 'core',     size: 26, boss: true }
 };
 
 // ---- Wave list (v9) ---------------------------------------------------------------
@@ -298,13 +309,13 @@ EL.MINIONS = {
 EL.WAVE_LIST = [
   { id: 'w1', name: 'First Stirrings', core: 1, needs: [],
     minions: [['slime', 3]], interval: 1500, hpScale: 0.8,
-    reward: { power: 10, score: 50 } },
+    reward: { matter: 60, score: 50 } },   // v14: Matter, first clear only (60 EM ~ most of Core 2's 80)
   { id: 'w2a', name: 'Tide and Gale', core: 2, needs: ['w1'],
     minions: [['slime', 4], ['wisp', 3]], interval: 1300, hpScale: 0.9,
-    reward: { power: 20, score: 120 } },
+    reward: { matter: 90, score: 120 } },
   { id: 'w2b', name: 'Ember Quarry', core: 2, needs: ['w1'],
     minions: [['imp', 3], ['golem', 1], ['slime', 2]], interval: 1400, hpScale: 0.9,
-    reward: { power: 25, score: 150 } }
+    reward: { matter: 110, score: 150 } }
 ];
 
 // ---- Waves (LEGACY: replaced by EL.WAVE_LIST in v9; kept so nothing that reads it breaks) ----

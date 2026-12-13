@@ -115,11 +115,13 @@ EL.Waves = {
       s.phase = 'build';
       let msg = (w ? w.name : 'Wave') + ' cleared!';
       if (first) {
-        const r = (w && w.reward) || { power: 0, score: 0 };
-        s.power += r.power || 0;
+        const r = (w && w.reward) || { matter: 0, score: 0 };
+        const cap = EL.Structures.matterCap ? EL.Structures.matterCap(scene) : Infinity;
+        const gain = Math.max(0, Math.min(r.matter || 0, cap - s.matter));
+        s.matter += gain;
         s.score += r.score || 0;
         s.cleared = (s.cleared || 0) + 1;
-        msg += ' +' + (r.power || 0) + ' Power';
+        msg += ' +' + gain + ' Matter';
         const names = (EL.STRUCTURE_ORDER || [])
           .filter(t => EL.STRUCTURES[t] && EL.STRUCTURES[t].unlock === s.cleared)
           .map(t => EL.STRUCTURES[t].name || t)

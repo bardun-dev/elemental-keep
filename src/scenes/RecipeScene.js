@@ -111,8 +111,8 @@ window.EL = window.EL || {};
       this.dyn.forEach(o => o.destroy()); this.dyn = [];
       const n = this.rows.length;
       const avail = this.rows.filter(r => !r.reason).length;
-      this.dynText(EL.W / 2, 76, this.coreLine() + '   |   ' + avail + ' of ' + n + ' recipes available   |   Power ' + Math.floor(this.home.state.power) + ' EP',
-        15, GOLD, true);
+      this.dynText(EL.W / 2, 76, this.coreLine() + '   |   ' + avail + ' of ' + n + ' recipes available   |   Power ' + Math.floor(this.home.state.power) + ' EP  |  you pay for the element you add',
+        14, GOLD, true);
 
       for (let k = 0; k < ROWS; k++) {
         const r = this.rows[this.top + k];
@@ -133,8 +133,10 @@ window.EL = window.EL || {};
         dt.setWordWrapWidth(400); dt.setFontSize(dt.height > 32 ? 11 : 12);
 
         const costs = [];
-        if (tower) costs.push('Tower ' + Math.round(d.power || 0) + ' EP');
-        if (tile) costs.push('Map ' + Math.round(tile.power || 0) + ' EP');
+        const pw = (el, t) => Math.round((t ? ((EL.ELEMENT_DEFS[el] || {}).tile || {}).power : (EL.ELEMENT_DEFS[el] || {}).power) || 0);
+        const both = t => pw(A, t) === pw(B, t) ? pw(A, t) : pw(A, t) + ' or ' + pw(B, t);
+        if (tower) costs.push('Tower ' + both(false) + ' EP');
+        if (tile) costs.push('Map ' + both(true) + ' EP');
         this.dynText(902, y - 14, kind, 15, on ? TEAL : GREY, true, 1);
         this.dynText(902, y + 12, costs.join('  |  '), 13, on ? GOLD : GREY, true, 1);
       }

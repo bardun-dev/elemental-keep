@@ -71,7 +71,7 @@ EL.Minions = {
   findTarget(scene, e) {
     // earth blocks are obstacles only, never a primary target
     const all = scene.state.structures.filter(b => !b.dead && b.kind !== 'block');
-    const want = { defense: 'tower', resource: ['cistern', 'conduit'], core: 'core', hall: 'core' }[e.def.target];
+    const want = { defense: 'tower', resource: ['cistern', 'conduit', 'generator'], core: 'core', hall: 'core' }[e.def.target];
     const wants = Array.isArray(want) ? want : [want];
     let cands = want ? all.filter(b => wants.includes(b.kind)) : [];
     if (want === 'tower') {
@@ -467,12 +467,10 @@ EL.Minions = {
       e.carry = 0;
     }
     if (!scene.isRaid) {
-      s.power += d.reward;
       s.score += d.score;
       s.kills += 1;
     }
     EL.Combat.burst(scene, e.x, e.y - (e.flying ? 18 : 0), EL.ELEMENT_COLORS[e.element], d.boss ? 30 : 8);
-    if (!scene.isRaid) EL.Combat.floatText(scene, e.x, e.y - 24, '+' + d.reward, '#ffd34d');
     this.cleanup(e);
   }
 };

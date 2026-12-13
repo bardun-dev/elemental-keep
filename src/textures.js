@@ -361,6 +361,30 @@ window.EL = window.EL || {};
       g.fillStyle(0xffffff, 1); g.fillCircle(24, 10.5, 1.2);
       g.fillStyle(0xffd34d, 1); g.fillRect(10, 35, 3, 2); g.fillRect(35, 35, 3, 2);
     });
+    // v14: Elemental Generator - squat stone forge with a teal crystal press
+    make(scene, 'generator', T, T, g => {
+      g.fillStyle(0x000000, 0.3); g.fillEllipse(24, 42, 40, 8);
+      // stone forge body
+      g.fillStyle(0x3a3e4c, 1); g.fillRoundedRect(6, 20, 36, 22, 4);
+      g.fillStyle(0x6c7287, 1); g.fillRoundedRect(6, 19, 36, 19, 4);
+      g.fillStyle(0x8a90a3, 1); g.fillRect(9, 21, 30, 2);
+      g.fillStyle(0x4a4f5e, 1); g.fillRect(8, 29, 32, 1.5); g.fillRect(16, 22, 1.5, 7); g.fillRect(30, 22, 1.5, 7);
+      // glowing furnace mouth
+      g.fillStyle(0x14463f, 1); g.fillRoundedRect(15, 29, 18, 11, 4);
+      g.fillStyle(0x2a9c88, 1); g.fillRoundedRect(17, 31, 14, 8, 3);
+      g.fillStyle(0x5fe0c8, 1); g.fillRoundedRect(19, 33, 10, 5, 2);
+      g.fillStyle(0xbffff2, 1); g.fillRect(21, 34, 6, 1.5);
+      // press plate on top
+      g.fillStyle(0x30343f, 1); g.fillRect(12, 15, 24, 5);
+      g.fillStyle(0xc4cada, 1); g.fillRect(12, 14, 24, 2);
+      // teal crystal cluster
+      g.fillStyle(0x5fe0c8, 0.25); g.fillCircle(24, 8, 9);
+      g.fillStyle(0x2a9c88, 1); g.fillTriangle(24, 0, 30, 14, 18, 14);
+      g.fillStyle(0x5fe0c8, 1); g.fillTriangle(24, 0, 30, 14, 24, 14);
+      g.fillStyle(0xbffff2, 1); g.fillTriangle(24, 0, 24, 14, 18, 14);
+      g.fillStyle(0x5fe0c8, 1); g.fillTriangle(14, 6, 18, 14, 10, 14); g.fillTriangle(34, 7, 38, 14, 30, 14);
+      g.fillStyle(0xffffff, 0.8); g.fillCircle(22, 7, 1.2);
+    });
     // v9: Matter carried by a thief minion
     make(scene, 'fx_carry', 14, 12, g => {
       g.fillStyle(0x5fe0c8, 0.3); g.fillCircle(7, 6, 6);
