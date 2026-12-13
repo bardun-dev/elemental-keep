@@ -27,8 +27,10 @@ EL.BaseCode = (function () {
     const hs = coreSize();
     return { c: Math.floor((EL.COLS - hs) / 2), r: Math.floor((EL.ROWS - hs) / 2) };
   }
+  // v16: ids come from untrusted text, so every lookup is an own-property check ("constructor" etc. are unknown).
+  function own(map, id) { return typeof id === 'string' && !!map && Object.prototype.hasOwnProperty.call(map, id); }
   function baseElement(id) {
-    return typeof id === 'string' && !!EL.ELEMENT_DEFS[id] && !EL.ELEMENT_DEFS[id].compound && !!EL.MAGE_FORMS[id];
+    return own(EL.ELEMENT_DEFS, id) && !EL.ELEMENT_DEFS[id].compound && own(EL.MAGE_FORMS, id);
   }
   // Validate and clean a layout (v1 or v2). Returns a new v2 layout (never throws). Invalid entries are dropped.
   function sanitize(src) {
@@ -65,14 +67,14 @@ EL.BaseCode = (function () {
     };
     const take = (dc, dr, n) => { for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) used.add(key(cc.c + dc + x, cc.r + dr + y)); };
 
-    const counts = {};
+    const counts = Object.create(null);
     let towers = 0;
     const list = Array.isArray(L.structures) ? L.structures.slice(0, 400) : [];
     for (const s of list) {
       if (!s || typeof s !== 'object') continue;
       const p = pos(s);
       if (!p) continue;
-      const d = EL.STRUCTURES[s.t];
+      const d = own(EL.STRUCTURES, s.t) ? EL.STRUCTURES[s.t] : null;
       if (!d || d.kind === 'core' || d.kind === 'block' || d.kind === 'terrain') continue;
       const n = d.size || 1;
       if (!free(p.dc, p.dr, n)) continue;
@@ -83,7 +85,7 @@ EL.BaseCode = (function () {
         if (lim !== undefined && (counts[s.t] || 0) >= lim) continue;
       }
       let el = null;
-      if (d.kind === 'tower' && typeof s.el === 'string' && EL.ELEMENT_DEFS[s.el] && EL.MAGE_FORMS[s.el]) el = s.el;
+      if (d.kind === 'tower' && own(EL.ELEMENT_DEFS, s.el) && own(EL.MAGE_FORMS, s.el)) el = s.el;
       const maxLv = EL.MAX_LEVEL || 3;
       let slv = isInt(s.lv) ? Math.min(maxLv, Math.max(1, s.lv)) : 1;
       if (d.kind === 'tower' && !el) slv = 1;
@@ -96,7 +98,7 @@ EL.BaseCode = (function () {
       if (!t || typeof t !== 'object') continue;
       const p = pos(t);
       if (!p) continue;
-      const d = typeof t.el === 'string' ? EL.ELEMENT_DEFS[t.el] : null;
+      const d = own(EL.ELEMENT_DEFS, t.el) ? EL.ELEMENT_DEFS[t.el] : null;
       if (!d || !d.tile || !free(p.dc, p.dr, 1)) continue;
       take(p.dc, p.dr, 1);
       out.tiles.push({ el: t.el, dc: p.dc, dr: p.dr });

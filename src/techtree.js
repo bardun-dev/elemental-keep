@@ -5,6 +5,11 @@ window.EL = window.EL || {};
 EL.Tech = (function () {
   const STORAGE_KEY = 'elemental-keep-techtree-v1';
   const ID_RE = /^[a-z0-9_]+$/;
+  // v16: ids from stored/imported data are untrusted. Maps are prototype-less and lookups are own-property
+  // checks, and ids that name an Object.prototype member ("constructor", "__proto__", ...) are reserved.
+  const dict = () => Object.create(null);
+  const own = (m, k) => !!m && typeof k === 'string' && Object.prototype.hasOwnProperty.call(m, k);
+  const reserved = (id) => typeof id === 'string' && (id === 'prototype' || id === '__proto__' || id in Object.prototype);
   const BOOLS = ['hitsAir', 'lob'];
   // Fallback limits when EL.TECH_LIMITS is missing (config.js is the real source).
   const FALLBACK = {
@@ -35,9 +40,9 @@ EL.Tech = (function () {
   const NUM_KEYS = Object.keys(FALLBACK);
   const TOWER_KEYS = NUM_KEYS.filter(k => k !== 'power' && k !== 'unlock');
 
-  let compounds = {};        // id -> normalized def (current, valid)
+  let compounds = dict();        // id -> normalized def (current, valid)
   let builtIn = [];          // snapshot of EL.CUSTOM_ELEMENTS
-  let registered = {};       // id -> colour string used for textures
+  let registered = dict();       // id -> colour string used for textures
   let lastScene = null;
   let memStore = null;       // in-memory fallback when localStorage is unavailable
 
@@ -250,15 +255,15 @@ EL.Tech = (function () {
     return out;
   }
 
-  function exists(map, id) { return isBase(id) || !!map[id]; }
+  function exists(map, id) { return !reserved(id) && (isBase(id) || own(map, id)); }
 
   // Does `id` appear in the ancestry of `from` (following recipes through map)?
   function reaches(map, from, id, seen) {
     if (from === id) return true;
-    seen = seen || {};
+    seen = seen || dict();
     if (seen[from]) return false;
     seen[from] = true;
-    const d = map[from];
+    const d = own(map, from) ? map[from] : null;
     if (!d) return false;
     return d.recipe.some(r => reaches(map, r, id, seen));
   }
@@ -269,11 +274,13 @@ EL.Tech = (function () {
     if (typeof id !== 'string' || !id) return 'Missing id';
     if (!ID_RE.test(id)) return 'Id must be lowercase letters, digits or _';
     if (id.length > 20) return 'Id is too long';
+    if (reserved(id)) return 'Reserved id';
     if (isBase(id)) return 'Id "' + id + '" is a base element';
     if (typeof def.name !== 'string' || !def.name.trim()) return 'Missing name';
     if (!Array.isArray(def.recipe) || def.recipe.length !== 2) return 'Recipe needs exactly two ingredients';
     for (const r of def.recipe) {
       if (typeof r !== 'string' || !r) return 'Bad ingredient';
+      if (reserved(r)) return 'Reserved id';
       if (r === id) return 'An element cannot be its own ingredient';
       if (!exists(map, r)) return 'Unknown ingredient "' + r + '"';
     }
@@ -295,6 +302,7 @@ EL.Tech = (function () {
       const m = def.minion;
       if (typeof m !== 'object') return 'Bad minion';
       if (typeof m.id !== 'string' || !ID_RE.test(m.id) || m.id.length > 20) return 'Minion id must be lowercase letters, digits or _';
+      if (reserved(m.id)) return 'Reserved id';
       if (minionIdTaken(m.id, map, id)) return 'Minion id "' + m.id + '" is already used';
       if (MINION_TARGETS.indexOf(m.target) < 0) return 'Bad minion target';
       for (const k of MINION_NUM) {
@@ -335,18 +343,18 @@ EL.Tech = (function () {
   // Remove invalid definitions until the whole set is consistent.
   function settle(map) {
     // Stale data must not kill a whole element over a clashing minion id: drop just the minion.
-    const seen = {};
+    const seen = dict();
     for (const id in map) {
       const m = map[id].minion;
       if (!m) continue;
-      if (builtinMinionIds.indexOf(m.id) >= 0 || seen[m.id] || !ID_RE.test(m.id)) delete map[id].minion;
+      if (builtinMinionIds.indexOf(m.id) >= 0 || seen[m.id] || !ID_RE.test(m.id) || reserved(m.id)) delete map[id].minion;
       else seen[m.id] = true;
     }
     prune(map);
     for (let i = 0; i < 64; i++) {
       let bad = null;
       for (const id in map) {
-        const rest = Object.assign({}, map);
+        const rest = Object.assign(dict(), map);
         const r = check(map[id], rest);
         if (r !== true) { bad = id; break; }
       }
@@ -357,7 +365,7 @@ EL.Tech = (function () {
   }
 
   // Built-ins the developer deleted on purpose in Dev Mode (never filled by automatic drops).
-  let userDeleted = {};
+  let userDeleted = dict();
 
   function readStore() {
     try {
@@ -384,8 +392,8 @@ EL.Tech = (function () {
   }
 
   function loadBuiltIns() {
-    const map = {};
-    for (const b of builtIn) { const n = normalize(b); if (n.id) map[n.id] = n; }
+    const map = dict();
+    for (const b of builtIn) { const n = normalize(b); if (n.id && !reserved(n.id)) map[n.id] = n; }
     return map;
   }
 
@@ -415,7 +423,7 @@ EL.Tech = (function () {
 
   function takeSnapshots() {
     if (snaps) return;
-    snaps = {};
+    snaps = dict();
     builtinMinionIds = Object.keys(EL.MINIONS || {});
     for (const id of baseIds()) {
       const d = EL.ELEMENT_DEFS && EL.ELEMENT_DEFS[id];
@@ -546,7 +554,7 @@ EL.Tech = (function () {
   }
   // Sanitize a whole { id: def } map leniently (stored data / shipped data). Bad entries are dropped.
   function sanitizeMap(m) {
-    const out = {};
+    const out = dict();
     if (!m || typeof m !== 'object') return out;
     for (const id in m) {
       if (!snaps || !snaps[id]) continue;
@@ -650,7 +658,7 @@ EL.Tech = (function () {
     return !!(o && Object.keys(o).length);
   }
 
-  let minionSig = {};        // minion id -> texture signature
+  let minionSig = dict();        // minion id -> texture signature
   // ---- Derived compound costs (v15) ----
   function towerCost(id, depth) {
     const c = compounds[id];
@@ -688,13 +696,13 @@ EL.Tech = (function () {
       const map = loadBuiltIns();
       const stored = readStore();
       let dropped = false;
-      userDeleted = {};
+      userDeleted = dict();
       if (stored) {
-        const biKey = {};
+        const biKey = dict();
         for (const id in map) biKey[id] = map[id].recipe.slice().sort().join('+');
         const kept = [];
         for (const s of stored) {
-          if (!s || typeof s.id !== 'string') { dropped = true; continue; }
+          if (!s || typeof s.id !== 'string' || reserved(s.id.trim())) { dropped = true; continue; }
           const retired = RETIRED.indexOf(s.id) >= 0;
           if (s.deleted) {
             if (retired || s.by !== 'user') { dropped = true; continue; }   // legacy markers are ignored
@@ -703,7 +711,9 @@ EL.Tech = (function () {
             continue;
           }
           if (!s.edited && (retired || (biKey[s.id] !== undefined))) { dropped = true; continue; }
-          const n = normalize(s);
+          let n;
+          try { n = normalize(s); } catch (e) { dropped = true; continue; }
+          if (!n.id || reserved(n.id)) { dropped = true; continue; }
           const key = n.recipe.slice().sort().join('+');
           let clash = false;
           for (const id in biKey) if (id !== n.id && biKey[id] === key) clash = true;
@@ -886,7 +896,7 @@ EL.Tech = (function () {
 
     // true | reason. Numbers outside limits are rejected (save() clamps first).
     validate(def) {
-      const map = Object.assign({}, compounds);
+      const map = Object.assign(dict(), compounds);
       if (def && typeof def.id === 'string') delete map[def.id];
       return check(def, map);
     },
@@ -948,9 +958,10 @@ EL.Tech = (function () {
       let arr;
       try { arr = JSON.parse(src); } catch (e) { return 'Not valid JSON'; }
       if (!Array.isArray(arr)) return 'Expected a JSON array';
-      const map = {};
+      const map = dict();
       for (const raw of arr) {
         if (!raw || typeof raw.id !== 'string') return 'Every entry needs an id';
+        if (reserved(raw.id.trim())) return 'Reserved id "' + raw.id.trim() + '"';
         if (raw.deleted) continue;
         const n = normalize(raw);
         if (map[n.id]) return 'Duplicate id "' + n.id + '"';
@@ -958,7 +969,7 @@ EL.Tech = (function () {
       }
       prune(map);
       for (const id in map) {
-        const rest = Object.assign({}, map);
+        const rest = Object.assign(dict(), map);
         const r = check(map[id], rest);
         if (r !== true) return id + ': ' + r;
       }
@@ -979,7 +990,7 @@ EL.Tech = (function () {
         if (!Object.keys(newBase).length) newBase = null;
       }
       compounds = map;
-      userDeleted = {};
+      userDeleted = dict();
       { const bi = loadBuiltIns(); for (const id in bi) if (!map[id]) userDeleted[id] = true; }
       writeStore();
       if (baseObj) { baseStored = newBase; writeBase(); }
@@ -990,7 +1001,7 @@ EL.Tech = (function () {
 
     resetToBuiltIn() {
       clearStore();
-      userDeleted = {};
+      userDeleted = dict();
       baseStored = null;
       writeBase();
       compounds = loadBuiltIns();

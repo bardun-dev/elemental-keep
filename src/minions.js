@@ -469,9 +469,13 @@ EL.Minions = {
     const s = scene.state, d = e.def;
     e.dead = true;
     if (e.carry > 0) {
-      const cap = EL.Structures.matterCap ? EL.Structures.matterCap(scene) : Infinity;
-      const back = Math.max(0, Math.min(e.carry, cap - s.matter));
-      s.matter += back;
+      let back;
+      if (EL.Structures.gainMatter) back = EL.Structures.gainMatter(scene, e.carry);
+      else {
+        const cap = EL.Structures.matterCap ? EL.Structures.matterCap(scene) : Infinity;
+        back = Math.max(0, Math.min(e.carry, cap - s.matter));
+        s.matter += back;
+      }
       if (back > 0) EL.Combat.floatText(scene, e.x, e.y - 40, '+' + back + ' Matter', '#7fd4ff');
       e.carry = 0;
     }

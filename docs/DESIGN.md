@@ -675,6 +675,32 @@ don't heal) repairs `EL.STRUCTURE_REGEN` x maxHp per second (fraction, e.g. 0.05
   Damage stays > 0 so a thief never stalls a wave.
 - Resource-favouring minions (now the Wisp) go for Cisterns, then Generators/Conduits, then the Core as before.
 
+## v16: Adversary-test fixes (findings 1–7 in TASKS "Adversary test")
+
+### Power debt (fixes 1 and 2: Conduit Power laundering)
+- `state.powerDebt` (number ≥ 0, default 0). When a Conduit is **sold or destroyed**, its `grantedPower` is taken
+  back: `take = min(power, granted)`; `power -= take`; `powerDebt += granted - take`.
+- **Every Power gain** (tile/structure refunds, Conduit grants, anything that adds Power) goes through one helper,
+  `EL.Structures.gainPower(scene, n)`: it pays `powerDebt` first, then adds the rest to `power`. No code adds to
+  `state.power` directly except spending/debt logic.
+- Rebuilding a destroyed Conduit grants again as normal, which pays the debt off: destroy + rebuild nets 0.
+- HUD (ui-engineer): when `powerDebt > 0` the Power counter shows it, e.g. "0 EP (owes 6)" in a warning colour; the
+  Conduit sell preview says "Takes back 30 EP".
+
+### Matter cap (fixes 3 and 7)
+- The cap limits **new** Matter only: trickle, Generators, wave/raid rewards **and sell refunds** add at most up to
+  the cap (`matter = max(matter, min(cap, matter + gain))`). It never deletes Matter you already have: selling a
+  Cistern leaves Matter above the new cap alone (income just stops until you are back under it).
+- Sell preview (ui-engineer) shows the refund actually received after the cap, e.g. "+25 EM (cap)".
+
+### Untrusted ids (fixes 4–6)
+- All lookups by an id from data (base codes, Dev Mode data, saves) use own-property checks
+  (`Object.prototype.hasOwnProperty.call(map, id)`) or `Object.create(null)` maps; never plain `map[id]` truthiness.
+- Ids `__proto__`, `constructor`, `prototype` and any name of an `Object.prototype` member are rejected as element,
+  compound, minion and recipe ids ("Reserved id"). Stored data containing them is dropped on load (that entry only),
+  never crashing `EL.Tech.init`.
+- Base codes with unknown structure/element/tile ids are rejected (or that entry dropped) with a message.
+
 ## Other structures
 - Elemental Cistern `cistern` (kind `'cistern'`, +`store` x level Matter cap, minions with `steal` rob it) and
   Elemental Conduit `conduit` (kind `'conduit'`, gives `income` EP/s per level during waves) — see v9.

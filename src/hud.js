@@ -65,11 +65,12 @@ window.EL = window.EL || {};
       // top bar
       h.powerIcon = scene.add.image(26, 24, 'icon_power').setDepth(D);
       h.power = scene.add.text(42, 14, '', style(19, GOLD, true)).setDepth(D);
+      h.debt = scene.add.text(0, 15, '', style(16, RED, true)).setDepth(D);
       h.matterIcon = scene.add.image(128, 24, 'icon_matter').setDepth(D);
       h.matter = scene.add.text(144, 15, '', style(16, TEAL, true)).setDepth(D);
-      h.towers = scene.add.text(290, 16, '', style(15)).setDepth(D);
-      h.coreLv = scene.add.text(392, 16, '', style(15)).setDepth(D);
-      h.wave = scene.add.text(474, 16, '', style(15)).setDepth(D);
+      h.towers = scene.add.text(316, 16, '', style(15)).setDepth(D);
+      h.coreLv = scene.add.text(412, 16, '', style(15)).setDepth(D);
+      h.wave = scene.add.text(486, 16, '', style(15)).setDepth(D);
       h.score = scene.add.text(580, 16, '', style(15)).setDepth(D);
       h.coreBar = scene.add.graphics().setDepth(D);
 
@@ -182,7 +183,12 @@ window.EL = window.EL || {};
       const cap = S.matterCap(scene);
       const building = s.phase === 'build';
 
+      const debt = Math.ceil(s.powerDebt || 0);
       h.power.setText(String(Math.floor(s.power)));
+      h.debt.setText(debt > 0 ? '-' + debt : '').setPosition(h.power.x + h.power.width + 4, 15);
+      const pRight = h.power.x + h.power.width + (debt > 0 ? h.debt.width + 4 : 0);
+      const shift = Math.max(0, Math.round(pRight + 18 - 128));
+      h.matterIcon.setX(128 + shift); h.matter.setX(144 + shift);
       let mt = Math.floor(s.matter) + ' / ' + cap;
       const genRate = EL.Hud.generatorRate(scene);
       if (building || genRate > 0) mt += '  +' + (Math.round(((building ? (EL.MATTER_RATE || 0) : 0) + genRate) * 10) / 10) + '/s';
@@ -191,7 +197,7 @@ window.EL = window.EL || {};
       h.towers.setText('Towers ' + S.towerCount(scene) + ' / ' + S.towerLimit(scene));
       h.coreLv.setText('Core Lv ' + S.coreLevel(scene));
       h.wave.setText('Waves ' + (s.cleared || 0) + '/' + (EL.WAVE_LIST ? EL.WAVE_LIST.length : '?'));
-      h.score.setText('Score ' + s.score);
+      h.score.setText('Score ' + s.score).setX(h.wave.x + h.wave.width + 16);
       const na = (s.allies || []).filter(a => a && !a.dead && (a.hp == null || a.hp > 0)).length;
       h.allies.setText(na > 0 ? 'Allies: ' + na : '');
 
@@ -284,7 +290,8 @@ window.EL = window.EL || {};
         const bt = EL.Hud.blindText(td); if (bt) lines.push(bt);
         if (s.pick && s.pick.cat === 'element') { lines.push(EL.Hud.tileCombineText(scene, s.pick.type, b)); combineWarn = EL.Hud.lastCombineWarn; }
         const refund = Math.floor(b.spentPower || 0);
-        lines.push('Remove [X]: +' + refund + ' EP (full refund)');
+        const owed = Math.ceil(s.powerDebt || 0);
+        lines.push('Remove [X]: +' + refund + ' EP (full refund)' + (owed > 0 ? ', pays debt' : ''));
         h.info.setText(lines.join('\n'));
         h.sellBtn.txt.setText('Remove +' + refund + ' EP [X]');
       } else if (b) {
@@ -341,8 +348,18 @@ window.EL = window.EL || {};
         h.upBtn.txt.setText(ut);
         h.upBtn.txt.setColor(u.matter != null && s.matter < u.matter ? RED : '#ffffff');
         if (showSell) {
-          const sv = S.sellValue(b) || {};
-          h.sellBtn.txt.setText('Sell +' + (sv.matter || 0) + ' EM [X]');
+          let sp = null;
+          try { sp = S.sellPreview ? S.sellPreview(scene, b) : null; } catch (e) { sp = null; }
+          if (!sp) { const sv = S.sellValue(b) || {}; sp = { matter: sv.matter || 0, power: 0, capped: false }; }
+          let label = 'Sell +' + (sp.matter || 0) + ' EM' + (sp.capped ? ' (cap)' : '') + ' [X]';
+          if (sp.power < 0) {
+            const take = Math.round(-sp.power);
+            label = 'Sell: takes back ' + take + ' EP [X]';
+            if (take > s.power) label = 'Sell: owes ' + Math.ceil(take - s.power) + ' EP [X]';
+            h.info.setText(h.info.text + '\nTakes back ' + take + ' EP' + (take > s.power ? ' → owes ' + Math.ceil(take - s.power) + ' EP' : '') +
+              (sp.matter ? '\nSell +' + sp.matter + ' EM' + (sp.capped ? ' (cap)' : '') : ''));
+          } else if (sp.capped) h.info.setText(h.info.text + '\nSell +' + sp.matter + ' EM (cap)');
+          h.sellBtn.txt.setText(label);
         }
       } else if (s.pick && s.pick.cat === 'structure') {
         const d = EL.STRUCTURES[s.pick.type];

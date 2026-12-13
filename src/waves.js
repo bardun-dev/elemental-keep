@@ -119,9 +119,13 @@ EL.Waves = {
       let msg = (w ? w.name : 'Wave') + ' cleared!';
       if (first) {
         const r = (w && w.reward) || { matter: 0, score: 0 };
-        const cap = EL.Structures.matterCap ? EL.Structures.matterCap(scene) : Infinity;
-        const gain = Math.max(0, Math.min(r.matter || 0, cap - s.matter));
-        s.matter += gain;
+        let gain;
+        if (EL.Structures.gainMatter) gain = EL.Structures.gainMatter(scene, r.matter || 0);
+        else {
+          const cap = EL.Structures.matterCap ? EL.Structures.matterCap(scene) : Infinity;
+          gain = Math.max(0, Math.min(r.matter || 0, cap - s.matter));
+          s.matter += gain;
+        }
         s.score += r.score || 0;
         s.cleared = (s.cleared || 0) + 1;
         msg += ' +' + gain + ' Matter';

@@ -11,7 +11,13 @@ EL.Save = {
   load() {
     let data = {};
     try { data = JSON.parse(localStorage.getItem(this.KEY)) || {}; } catch (e) { data = {}; }
-    return Object.assign({}, this.DEFAULTS, data);
+    const out = Object.assign({}, this.DEFAULTS, data && typeof data === 'object' ? data : {});
+    // v16: a corrupted save must not put NaN or strings into the numbers.
+    for (const k of ['best', 'bestWave', 'games', 'kills']) {
+      if (typeof out[k] !== 'number' || !isFinite(out[k]) || out[k] < 0) out[k] = this.DEFAULTS[k];
+    }
+    if (!out.raidsWon || typeof out.raidsWon !== 'object' || Array.isArray(out.raidsWon)) out.raidsWon = {};
+    return out;
   },
 
   write(data) {
@@ -23,12 +29,13 @@ EL.Save = {
   // a tile of an unknown element is dropped.
   sanitizeGame(data) {
     const out = Object.assign({}, data || {});
+    const has = (m, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(m, k);
     const forms = EL.MAGE_FORMS || {}, defs = EL.ELEMENT_DEFS || {};
     out.towers = (Array.isArray(out.towers) ? out.towers : []).filter(t => t && typeof t === 'object').map(t => {
-      if (t.element && !forms[t.element]) return Object.assign({}, t, { element: null });
+      if (t.element && !has(forms, t.element)) return Object.assign({}, t, { element: null });
       return t;
     });
-    out.tiles = (Array.isArray(out.tiles) ? out.tiles : []).filter(t => t && typeof t === 'object' && defs[t.element] && defs[t.element].tile);
+    out.tiles = (Array.isArray(out.tiles) ? out.tiles : []).filter(t => t && typeof t === 'object' && has(defs, t.element) && defs[t.element].tile);
     return out;
   },
 

@@ -11,7 +11,7 @@ EL.GameScene = class extends Phaser.Scene {
     const grid = [], terrain = [];
     for (let r = 0; r < EL.ROWS; r++) { grid.push(new Array(EL.COLS).fill(null)); terrain.push(new Array(EL.COLS).fill(null)); }
     this.state = {
-      power: EL.START_POWER, matter: EL.START_MATTER,
+      power: EL.START_POWER, powerDebt: 0, matter: EL.START_MATTER,   // v16: powerDebt = Conduit grants taken back
       score: 0, wave: 0, kills: 0, cleared: 0, phase: 'build',
       grid, terrain, structures: [], minions: [], projectiles: [], beams: [], rings: [],
       spawnQueue: [], spawnTimer: 0, spawnInterval: 1000, hpScale: 1, wellTimer: 0, conduitTimer: 0,
@@ -195,8 +195,9 @@ EL.GameScene = class extends Phaser.Scene {
     let msg = result.won ? 'Raid won: ' + t.name : 'Raid failed: ' + t.name;
     if (result.won && t.id && t.reward && !s.raidsWon[t.id]) {
       // v14: Elemental Power is never a reward; raids pay Matter only.
-      s.matter += t.reward.matter || 0;
-      if (EL.Structures.matterCap) s.matter = Math.min(s.matter, EL.Structures.matterCap(this));
+      // v16: the cap limits new Matter but never deletes Matter already held.
+      if (EL.Structures.gainMatter) EL.Structures.gainMatter(this, t.reward.matter || 0);
+      else { s.matter += t.reward.matter || 0; if (EL.Structures.matterCap) s.matter = Math.min(s.matter, EL.Structures.matterCap(this)); }
       msg += '\n+' + (t.reward.matter || 0) + ' Matter';
     } else if (result.won && t.id && s.raidsWon[t.id]) msg += '\n(already won: no reward)';
     if (result.won && t.id) s.raidsWon[t.id] = true;

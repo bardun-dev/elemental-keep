@@ -3,7 +3,7 @@
 window.EL = window.EL || {};
 
 EL.Elements = {
-  def(el) { return EL.ELEMENT_DEFS[el]; },
+  def(el) { return typeof el === 'string' && Object.prototype.hasOwnProperty.call(EL.ELEMENT_DEFS, el) ? EL.ELEMENT_DEFS[el] : undefined; },
 
   isUnlocked(scene, el) {
     const d = this.def(el);
@@ -266,7 +266,7 @@ EL.Elements = {
     if (!tile) return true;
     const s = scene.state;
     const refund = Math.floor(tile.spentPower || 0);   // v14: 100% refund
-    s.power += refund;
+    EL.Structures.gainPower(scene, refund);
     if (tile.kind === 'block') {
       EL.Structures.remove(scene, tile);
     } else {

@@ -70,12 +70,40 @@ EL.Structures = {
   towerCount(scene) { return scene.state.structures.filter(b => b.kind === 'tower' && !b.dead).length; },
   towerLimit(scene) { return this.coreLevelDef(scene).towers; },
   // Core level cap plus the storage of every living Cistern (store * level).
-  matterCap(scene) {
+  matterCap(scene, except) {
     let cap = this.coreLevelDef(scene).matterCap || 0;
     for (const b of scene.state.structures) {
-      if (b.kind === 'cistern' && !b.dead) cap += (b.def.store || 0) * b.level;
+      if (b.kind === 'cistern' && !b.dead && b !== except) cap += (b.def.store || 0) * b.level;
     }
     return cap;
+  },
+  // v16: the cap only limits NEW Matter; existing Matter above the cap is never removed.
+  // Returns the Matter actually added.
+  gainMatter(scene, n, capOverride) {
+    const s = scene.state;
+    if (!(n > 0)) return 0;
+    const cap = capOverride !== undefined ? capOverride : this.matterCap(scene);
+    const before = s.matter;
+    s.matter = Math.max(before, Math.min(cap, before + n));
+    return s.matter - before;
+  },
+  // v16: every Power gain goes through here; it pays state.powerDebt first. Returns the Power added.
+  gainPower(scene, n) {
+    const s = scene.state;
+    if (!(n > 0)) return 0;
+    const debt = s.powerDebt || 0, pay = Math.min(debt, n);
+    s.powerDebt = debt - pay;
+    s.power += n - pay;
+    return n - pay;
+  },
+  // A sold/destroyed Conduit gives its granted Power back: as far as Power allows, the rest becomes debt.
+  takeBackGrant(scene, b) {
+    const g = b && b.grantedPower || 0;
+    if (g <= 0 || scene.isRaid) return;
+    const s = scene.state, take = Math.min(Math.max(0, s.power), g);
+    s.power -= take;
+    s.powerDebt = (s.powerDebt || 0) + (g - take);
+    b.grantedPower = 0;
   },
   // Max living count of `type` at the current Core level (undefined = no limit).
   limit(scene, type) {
@@ -141,7 +169,7 @@ EL.Structures = {
   grantPower(scene, b, level) {
     const g = this.grantFor(b.def, level);
     if (g <= 0) return;
-    scene.state.power += g;
+    this.gainPower(scene, g);
     b.grantedPower = (b.grantedPower || 0) + g;
     EL.Combat.floatText(scene, b.x, b.y - 20, '+' + g + ' Power', '#2fe0d0');
   },
@@ -191,17 +219,31 @@ EL.Structures = {
     };
   },
 
+  // What selling `b` really does, for the HUD: { matter (after the cap), power (net change incl. the Conduit
+  // grant take-back and debt), capped (the Matter refund was cut by the cap), takeBack, debt (new debt) }.
+  sellPreview(scene, b) {
+    const v = this.sellValue(b), s = scene.state;
+    const cap = this.matterCap(scene, b.kind === 'cistern' ? b : undefined);
+    const matter = Math.max(0, Math.min(cap, s.matter + v.matter) - s.matter);
+    const g = b.grantedPower || 0;
+    const take = g > 0 && !scene.isRaid ? Math.min(Math.max(0, s.power), g) : 0;
+    const debt = (s.powerDebt || 0) + (g > 0 && !scene.isRaid ? g - take : 0);
+    const power = -take + v.power - Math.min(debt, v.power);
+    return { matter, power, capped: matter < v.matter, takeBack: take, debt: debt - (s.powerDebt || 0) };
+  },
+
   sell(scene, b) {
     if (scene.isRaid) return 'Not while raiding';
     if (!b || b.kind === 'core') return 'The Core cannot be sold';
     if (b.kind === 'terrain' || b.kind === 'block') return EL.Elements.removeTile(scene, b);
     const v = this.sellValue(b);
-    scene.state.matter += v.matter;
-    scene.state.power += v.power;
-    if (b.grantedPower) scene.state.power = Math.max(0, scene.state.power - b.grantedPower);
-    const txt = (v.matter ? '+' + v.matter + ' EM ' : '') + (v.power ? '+' + v.power + ' EP' : '');
+    const pv = this.sellPreview(scene, b);
+    const cap = this.matterCap(scene, b.kind === 'cistern' ? b : undefined);
+    this.remove(scene, b);   // takes back a Conduit's grant (rest becomes debt)
+    this.gainMatter(scene, v.matter, cap);
+    this.gainPower(scene, v.power);
+    const txt = (pv.matter ? '+' + pv.matter + ' EM ' : '') + (v.power ? '+' + v.power + ' EP ' : '') + (pv.takeBack ? '-' + pv.takeBack + ' EP' : '');
     if (txt) EL.Combat.floatText(scene, b.x, b.y - 20, txt.trim(), '#7dffb0');
-    this.remove(scene, b);
     return true;
   },
   damage(scene, b, amount) {
@@ -232,8 +274,8 @@ EL.Structures = {
     this.bumpLayout(s);
     b.sprite.destroy();
     if (s.selected === b) s.selected = null;
-    // Losing a Cistern shrinks the cap: clamp stored matter.
-    if (b.kind === 'cistern') s.matter = Math.min(s.matter, this.matterCap(scene));
+    // Losing a Cistern shrinks the cap, but Matter you already have is never deleted (v16).
+    if (b.kind === 'conduit') this.takeBackGrant(scene, b);
   },
 
   update(scene, dt) {
@@ -254,14 +296,12 @@ EL.Structures = {
         gen += Array.isArray(mr) ? (mr[Math.min(b.level, mr.length) - 1] || 0) : (mr || 0);
       }
       if (gen > 0) {
-        const cap = this.matterCap(scene);
-        if (s.matter < cap) s.matter = Math.min(cap, s.matter + gen * dt / 1000);
+        this.gainMatter(scene, gen * dt / 1000);
       }
     }
     if (s.phase === 'build') {
       // Matter trickles in between waves, up to the Core's cap (fractional is fine).
-      const cap = this.matterCap(scene);
-      if (s.matter < cap) s.matter = Math.min(cap, s.matter + EL.MATTER_RATE * dt / 1000);
+      this.gainMatter(scene, EL.MATTER_RATE * dt / 1000);
       // Every living structure (not element tiles) repairs itself between waves.
       const frac = typeof EL.STRUCTURE_REGEN === 'number' ? EL.STRUCTURE_REGEN : 0.05;
       for (const b of s.structures) {
