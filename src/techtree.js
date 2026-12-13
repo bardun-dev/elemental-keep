@@ -284,6 +284,9 @@ EL.Tech = (function () {
     }
   }
 
+  // Built-ins the developer deleted on purpose in Dev Mode (never filled by automatic drops).
+  let userDeleted = {};
+
   function readStore() {
     try {
       const raw = window.localStorage.getItem(STORAGE_KEY);
@@ -299,7 +302,7 @@ EL.Tech = (function () {
       if (bi[id] && same(bi[id], compounds[id])) continue;
       arr.push(Object.assign({}, compounds[id], { edited: true }));
     }
-    for (const id in bi) if (!compounds[id]) arr.push({ id, deleted: true });
+    for (const id in userDeleted) if (bi[id] && !compounds[id]) arr.push({ id, deleted: true, by: 'user' });
     memStore = arr;
     try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(arr)); } catch (e) { /* in memory only */ }
   }
@@ -553,6 +556,7 @@ EL.Tech = (function () {
       const map = loadBuiltIns();
       const stored = readStore();
       let dropped = false;
+      userDeleted = {};
       if (stored) {
         const biKey = {};
         for (const id in map) biKey[id] = map[id].recipe.slice().sort().join('+');
@@ -561,8 +565,9 @@ EL.Tech = (function () {
           if (!s || typeof s.id !== 'string') { dropped = true; continue; }
           const retired = RETIRED.indexOf(s.id) >= 0;
           if (s.deleted) {
-            if (retired) { dropped = true; continue; }
+            if (retired || s.by !== 'user') { dropped = true; continue; }   // legacy markers are ignored
             delete map[s.id];
+            userDeleted[s.id] = true;
             continue;
           }
           if (!s.edited && (retired || (biKey[s.id] !== undefined))) { dropped = true; continue; }
@@ -577,6 +582,9 @@ EL.Tech = (function () {
         settle(map);
         for (const id of kept) if (!map[id]) dropped = true;
       } else settle(map);
+      for (const id in loadBuiltIns()) {
+        if (!map[id] && !userDeleted[id]) console.warn('[techtree] built-in compound "' + id + '" failed validation and is unavailable');
+      }
       compounds = map;
       if (dropped) writeStore();
       baseStored = readBase();
@@ -712,6 +720,7 @@ EL.Tech = (function () {
       const r = this.validate(n);
       if (r !== true) return r;
       compounds[n.id] = n;
+      delete userDeleted[n.id];
       writeStore();
       this.registerAll(lastScene);
       return true;
@@ -723,6 +732,7 @@ EL.Tech = (function () {
         if (oid !== id && compounds[oid].recipe.indexOf(id) >= 0) return compounds[oid].name + ' uses it as an ingredient';
       }
       delete compounds[id];
+      if (loadBuiltIns()[id]) userDeleted[id] = true;
       for (const oid in compounds) {
         compounds[oid].strongVs = compounds[oid].strongVs.filter(v => v !== id);
         compounds[oid].weakVs = compounds[oid].weakVs.filter(v => v !== id);
@@ -793,6 +803,8 @@ EL.Tech = (function () {
         if (!Object.keys(newBase).length) newBase = null;
       }
       compounds = map;
+      userDeleted = {};
+      { const bi = loadBuiltIns(); for (const id in bi) if (!map[id]) userDeleted[id] = true; }
       writeStore();
       if (baseObj) { baseStored = newBase; writeBase(); }
       this.registerAll(lastScene);
@@ -802,6 +814,7 @@ EL.Tech = (function () {
 
     resetToBuiltIn() {
       clearStore();
+      userDeleted = {};
       baseStored = null;
       writeBase();
       compounds = loadBuiltIns();
