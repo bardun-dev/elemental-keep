@@ -89,9 +89,9 @@ EL.ELEMENT_DEFS = {
       slow: 0, slowMult: { other: 1 }, slowFlyers: false,
       hp: 80, resist: { water: 0.5, other: 1 }, passBy: ['air'] } },
   fire:   { name: 'Fire',   category: 'element', power: 11, unlock: 0, desc: 'Sets foes ablaze',
-    // Priciest tile (18 EP): 10 dps to everything; x0.5 vs Water, x1.5 vs Air (cycle: water>fire>air).
+    // Priciest tile (18 EP): 12 dps to everything; x0.5 vs Water, x1.5 vs Air (cycle: water>fire>air).
     tile: { name: 'Fire Patch', kind: 'terrain', power: 18, desc: 'Burns every minion over it',
-      dps: 10, dpsMult: { water: 0.5, air: 1.5, other: 1 }, dpsFlyers: true,
+      dps: 12, dpsMult: { water: 0.5, air: 1.5, other: 1 }, dpsFlyers: true,
       slow: 0, slowMult: { other: 1 }, slowFlyers: false,
       hp: 0, resist: { other: 1 }, passBy: [] } },
   aether: { name: 'Aether', category: 'element', power: 22, unlock: 0, desc: 'Arcs through 3 foes' }   // user-set 22 (Dev Mode, 2026-12-13)

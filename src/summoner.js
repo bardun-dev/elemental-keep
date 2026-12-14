@@ -34,9 +34,25 @@ EL.Summoner = {
     return typeof v === 'number' && isFinite(v) ? v : Infinity;
   },
 
+  // true | reason. Base minions always; a compound's minion only with a level 3 Core of that compound.
+  canUse(scene, type) {
+    const d = EL.MINIONS && EL.MINIONS[type];
+    if (!d) return 'Unknown minion';
+    const el = d.element;
+    const base = (EL.ELEMENTS && EL.ELEMENTS[el]) || ['water', 'air', 'earth', 'fire', 'aether'].indexOf(el) >= 0;
+    if (base || !el) return true;
+    const st = (scene && scene.isRaid && scene.home && scene.home.state) || (scene && scene.state) || {};
+    const core = st.core;
+    const structs = st.structures || [];
+    const c = (core && !core.dead && core) || structs.find(b => b.kind === 'core' && !b.dead);
+    if (c && !c.dead && (c.level || 1) >= 3 && c.element === el) return true;
+    const def = (EL.ELEMENT_DEFS && EL.ELEMENT_DEFS[el]) || (EL.ELEMENTS && EL.ELEMENTS[el]);
+    return 'Needs a level 3 ' + ((def && def.name) || el.charAt(0).toUpperCase() + el.slice(1)) + ' Core';
+  },
+
   setArmy(scene, list) {
     const s = this.init(scene), c = this.cfg();
-    s.army = (list || []).filter(t => EL.MINIONS[t] && this.armyCost(t) < Infinity).slice(0, c.armySlots || 4);
+    s.army = (list || []).filter(t => EL.MINIONS[t] && this.armyCost(t) < Infinity && this.canUse(scene, t) === true).slice(0, c.armySlots || 4);
     s.summoner.idx = 0;
   },
 
@@ -75,7 +91,7 @@ EL.Summoner = {
     let type = null;
     for (let k = 0; k < s.army.length; k++) {
       const t = s.army[(sm.idx + k) % s.army.length];
-      if (this.armyCost(t) <= sm.energy) { type = t; sm.idx = (sm.idx + k + 1) % s.army.length; break; }
+      if (this.armyCost(t) <= sm.energy && this.canUse(scene, t) === true) { type = t; sm.idx = (sm.idx + k + 1) % s.army.length; break; }
     }
     if (!type) { sm.energy = 0; return; }
     sm.energy -= this.armyCost(type);
@@ -191,6 +207,8 @@ EL.Summoner = {
     if (!raid) return 'Not in a raid';
     const cost = this.armyCost(type);
     if (!EL.MINIONS[type] || cost === Infinity) return 'Cannot summon that';
+    const use = this.canUse(scene, type);
+    if (use !== true) return use;
     if (!EL.Structures.inGrid(c, r)) return 'Not in the deploy zone';
     const z = this.deployZone(scene);
     const inBox = (b) => c >= b.c0 && c <= b.c1 && r >= b.r0 && r <= b.r1;

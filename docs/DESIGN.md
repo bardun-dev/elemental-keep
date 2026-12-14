@@ -747,6 +747,28 @@ All tile-only (`tower: null`), all unlock 0.
   (balance-designer). Added to the defence energy (home) **and** to the raid attack energy (lead, RaidScene).
 - Lodge screen shows the bonus ("Energy 100 + 6 from Grass/Wheat").
 
+## v19: Level 3 Core minions
+- Every level 3 Core type gets a minion, stored as `minion` on its compound in `src/custom-elements.js` (the Dev Mode
+  format; `EL.Tech` registers it into `EL.MINIONS` with `element` = the compound id). Roles (ids are fixed):
+
+  | Compound | id | Name | Role | target | flying | size |
+  |---|---|---|---|---|---|---|
+  | Grass | `grass` | Grasshopper (user-made) | cheap, fast swarmer | any | no | 8 |
+  | Water Spring | `spring` | Spring Naiad | sturdy walker that heads for the Core | core | no | 15 |
+  | Sand | `sand` | Sand Golem | cheaper, faster, weaker Rock Golem that hits towers | defense | no | 17 |
+  | Steam | `steam` | Steam Phantom | flyer that attacks towers (flies over blocks) | defense | yes | 14 |
+  | Dust | `dust` | Dust Devil | flying thief, sturdier than the Gust Wisp, steals less | resource | yes | 13 |
+
+- Numbers (balance-designer): every minion's value per Summoner energy (hp x dps / summonCost, adjusted for speed,
+  flying and targeting) sits near the base minions'; level 3 minions may be ~10–20% better than base ones (they need
+  a level 3 Core). `reward: 0` always.
+- **Summoning rule:** a compound's minion can be put in the army only while the Core is level 3 **of that type**
+  (`EL.Summoner.canUse(scene, type)` → true | reason; base minions always true). The Lodge lists only usable types;
+  `setArmy` drops others; if the Core changes, unusable entries are skipped when summoning.
+- Art: hand-drawn textures `enemy_<id>` for the five (art-director), never replaced by the generic
+  `EL.makeMinionTexture` (add the five ids to its skip list).
+- Waves are unchanged (they still use the base minions only).
+
 ## v18.1: Level 3 Core by combining (fix)
 - Bug: the build bar only offers base elements, so a player could never "drop Grass on the Core".
 - Rule now: dropping a **base element** on a level 2 Core combines it with the Core's element through the tech tree

@@ -79,7 +79,7 @@ until it wears off, then is immune for a moment. Bosses stay blind for less time
 | Water Pool (12 EP) | Slows ground minions 40%; Earth minions resist (10%); Fire minions take damage |
 | Gust Field (10 EP) | Weak random gusts jostle every minion on it, flyers included |
 | Earth Block (8 EP, 80 HP) | A cheap wall block; Air minions pass through it; Water minions deal half damage to it |
-| Fire Patch (18 EP) | 10 damage/s to every minion over it, flyers included; Water minions take half, Air minions 1.5x |
+| Fire Patch (18 EP) | 12 damage/s to every minion over it, flyers included; Water minions take half, Air minions 1.5x |
 
 ## How to play
 
@@ -118,6 +118,15 @@ Your summoned defenders ignore structures and go straight for the raiders.
 A compound element's Power price is the sum of its two ingredients' prices.
 Every element has its own minion (Water: Tide Slime, Air: Gust Wisp, Fire: Cinder Imp, Earth: Rock Golem,
 Aether: Aether Shade); in Dev Mode you can edit them and give compound elements minions too.
+Each level 3 Core type unlocks one more minion for your army (Lodge and raids), only while the Core is that type:
+
+| Core | Minion | Energy | Role |
+|---|---|---|---|
+| Grass | Grasshopper | 5 | Tiny, fast swarmer |
+| Water Spring | Spring Naiad | 28 | Sturdy walker that goes for the Core |
+| Sand | Sand Golem | 20 | Cheaper, faster, weaker Rock Golem that attacks towers |
+| Steam | Steam Phantom | 14 | Flyer that attacks towers, flies over walls |
+| Dust | Dust Devil | 15 | Flying thief, twice the Gust Wisp's HP, steals 30 Matter |
 
 Ground minions find their way around walls and towers when a detour is cheaper than breaking through,
 and break the weakest point when it is not. Minions have favourites: Rock Golems go for towers, Gust Wisps fly over walls to steal Matter,

@@ -73,7 +73,8 @@ window.EL = window.EL || {};
 
     types() {
       const c = (EL.SUMMON && EL.SUMMON.cost) || {}, M = EL.MINIONS || {};
-      return Object.keys(M).filter(k => !M[k].boss && (this.cost(k) > 0 || c[k] > 0)).slice(0, 9);   // keys 1-9
+      const ok = k => !(EL.Summoner && EL.Summoner.canUse) || EL.Summoner.canUse(this.home, k) === true;
+      return Object.keys(M).filter(k => !M[k].boss && (this.cost(k) > 0 || c[k] > 0) && ok(k)).slice(0, 9);   // keys 1-9
     }
     cost(t) {
       if (EL.Summoner && EL.Summoner.armyCost) { const v = EL.Summoner.armyCost(t); if (v != null) return v; }
@@ -200,7 +201,7 @@ window.EL = window.EL || {};
           if (this.textures.exists(tex)) {
             const ic = this.add.image(50, y, tex); ic.setScale(Math.min(1, 24 / Math.max(ic.width, ic.height, 1))); this.dyn.push(ic);
           }
-          this.dynText(74, y, (i + 1) + '. ' + t, 16, '#ffffff', true, 0);
+          this.dynText(74, y, (i + 1) + '. ' + ((EL.MINIONS && EL.MINIONS[t] && EL.MINIONS[t].name) || t), 16, '#ffffff', true, 0);
           this.dynText(500, y, this.cost(t) + ' energy', 14, VIOLET, true, 1);
         } else this.dynText(74, y, (i + 1) + '. (empty)', 14, GREY, false, 0);
       }
@@ -217,6 +218,13 @@ window.EL = window.EL || {};
         const x = 150 + (i % 2) * 244, y = ay + Math.floor(i / 2) * 34;
         this.dynBtn(x, y, 232, 30, ((EL.MINIONS && EL.MINIONS[t] && EL.MINIONS[t].name) || t) + '  ' + this.cost(t) + ' [' + (i + 1) + ']', 13, () => this.addType(t), this.army.length < max);
       });
+      {
+        const core = (this.st.structures || []).find(b => b.kind === 'core' && !b.dead);
+        const cm = core && core.level >= 3 && core.element ? (EL.MINIONS || {})[core.element] : null;
+        const cd = core && core.element ? (EL.ELEMENT_DEFS || {})[core.element] : null;
+        const line = cm ? (((cd && cd.name) || core.element) + ' Core: ' + (cm.name || core.element) + ' unlocked') : 'Level 3 Cores unlock a minion';
+        this.dynText(272, 600, line, 12, GREY, true);
+      }
       const total = this.army.reduce((n, t) => n + this.cost(t), 0), en = this.raidEnergy();
       this.dynText(272, 620, 'Army cost ' + total + '   |   Raid energy ' + this.baseEnergy() + (this.tileBonus() > 0 ? ' + ' + this.tileBonus() + ' (tiles)' : '') + (total > en ? '  (too many)' : ''),
         13, total > en ? RED : GOLD, true);

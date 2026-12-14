@@ -23,7 +23,8 @@ EL.CUSTOM_ELEMENTS = [
       "dps": 4, "dpsMult": { "other": 1 }, "dpsFlyers": true,
       "slow": 0.25, "slowMult": { "other": 1 }, "slowFlyers": true,
       "hp": 80, "resist": {}, "passBy": []
-    }
+    },
+    "minion": { "id": "steam", "name": "Steam Phantom", "target": "defense", "flying": true, "boss": false, "hp": 60, "speed": 58, "damage": 12, "rate": 750, "size": 14, "score": 16, "steal": 0, "summonCost": 14 }
   },
   {
     "id": "splash",
@@ -119,7 +120,8 @@ EL.CUSTOM_ELEMENTS = [
       "hp": 80, "resist": {}, "passBy": [],
       "push": 0, "pushDir": "away", "pushFlyers": true,
       "blind": 2500, "blindFlyers": false
-    }
+    },
+    "minion": { "id": "dust", "name": "Dust Devil", "target": "resource", "flying": true, "boss": false, "hp": 60, "speed": 70, "damage": 3, "rate": 600, "size": 13, "score": 14, "steal": 30, "summonCost": 15 }
   },
   {
     "id": "sunbeam",
@@ -164,7 +166,8 @@ EL.CUSTOM_ELEMENTS = [
       "slow": 0, "slowMult": { "other": 1 }, "slowFlyers": false,
       "hp": 160, "resist": { "water": 1.5, "air": 0.75 }, "passBy": [],
       "push": 0, "pushDir": "away", "pushFlyers": true
-    }
+    },
+    "minion": { "id": "sand", "name": "Sand Golem", "target": "defense", "flying": false, "boss": false, "hp": 130, "speed": 38, "damage": 20, "rate": 1000, "size": 17, "score": 24, "steal": 0, "summonCost": 20 }
   },
   {
     "id": "grass",
@@ -185,7 +188,8 @@ EL.CUSTOM_ELEMENTS = [
       "hp": 80, "resist": {}, "passBy": [],
       "push": 0, "pushDir": "away", "pushFlyers": true,
       "energy": 1
-    }
+    },
+    "minion": { "id": "grass", "name": "Grasshopper", "target": "any", "flying": false, "boss": false, "hp": 30, "speed": 72, "damage": 4, "rate": 750, "size": 8, "score": 6, "steal": 0, "summonCost": 5 }
   },
   {
     "id": "pollen",
@@ -294,7 +298,8 @@ EL.CUSTOM_ELEMENTS = [
       "push": 0, "pushDir": "away", "pushFlyers": false,
       "blind": 0, "blindFlyers": false,
       "discount": 0.3, "discountRadius": 2, "discountFor": "water"
-    }
+    },
+    "minion": { "id": "spring", "name": "Spring Naiad", "target": "core", "flying": false, "boss": false, "hp": 190, "speed": 36, "damage": 15, "rate": 1000, "size": 15, "score": 32, "steal": 0, "summonCost": 28 }
   },
   {
     "id": "mirage",

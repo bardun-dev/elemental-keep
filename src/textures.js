@@ -510,6 +510,57 @@ window.EL = window.EL || {};
       g.fillStyle(0xf3dcff, 1); g.fillCircle(14, 14, 1.8); g.fillCircle(20, 14, 1.8);
     });
 
+    // v19 level 3 Core minions
+    make(scene, 'enemy_grass', 26, 22, g => {
+      g.fillStyle(0x2f7a2a, 1); // long bent hind legs
+      g.fillTriangle(9, 12, 12, 10, 3, 4); g.fillTriangle(3, 4, 5, 6, 3, 20); g.fillRect(1, 19, 5, 2);
+      g.fillTriangle(9, 14, 12, 12, 7, 20);
+      g.fillStyle(0x4fbf3f, 1); g.fillEllipse(12, 12, 16, 9);   // body
+      g.fillStyle(0x8be070, 1); g.fillEllipse(11, 10, 10, 3);
+      g.fillStyle(0x4fbf3f, 1); g.fillCircle(20, 9, 4.5);       // head
+      g.lineStyle(1, 0x2f7a2a, 1); g.lineBetween(21, 6, 25, 1); g.lineBetween(19, 6, 20, 1);
+      g.fillStyle(0xffffff, 1); g.fillCircle(21.5, 8, 2);
+      g.fillStyle(0x10300c, 1); g.fillCircle(22, 8, 1);
+      g.fillStyle(0x2f7a2a, 1); g.fillRect(14, 15, 2, 5); g.fillRect(18, 14, 2, 6);
+    });
+    make(scene, 'enemy_spring', 34, 40, g => {
+      g.fillStyle(0x7fe3ff, 0.2); g.fillCircle(17, 18, 16);
+      g.fillStyle(0x3a9ec4, 1); g.fillTriangle(5, 38, 29, 38, 17, 14); g.fillEllipse(17, 36, 26, 8);
+      g.fillStyle(0x7fe3ff, 1); g.fillTriangle(8, 35, 26, 35, 17, 12); g.fillCircle(17, 13, 8);
+      g.fillStyle(0xd9f8ff, 1); g.fillTriangle(9, 7, 14, 5, 12, 0); g.fillTriangle(25, 7, 20, 5, 22, 0);
+      g.fillStyle(0xffffff, 0.7); g.fillEllipse(13, 28, 4, 8); g.fillCircle(21, 24, 2);
+      g.fillStyle(0x16506b, 1); g.fillCircle(14, 13, 1.8); g.fillCircle(20, 13, 1.8);
+    });
+    make(scene, 'enemy_sand', 40, 40, g => {
+      g.fillStyle(0x9a7c3e, 1); g.fillRoundedRect(5, 10, 30, 28, 6);
+      g.fillStyle(0xe3c27a, 1); g.fillRoundedRect(8, 5, 24, 27, 6);
+      g.fillStyle(0xc2a15c, 1); g.fillRoundedRect(0, 15, 8, 16, 4); g.fillRoundedRect(32, 15, 8, 16, 4);
+      g.fillStyle(0xf3dfa8, 1); g.fillCircle(14, 26, 2.5); g.fillCircle(27, 10, 2); g.fillCircle(24, 28, 1.5);
+      g.fillStyle(0x7a5e28, 1); g.fillRect(11, 31, 18, 2);
+      g.fillStyle(0x3a2a10, 1); g.fillRect(12, 14, 5, 4); g.fillRect(23, 14, 5, 4);
+    });
+    make(scene, 'enemy_steam', 34, 34, g => {
+      g.fillStyle(0xd8e8f0, 0.2); g.fillCircle(17, 17, 16);
+      g.fillStyle(0xd8e8f0, 0.5); g.fillCircle(9, 20, 7); g.fillCircle(25, 20, 7); g.fillCircle(17, 25, 7);
+      g.fillStyle(0xd8e8f0, 0.85); g.fillCircle(17, 15, 11);
+      g.fillStyle(0xf4fbff, 1); g.fillCircle(14, 12, 6);
+      g.fillStyle(0xff7a2a, 0.5); g.fillCircle(17, 17, 6);
+      g.fillStyle(0xff9a3a, 1); g.fillCircle(17, 17, 4);
+      g.fillStyle(0xffe08a, 1); g.fillCircle(17, 17, 2);
+      g.fillStyle(0x3a4a58, 1); g.fillCircle(13, 12, 1.5); g.fillCircle(21, 12, 1.5);
+    });
+    make(scene, 'enemy_dust', 32, 34, g => {
+      g.fillStyle(0xc8b48a, 0.2); g.fillCircle(16, 16, 15);
+      g.fillStyle(0x8f7d57, 1); g.fillTriangle(13, 30, 19, 30, 16, 33);
+      g.fillStyle(0xa8946a, 1); g.fillTriangle(10, 25, 22, 25, 16, 31);
+      g.fillStyle(0xc8b48a, 1); g.fillTriangle(7, 19, 25, 19, 16, 27);
+      g.fillStyle(0xd9c8a0, 1); g.fillTriangle(4, 11, 28, 11, 16, 20);
+      g.fillStyle(0xe8dcbc, 1); g.fillTriangle(3, 4, 29, 4, 16, 12);
+      g.lineStyle(1.5, 0x8f7d57, 1);
+      g.lineBetween(6, 6, 24, 6); g.lineBetween(8, 13, 25, 13); g.lineBetween(11, 21, 22, 21);
+      g.fillStyle(0x4a3c22, 1); g.fillCircle(13, 9, 1.5); g.fillCircle(19, 9, 1.5);
+    });
+
     // --- projectiles and effects -------------------------------------------
     const orb = (key, col, r) => make(scene, key, r * 2 + 4, r * 2 + 4, g => {
       g.fillStyle(col, 0.35); g.fillCircle(r + 2, r + 2, r + 2);
@@ -541,7 +592,7 @@ window.EL = window.EL || {};
 
   // Generic minion texture 'enemy_<id>' (never overwrites the hand-drawn built-ins).
   EL.makeMinionTexture = function (scene, id, color, size, flying) {
-    if (['slime', 'wisp', 'imp', 'golem', 'shade'].indexOf(id) >= 0) return;
+    if (['slime', 'wisp', 'imp', 'golem', 'shade', 'grass', 'spring', 'sand', 'steam', 'dust'].indexOf(id) >= 0) return;
     const col = typeof color === 'string' ? parseInt(color.replace('#', ''), 16) : (color | 0);
     const mix = (c, t, a) => {
       const r = (c >> 16) & 255, gg = (c >> 8) & 255, b = c & 255;
