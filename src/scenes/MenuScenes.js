@@ -54,17 +54,18 @@ window.EL = window.EL || {};
       txt(this, EL.W / 2, 92, 'ELEMENTAL KEEP', 76, '#ffffff', true);
       txt(this, EL.W / 2, 150, 'Build a base of elemental towers. Hold the Core against the raiders.', 20, '#c9d0ee');
 
-      txt(this, EL.W / 2, 450,
+      txt(this, EL.W / 2, 446,
         'Elements cost Elemental Power (EP) and are infused into Mage Towers. Structures cost Elemental Matter (EM).\n' +
         'Level 2 of the Core is bought with Matter: pick an element and click the Core to set its type.\n' +
         'A Mage Tower does nothing until you infuse it with an element.\n' +
         'Combine elements on towers or on map tiles (Fire + Water = Steam).\n' +
         'Minions attack only when YOU call a wave (Space). Pick which wave with N or the Next wave button.\n' +
+        'Waves are an auto-battle: build between waves. V moves the selected structure or tile.\n' +
         'Build a Summoner\'s Lodge (Core Lv 2) to command your own minions: they defend, and you can raid other bases.', 18, '#e8ecff');
       const nS = (EL.STRUCTURE_ORDER || []).length, nE = (EL.ELEMENT_ORDER || EL.ELEMENTS).length;
-      txt(this, EL.W / 2, 552,
+      txt(this, EL.W / 2, 556,
         'Keys 1-9 and 0 pick a structure or element  •  Q clears the pick  •  Click / Enter: build, infuse or select  •  Arrows / WASD: move cursor\n' +
-        'U: upgrade   •   X: sell   •   N: next wave   •   Space: call wave   •   B: recipe book   •   P: pause   •   M: menu\n' +
+        'U: upgrade   •   X: sell   •   V: move   •   N: next wave   •   Space: call wave   •   B: recipe book   •   P: pause   •   M: menu\n' +
         'Wheel or +/- zoom, drag to pan, H centres on the Core', 16, '#9aa3c7');
 
       // main menu buttons (tap or key)

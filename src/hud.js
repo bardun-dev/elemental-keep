@@ -111,7 +111,14 @@ window.EL = window.EL || {};
       h.title = scene.add.text(696, 691, '', style(15, '#ffffff', true)).setDepth(D);
       h.info = scene.add.text(696, 711, '', style(12, '#c9d0ee')).setDepth(D).setLineSpacing(1).setWordWrapWidth(214);
       h.upBtn = button(scene, 962, 709, 'btnSmall', '', 12, () => scene.tryUpgrade());
-      h.sellBtn = button(scene, 962, 744, 'btnSmall', '', 12, () => scene.trySell());
+      h.sellBtn = button(scene, 962, 751, 'btnSmall', '', 12, () => scene.trySell());
+      h.moveBtn = button(scene, 962, 727, 'btnSmall', 'Move [V]', 12, () => {
+        if (scene.state.moving) { if (scene.cancelMove) scene.cancelMove(); }
+        else if (scene.startMove) scene.startMove();
+      });
+      [h.upBtn, h.moveBtn, h.sellBtn].forEach(bt => bt.bg.setDisplaySize(104, 22));
+      h.moveBtn.bg.setVisible(false); h.moveBtn.txt.setVisible(false);
+      h.auto = scene.add.text(EL.W / 2, 686, 'Auto-battle', style(11, GOLD, true)).setOrigin(0.5, 0).setDepth(D + 2).setVisible(false);
       h.allies = scene.add.text(474, 33, '', style(11, GREEN, true)).setDepth(D);
       h.lodgeBtn = button(scene, 800, 754, 'btnSmall', 'Summon / Raid [L]', 11, () => { if (scene.openLodge) scene.openLodge(); });
       h.lodgeBtn.bg.setDisplaySize(190, 22);
@@ -132,6 +139,10 @@ window.EL = window.EL || {};
 
     pick(scene, cat, type) {
       const s = scene.state;
+      if (scene.locked && scene.locked()) {
+        if (scene.say) scene.say('Auto-battle: wait for the wave to end');
+        return;
+      }
       let unlocked, need;
       if (cat === 'element') { unlocked = true; need = 0; }
       else { unlocked = EL.Structures.isUnlocked(scene, type); need = EL.STRUCTURES[type].unlock; }
@@ -274,6 +285,18 @@ window.EL = window.EL || {};
       const showUp = !!b && !isTile, showSell = !!b && !isCore;
       h.upBtn.bg.setVisible(showUp); h.upBtn.txt.setVisible(showUp);
       h.sellBtn.bg.setVisible(showSell); h.sellBtn.txt.setVisible(showSell);
+      const locked = !!(scene.locked && scene.locked());
+      const mv = s.moving || null;
+      const showMove = !!mv || !!b;
+      h.moveBtn.bg.setVisible(showMove); h.moveBtn.txt.setVisible(showMove);
+      h.moveBtn.txt.setText(mv ? 'Cancel [Q]' : 'Move [V]');
+      h.auto.setVisible(locked);
+      const dis = locked ? 0.4 : 1;
+      h.upBtn.bg.setAlpha(dis); h.upBtn.txt.setAlpha(dis);
+      h.sellBtn.bg.setAlpha(dis); h.sellBtn.txt.setAlpha(dis);
+      h.moveBtn.bg.setAlpha(mv ? 1 : dis); h.moveBtn.txt.setAlpha(mv ? 1 : dis);
+      if (locked) for (const sl of h.slots) { sl.bg.setAlpha(0.4); sl.icon.setAlpha(0.35); }
+      else for (const sl of h.slots) sl.bg.setAlpha(1);
       const isLodge = !!b && b.kind === 'lodge';
       h.lodgeBtn.bg.setVisible(isLodge).setAlpha(building ? 1 : 0.45);
       h.lodgeBtn.txt.setVisible(isLodge);
@@ -358,14 +381,12 @@ window.EL = window.EL || {};
           let sp = null;
           try { sp = S.sellPreview ? S.sellPreview(scene, b) : null; } catch (e) { sp = null; }
           if (!sp) { const sv = S.sellValue(b) || {}; sp = { matter: sv.matter || 0, power: 0, capped: false }; }
-          let label = 'Sell +' + (sp.matter || 0) + ' EM' + (sp.capped ? ' (cap)' : '') + ' [X]';
+          let label = 'Sell +' + (sp.matter || 0) + (sp.capped ? ' (cap)' : ' EM') + ' [X]';
           if (sp.power < 0) {
             const take = Math.round(-sp.power);
-            label = 'Sell: takes back ' + take + ' EP [X]';
-            if (take > s.power) label = 'Sell: owes ' + Math.ceil(take - s.power) + ' EP [X]';
-            h.info.setText(h.info.text + '\nTakes back ' + take + ' EP' + (take > s.power ? ' → owes ' + Math.ceil(take - s.power) + ' EP' : '') +
-              (sp.matter ? '\nSell +' + sp.matter + ' EM' + (sp.capped ? ' (cap)' : '') : ''));
-          } else if (sp.capped) h.info.setText(h.info.text + '\nSell +' + sp.matter + ' EM (cap)');
+            label = 'Sell -' + take + ' EP [X]';
+            if (take > s.power) label = 'Sell: owe ' + Math.ceil(take - s.power) + ' EP [X]';
+          }
           h.sellBtn.txt.setText(label);
         }
       } else if (s.pick && s.pick.cat === 'structure') {
@@ -414,6 +435,17 @@ window.EL = window.EL || {};
       const wn = pk && EL.Hud.allowedReason(scene, pk);
       if (wn && h.info.text.indexOf(wn) < 0) h.info.setText(h.info.text + '\n' + wn);
       h.info.setColor(wn || combineWarn ? WARN : '#c9d0ee');
+      for (const bt of [h.upBtn, h.sellBtn, h.moveBtn]) {
+        if (!bt.txt.visible) continue;
+        let fs = 12; bt.txt.setFontSize(fs);
+        while (bt.txt.width > 100 && fs > 7) { fs--; bt.txt.setFontSize(fs); }
+      }
+      if (mv) {
+        const mn = mv.category === 'element' ? ((elDef(mv.type).tile || {}).name || elName(mv.type)) :
+          (mv.form ? mv.form.name : (mv.def && mv.def.name) || 'structure');
+        h.title.setText('Moving ' + mn);
+        h.info.setText('Moving ' + mn + ': tap a free spot (Q cancels)').setColor('#c9d0ee');
+      }
       EL.Hud.fitInfo(h);
     },
 
@@ -472,6 +504,8 @@ window.EL = window.EL || {};
       h.info.setFontSize(12);
       if (h.info.height > 52) h.info.setFontSize(11);
       if (h.info.height > 52) h.info.setFontSize(10);
+      if (h.info.height > 52) { h.info.setFontSize(9).setLineSpacing(0); }
+      else h.info.setLineSpacing(1);
       if (h.lodgeBtn && h.lodgeBtn.bg.visible) h.info.setFontSize(10);
     },
 

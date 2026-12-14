@@ -17,7 +17,7 @@ EL.GameScene = class extends Phaser.Scene {
       spawnQueue: [], spawnTimer: 0, spawnInterval: 1000, hpScale: 1, wellTimer: 0, conduitTimer: 0,
       wavesDone: {}, waveId: (EL.WAVE_LIST && EL.WAVE_LIST[0] && EL.WAVE_LIST[0].id) || null,
       pick: null, selected: null, cursor: { c: 8, r: 5 }, core: null, over: false,
-      army: ((EL.SUMMON && EL.SUMMON.defaultArmy) || []).slice(), allies: [], raidsWon: {},
+      army: ((EL.SUMMON && EL.SUMMON.defaultArmy) || []).slice(), allies: [], raidsWon: {}, moving: null,   // v18: object being moved (V)
       summoner: { energy: 0, timer: 0, idx: 0 }
     };
     this.isRaid = false;
@@ -60,6 +60,34 @@ EL.GameScene = class extends Phaser.Scene {
     };
   }
 
+  // v18: waves are an auto-battle. During a wave the player can only watch (camera, pause, menu, recipe book,
+  // selecting to read info); every command that changes the base is refused.
+  locked() { return this.state.phase === 'wave'; }
+
+  refuseLocked() {
+    const now = this.time.now;
+    if (!this._lockSaid || now - this._lockSaid > 900) { this._lockSaid = now; this.say('Auto-battle: wait for the wave to end'); }
+  }
+
+  // v18: move the selected structure or element tile (DESIGN.md "Moving structures and element tiles").
+  startMove() {
+    const s = this.state, b = s.selected;
+    if (this.locked()) return this.refuseLocked();
+    if (!b || b.dead) { this.say('Select a structure or tile to move'); return; }
+    if (!EL.Structures.move) { this.say('Moving is not available'); return; }
+    s.moving = b; s.pick = null;
+  }
+
+  cancelMove() { this.state.moving = null; }
+
+  finishMove(c, r) {
+    const s = this.state, b = s.moving;
+    if (!b || b.dead) { s.moving = null; return; }
+    const res = EL.Structures.move(this, b, c, r);
+    if (typeof res === 'string') { this.say(res); return; }
+    s.moving = null; s.selected = b;
+  }
+
   onKey(ev) {
     const s = this.state;
     if (s.over) return;
@@ -68,7 +96,10 @@ EL.GameScene = class extends Phaser.Scene {
     if (k === 'm') { this.scene.start('Title'); return; } // back to the main menu (abandons the run)
     if (this.paused) return;
     const idx = '1234567890'.slice(0, this.picks.length).indexOf(k);   // 0 = the 10th pick (v14)
-    if (idx >= 0 && k.length === 1) { const p = this.picks[idx]; EL.Hud.pick(this, p.cat, p.type); return; }
+    if (idx >= 0 && k.length === 1) {
+      if (this.locked()) return this.refuseLocked();
+      const p = this.picks[idx]; s.moving = null; EL.Hud.pick(this, p.cat, p.type); return;
+    }
     const moves = { arrowleft: [-1, 0], a: [-1, 0], arrowright: [1, 0], d: [1, 0], arrowup: [0, -1], w: [0, -1], arrowdown: [0, 1], s: [0, 1] };
     if (moves[k]) {
       s.cursor = {
@@ -79,13 +110,15 @@ EL.GameScene = class extends Phaser.Scene {
       return;
     }
     if (k === 'enter') this.activateCursor();
+    else if (k === 'b') this.openRecipes();
+    else if (k === 'q') { if (s.moving) s.moving = null; else { s.pick = null; s.selected = null; } }
+    else if (this.locked() && ' nluxv'.indexOf(k) >= 0) this.refuseLocked();
     else if (k === ' ') EL.Waves.call(this);
     else if (k === 'n') { if (EL.Waves.next) EL.Waves.next(this); }
     else if (k === 'l') this.openLodge();
-    else if (k === 'b') this.openRecipes();
     else if (k === 'u') this.tryUpgrade();
     else if (k === 'x') this.trySell();
-    else if (k === 'q') { s.pick = null; s.selected = null; }
+    else if (k === 'v') this.startMove();
   }
 
   // Click / Enter on the cursor tile:
@@ -95,8 +128,14 @@ EL.GameScene = class extends Phaser.Scene {
   //   otherwise                        -> select what is there (structure or tile), or deselect
   activateCursor() {
     const s = this.state, { c, r } = s.cursor;
+    if (s.moving && !this.locked()) return this.finishMove(c, r);
     const b = EL.Structures.at(this, c, r);
     const tile = EL.Elements.terrainAt ? EL.Elements.terrainAt(this, c, r) : null;
+    if (this.locked()) {                         // auto-battle: taps only select things to read their info
+      s.pick = null; s.moving = null;
+      s.selected = b || tile || null;
+      return;
+    }
     const pick = s.pick;
     const elPick = pick && pick.cat === 'element';
     if (b) {
@@ -135,6 +174,7 @@ EL.GameScene = class extends Phaser.Scene {
   }
 
   tryUpgrade() {
+    if (this.locked()) return this.refuseLocked();
     const b = this.state.selected;
     if (!b) return;
     if (b.kind === 'terrain') { this.say('Elements cannot be upgraded'); return; }
@@ -143,6 +183,7 @@ EL.GameScene = class extends Phaser.Scene {
   }
 
   trySell() {
+    if (this.locked()) return this.refuseLocked();
     const b = this.state.selected;
     if (!b) return;
     const res = b.kind === 'terrain' ? EL.Elements.removeTile(this, b) : EL.Structures.sell(this, b);
@@ -160,7 +201,7 @@ EL.GameScene = class extends Phaser.Scene {
   openLodge() {
     const s = this.state;
     if (!this.livingLodge()) { this.say("Build a Summoner's Lodge first"); return; }
-    if (s.phase !== 'build') { this.say('Wait for the wave to end'); return; }
+    if (this.locked()) return this.refuseLocked();
     this.scene.pause();
     this.scene.launch('Lodge', { home: this });
   }
@@ -221,6 +262,7 @@ EL.GameScene = class extends Phaser.Scene {
   update(time, delta) {
     if (this.paused || this.state.over) return;
     const dt = Math.min(delta, 50);
+    if (this.locked() && (this.state.pick || this.state.moving)) { this.state.pick = null; this.state.moving = null; }
     EL.Waves.update(this, dt);
     EL.Minions.update(this, dt);
     EL.Towers.update(this, dt);
@@ -270,6 +312,30 @@ EL.GameScene = class extends Phaser.Scene {
     }
 
     let col = 0xffffff, alpha = 0.5;
+    const mv = s.moving && !s.moving.dead ? s.moving : null;
+    if (mv) {
+      // v18: ghost of the moved object over its whole footprint at the cursor (the cursor cell is the top-left).
+      const S = EL.Structures, n = mv.size || 1;
+      const ok = S.canMove ? S.canMove(this, mv, c, r) === true : false;
+      g.lineStyle(2, 0x7fe3ff, 0.8);                  // where it is now
+      g.strokeRect(EL.GRID_X + mv.c * T + 3, EL.GRID_Y + mv.r * T + 3, n * T - 6, n * T - 6);
+      const key = mv.sprite && mv.sprite.texture ? mv.sprite.texture.key : null;
+      const lift = (mv.kind === 'terrain' || mv.kind === 'block') ? 0 : (n > 1 ? 6 : 4);   // same offset as the sprite
+      if (key) this.ghost.setTexture(key).setScale(mv.sprite.scaleX || 1).setAlpha(0.7).setPosition(x + n * T / 2, y + n * T / 2 - lift).setVisible(true);
+      else this.ghost.setVisible(false);
+      if (ok) this.ghost.clearTint(); else this.ghost.setTint(0xff6a5a);
+      const isTerrain = mv.kind === 'terrain';
+      for (let dr = 0; dr < n; dr++) for (let dc = 0; dc < n; dc++) {
+        const cc = c + dc, rr = r + dr;
+        const st = S.inGrid(cc, rr) ? S.at(this, cc, rr) : null;
+        const tr = S.inGrid(cc, rr) && EL.Elements.terrainAt ? EL.Elements.terrainAt(this, cc, rr) : null;
+        const taken = !S.inGrid(cc, rr) || (st && st !== mv) || (tr && tr !== mv && !isTerrain) || (isTerrain && tr && tr !== mv);
+        g.lineStyle(2, ok ? 0xffffff : 0xff3a2a, 0.9);
+        if (taken) { g.fillStyle(0xff3a2a, 0.25); g.fillRect(x + dc * T + 1, y + dr * T + 1, T - 2, T - 2); }
+        g.strokeRect(x + dc * T + 1, y + dr * T + 1, T - 2, T - 2);
+      }
+      return;
+    }
     if (pick && pick.cat === 'structure') {
       const d = EL.Structures.def(pick.type);
       const S = EL.Structures, n = d.size || 1;      // the cursor cell is the footprint's top-left

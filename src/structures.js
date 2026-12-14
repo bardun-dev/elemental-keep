@@ -61,6 +61,54 @@ EL.Structures = {
     return true;
   },
 
+  // v18: moving. true, or a short reason. `c, r` = new top-left cell. Build phase only, free.
+  canMove(scene, obj, c, r) {
+    const s = scene.state;
+    if (!obj || obj.dead) return 'Nothing to move';
+    if (scene.isRaid) return 'Not while raiding';
+    if (s.phase !== 'build') return 'Auto-battle: wait for the wave to end';
+    if (obj.c === c && obj.r === r) return 'Already there';
+    const n = obj.size || 1, terr = obj.kind === 'terrain';
+    for (let dr = 0; dr < n; dr++) for (let dc = 0; dc < n; dc++) {
+      const cc = c + dc, rr = r + dr;
+      if (!this.inGrid(cc, rr)) return 'Outside the grid';
+      const g = s.grid[rr][cc];
+      if (g && g !== obj) return 'Tile is taken';
+      const t = s.terrain && s.terrain[rr] && s.terrain[rr][cc];
+      if (t && t !== obj) return 'Tile is taken';
+    }
+    return true;
+  },
+
+  // Moves a structure, element block or terrain tile. Returns true or a reason.
+  move(scene, obj, c, r) {
+    const ok = this.canMove(scene, obj, c, r);
+    if (ok !== true) return ok;
+    const s = scene.state, n = obj.size || 1, T = EL.TILE;
+    if (obj.kind === 'terrain') {
+      if (s.terrain && s.terrain[obj.r] && s.terrain[obj.r][obj.c] === obj) s.terrain[obj.r][obj.c] = null;
+      if (!s.terrain) s.terrain = Array.from({ length: EL.ROWS }, () => new Array(EL.COLS).fill(null));
+      s.terrain[r][c] = obj;
+    } else {
+      for (let dr = 0; dr < n; dr++) for (let dc = 0; dc < n; dc++) {
+        if (s.grid[obj.r + dr][obj.c + dc] === obj) s.grid[obj.r + dr][obj.c + dc] = null;
+      }
+      for (let dr = 0; dr < n; dr++) for (let dc = 0; dc < n; dc++) s.grid[r + dr][c + dc] = obj;
+    }
+    obj.c = c; obj.r = r;
+    obj.x = EL.GRID_X + (c + n / 2) * T;
+    obj.y = EL.GRID_Y + (r + n / 2) * T;
+    if (obj.sprite) {
+      const yoff = obj.kind === 'terrain' || obj.kind === 'block' ? 0 : (n === 1 ? 4 : 6);
+      obj.sprite.setPosition(obj.x, obj.y - yoff);
+      if (obj.kind !== 'terrain') obj.sprite.setDepth(obj.y);
+    }
+    // hp bars, orbs, badges, auras are drawn each frame from obj.x/obj.y, so nothing else is stored.
+    this.bumpLayout(s);   // pathing caches + base bounds; aura/discount lookups scan live positions
+    if (EL.Combat && EL.Combat.burst) EL.Combat.burst(scene, obj.x, obj.y, 0xffffff, 6);
+    return true;
+  },
+
   // ---- helpers -------------------------------------------------------------
   coreLevel(scene) { const c = scene.state.core; return c && !c.dead ? c.level : 1; },
   coreLevelDef(scene) {

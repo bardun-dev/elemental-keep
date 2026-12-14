@@ -747,6 +747,35 @@ All tile-only (`tower: null`), all unlock 0.
   (balance-designer). Added to the defence energy (home) **and** to the raid attack energy (lead, RaidScene).
 - Lodge screen shows the bonus ("Energy 100 + 6 from Grass/Wheat").
 
+## v18: Waves are an auto-battle; moving structures and tiles
+
+### Commands are frozen during a wave (lead + ui-engineer)
+- While `state.phase === 'wave'` the player only watches. Allowed: camera pan/zoom (keys and mouse), pause [P],
+  menu [M], recipe book [B], selecting something to read its info (tap/Enter with nothing picked). Blocked: picking
+  structures/elements (keys 1–0, build bar), placing, infusing, combining, upgrading [U], selling/removing [X],
+  moving [V], the Lodge [L]. A blocked action shows "Auto-battle: wait for the wave to end" (once per press).
+- `GameScene.locked()` → true during a wave; GameScene gates its keys, taps, `tryUpgrade`, `trySell`, `openLodge`,
+  `startMove`. When a wave starts, `state.pick` and `state.moving` are cleared.
+- HUD (ui-engineer): `EL.Hud.pick` refuses while `scene.locked && scene.locked()`; during a wave the build bar and
+  the Upgrade/Sell/Move buttons look disabled, and a small "Auto-battle" label shows. Any HUD button that acts on the
+  base goes through GameScene methods (or checks `locked()`).
+
+### Moving structures and element tiles (base-builder + lead)
+- Build phase only, free, keeps everything (level, hp, element/infusion, spentPower/spentMatter, grants, upgrades).
+  Works for every structure including the Core and the Lodge (any size) and for element tiles (terrain and blocks).
+- API (base-builder):
+  - `EL.Structures.canMove(scene, obj, c, r)` → true | reason. `c, r` = new top-left cell. The footprint must be in
+    the grid and free (ignoring `obj` itself; terrain tiles block structures as for placing; a terrain tile may move
+    onto any cell where a tile could be placed).
+  - `EL.Structures.move(scene, obj, c, r)` → true | reason. Updates the grid/terrain registry, `c/r/x/y`, the sprite
+    and anything attached (hp bar, infusion visuals, effects), and invalidates whatever placing/selling invalidates
+    (pathing caches, Spring/Moss aura lookups). Handles terrain tiles too (so GameScene calls one function).
+- Input (lead): select an object, press **V** (or the HUD Move button) → `state.moving = obj`; the cursor shows the
+  object's ghost over its whole footprint (white = can move, red = blocked, red-filled cells = occupied); tap/Enter
+  drops it there; **Q** cancels; picking something from the build bar cancels the move.
+- HUD (ui-engineer): "Move [V]" button in the info panel for structures and tiles; while moving, the panel says
+  "Moving <name>: tap a free spot (Q cancels)".
+
 ## Other structures
 - Elemental Cistern `cistern` (kind `'cistern'`, +`store` x level Matter cap, minions with `steal` rob it) and
   Elemental Conduit `conduit` (kind `'conduit'`, gives `income` EP/s per level during waves) — see v9.

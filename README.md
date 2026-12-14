@@ -82,6 +82,9 @@ until it wears off, then is immune for a moment. Bosses stay blind for less time
 
 ## How to play
 
+**Waves are an auto-battle:** while a wave runs you can only watch: move the camera, pause, open the recipe book
+and select things to read their info. Build, upgrade, sell and move between waves.
+
 | Action | Keyboard | Mouse / touch |
 |---|---|---|
 | Main menu: Play / Dev Mode | Enter / D | Play / Dev Mode buttons |
@@ -90,6 +93,7 @@ until it wears off, then is immune for a moment. Bosses stay blind for less time
 | Pick an element | 6–9, 0 | Tap it under "Elements" |
 | Build / infuse / place element tile / select | Enter (move with arrows or WASD) | Tap a tile or a structure |
 | Upgrade / sell | U / X | Upgrade / Sell buttons |
+| Move the selected structure or tile | V, then tap the new spot (Q cancels) | Move button, then tap |
 | Recipe book | B | Recipes button (top left) |
 | Lodge screen: army, raid targets, base codes | L (Lodge built) | Summon / Raid button |
 | Raid: pick a minion / summon / retreat | 1–n / Enter / R | Army buttons / tap the violet zone / Retreat |
