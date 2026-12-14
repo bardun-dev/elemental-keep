@@ -109,7 +109,10 @@ EL.TECH_TILE_LIMITS = {
   // v17 tile fields
   area:   { min: 0, max: 3,  step: 1, default: 0 },         // Chebyshev cell radius of terrain effects (0 = own tile only)
   thorns: { min: 0, max: 60, step: 1, default: 0 },         // damage a block deals back to each minion that hits it
-  energy: { min: 0, max: 10, step: 1, default: 0 }          // Summoner energy per living tile (Grass 1, Wheat 3)
+  energy: { min: 0, max: 10, step: 1, default: 0 },         // Summoner energy per living tile (Grass 1, Wheat 3)
+  // v21 tile fields (flow is a boolean: no limit)
+  heal:   { min: 0, max: 30, step: 1, default: 0 },         // HP/s healed to allies within `area` cells (Hot Spring)
+  summon: { min: 0, max: 60, step: 1, default: 0 }          // Gateway: own energy pool per home wave (Lodge: 20/30/40)
 };
 // v17: compounds allowed on a level-2 Core to make it level 3 (costs levels[2].matter EM, no Power).
 EL.CORE_TYPES_L3 = ['grass', 'spring', 'sand', 'steam', 'dust'];
@@ -214,6 +217,9 @@ EL.SUMMON = {
   // v17: max Summoner energy from tiles (Grass +1, Wheat +3 per tile), added at home and in raids.
   // 30 is about one defence wave's worth at Lodge 2, and under a third of a Lodge-1 raid pool: a bonus, not a rival.
   tileEnergyCap: 30,
+  // v21: max living Spiritual Gateways per base (each has its own pool of tile.summon energy per home wave).
+  // 2 x 15 = 30 energy/wave = a Lodge-2 pool for ~112 EP; a third would out-pace the Lodge (40 at L3) on Power alone.
+  gatewayMax: 2,
   interval: 1200,                    // ms between defence summons
   deployInner: 3,                    // raid deploy zone: cells beyond the base bounds expanded by this...
   deployOuter: 7,                    // ...and within the bounds expanded by this
@@ -290,7 +296,8 @@ EL.TECH_LIMITS = {
 
 // Push (knockback), v6. Base elements keep push 0; only compound elements set it.
 // Direction modes for a push: away from / toward the source, a random direction, or back along the path.
-EL.PUSH_DIRS = ['away', 'toward', 'random', 'back'];
+// v21: 'flow' = along the river's flow; only meaningful for River tiles (uses the tile instance's flowDir).
+EL.PUSH_DIRS = ['away', 'toward', 'random', 'back', 'flow'];
 EL.PUSH = {
   time: 220,       // ms a shove takes to play out
   bossMult: 0.3,   // bosses are shoved only 30% as far

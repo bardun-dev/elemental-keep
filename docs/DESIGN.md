@@ -747,6 +747,53 @@ All tile-only (`tower: null`), all unlock 0.
   (balance-designer). Added to the defence energy (home) **and** to the raid attack energy (lead, RaidScene).
 - Lodge screen shows the bonus ("Energy 100 + 6 from Grass/Wheat").
 
+## v21: Water Spring recipes (Hot Spring, River, Spiritual Gateway, Moss alt)
+All three new compounds are **tile-only** (`tower: null`, `kind: 'terrain'`), like Water Spring. Their costs are
+derived from the recipe as usual. Water Spring + Air is not defined yet (left out on purpose).
+
+| Recipe | Result (id) | Effect |
+|---|---|---|
+| Water Spring + Fire | Hot Spring (`hotspring`) | heals friendly minions (allies) within `area` cells by `heal` HP/s |
+| Water Spring + Earth | Moss (existing) | new `alt` recipe `['spring','earth']` |
+| Water Spring + Water | River (`river`) | slows walkers; when flowing, pushes them along its flow direction |
+| Water Spring + Aether | Spiritual Gateway (`gateway`) | summons allies from the army during home waves, `summon` energy per wave |
+
+### Discount auras count the result of a combine (v21.1)
+- A combine (an element added onto a tile, or onto an infused tower) still costs the **added** element's price at
+  the target, but a discount aura applies if the added element **or the result** is in the aura's `discountFor`
+  family (lineage). So next to a Water Spring, Spring + Fire → Hot Spring, Spring + Aether → Gateway and
+  Spring + Earth → Moss are 30% cheaper, like Spring + Water → River already was. Same rule for Moss's aura.
+- `EL.Elements.cost(scene, el, target, resultId)` — optional `resultId` widens the family check; the HUD's
+  combine previews pass the result so the shown price matches what is charged.
+
+### New tile fields (Dev Mode limits in `EL.TECH_TILE_LIMITS`, numbers by balance-designer)
+- `heal` 0–30: HP/s restored to living **allies** (state.allies) within `area` cells (Chebyshev, 0 = on the tile),
+  never above maxHp. Several Hot Springs don't stack: an ally gets the highest `heal` in reach. Never heals raiders.
+- `flow` true/false: the tile can flow (River). `pushDir: 'flow'` pushes along the tile instance's `flowDir`.
+- `summon` 0–60: energy per home wave (Spiritual Gateway). Not added to raids, not added to the Lodge's pool.
+
+### River flow (base-builder: decides `tile.flowDir`; enemy-engineer: applies it)
+- A River tile instance has `flowDir: {dx, dy}` (one of the 4 directions) or `null` (still water: slow only).
+- Decided when the River is made (combine / Save / move), from its 4 neighbours, first match wins:
+  1. a neighbouring **Water Spring** tile → flow away from it (`dir = river - spring`);
+  2. a neighbouring River whose `flowDir` points into this cell → continue that flow;
+  3. any other neighbouring **flowing** River → flow away from it. (A still River never starts a flow: a row of
+     Rivers laid first stays still until a Water Spring touches it, then the current runs down the row.)
+  A direction that would point into a Water Spring tile is skipped. No match → `null`.
+- When a Water Spring or River appears next to a **still** River (null), that River is re-decided (and the chain
+  downstream of it, once). A River that already flows keeps its direction, also if its source is removed.
+- Pushes walkers only (flyers fly over), `push` px per tile pulse along `flowDir`, plus `slow`.
+- Art: one texture with the current pointing right; the sprite is rotated by `flowDir` (still water: no arrow
+  overlay, or a calm variant `tile_river_still`).
+
+### Spiritual Gateway (enemy-engineer, summoner.js)
+- At the start of each home wave every living Gateway gets `summon` energy (its own pool, separate from the
+  Lodge's). Every `EL.SUMMON.interval` ms it summons the next affordable type from `state.army` (same order and
+  `canUse` rules as the Lodge; a Gateway works without a Lodge) next to itself. Never in raids.
+- Balance (balance-designer): energy per EP spent should be in line with the Lodge
+  (Lodge 90 EM → 20/30/40 energy per wave) and Grass/Wheat; consider a per-base limit if stacking Gateways is too
+  strong (e.g. `EL.SUMMON.gatewayMax`).
+
 ## v20: Dev Mode "Save to game" and change-only storage
 Goal: Dev Mode is the user's editor; edits should reach the game's code without exporting or asking the lead.
 

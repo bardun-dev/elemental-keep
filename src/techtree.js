@@ -34,7 +34,9 @@ EL.Tech = (function () {
   const RETIRED = ['magma', 'storm', 'stream'];   // built-ins that no longer exist; stale saved copies are dropped
   const BASE_STORAGE_KEY ='elemental-keep-basestats-v1';
   function pushDirs() {
-    return Array.isArray(EL.PUSH_DIRS) && EL.PUSH_DIRS.length ? EL.PUSH_DIRS : ['away', 'toward', 'random', 'back'];
+    const a = Array.isArray(EL.PUSH_DIRS) && EL.PUSH_DIRS.length ? EL.PUSH_DIRS.slice() : ['away', 'toward', 'random', 'back'];
+    if (a.indexOf('flow') < 0) a.push('flow');   // v21: tile pushes along its instance flowDir (River)
+    return a;
   }
   function normDir(v) { return pushDirs().indexOf(v) >= 0 ? v : 'away'; }
   const NUM_KEYS = Object.keys(FALLBACK);
@@ -68,7 +70,9 @@ EL.Tech = (function () {
     discountRadius: { min: 0, max: 6, step: 1, default: 0 },
     area: { min: 0, max: 3, step: 1, default: 0 },
     thorns: { min: 0, max: 60, step: 1, default: 0 },
-    energy: { min: 0, max: 10, step: 1, default: 0 }
+    energy: { min: 0, max: 10, step: 1, default: 0 },
+    heal: { min: 0, max: 30, step: 1, default: 0 },
+    summon: { min: 0, max: 60, step: 1, default: 0 }
   };
   function tlim(k) {
     const L = EL.TECH_TILE_LIMITS && EL.TECH_TILE_LIMITS[k];
@@ -253,7 +257,10 @@ EL.Tech = (function () {
       discountTiles: !!t.discountTiles,
       area: tclamp('area', t.area),
       thorns: tclamp('thorns', t.thorns),
-      energy: tclamp('energy', t.energy)
+      energy: tclamp('energy', t.energy),
+      heal: tclamp('heal', t.heal),
+      summon: tclamp('summon', t.summon),
+      flow: !!t.flow
     };
     return out;
   }
@@ -377,7 +384,7 @@ EL.Tech = (function () {
       if (tl.kind !== 'terrain' && tl.kind !== 'block') return 'Tile kind must be terrain or block';
       if (tl.pushDir !== undefined && pushDirs().indexOf(tl.pushDir) < 0) return 'Bad tile pushDir';
       if (tl.discountFor !== undefined && !discountForOk(tl.discountFor, map)) return 'tile discountFor must be an element id or a list of them';
-      for (const k of ['power', 'dps', 'slow', 'hp', 'push', 'blind', 'discount', 'discountRadius', 'area', 'thorns', 'energy']) {
+      for (const k of ['power', 'dps', 'slow', 'hp', 'push', 'blind', 'discount', 'discountRadius', 'area', 'thorns', 'energy', 'heal', 'summon']) {
         const v = tl[k], l = tlim(k);
         if (v === undefined) continue;
         if (typeof v !== 'number' || !isFinite(v) || v < l.min || v > l.max) return 'tile ' + k + ' must be ' + l.min + '-' + l.max;
@@ -507,9 +514,9 @@ EL.Tech = (function () {
     return JSON.stringify(v);
   }
   const same = (a, b) => stable(a) === stable(b);
-  const TILE_NUM = ['power', 'dps', 'slow', 'hp', 'push', 'blind', 'discount', 'discountRadius', 'area', 'thorns', 'energy'];
+  const TILE_NUM = ['power', 'dps', 'slow', 'hp', 'push', 'blind', 'discount', 'discountRadius', 'area', 'thorns', 'energy', 'heal', 'summon'];
   const TILE_MAPS = ['dpsMult', 'slowMult', 'resist'];
-  const TILE_BOOL = ['dpsFlyers', 'slowFlyers', 'blindFlyers', 'discountTiles'];
+  const TILE_BOOL = ['dpsFlyers', 'slowFlyers', 'blindFlyers', 'discountTiles', 'flow'];
 
   function takeSnapshots() {
     if (snaps) return;
@@ -785,7 +792,8 @@ EL.Tech = (function () {
       if (tile.discountRadius === undefined) tile.discountRadius = 0;
       tile.discountFor = discountForId(tile.discountFor);
       tile.discountTiles = !!tile.discountTiles;
-      for (const k of ['area', 'thorns', 'energy']) if (tile[k] === undefined) tile[k] = 0;
+      for (const k of ['area', 'thorns', 'energy', 'heal', 'summon']) if (tile[k] === undefined) tile[k] = 0;
+      tile.flow = !!tile.flow;
       tile.pushDir = normDir(tile.pushDir);
       if (tile.pushFlyers === undefined) tile.pushFlyers = true;
     }

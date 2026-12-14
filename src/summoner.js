@@ -64,6 +64,7 @@ EL.Summoner = {
     if (scene.isRaid) return;
     const s = this.init(scene), c = this.cfg();
     this.clearAllies(scene);
+    this.startGateways(scene);
     const l = this.lodge(scene);
     s.summoner.energy = l ? (c.defenceEnergy[Math.min(l.level, c.defenceEnergy.length) - 1] || 0) + this.tileEnergy(s) : 0;
     s.summoner.timer = 600;
@@ -169,6 +170,93 @@ EL.Summoner = {
     s.allies = s.allies.filter(a => !a.dead);
   },
 
+  // Living Spiritual Gateways (tiles with summon > 0), in placement order, limited by SUMMON.gatewayMax.
+  gateways(state) {
+    const out = [];
+    for (const t of (state && state.tiles) || []) {
+      if (!t || t.dead) continue;
+      const d = EL.ELEMENT_DEFS && EL.ELEMENT_DEFS[t.type];
+      if (d && d.tile && d.tile.summon > 0) out.push(t);
+    }
+    const max = EL.SUMMON && EL.SUMMON.gatewayMax;
+    return max > 0 ? out.slice(0, max) : out;
+  },
+
+  // Total Gateway energy left (for the info panel).
+  gatewayEnergy(state) {
+    let sum = 0;
+    for (const g of this.gateways(state)) sum += Math.max(0, g.summonEnergy || 0);
+    return sum;
+  },
+
+  startGateways(scene) {
+    const s = scene.state;
+    for (const t of (s.tiles || [])) { t.summonEnergy = 0; t.summonTimer = 0; t.summonIdx = 0; }
+    for (const g of this.gateways(s)) {
+      g.summonEnergy = EL.ELEMENT_DEFS[g.type].tile.summon;
+      g.summonTimer = 600;
+      g.summonIdx = 0;
+    }
+  },
+
+  updateGateways(scene, dt) {
+    const s = scene.state, iv = this.cfg().interval || 2500;
+    for (const g of this.gateways(s)) {
+      if (!(g.summonEnergy > 0) || !s.army.length) continue;
+      g.summonTimer -= dt;
+      if (g.summonTimer > 0) continue;
+      g.summonTimer = iv;
+      let type = null;
+      for (let k = 0; k < s.army.length; k++) {
+        const t = s.army[((g.summonIdx || 0) + k) % s.army.length];
+        if (this.armyCost(t) <= g.summonEnergy && this.canUse(scene, t) === true) { type = t; g.summonIdx = ((g.summonIdx || 0) + k + 1) % s.army.length; break; }
+      }
+      if (!type) { g.summonEnergy = 0; continue; }
+      g.summonEnergy -= this.armyCost(type);
+      const px = g.x != null ? g.x : EL.GRID_X + ((g.c || 0) + 0.5) * EL.TILE;
+      const py = g.y != null ? g.y : EL.GRID_Y + ((g.r || 0) + 0.5) * EL.TILE;
+      const ang = Math.random() * Math.PI * 2, r = EL.TILE * 0.6;
+      const x = Phaser.Math.Clamp(px + Math.cos(ang) * r, EL.GRID_X + 8, EL.GRID_X + EL.COLS * EL.TILE - 8);
+      const y = Phaser.Math.Clamp(py + Math.sin(ang) * r, EL.GRID_Y + 8, EL.GRID_Y + EL.ROWS * EL.TILE - 8);
+      this.spawnAlly(scene, type, x, y);
+    }
+  },
+
+  // Highest heal of any living healing tile (terrain or block) in reach of cell c,r.
+  healAt(state, c, r) {
+    let best = 0;
+    const chk = o => {
+      if (!o || o.dead) return;
+      const d = EL.ELEMENT_DEFS && EL.ELEMENT_DEFS[o.type];
+      const td = d && d.tile;
+      if (!td || !(td.heal > 0)) return;
+      let oc = o.c, orr = o.r;
+      if (oc == null || orr == null) { const tl = EL.Structures.tileAt(o.x, o.y); if (!tl) return; oc = tl.c; orr = tl.r; }
+      if (Math.max(Math.abs(oc - c), Math.abs(orr - r)) <= (td.area || 0) && td.heal > best) best = td.heal;
+    };
+    for (const t of state.tiles || []) chk(t);
+    for (const b of state.structures || []) if (b.kind === 'block') chk(b);
+    return best;
+  },
+
+  healAllies(scene, dt) {
+    const s = scene.state;
+    for (const a of s.allies) {
+      if (a.dead || a.hp >= a.maxHp) continue;
+      const tl = EL.Structures.tileAt(a.x, a.y);
+      if (!tl) continue;
+      const h = this.healAt(s, tl.c, tl.r);
+      if (!(h > 0)) continue;
+      a.hp = Math.min(a.maxHp, a.hp + h * dt / 1000);
+      a.healFxT = (a.healFxT || 0) - dt;
+      if (a.healFxT <= 0 && a.sprite) {
+        a.healFxT = 900;
+        const t = scene.add.text(a.x, a.y - a.size - 6, '+', { fontFamily: 'monospace', fontSize: '14px', color: '#6dff8a', stroke: '#063', strokeThickness: 3 }).setOrigin(0.5).setDepth(a.y + 3500);
+        scene.tweens.add({ targets: t, y: t.y - 16, alpha: 0, duration: 700, onComplete: () => t.destroy() });
+      }
+    }
+  },
+
   update(scene, dt) {
     const s = this.init(scene);
     if (scene.isRaid) {
@@ -176,6 +264,8 @@ EL.Summoner = {
       return;
     }
     if (s.phase !== 'wave') { if (s.allies.length) this.clearAllies(scene); return; }
+    this.updateGateways(scene, dt);
+    this.healAllies(scene, dt);
     const sm = s.summoner;
     if (sm.energy > 0) {
       sm.timer -= dt;

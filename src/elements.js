@@ -82,7 +82,7 @@ EL.Elements = {
   // Best discount aura in range of `target` for element `el`.
   // target: { c, r } cell, a structure/tower (size footprint) or a tile. Returns { power, base, discount, source, sourceName }.
   // Tower/Core targets pay the element's `power`; cells and tiles pay its tile power.
-  cost(scene, el, target) {
+  cost(scene, el, target, resultId) {
     const d = this.def(el);
     const tileCost = !target || (target.kind !== 'tower' && target.kind !== 'core');
     let base = d ? ((tileCost && d.tile) ? d.tile.power : d.power) : 0;
@@ -90,7 +90,9 @@ EL.Elements = {
     const out = { power: Math.max(1, Math.round(base)), base, discount: 0, source: null, sourceName: null };
     const st = scene && scene.state;
     if (!d || !target || typeof target.c !== 'number' || !st) return out;
-    const lin = EL.Tech && EL.Tech.lineage ? EL.Tech.lineage(el) : [el];
+    // v21.1: a combine also counts the lineage of the result it makes.
+    let lin = EL.Tech && EL.Tech.lineage ? EL.Tech.lineage(el) : [el];
+    if (resultId && resultId !== el && EL.Tech && EL.Tech.lineage) lin = lin.concat(EL.Tech.lineage(resultId));
     const n = target.size || 1;
     const scan = (a) => {
       if (!a || a.dead || a === target || a.category !== 'element') return;
@@ -161,7 +163,8 @@ EL.Elements = {
     const p = this.plan(scene, el, b);
     if (typeof p === 'string') return p;
     if (b.kind === 'core') return scene.state.matter < p.matter ? 'Not enough matter' : true;
-    if (scene.state.power < this.cost(scene, el, b).power) return 'Not enough power';
+    const res = b.form && p.target !== el ? p.target : undefined;
+    if (scene.state.power < this.cost(scene, el, b, res).power) return 'Not enough power';
     return true;
   },
 
@@ -176,7 +179,7 @@ EL.Elements = {
       s.matter -= p.matter;
       b.spentMatter = (b.spentMatter || 0) + p.matter;
     } else {
-      const pay = this.cost(scene, added, b);
+      const pay = this.cost(scene, added, b, b.form && el !== added ? el : undefined);
       s.power -= pay.power;
       b.spentPower = (b.spentPower || 0) + pay.power;
       if (pay.discount > 0) EL.Combat.floatText(scene, b.x, b.y - 40, '-' + Math.round(pay.discount * 100) + '% (' + pay.sourceName + ')', '#7fe3ff');
@@ -273,10 +276,60 @@ EL.Elements = {
       s.tiles.push(tile);
       tile.sprite.setAlpha(0);
       scene.tweens.add({ targets: tile.sprite, alpha: 1, duration: 220 });
+      this.flowChanged(scene, tile);   // v21: River flowDir
     }
     EL.Structures.bumpLayout(s);
     return tile;
   },
+
+  // ---- v21: River flow (DESIGN.md "River flow") -----------------------------------
+  isRiver(t) { const d = t && !t.dead && t.kind === 'terrain' ? this.def(t.type) : null; return !!(d && d.tile && d.tile.flow); },
+  isSpringTile(t) { return !!t && !t.dead && t.kind === 'terrain' && t.type === 'spring'; },
+  flowAt(scene, c, r) { return this.terrainAt(scene, c, r); },
+
+  // Direction {dx, dy} for the River `tile` from its 4 neighbours, or null (still water).
+  decideFlow(scene, tile) {
+    const D = [[1, 0], [-1, 0], [0, 1], [0, -1]], c = tile.c, r = tile.r;
+    const nbs = D.map(([dx, dy]) => ({ dx, dy, t: this.terrainAt(scene, c + dx, r + dy) }));
+    const ok = (dx, dy) => !this.isSpringTile(this.terrainAt(scene, c + dx, r + dy));   // never flow into a spring
+    for (const n of nbs) if (this.isSpringTile(n.t) && ok(-n.dx, -n.dy)) return { dx: -n.dx, dy: -n.dy };
+    for (const n of nbs) {
+      const f = this.isRiver(n.t) && n.t !== tile ? n.t.flowDir : null;
+      if (f && n.t.c + f.dx === c && n.t.r + f.dy === r && ok(f.dx, f.dy)) return { dx: f.dx, dy: f.dy };
+    }
+    for (const n of nbs) if (this.isRiver(n.t) && n.t !== tile && n.t.flowDir && ok(-n.dx, -n.dy)) return { dx: -n.dx, dy: -n.dy };
+    return null;
+  },
+
+  // Stores flowDir and turns the sprite (tile_river points right; tile_river_still when null).
+  setFlow(scene, tile, dir) {
+    tile.flowDir = dir ? { dx: dir.dx, dy: dir.dy } : null;
+    const sp = tile.sprite;
+    if (!sp || !sp.scene) return;
+    const has = (k) => !scene.textures || scene.textures.exists(k);
+    if (dir) { if (has('tile_river')) sp.setTexture('tile_river'); sp.setRotation(Math.atan2(dir.dy, dir.dx)); }
+    else { if (has('tile_river_still')) sp.setTexture('tile_river_still'); sp.setRotation(0); }
+  },
+
+  // Call when a tile was made or moved to its cell. Decides a new River, then re-decides still Rivers
+  // beside a new Spring/River and the chain downstream of each one that started to flow (once).
+  flowChanged(scene, tile) {
+    if (this.isRiver(tile)) this.setFlow(scene, tile, this.decideFlow(scene, tile));
+    else if (!this.isSpringTile(tile)) return;
+    const D = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+    const q = [tile];   // a still River never makes another flow; a Spring or a flowing River can
+    while (q.length) {
+      const t = q.shift();
+      if (this.isRiver(t) && !t.flowDir) continue;
+      for (const [dx, dy] of D) {
+        const n = this.terrainAt(scene, t.c + dx, t.r + dy);
+        if (!this.isRiver(n) || n === tile || n.flowDir) continue;
+        this.setFlow(scene, n, this.decideFlow(scene, n));
+        if (n.flowDir) q.push(n);
+      }
+    }
+  },
+
 
   // What combining element `el` into tile `tile` would make: { target, d } or a reason string.
   planTile(scene, el, tile) {
@@ -301,7 +354,7 @@ EL.Elements = {
   canCombineTile(scene, el, tile) {
     const p = this.planTile(scene, el, tile);
     if (typeof p === 'string') return p;
-    if (scene.state.power < this.cost(scene, el, tile).power) return 'Not enough power';
+    if (scene.state.power < this.cost(scene, el, tile, p.target).power) return 'Not enough power';
     return true;
   },
 
@@ -310,7 +363,7 @@ EL.Elements = {
     const ok = this.canCombineTile(scene, el, tile);
     if (ok !== true) return ok;
     const p = this.planTile(scene, el, tile);
-    const s = scene.state, cost = this.cost(scene, el, tile).power;
+    const s = scene.state, cost = this.cost(scene, el, tile, p.target).power;
     const c = tile.c, r = tile.r;
     const spent = (tile.spentPower || 0) + cost;
     const wasSelected = s.selected === tile;

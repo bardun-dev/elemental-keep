@@ -24,7 +24,93 @@ window.EL = window.EL || {};
     g.fillStyle(col, 1);         g.fillRect(8, 32, 32, 4);
   }
 
+  // --- v21 Water Spring tiles (drawers shared with makeElementTextures) ------
+  function riverBase(g) {
+    // full-bleed left/right so it tiles along the flow; banks only on the sides
+    g.fillStyle(0x1d5fa8, 1); g.fillRect(0, 0, T, T);
+    g.fillStyle(0x2f86d8, 1); g.fillRect(0, 4, T, T - 8);
+    g.fillStyle(0x4aa8ff, 1); g.fillRect(0, 7, T, T - 14);
+    g.fillStyle(0x7cc4ff, 0.5); g.fillRect(0, 9, T, 5);
+    g.fillStyle(0x16497f, 0.6); g.fillRect(0, 0, T, 2); g.fillRect(0, T - 2, T, 2);
+  }
+  function drawRiver(g) {
+    riverBase(g);
+    // current lines, period 24 so the tile repeats seamlessly
+    g.lineStyle(1.5, 0xd6f0ff, 0.8);
+    [[15, 0], [33, 12]].forEach(r => {
+      for (let x = r[1]; x < T; x += 24) { g.beginPath(); g.moveTo(x + 1, r[0]); g.lineTo(x + 11, r[0]); g.strokePath(); }
+    });
+    g.lineStyle(1, 0xffffff, 0.5);
+    g.beginPath(); g.moveTo(0, 24); g.lineTo(6, 24); g.strokePath();
+    g.beginPath(); g.moveTo(24, 24); g.lineTo(30, 24); g.strokePath();
+    // chevrons pointing right (+x)
+    g.lineStyle(3, 0xffffff, 0.95);
+    [[12, 24], [36, 24]].forEach(c => {
+      g.beginPath(); g.moveTo(c[0] - 4, c[1] - 7); g.lineTo(c[0] + 3, c[1]); g.lineTo(c[0] - 4, c[1] + 7); g.strokePath();
+    });
+    g.lineStyle(1.5, 0x9fd8ff, 0.9);
+    [[24, 13], [24, 35]].forEach(c => {
+      g.beginPath(); g.moveTo(c[0] - 3, c[1] - 4); g.lineTo(c[0] + 2, c[1]); g.lineTo(c[0] - 3, c[1] + 4); g.strokePath();
+    });
+  }
+  function drawRiverStill(g) {
+    riverBase(g);
+    g.lineStyle(1.5, 0xd6f0ff, 0.75);
+    g.strokeEllipse(14, 18, 12, 6); g.strokeEllipse(34, 31, 14, 7);
+    g.lineStyle(1, 0xffffff, 0.55);
+    g.strokeEllipse(14, 18, 5, 2.5); g.strokeEllipse(34, 31, 7, 3.5);
+    g.fillStyle(0xffffff, 0.85); g.fillCircle(26, 14, 1.2); g.fillCircle(8, 33, 1); g.fillCircle(40, 20, 1);
+  }
+  function drawHotspring(g) {
+    g.fillStyle(0xff6a3a, 0.22); g.fillCircle(24, 25, 23);                    // warm glow
+    g.fillStyle(0x6b3a30, 1);    g.fillCircle(24, 26, 20);                    // scorched stone rim
+    g.fillStyle(0xff9a7a, 1);    g.fillCircle(24, 25, 19);
+    g.fillStyle(0xd8482a, 1);
+    [0, 1, 2, 3, 4, 5, 6, 7].forEach(i => { const a = i * Math.PI / 4 + 0.3; g.fillCircle(24 + Math.cos(a) * 17.5, 25 + Math.sin(a) * 17.5, 3); });
+    g.fillStyle(0x2a8ad6, 1);    g.fillCircle(24, 25, 15);
+    g.fillStyle(0x4aa8ff, 1);    g.fillCircle(24, 25, 13);
+    g.fillStyle(0x9fd8ff, 0.6);  g.fillEllipse(21, 20, 16, 7);
+    g.lineStyle(1.5, 0xffd2c0, 0.8); g.strokeCircle(24, 25, 9);
+    g.lineStyle(1, 0xffffff, 0.6);   g.strokeCircle(24, 25, 5);
+    // steam wisps
+    g.lineStyle(2, 0xffffff, 0.7);
+    [[15, 14], [24, 11], [33, 14]].forEach((s, i) => {
+      g.beginPath(); g.arc(s[0] + 2, s[1] + 3, 3, -1.2, 1.6); g.strokePath();
+      g.beginPath(); g.arc(s[0] - 1, s[1] - 2 - i % 2, 3, 1.6, 4.2); g.strokePath();
+    });
+    // healing sparkles (green/white plus)
+    [[17, 28, 0x9bffb0], [31, 23, 0xffffff], [27, 31, 0x9bffb0]].forEach(s => {
+      g.fillStyle(s[2], 0.95); g.fillRect(s[0] - 3, s[1] - 0.75, 6, 1.5); g.fillRect(s[0] - 0.75, s[1] - 3, 1.5, 6);
+    });
+  }
+  function drawGateway(g) {
+    g.fillStyle(0x1f6fb5, 1);   g.fillRoundedRect(1, 2, 46, 44, 14);
+    g.fillStyle(0x2a8ad6, 1);   g.fillRoundedRect(3, 4, 42, 40, 12);
+    g.fillStyle(0x3fa9f5, 1);   g.fillRoundedRect(5, 6, 38, 34, 11);
+    g.fillStyle(0xc77dff, 0.18); g.fillCircle(24, 24, 23);
+    g.fillStyle(0x3a1f6a, 1);   g.fillCircle(24, 24, 18);
+    g.fillStyle(0xc77dff, 1);   g.fillCircle(24, 24, 17);
+    g.fillStyle(0x4a2690, 1);   g.fillCircle(24, 24, 13);
+    g.fillStyle(0x9b5de5, 0.8); g.fillCircle(24, 24, 11);
+    g.fillStyle(0xd9b8ff, 0.9); g.fillCircle(24, 24, 7);
+    g.fillStyle(0xffffff, 1);   g.fillCircle(24, 24, 3.5);
+    g.lineStyle(1.5, 0xf0dcff, 0.9); g.strokeCircle(24, 24, 15);
+    g.lineStyle(1.5, 0xffffff, 0.8);
+    g.beginPath(); g.arc(24, 24, 9, 0.5, 2.6); g.strokePath();
+    g.beginPath(); g.arc(24, 24, 9, 3.6, 5.7); g.strokePath();
+    for (let k = 0; k < 8; k++) {                                              // rune studs on the ring
+      const a = k * Math.PI / 4 + 0.39;
+      g.fillStyle(0xffffff, 1); g.fillCircle(24 + Math.cos(a) * 17, 24 + Math.sin(a) * 17, 1.3);
+    }
+    g.fillStyle(0xffffff, 1); g.fillRect(40, 8, 2, 2); g.fillRect(6, 38, 2, 2); g.fillRect(8, 10, 1.5, 1.5);
+  }
+
   EL.makeTextures = function (scene) {
+    make(scene, 'tile_hotspring', T, T, drawHotspring);
+    make(scene, 'tile_river', T, T, drawRiver);
+    make(scene, 'tile_river_still', T, T, drawRiverStill);
+    make(scene, 'tile_gateway', T, T, drawGateway);
+
     // --- ground tiles -----------------------------------------------------
     const grass = [[0x3b6b38, 0x44793f, 0x528a4a], [0x386634, 0x40743b, 0x4c8445]];
     grass.forEach((p, i) => make(scene, 'tile' + i, T, T, g => {
@@ -843,6 +929,9 @@ window.EL = window.EL || {};
       });
       return;
     }
+    if (id === 'hotspring') { redo(tkey, T, T, drawHotspring); return; }
+    if (id === 'river') { redo(tkey, T, T, drawRiver); return; }
+    if (id === 'gateway') { redo(tkey, T, T, drawGateway); return; }
     if (id === 'spring') {
       redo(tkey, T, T, g => {
         g.fillStyle(0x000000, 0.25); g.fillEllipse(24, 41, 42, 8);

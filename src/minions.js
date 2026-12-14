@@ -191,8 +191,17 @@ EL.Minions = {
   },
 
   // Periodic tile push for a minion standing on terrain or touching a block.
-  tilePush(scene, e, td, cx, cy, dt) {
+  tilePush(scene, e, td, cx, cy, dt, inst) {
     if (!td || !(td.push > 0) || (e.flying && td.pushFlyers === false)) return;
+    if (td.pushDir === 'flow') {
+      const f = inst && inst.flowDir;
+      if (e.flying || !f || (!f.dx && !f.dy)) return;   // still water or flyer: no push
+      e.tilePushT = (e.tilePushT || 0) - dt;
+      if (e.tilePushT > 0) return;
+      e.tilePushT = (EL.PUSH && EL.PUSH.tilePulse) || 900;
+      this.push(scene, e, e.x - f.dx, e.y - f.dy, td.push, 'away');
+      return;
+    }
     e.tilePushT = (e.tilePushT || 0) - dt;
     if (e.tilePushT > 0) return;
     e.tilePushT = (EL.PUSH && EL.PUSH.tilePulse) || 900;
@@ -312,7 +321,7 @@ EL.Minions = {
               if (e.dead) { dead = true; break; }
               onFire = true;
             }
-            if (td.push > 0) this.tilePush(scene, e, td, EL.GRID_X + (c + 0.5) * EL.TILE, EL.GRID_Y + (r + 0.5) * EL.TILE, dt);
+            if (td.push > 0) this.tilePush(scene, e, td, EL.GRID_X + (c + 0.5) * EL.TILE, EL.GRID_Y + (r + 0.5) * EL.TILE, dt, ter);
             // blindness: applied by terrain, then a short immunity
             if (td.blind > 0 && (!e.flying || td.blindFlyers) && !(e.blindT > 0) && !(e.immuneT > 0)) {
               e.blindT = td.blind * (e.def.boss ? bc.bossMult : 1);

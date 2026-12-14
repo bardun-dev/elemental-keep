@@ -47,7 +47,7 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
 - **Combining:** infuse an already-infused Mage Tower with a second element to turn it into the compound
   of that recipe. It keeps its level.
   The same works on map tiles: drop Water on a Fire Patch for a Steam Cloud, Fire on an Earth Block for a Sandstone Block.
-  Each compound can be usable in a tower, on the map, or both (Dust, Sand, Grass, Water Spring, Mirage, Pollen, Moss, Cactus and Wheat are map-only).
+  Each compound can be usable in a tower, on the map, or both (Dust, Sand, Grass, Water Spring, Mirage, Pollen, Moss, Cactus, Wheat, Hot Spring, River and Spiritual Gateway are map-only).
 
 | Recipe | Compound | Tower | Tile |
 |---|---|---|---|
@@ -59,12 +59,15 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
 | Fire + Aether | Sunbeam | Long-range heavy beam that burns | Sunspot: burns, flyers too |
 | Fire + Earth | Sand | — | Sandstone Block: a tough block |
 | Earth + Aether | Grass | — | Grass: +1 Summoner energy per tile |
-| Aether + Water | Water Spring | — | Water Spring: placing or infusing water elements (water and every compound made with water) within 2 tiles costs 30% less Power |
+| Aether + Water | Water Spring | — | Water Spring: placing or infusing water elements (water and every compound made with water) within 2 tiles costs 30% less Power (a combine counts when its result is made with water, e.g. Fire added to a Water Spring tile to make a Hot Spring) |
 | Air + Aether | Mirage | — | Mirage Field: blinds walkers for 4 s, no damage |
 | Grass + Air (or Dust + Aether, or Mirage + Earth) | Pollen | — | Like Dust, but reaches 1 cell around the tile (3x3) |
-| Grass + Water | Moss | — | Tiles using Water or Grass within 2 cells cost 30% less |
+| Grass + Water (or Water Spring + Earth) | Moss | — | Tiles using Water or Grass within 2 cells cost 30% less |
 | Grass + Fire (or Sand + Aether, or Sunbeam + Earth) | Cactus | — | Weak barrier; minions that hit it take 8 damage |
 | Grass + Aether | Wheat | — | +3 Summoner energy per tile |
+| Water Spring + Fire | Hot Spring | — | Heals your summoned minions within 2 cells by 4 HP/s (several don't add up) |
+| Water Spring + Water | River | — | Slows walkers 40%. Next to a Water Spring or a flowing River it flows away from it and carries walkers along (about 33 px/s); a row of Rivers starts flowing when a Spring touches it |
+| Water Spring + Aether | Spiritual Gateway | — | Summons your army next to itself during home waves: 15 energy per wave, works without a Lodge; at most 2 Gateways summon |
 
 Summoner energy from Grass and Wheat counts at home and in raids (up to +30).
 

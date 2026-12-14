@@ -601,8 +601,9 @@ window.EL = window.EL || {};
     pushControls(box, o, what, L, field, num, flyers) {
       const mk = this.mk;
       L = Object.assign({ min: 0, max: what === 'tower' ? 120 : 80, step: 5, default: 0 }, L || {});
-      const dirs = EL.PUSH_DIRS || ['away', 'toward', 'random', 'back'];
-      const lab = { away: 'Away from ' + what, toward: 'Toward ' + what, random: 'Random', back: 'Back the way it came' };
+      const dirs = (EL.PUSH_DIRS || ['away', 'toward', 'random', 'back']).slice();
+      if (what === 'tile' && dirs.indexOf('flow') < 0) dirs.push('flow');
+      const lab = { away: 'Away from ' + what, toward: 'Toward ' + what, random: 'Random', back: 'Back the way it came', flow: "Along the river's flow" };
       const p = { L };
       p.push = num(o.push != null ? o.push : 0, L.min, L.max, L.step);
       p.dir = mk('select');
@@ -708,6 +709,17 @@ window.EL = window.EL || {};
       r.appendChild(field('Area (0..' + LA.max + ' cells)', tf.area));
       r.appendChild(field('Thorns (0..' + LT.max + ' damage per hit, blocks)', tf.thorns));
       r.appendChild(field('Summoner energy (0..' + LE.max + ')', tf.energy)); box.appendChild(r);
+      const LHL = lm('heal', { min: 0, max: 30, step: 1, default: 0 });
+      const LSM = lm('summon', { min: 0, max: 60, step: 1, default: 0 });
+      tf.heal = num(nv(t.heal, LHL.default), LHL.min, LHL.max, LHL.step);
+      tf.summon = num(nv(t.summon, LSM.default), LSM.min, LSM.max, LSM.step);
+      tf.orig.heal = t.heal; tf.orig.summon = t.summon;
+      tf.lim.heal = LHL; tf.lim.summon = LSM;
+      r = mk('div', { className: 'row' });
+      r.appendChild(field('Heal allies (0..' + LHL.max + ' HP/s, uses Area)', tf.heal));
+      r.appendChild(field('Summon energy per wave (0..' + LSM.max + ', Gateway)', tf.summon));
+      box.appendChild(r);
+      const fw = cbox('Flows (River)', t.flow); tf.flow = fw.cb; tf.flowOrig = t.flow; box.appendChild(fw.l);
       tf.pushC = this.pushControls(box, t, 'tile', EL.TECH_TILE_LIMITS && EL.TECH_TILE_LIMITS.push, field, num, true);
 
       // per-element multipliers
@@ -788,7 +800,9 @@ window.EL = window.EL || {};
       else if (tile.discount > 0) tile.discountFor = 'water';
       if (tf.discountTiles.checked) tile.discountTiles = true;
       else if (tf.discountTilesOrig !== undefined) tile.discountTiles = false;
-      ['area', 'thorns', 'energy'].forEach(k => {
+      if (tf.flow.checked) tile.flow = true;
+      else if (tf.flowOrig !== undefined) tile.flow = false;
+      ['area', 'thorns', 'energy', 'heal', 'summon'].forEach(k => {
         const inp = tf[k], o = tf.orig[k], lm2 = tf.lim[k];
         if (o !== undefined && inp.value === inp._init) { tile[k] = o; return; }
         const v = Math.round(cl(inp, lm2.min, lm2.max));

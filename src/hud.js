@@ -315,7 +315,7 @@ window.EL = window.EL || {};
         if (elDef(b.type).compound && sm) lines.push(sm);
         const pt = EL.Hud.pushText(td); if (pt) lines.push(pt);
         const bt = EL.Hud.blindText(td); if (bt) lines.push(bt);
-        const xt = EL.Hud.extraText(td, b.type); if (xt) lines.push(xt);
+        const xt = EL.Hud.extraText(td, b.type, b); if (xt) lines.push(xt);
         if (s.pick && s.pick.cat === 'element') { lines.push(EL.Hud.tileCombineText(scene, s.pick.type, b)); combineWarn = EL.Hud.lastCombineWarn; }
         const refund = Math.floor(b.spentPower || 0);
         const owed = Math.ceil(s.powerDebt || 0);
@@ -521,16 +521,17 @@ window.EL = window.EL || {};
     combineText(have, add, scene, target) {
       const c = EL.Tech && EL.Tech.combine ? EL.Tech.combine(have, add) : null;
       if (!c) return 'No recipe';
-      const ec = EL.Hud.elCost(scene, c, target);
+      const ec = EL.Hud.elCost(scene, add, target, c);
       return 'Combine: ' + elName(c) + ' (' + ec.power + ' EP)' + (ec.discount > 0 ? ' ' + EL.Hud.discText(ec) : '');
     },
 
     // { power, discount, source } for placing/infusing element `el` at `target` (structure or {c,r}).
-    elCost(scene, el, target) {
+    // optional resultId: the combine result, so auras that count the result discount it too
+    elCost(scene, el, target, resultId) {
       const base = { power: elCost(el), discount: 0, source: '' };
       try {
         if (scene && EL.Elements && EL.Elements.cost) {
-          const r = EL.Elements.cost(scene, el, target || null);
+          const r = resultId ? EL.Elements.cost(scene, el, target || null, resultId) : EL.Elements.cost(scene, el, target || null);
           if (r && typeof r === 'object' && r.power != null) return { power: r.power, discount: r.discount || 0, source: r.source || '' };
         }
       } catch (e) { /* fall back to the base cost */ }
@@ -541,10 +542,16 @@ window.EL = window.EL || {};
     elCosts(scene, el, cell) {
       const s = scene.state;
       const cur = cell && (cell.kind === 'tower' || cell.kind === 'core') ? cell : null;
-      const st = EL.Hud.elCost(scene, el, cur || s.core || null);
+      // combine result when the cursor is over an element tile or an infused tower
+      let res = null;
+      try {
+        const have = cell && cell.category === 'element' ? cell.type : (cur && cur.kind === 'tower' && cur.form ? (cur.form.element || cur.element) : null);
+        if (have && EL.Tech && EL.Tech.combine) res = EL.Tech.combine(have, el) || null;
+      } catch (e) { res = null; }
+      const st = EL.Hud.elCost(scene, el, cur || s.core || null, cur ? res : null);
       const hasTile = !!elDef(el).tile;
       const c = cell && cell.c != null ? { c: cell.c, r: cell.r } : (s.cursor ? { c: s.cursor.c, r: s.cursor.r } : null);
-      const tile = hasTile ? EL.Hud.elCost(scene, el, c || { c: -1, r: -1 }) : null;
+      const tile = hasTile ? EL.Hud.elCost(scene, el, c || { c: -1, r: -1 }, cell && cell.category === 'element' ? res : null) : null;
       return { st, tile };
     },
 
@@ -594,7 +601,7 @@ window.EL = window.EL || {};
         if (!f) return elName(c) + ' cannot go in a tower';
         name = f.name || (elName(c) + ' Mage Tower');
       }
-      const ec = H.elCost(scene, c, target), have$ = Math.floor(scene.state.power);
+      const ec = H.elCost(scene, add, target, c), have$ = Math.floor(scene.state.power);
       const line = elName(have) + ' + ' + elName(add) + ' \u2192 ' + name + ' \u2014 ' + ec.power + ' EP' +
         (ec.discount > 0 ? ' ' + H.discText(ec) : '');
       if (have$ < ec.power) return line + '\nNeed ' + ec.power + ' EP (you have ' + have$ + ')';
@@ -609,7 +616,7 @@ window.EL = window.EL || {};
     // 'Pushes 30px away' for anything with push > 0, else ''
     pushText(o) {
       if (!o || !(o.push > 0)) return '';
-      const w = { away: 'away', toward: 'toward', random: 'randomly', back: 'back' }[o.pushDir || 'away'] || 'away';
+      const w = { away: 'away', toward: 'toward', random: 'randomly', back: 'back', flow: "along the river's flow" }[o.pushDir || 'away'] || 'away';
       return 'Pushes ' + Math.round(o.push) + 'px ' + w;
     },
 
@@ -626,9 +633,26 @@ window.EL = window.EL || {};
     },
 
     // area / thorns / energy / discount lines for a tile definition
-    extraText(td, type) {
+    extraText(td, type, inst) {
       if (!td) return '';
       const p = [];
+      if (td.heal > 0) {
+        p.push('Heals allies ' + Math.round(td.heal * 10) / 10 + ' HP/s ' +
+          (td.area > 0 ? 'within ' + Math.round(td.area) + ' cell' + (Math.round(td.area) === 1 ? '' : 's') : 'on this tile'));
+      }
+      if (td.summon > 0) {
+        const gm = EL.SUMMON && EL.SUMMON.gatewayMax;
+        p.push('Summons your army: ' + Math.round(td.summon) + ' energy per wave (home only)' + (gm ? ', max ' + gm + ' total' : ''));
+      }
+      if (td.flow) {
+        const fd = inst && inst.flowDir;
+        if (fd && (fd.dx || fd.dy)) {
+          const nm = fd.dx > 0 ? (fd.dy > 0 ? 'south-east' : fd.dy < 0 ? 'north-east' : 'east')
+            : fd.dx < 0 ? (fd.dy > 0 ? 'south-west' : fd.dy < 0 ? 'north-west' : 'west') : (fd.dy > 0 ? 'south' : 'north');
+          const ar = { east: '→', west: '←', north: '↑', south: '↓', 'north-east': '↗', 'north-west': '↖', 'south-east': '↘', 'south-west': '↙' }[nm];
+          p.push('Flows ' + ar + ' (' + nm + ')');
+        } else p.push('Still water: place next to a Water Spring or River to make it flow');
+      }
       if (td.area > 0) { const n = 2 * Math.round(td.area) + 1; p.push('Area: ' + n + 'x' + n); }
       if (td.thorns > 0) p.push('Thorns: ' + Math.round(td.thorns) + ' damage per hit');
       if (td.energy > 0) p.push('+' + td.energy + ' Summoner energy');

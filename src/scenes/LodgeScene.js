@@ -228,6 +228,15 @@ window.EL = window.EL || {};
       const total = this.army.reduce((n, t) => n + this.cost(t), 0), en = this.raidEnergy();
       this.dynText(272, 620, 'Army cost ' + total + '   |   Raid energy ' + this.baseEnergy() + (this.tileBonus() > 0 ? ' + ' + this.tileBonus() + ' (tiles)' : '') + (total > en ? '  (too many)' : ''),
         13, total > en ? RED : GOLD, true);
+      let gw = 0;
+      (this.st.structures || []).forEach(b => {
+        if (!b || b.dead || b.category !== 'element') return;
+        const d = EL.ELEMENT_DEFS && EL.ELEMENT_DEFS[b.type], td = d && d.tile;
+        if (td && td.summon > 0) gw += td.summon;
+      });
+      const gmx = EL.SUMMON && EL.SUMMON.gatewayMax;
+      if (gmx > 0) gw = Math.min(gw, gmx);
+      if (gw > 0) this.dynText(272, 640, 'Gateways: +' + Math.round(gw) + ' energy per home wave', 12, GREY, true);
 
       // targets
       const n = this.targets.length;

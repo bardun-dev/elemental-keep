@@ -633,7 +633,12 @@ EL.CUSTOM_ELEMENTS = [
       "grass",
       "water"
     ],
-    "alt": [],
+    "alt": [
+      [
+        "spring",
+        "earth"
+      ]
+    ],
     "power": 10,
     "unlock": 0,
     "desc": "Damp growth that makes nearby tiles cheaper",
@@ -853,6 +858,169 @@ EL.CUSTOM_ELEMENTS = [
       "steal": 0,
       "summonCost": 28
     }
+  },
+  {
+    "id": "hotspring",
+    "name": "Hot Spring",
+    "color": "#ff9a7a",
+    "recipe": [
+      "spring",
+      "fire"
+    ],
+    "alt": [],
+    "power": 40,
+    "unlock": 0,
+    "desc": "Soothing steam that heals nearby allies",
+    "strongVs": [
+      "earth"
+    ],
+    "weakVs": [
+      "water"
+    ],
+    "tower": null,
+    "tile": {
+      "name": "Hot Spring",
+      "kind": "terrain",
+      "power": 15,
+      "desc": "Heals allies within 2 cells, 4 HP/s",
+      "dps": 0,
+      "dpsMult": {
+        "other": 1
+      },
+      "dpsFlyers": false,
+      "slow": 0,
+      "slowMult": {
+        "other": 1
+      },
+      "slowFlyers": false,
+      "hp": 80,
+      "resist": {},
+      "passBy": [],
+      "push": 0,
+      "pushDir": "away",
+      "pushFlyers": false,
+      "blind": 0,
+      "blindFlyers": false,
+      "discount": 0,
+      "discountRadius": 0,
+      "discountFor": "water",
+      "discountTiles": false,
+      "area": 2,
+      "thorns": 0,
+      "energy": 0,
+      "heal": 4,
+      "summon": 0,
+      "flow": false
+    },
+    "minion": null
+  },
+  {
+    "id": "river",
+    "name": "River",
+    "color": "#4aa8ff",
+    "recipe": [
+      "spring",
+      "water"
+    ],
+    "alt": [],
+    "power": 40,
+    "unlock": 0,
+    "desc": "Rushing water that slows and sweeps foes along",
+    "strongVs": [
+      "fire"
+    ],
+    "weakVs": [
+      "earth"
+    ],
+    "tower": null,
+    "tile": {
+      "name": "River",
+      "kind": "terrain",
+      "power": 15,
+      "desc": "Slows walkers; flowing water carries them",
+      "dps": 0,
+      "dpsMult": {
+        "other": 1
+      },
+      "dpsFlyers": false,
+      "slow": 0.4,
+      "slowMult": {
+        "other": 1
+      },
+      "slowFlyers": false,
+      "hp": 80,
+      "resist": {},
+      "passBy": [],
+      "push": 30,
+      "pushDir": "flow",
+      "pushFlyers": false,
+      "blind": 0,
+      "blindFlyers": false,
+      "discount": 0,
+      "discountRadius": 0,
+      "discountFor": "water",
+      "discountTiles": false,
+      "area": 0,
+      "thorns": 0,
+      "energy": 0,
+      "heal": 0,
+      "summon": 0,
+      "flow": true
+    },
+    "minion": null
+  },
+  {
+    "id": "gateway",
+    "name": "Spiritual Gateway",
+    "color": "#b77dff",
+    "recipe": [
+      "spring",
+      "aether"
+    ],
+    "alt": [],
+    "power": 40,
+    "unlock": 0,
+    "desc": "A portal that calls your army to defend",
+    "strongVs": [
+      "aether"
+    ],
+    "weakVs": [],
+    "tower": null,
+    "tile": {
+      "name": "Spiritual Gateway",
+      "kind": "terrain",
+      "power": 15,
+      "desc": "+15 summon energy per home wave (2 work at most)",
+      "dps": 0,
+      "dpsMult": {
+        "other": 1
+      },
+      "dpsFlyers": false,
+      "slow": 0,
+      "slowMult": {
+        "other": 1
+      },
+      "slowFlyers": false,
+      "hp": 80,
+      "resist": {},
+      "passBy": [],
+      "push": 0,
+      "pushDir": "away",
+      "pushFlyers": false,
+      "blind": 0,
+      "blindFlyers": false,
+      "discount": 0,
+      "discountRadius": 0,
+      "discountFor": "water",
+      "discountTiles": false,
+      "area": 0,
+      "thorns": 0,
+      "energy": 0,
+      "heal": 0,
+      "summon": 15,
+      "flow": false
+    },
+    "minion": null
   },
   {
     "id": "mirage",
