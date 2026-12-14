@@ -131,6 +131,7 @@ window.EL = window.EL || {};
       if (k === 'n') return this.newDef();
       if (k === 's') return this.doSave();
       if (k === 'delete') return this.doDelete();
+      if (k === 'g') return this.saveToGame();
       if (k === 'e') return this.toggleBox('export');
       if (k === 'i') return this.toggleBox('import');
       if (k === 'r') return this.doReset();
@@ -201,17 +202,25 @@ window.EL = window.EL || {};
       bar.appendChild(btn('Save [S]', () => this.doSave()));
       this.delBtn = btn('Delete [Del]', () => this.doDelete());
       bar.appendChild(this.delBtn);
-      bar.appendChild(btn('Export [E]', () => this.toggleBox('export')));
+      this.mkBtn = btn;
+      this.exportBtn = btn('Export [E]', () => this.toggleBox('export'));
+      bar.appendChild(this.exportBtn);
       bar.appendChild(btn('Import [I]', () => this.toggleBox('import')));
       this.resetBtn = btn('Reset to built-in [R]', () => this.doReset());
       bar.appendChild(this.resetBtn);
       bar.appendChild(btn('Play test [P]', () => this.playTest()));
       bar.appendChild(btn('Back to menu [B]', () => this.back()));
       root.appendChild(bar);
+      this.changedLine = mk('div', { className: 'note' });
+      root.appendChild(this.changedLine);
       this.msg = mk('div', { className: 'msg' });
       root.appendChild(this.msg);
+      this.refreshChanged();
+      this.probeDevServer(bar);
 
       this.editor = mk('div');
+      this.formDirty = false;
+      ['input', 'change'].forEach(t => this.editor.addEventListener(t, () => { this.formDirty = true; }));
       root.appendChild(this.editor);
 
       // export / import boxes
@@ -246,7 +255,61 @@ window.EL = window.EL || {};
       this.root.style.height = r.height + 'px';
     }
 
-    say(text, ok) { this.msg.textContent = text || ''; this.msg.style.color = ok ? '#5fe08a' : '#ff7a6a'; }
+    say(text, ok) {
+      this.msg.textContent = text || ''; this.msg.style.color = ok ? '#5fe08a' : '#ff7a6a';
+      this.refreshChanged();
+    }
+
+    refreshChanged() {
+      if (!this.changedLine) return;
+      let ids = [];
+      try { if (EL.Tech && EL.Tech.changedIds) ids = EL.Tech.changedIds() || []; } catch (e) { ids = []; }
+      const names = ids.map(id => { const d = EL.Tech.get && EL.Tech.get(id); return (d && d.name) || id; });
+      this.changedLine.textContent = names.length ? 'Changed in this browser: ' + names.join(', ') : 'No browser-only changes';
+    }
+
+    // Save to game: only on localhost with the dev server's /__dev/save endpoint
+    probeDevServer(bar) {
+      const h = location.hostname;
+      if (h !== 'localhost' && h !== '127.0.0.1') return;
+      if (typeof fetch !== 'function') return;
+      const ctl = typeof AbortController === 'function' ? new AbortController() : null;
+      const to = setTimeout(() => { if (ctl) ctl.abort(); }, 1500);
+      fetch('/__dev/ping', { cache: 'no-store', signal: ctl ? ctl.signal : undefined })
+        .then(r => r.json())
+        .then(j => {
+          clearTimeout(to);
+          if (this.cleaned || !j || !j.ok || !j.save || this.gameBtn) return;
+          this.canSaveGame = true;
+          this.gameBtn = this.mkBtn('Save to game [G]', () => this.saveToGame());
+          const after = this.exportBtn && this.exportBtn.nextSibling;
+          bar.insertBefore(this.gameBtn, after || null);
+        })
+        .catch(() => { clearTimeout(to); });
+    }
+
+    saveToGame() {
+      if (!this.canSaveGame) return;
+      if (!EL.Tech || !EL.Tech.gameData) { this.say('Save to game is not available.'); return; }
+      if (this.saving) return;
+      if (this.formDirty) { this.say('Save the element first (S)'); return; }
+      this.saving = true;
+      let body;
+      try { body = JSON.stringify(EL.Tech.gameData()); } catch (e) { this.saving = false; this.say('Could not read game data.'); return; }
+      fetch('/__dev/save', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, cache: 'no-store' })
+        .then(r => r.json().catch(() => ({ ok: false, error: 'Bad reply (' + r.status + ')' })))
+        .then(j => {
+          this.saving = false;
+          if (this.cleaned) return;
+          if (!j || !j.ok) { this.say('Save failed: ' + ((j && (j.error || j.message)) || 'unknown error')); return; }
+          if (EL.Tech.clearLocalChanges) EL.Tech.clearLocalChanges(true);
+          if (EL.Tech.registerAll) EL.Tech.registerAll(this);
+          this.redraw();
+          if (this.sel && EL.Tech.get(this.sel)) this.select(this.sel); else this.newDef();
+          this.say('Saved to src/custom-elements.js - Commit and push to publish', true);
+        })
+        .catch(e => { this.saving = false; if (!this.cleaned) this.say('Save failed: ' + (e && e.message || e)); });
+    }
 
     // ---------------------------------------------------------------- editor form
     newDef() {
@@ -308,6 +371,7 @@ window.EL = window.EL || {};
 
     renderEditor(def, isNew, base) {
       const mk = this.mk, e = this.editor; e.innerHTML = '';
+      this.formDirty = false;
       const lim = limits(), ids = allDefs().map(d => d.id);
       const names = {}; allDefs().forEach(d => { names[d.id] = d.name || d.id; });
       const f = this.f = {};

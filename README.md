@@ -157,9 +157,14 @@ away from the tower/tile, toward it, random, or back the way the minion came. A 
 its shot hits; a tile pushes minions on it (or touching a block) about once a second, and **Flyers pushed**
 decides whether it affects flyers. Bosses are pushed 30% as far; a push stops at buildings and the map edge.
 
-Dev Mode edits are saved in **your browser only**. To give them to every player:
-**Export** → copy the text → paste it over `src/custom-elements.js` → rebuild/publish.
-**Import** loads such a list back, **Reset to built-in** drops your local edits.
+**Saving into the game (local copy).** Run `node tools/serve.mjs` and open http://localhost:8080/. Dev Mode then
+shows **Save to game [G]**: it writes every element straight into `src/custom-elements.js`, so the edits are part
+of the game's code (save the element you are editing first). Commit and push to publish them.
+
+**Anywhere else** (GitHub Pages, the Claude artifact) Dev Mode edits are kept in **that browser only**. The line
+under the buttons lists the elements changed in this browser. The browser stores only the values you changed, so
+later changes to the game's other values still reach it. **Export** gives the same data as text (paste it over
+`src/custom-elements.js`), **Import** loads it back, **Reset to built-in** drops the browser's edits.
 
 ## Run it locally
 

@@ -747,6 +747,39 @@ All tile-only (`tower: null`), all unlock 0.
   (balance-designer). Added to the defence energy (home) **and** to the raid attack energy (lead, RaidScene).
 - Lodge screen shows the bonus ("Energy 100 + 6 from Grass/Wheat").
 
+## v20: Dev Mode "Save to game" and change-only storage
+Goal: Dev Mode is the user's editor; edits should reach the game's code without exporting or asking the lead.
+
+### 1. Change-only storage (base-builder, src/techtree.js)
+- A built-in compound edited in Dev Mode is stored as a **patch**: only the fields (deep: tower.*, tile.*, minion.*;
+  recipe/alt/strongVs/weakVs as whole arrays) that differ from the built-in at save time, as
+  `{ id, patch: {...}, edited: true }`. On load the patch is laid over the **current** built-in, so later built-in
+  changes to fields the user never touched still arrive. A patch that ends up empty is not stored.
+- Compounds the user created (no built-in) and user deletions are stored as today.
+- Legacy entries (whole copies with `edited: true`) are converted once on load into a patch against the current
+  built-in, and the store is rewritten.
+- Base-element overrides already store only fields that differ from config.js; keep that, and make sure a stored
+  override is merged field-by-field over the shipped `EL.BASE_ELEMENT_OVERRIDES` entry rather than replacing it.
+- `EL.Tech.changedIds()` → ids with stored (browser-only) changes; `EL.Tech.gameData()` → `{ elements: [...],
+  baseOverrides: {...} }`, exactly what `exportText()` prints (the full effective set).
+- `EL.Tech.clearLocalChanges()` clears both stores (after "Save to game" succeeds the files hold the same values).
+
+### 2. Save endpoint (qa-tester, tools/serve.mjs)
+- `GET /__dev/ping` → `{ ok: true, save: true }`.
+- `POST /__dev/save` with JSON `{ elements: [...], baseOverrides: {...} }` (max 2 MB). Only from a loopback client
+  (`127.0.0.1` / `::1`) and with an `Origin`/`Host` of `localhost`/`127.0.0.1` on this port; otherwise 403.
+- The server never writes text it received as code: it checks the shapes (array of objects with string `id`; plain
+  object of objects), then writes `src/custom-elements.js` itself with the same header/format as `exportText()`
+  (JSON.stringify with 2-space indent). Writes to a temp file then renames. Replies `{ ok: true, file, bytes }` or
+  `{ ok: false, error }`.
+
+### 3. Dev Mode button (ui-engineer, src/scenes/DevScene.js)
+- On start, Dev Mode calls `/__dev/ping` (only when `location.hostname` is localhost/127.0.0.1). If it answers, the
+  bar shows **Save to game [G]**; elsewhere (GitHub Pages, artifact) the button is absent and Export stays.
+- G / the button: POST `EL.Tech.gameData()`; on success "Saved to src/custom-elements.js — Commit and push to
+  publish", then `EL.Tech.clearLocalChanges()`; on failure show the error.
+- Show a small "Changed in this browser: Grass, Steam" line from `changedIds()` (or "No browser-only changes").
+
 ## v19: Level 3 Core minions
 - Every level 3 Core type gets a minion, stored as `minion` on its compound in `src/custom-elements.js` (the Dev Mode
   format; `EL.Tech` registers it into `EL.MINIONS` with `element` = the compound id). Roles (ids are fixed):

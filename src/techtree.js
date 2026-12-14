@@ -431,15 +431,50 @@ EL.Tech = (function () {
   }
   function writeStore() {
     // Only genuine user changes are stored, so built-in updates always reach every browser.
+    // v20: a built-in compound is stored as a patch (only fields that differ), so later built-in changes still arrive.
     const arr = [];
     const bi = loadBuiltIns();
     for (const id in compounds) {
-      if (bi[id] && same(bi[id], compounds[id])) continue;
-      arr.push(Object.assign({}, compounds[id], { edited: true }));
+      if (bi[id]) {
+        if (same(bi[id], compounds[id])) continue;
+        const patch = diffDef(bi[id], compounds[id]);
+        if (Object.keys(patch).length) arr.push({ id, patch, edited: true });
+      } else arr.push(Object.assign({}, compounds[id], { edited: true }));
     }
     for (const id in userDeleted) if (bi[id] && !compounds[id]) arr.push({ id, deleted: true, by: 'user' });
     memStore = arr;
     try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(arr)); } catch (e) { /* in memory only */ }
+  }
+  // ---- v20: change-only storage helpers ----
+  const SECTIONS = ['tower', 'tile', 'minion'];
+  const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
+  const DEF_KEYS = ['name', 'color', 'recipe', 'alt', 'power', 'unlock', 'desc', 'strongVs', 'weakVs', 'tower', 'tile', 'minion'];
+  const nul = v => (v === undefined ? null : v);
+  // Deep diff of a normalized definition: tower/tile/minion per key, everything else whole. null = removed section.
+  function diffDef(base, cur) {
+    const patch = {};
+    for (const k of DEF_KEYS) {
+      if (k === 'power') continue;   // derived from the recipe, never stored (nor tile.power)
+      const b = nul(base[k]), c = nul(cur[k]);
+      if (SECTIONS.indexOf(k) >= 0 && isObj(b) && isObj(c)) {
+        const sub = {};
+        for (const kk of Object.keys(c)) if (!(k === 'tile' && kk === 'power') && !same(nul(b[kk]), c[kk])) sub[kk] = clone(c[kk]);
+        if (Object.keys(sub).length) patch[k] = sub;
+      } else if (!same(b, c)) patch[k] = c === null ? null : clone(c);
+    }
+    return patch;
+  }
+  function applyPatch(base, patch) {
+    const out = clone(base);
+    if (!isObj(patch)) return out;
+    for (const k of DEF_KEYS) {
+      if (!Object.prototype.hasOwnProperty.call(patch, k)) continue;
+      const v = patch[k];
+      if (SECTIONS.indexOf(k) >= 0 && isObj(v) && isObj(out[k])) {
+        for (const kk of Object.keys(v)) if (!reserved(kk)) out[k][kk] = clone(v[kk]);
+      } else out[k] = v === undefined ? null : clone(v);
+    }
+    return out;
   }
   function clearStore() {
     memStore = null;
@@ -622,17 +657,76 @@ EL.Tech = (function () {
     return out;
   }
   function builtInBase() { return sanitizeMap(EL.BASE_ELEMENT_OVERRIDES); }
+  // v20: a stored override is laid field by field over the shipped one (tower/tile/minion per key). An EMPTY stored
+  // entry still means "config.js default" and switches the shipped override off for that id (resetBase).
   function effectiveBase() {
     const out = builtInBase();
-    if (baseStored) for (const id in baseStored) out[id] = baseStored[id];
+    if (baseStored) for (const id in baseStored) {
+      const st = baseStored[id];
+      if (!Object.keys(st).length || !out[id]) { out[id] = st; continue; }
+      const m = clone(out[id]);
+      for (const k of Object.keys(st)) {
+        if (SECTIONS.indexOf(k) >= 0 && isObj(st[k]) && isObj(m[k])) Object.assign(m[k], clone(st[k]));
+        else m[k] = clone(st[k]);
+      }
+      // Values pinned to the config.js default (stored so they beat a shipped value) are not overrides.
+      const r = sanitizeBase(id, m);
+      out[id] = typeof r === 'object' ? r : m;
+    }
+    return out;
+  }
+  // Convert a minimal-vs-config.js override (what saveBase/import sanitize to) into what is stored: only the
+  // fields that differ from the shipped override, plus config.js values pinned where the shipped one set something else.
+  function toStoredBase(id, ov) {
+    const s = snaps[id], sh = builtInBase()[id] || {};
+    const out = {};
+    const val = (sec, k) => (ov[sec] && ov[sec][k] !== undefined ? ov[sec][k] : null);
+    for (const k of ['power', 'unlock', 'desc']) {
+      const mine = ov[k] !== undefined ? ov[k] : s[k];
+      const theirs = sh[k] !== undefined ? sh[k] : s[k];
+      if (!same(mine, theirs)) out[k] = mine;
+    }
+    const snapOf = { tower: snapTower, tile: snapTile, minion: (sn, k) => sn.minion && sn.minion[k] };
+    for (const sec of SECTIONS) {
+      const keys = Object.keys(Object.assign({}, ov[sec] || {}, sh[sec] || {}));
+      const sub = {};
+      for (const k of keys) {
+        const mine = val(sec, k) !== null ? ov[sec][k] : snapOf[sec](s, k);
+        const theirs = sh[sec] && sh[sec][k] !== undefined ? sh[sec][k] : snapOf[sec](s, k);
+        if (mine !== undefined && !same(mine, theirs)) sub[k] = clone(mine);
+      }
+      if (Object.keys(sub).length) out[sec] = sub;
+    }
+    return out;
+  }
+  // sanitizeMap drops values equal to config.js; stored values that pin config.js over a shipped value must survive.
+  function sanitizeStoredBase(m) {
+    const out = sanitizeMap(m);
+    const sh = builtInBase();
+    for (const id in out) {
+      const raw = m[id], s = snaps[id];
+      if (!sh[id] || !Object.keys(out[id]).length) continue;
+      for (const k of ['power', 'unlock', 'desc']) {
+        if (sh[id][k] !== undefined && out[id][k] === undefined && typeof raw[k] === typeof s[k] && same(raw[k], s[k])) out[id][k] = s[k];
+      }
+      for (const sec of SECTIONS) {
+        const shs = sh[id][sec];
+        if (!shs || !isObj(raw[sec]) || !s[sec]) continue;
+        for (const k of Object.keys(shs)) {
+          if (out[id][sec] && out[id][sec][k] !== undefined) continue;
+          const sv = sec === 'tower' ? snapTower(s, k) : sec === 'tile' ? snapTile(s, k) : s.minion[k];
+          if (raw[sec][k] !== undefined && same(raw[sec][k], sv)) { out[id][sec] = out[id][sec] || {}; out[id][sec][k] = clone(sv); }
+        }
+      }
+    }
     return out;
   }
   function readBase() {
     try {
       const raw = window.localStorage.getItem(BASE_STORAGE_KEY);
-      if (raw) { const o = JSON.parse(raw); if (o && typeof o === 'object' && !Array.isArray(o)) return sanitizeMap(o); }
+      if (raw) { const o = JSON.parse(raw); if (o && typeof o === 'object' && !Array.isArray(o)) return sanitizeStoredBase(o); }
       return null;
-    } catch (e) { return memBase ? sanitizeMap(memBase) : null; }
+    } catch (e) { return memBase ? sanitizeStoredBase(memBase) : null; }
   }
   function writeBase() {
     memBase = baseStored;
@@ -754,6 +848,7 @@ EL.Tech = (function () {
       takeSnapshots();
       builtIn = Array.isArray(EL.CUSTOM_ELEMENTS) ? JSON.parse(JSON.stringify(EL.CUSTOM_ELEMENTS)) : [];
       const map = loadBuiltIns();
+      const pristine = loadBuiltIns();
       const stored = readStore();
       let dropped = false;
       userDeleted = dict();
@@ -772,7 +867,21 @@ EL.Tech = (function () {
           }
           if (!s.edited && (retired || (biKey[s.id] !== undefined))) { dropped = true; continue; }
           let n;
-          try { n = normalize(s); } catch (e) { dropped = true; continue; }
+          try {
+            if (isObj(s.patch)) {
+              if (pristine[s.id]) n = normalize(Object.assign(applyPatch(pristine[s.id], s.patch), { id: s.id }));
+              else {
+                // Its built-in is gone: keep only a complete definition.
+                const full = Object.assign({}, s.patch, { id: s.id });
+                if (typeof full.name !== 'string' || !Array.isArray(full.recipe) || full.recipe.length !== 2) { dropped = true; continue; }
+                n = normalize(full);
+                dropped = true;
+              }
+            } else {
+              n = normalize(s);
+              if (pristine[s.id]) dropped = true;   // legacy whole copy: rewritten as a patch below
+            }
+          } catch (e) { dropped = true; continue; }
           if (!n.id || reserved(n.id)) { dropped = true; continue; }
           const keys = allPairs(n).map(pairKey);
           let clash = false;
@@ -906,7 +1015,7 @@ EL.Tech = (function () {
       if (!def || typeof def.id !== 'string' || !snaps || !snaps[def.id]) return 'Unknown base element';
       const r = sanitizeBase(def.id, def);
       if (typeof r === 'string') return r;
-      this._setBase(def.id, r);
+      this._setBase(def.id, toStoredBase(def.id, r), true);
       return true;
     },
 
@@ -916,12 +1025,13 @@ EL.Tech = (function () {
       return true;
     },
 
-    _setBase(id, ov) {
+    // dropEmpty: ov is already a diff against the shipped override, so empty = "same as shipped" (store nothing).
+    // Otherwise (resetBase) an empty entry stays when a shipped override exists, so "config.js default" beats it.
+    _setBase(id, ov, dropEmpty) {
       const empty = !Object.keys(ov).length;
       const shipped = builtInBase()[id];
       baseStored = baseStored || {};
-      // An empty entry must stay when a shipped override exists, so "default" beats it.
-      if (empty && !shipped) delete baseStored[id]; else baseStored[id] = ov;
+      if (empty && (dropEmpty || !shipped)) delete baseStored[id]; else baseStored[id] = ov;
       if (!Object.keys(baseStored).length) baseStored = null;
       writeBase();
       applyBase();
@@ -1001,15 +1111,49 @@ EL.Tech = (function () {
       return true;
     },
 
-    exportText() {
+    // v20: the full effective set (what "Save to game" sends and exportText prints).
+    gameData() {
       const arr = [];
-      for (const id in compounds) arr.push(compounds[id]);
+      for (const id in compounds) arr.push(clone(compounds[id]));
+      return { elements: arr, baseOverrides: clone(exportBase()) };
+    },
+
+    // Ids with browser-only (stored) changes: compounds that differ from, or were added/deleted against, the
+    // built-ins, and base elements that have a stored override.
+    changedIds() {
+      const out = [];
+      const add = id => { if (out.indexOf(id) < 0) out.push(id); };
+      const bi = loadBuiltIns();
+      for (const id in compounds) if (!bi[id] || Object.keys(diffDef(bi[id], compounds[id])).length) add(id);
+      for (const id in userDeleted) add(id);
+      if (baseStored) for (const id in baseStored) add(id);
+      return out;
+    },
+
+    // Drop every browser-only change and show the built-ins. adopt=true first makes the currently loaded data the
+    // built-ins (use after "Save to game", when the files already hold the same values).
+    clearLocalChanges(adopt) {
+      if (adopt) {
+        const g = this.gameData();
+        EL.CUSTOM_ELEMENTS = g.elements;
+        EL.BASE_ELEMENT_OVERRIDES = g.baseOverrides;
+      }
+      clearStore();
+      userDeleted = dict();
+      baseStored = null;
+      writeBase();
+      this.init();
+      return true;
+    },
+
+    exportText() {
+      const g = this.gameData();
       return '// custom-elements.js — OWNER: base-builder (data exported from Dev Mode)\n' +
         '// Built-in compound elements. Dev Mode > Export produces this whole file\'s content.\n' +
         'window.EL = window.EL || {};\n' +
-        'EL.CUSTOM_ELEMENTS = ' + JSON.stringify(arr, null, 2) + ';\n' +
+        'EL.CUSTOM_ELEMENTS = ' + JSON.stringify(g.elements, null, 2) + ';\n' +
         '// Edited base elements (only the fields that differ from config.js).\n' +
-        'EL.BASE_ELEMENT_OVERRIDES = ' + JSON.stringify(exportBase(), null, 2) + ';\n';
+        'EL.BASE_ELEMENT_OVERRIDES = ' + JSON.stringify(g.baseOverrides, null, 2) + ';\n';
     },
 
     // Accepts a JSON array, or the exported file text. Replaces the whole set; all-or-nothing.
@@ -1060,6 +1204,11 @@ EL.Tech = (function () {
         // Imported file is the whole truth: shipped overrides it omits are switched off.
         const shipped = builtInBase();
         for (const id in shipped) if (!newBase[id]) newBase[id] = {};
+        for (const id in newBase) {
+          if (!Object.keys(newBase[id]).length) continue;
+          const st = toStoredBase(id, newBase[id]);
+          if (Object.keys(st).length) newBase[id] = st; else delete newBase[id];
+        }
         if (!Object.keys(newBase).length) newBase = null;
       }
       compounds = map;

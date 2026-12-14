@@ -1,4 +1,4 @@
-﻿// custom-elements.js - OWNER: base-builder (data exported from Dev Mode)
+// custom-elements.js — OWNER: base-builder (data exported from Dev Mode)
 // Built-in compound elements. Dev Mode > Export produces this whole file's content.
 window.EL = window.EL || {};
 EL.CUSTOM_ELEMENTS = [
@@ -6,262 +6,750 @@ EL.CUSTOM_ELEMENTS = [
     "id": "steam",
     "name": "Steam",
     "color": "#d8e8f0",
-    "recipe": ["fire", "water"],
+    "recipe": [
+      "fire",
+      "water"
+    ],
+    "alt": [],
     "power": 45,
     "unlock": 0,
     "desc": "Scalding splash that slows",
-    "strongVs": ["air"],
-    "weakVs": ["earth"],
+    "strongVs": [
+      "air"
+    ],
+    "weakVs": [
+      "earth"
+    ],
     "tower": {
-      "damage": 10, "range": 150, "rate": 900, "projSpeed": 430, "hitsAir": true, "airBonus": 1,
-      "splash": 50, "slow": 0.3, "slowTime": 1500, "burn": 0, "burnTime": 0,
-      "chain": 0, "chainRange": 0, "lob": false, "minRange": 0, "hp": 240
+      "damage": 10,
+      "range": 150,
+      "rate": 900,
+      "projSpeed": 430,
+      "airBonus": 1,
+      "splash": 50,
+      "slow": 0.3,
+      "slowTime": 1500,
+      "burn": 0,
+      "burnTime": 500,
+      "chain": 0,
+      "chainRange": 40,
+      "minRange": 0,
+      "hp": 240,
+      "push": 0,
+      "hitsAir": true,
+      "lob": false,
+      "pushDir": "away"
     },
     "tile": {
-      "name": "Steam Cloud", "kind": "terrain", "power": 20,
+      "name": "Steam Cloud",
+      "kind": "terrain",
+      "power": 20,
       "desc": "Hot mist that slows and scalds, even flyers",
-      "dps": 4, "dpsMult": { "other": 1 }, "dpsFlyers": true,
-      "slow": 0.25, "slowMult": { "other": 1 }, "slowFlyers": true,
-      "hp": 80, "resist": {}, "passBy": []
+      "dps": 4,
+      "dpsMult": {
+        "other": 1
+      },
+      "dpsFlyers": true,
+      "slow": 0.25,
+      "slowMult": {
+        "other": 1
+      },
+      "slowFlyers": true,
+      "hp": 80,
+      "resist": {},
+      "passBy": [],
+      "push": 0,
+      "pushDir": "away",
+      "pushFlyers": true,
+      "blind": 0,
+      "blindFlyers": false,
+      "discount": 0,
+      "discountRadius": 0,
+      "discountFor": "water",
+      "discountTiles": false,
+      "area": 0,
+      "thorns": 0,
+      "energy": 0
     },
-    "minion": { "id": "steam", "name": "Steam Phantom", "target": "defense", "flying": true, "boss": false, "hp": 60, "speed": 58, "damage": 12, "rate": 750, "size": 14, "score": 16, "steal": 0, "summonCost": 14 }
+    "minion": {
+      "id": "steam",
+      "name": "Steam Phantom",
+      "target": "defense",
+      "flying": true,
+      "boss": false,
+      "hp": 60,
+      "speed": 58,
+      "damage": 12,
+      "rate": 750,
+      "size": 14,
+      "score": 16,
+      "steal": 0,
+      "summonCost": 14
+    }
   },
   {
     "id": "splash",
     "name": "Splash",
     "color": "#9fd8ff",
-    "recipe": ["air", "water"],
+    "recipe": [
+      "air",
+      "water"
+    ],
+    "alt": [],
     "power": 35,
     "unlock": 0,
     "desc": "Bursting spray that slows and shoves",
-    "strongVs": ["fire"],
-    "weakVs": ["earth"],
+    "strongVs": [
+      "fire"
+    ],
+    "weakVs": [
+      "earth"
+    ],
     "tower": {
-      "damage": 9, "range": 160, "rate": 1000, "projSpeed": 440, "hitsAir": true, "airBonus": 1,
-      "splash": 70, "slow": 0.2, "slowTime": 1200, "burn": 0, "burnTime": 0,
-      "chain": 0, "chainRange": 0, "lob": false, "minRange": 0, "hp": 220,
-      "push": 20, "pushDir": "away"
+      "damage": 9,
+      "range": 160,
+      "rate": 1000,
+      "projSpeed": 440,
+      "airBonus": 1,
+      "splash": 70,
+      "slow": 0.2,
+      "slowTime": 1200,
+      "burn": 0,
+      "burnTime": 500,
+      "chain": 0,
+      "chainRange": 40,
+      "minRange": 0,
+      "hp": 220,
+      "push": 20,
+      "hitsAir": true,
+      "lob": false,
+      "pushDir": "away"
     },
     "tile": {
-      "name": "Splash Puddle", "kind": "terrain", "power": 12,
+      "name": "Splash Puddle",
+      "kind": "terrain",
+      "power": 12,
       "desc": "Wet ground that slows and shoves walkers",
-      "dps": 0, "dpsMult": { "other": 1 }, "dpsFlyers": false,
-      "slow": 0.25, "slowMult": { "other": 1 }, "slowFlyers": false,
-      "hp": 80, "resist": {}, "passBy": [],
-      "push": 20, "pushDir": "away", "pushFlyers": false
+      "dps": 0,
+      "dpsMult": {
+        "other": 1
+      },
+      "dpsFlyers": false,
+      "slow": 0.25,
+      "slowMult": {
+        "other": 1
+      },
+      "slowFlyers": false,
+      "hp": 80,
+      "resist": {},
+      "passBy": [],
+      "push": 20,
+      "pushDir": "away",
+      "pushFlyers": false,
+      "blind": 0,
+      "blindFlyers": false,
+      "discount": 0,
+      "discountRadius": 0,
+      "discountFor": "water",
+      "discountTiles": false,
+      "area": 0,
+      "thorns": 0,
+      "energy": 0
     }
   },
   {
     "id": "mud",
     "name": "Mud",
     "color": "#6b4f2a",
-    "recipe": ["water", "earth"],
+    "recipe": [
+      "water",
+      "earth"
+    ],
+    "alt": [],
     "power": 40,
     "unlock": 0,
     "desc": "Sticky mud that bogs walkers down",
-    "strongVs": ["fire"],
-    "weakVs": ["air"],
+    "strongVs": [
+      "fire"
+    ],
+    "weakVs": [
+      "air"
+    ],
     "tower": {
-      "damage": 12, "range": 160, "rate": 1100, "projSpeed": 420, "hitsAir": false, "airBonus": 1,
-      "splash": 50, "slow": 0.5, "slowTime": 2000, "burn": 0, "burnTime": 0,
-      "chain": 0, "chainRange": 0, "lob": false, "minRange": 0, "hp": 260,
-      "push": 0, "pushDir": "away"
+      "damage": 12,
+      "range": 160,
+      "rate": 1100,
+      "projSpeed": 420,
+      "airBonus": 1,
+      "splash": 50,
+      "slow": 0.5,
+      "slowTime": 2000,
+      "burn": 0,
+      "burnTime": 500,
+      "chain": 0,
+      "chainRange": 40,
+      "minRange": 0,
+      "hp": 260,
+      "push": 0,
+      "hitsAir": false,
+      "lob": false,
+      "pushDir": "away"
     },
     "tile": {
-      "name": "Mud Pit", "kind": "terrain", "power": 16,
+      "name": "Mud Pit",
+      "kind": "terrain",
+      "power": 16,
       "desc": "Thick mud that slows walkers",
-      "dps": 0, "dpsMult": { "other": 1 }, "dpsFlyers": false,
-      "slow": 0.55, "slowMult": { "earth": 0.5, "other": 1 }, "slowFlyers": false,
-      "hp": 80, "resist": {}, "passBy": [],
-      "push": 0, "pushDir": "away", "pushFlyers": true
+      "dps": 0,
+      "dpsMult": {
+        "other": 1
+      },
+      "dpsFlyers": false,
+      "slow": 0.55,
+      "slowMult": {
+        "earth": 0.5,
+        "other": 1
+      },
+      "slowFlyers": false,
+      "hp": 80,
+      "resist": {},
+      "passBy": [],
+      "push": 0,
+      "pushDir": "away",
+      "pushFlyers": true,
+      "blind": 0,
+      "blindFlyers": false,
+      "discount": 0,
+      "discountRadius": 0,
+      "discountFor": "water",
+      "discountTiles": false,
+      "area": 0,
+      "thorns": 0,
+      "energy": 0
     }
   },
   {
     "id": "flame",
     "name": "Flame",
     "color": "#ff9f1c",
-    "recipe": ["air", "fire"],
+    "recipe": [
+      "air",
+      "fire"
+    ],
+    "alt": [],
     "power": 45,
     "unlock": 0,
     "desc": "Rapid flickers that scorch, even flyers",
-    "strongVs": ["air"],
-    "weakVs": ["water"],
+    "strongVs": [
+      "air"
+    ],
+    "weakVs": [
+      "water"
+    ],
     "tower": {
-      "damage": 8, "range": 170, "rate": 450, "projSpeed": 480, "hitsAir": true, "airBonus": 1.5,
-      "splash": 0, "slow": 0, "slowTime": 0, "burn": 6, "burnTime": 2500,
-      "chain": 0, "chainRange": 0, "lob": false, "minRange": 0, "hp": 220,
-      "push": 0, "pushDir": "away"
+      "damage": 8,
+      "range": 170,
+      "rate": 450,
+      "projSpeed": 480,
+      "airBonus": 1.5,
+      "splash": 0,
+      "slow": 0,
+      "slowTime": 200,
+      "burn": 6,
+      "burnTime": 2500,
+      "chain": 0,
+      "chainRange": 40,
+      "minRange": 0,
+      "hp": 220,
+      "push": 0,
+      "hitsAir": true,
+      "lob": false,
+      "pushDir": "away"
     },
     "tile": {
-      "name": "Flame Vent", "kind": "terrain", "power": 22,
+      "name": "Flame Vent",
+      "kind": "terrain",
+      "power": 22,
       "desc": "Burning vent that scorches and tosses",
-      "dps": 12, "dpsMult": { "other": 1 }, "dpsFlyers": true,
-      "slow": 0, "slowMult": { "other": 1 }, "slowFlyers": false,
-      "hp": 80, "resist": {}, "passBy": [],
-      "push": 15, "pushDir": "random", "pushFlyers": true
+      "dps": 12,
+      "dpsMult": {
+        "other": 1
+      },
+      "dpsFlyers": true,
+      "slow": 0,
+      "slowMult": {
+        "other": 1
+      },
+      "slowFlyers": false,
+      "hp": 80,
+      "resist": {},
+      "passBy": [],
+      "push": 15,
+      "pushDir": "random",
+      "pushFlyers": true,
+      "blind": 0,
+      "blindFlyers": false,
+      "discount": 0,
+      "discountRadius": 0,
+      "discountFor": "water",
+      "discountTiles": false,
+      "area": 0,
+      "thorns": 0,
+      "energy": 0
     }
   },
   {
     "id": "dust",
     "name": "Dust",
     "color": "#c8b48a",
-    "recipe": ["air", "earth"],
+    "recipe": [
+      "air",
+      "earth"
+    ],
+    "alt": [],
     "power": 38,
     "unlock": 0,
     "desc": "Choking cloud that slows and shoves",
-    "strongVs": ["air"],
-    "weakVs": ["water"],
+    "strongVs": [
+      "air"
+    ],
+    "weakVs": [
+      "water"
+    ],
     "tower": null,
     "tile": {
-      "name": "Dust Cloud", "kind": "terrain", "power": 14,
+      "name": "Dust Cloud",
+      "kind": "terrain",
+      "power": 14,
       "desc": "Choking dust that slows and blinds walkers",
-      "dps": 0, "dpsMult": { "other": 1 }, "dpsFlyers": false,
-      "slow": 0.3, "slowMult": { "other": 1 }, "slowFlyers": true,
-      "hp": 80, "resist": {}, "passBy": [],
-      "push": 0, "pushDir": "away", "pushFlyers": true,
-      "blind": 2500, "blindFlyers": false
+      "dps": 0,
+      "dpsMult": {
+        "other": 1
+      },
+      "dpsFlyers": false,
+      "slow": 0.3,
+      "slowMult": {
+        "other": 1
+      },
+      "slowFlyers": true,
+      "hp": 80,
+      "resist": {},
+      "passBy": [],
+      "push": 0,
+      "pushDir": "away",
+      "pushFlyers": true,
+      "blind": 2500,
+      "blindFlyers": false,
+      "discount": 0,
+      "discountRadius": 0,
+      "discountFor": "water",
+      "discountTiles": false,
+      "area": 0,
+      "thorns": 0,
+      "energy": 0
     },
-    "minion": { "id": "dust", "name": "Dust Devil", "target": "resource", "flying": true, "boss": false, "hp": 60, "speed": 70, "damage": 3, "rate": 600, "size": 13, "score": 14, "steal": 30, "summonCost": 15 }
+    "minion": {
+      "id": "dust",
+      "name": "Dust Devil",
+      "target": "resource",
+      "flying": true,
+      "boss": false,
+      "hp": 60,
+      "speed": 70,
+      "damage": 3,
+      "rate": 600,
+      "size": 13,
+      "score": 14,
+      "steal": 30,
+      "summonCost": 15
+    }
   },
   {
     "id": "sunbeam",
     "name": "Sunbeam",
     "color": "#ffe066",
-    "recipe": ["fire", "aether"],
+    "recipe": [
+      "fire",
+      "aether"
+    ],
+    "alt": [],
     "power": 50,
     "unlock": 0,
     "desc": "Long-range searing beam",
-    "strongVs": ["aether"],
-    "weakVs": ["water"],
+    "strongVs": [
+      "aether"
+    ],
+    "weakVs": [
+      "water"
+    ],
     "tower": {
-      "damage": 40, "range": 260, "rate": 1600, "projSpeed": 800, "hitsAir": true, "airBonus": 1,
-      "splash": 0, "slow": 0, "slowTime": 0, "burn": 5, "burnTime": 2000,
-      "chain": 0, "chainRange": 0, "lob": false, "minRange": 0, "hp": 240,
-      "push": 0, "pushDir": "away"
+      "damage": 40,
+      "range": 260,
+      "rate": 1600,
+      "projSpeed": 800,
+      "airBonus": 1,
+      "splash": 0,
+      "slow": 0,
+      "slowTime": 200,
+      "burn": 5,
+      "burnTime": 2000,
+      "chain": 0,
+      "chainRange": 40,
+      "minRange": 0,
+      "hp": 240,
+      "push": 0,
+      "hitsAir": true,
+      "lob": false,
+      "pushDir": "away"
     },
     "tile": {
-      "name": "Sunspot", "kind": "terrain", "power": 30,
+      "name": "Sunspot",
+      "kind": "terrain",
+      "power": 30,
       "desc": "Scorching ground, even for flyers",
-      "dps": 14, "dpsMult": { "other": 1 }, "dpsFlyers": true,
-      "slow": 0, "slowMult": { "other": 1 }, "slowFlyers": false,
-      "hp": 80, "resist": {}, "passBy": [],
-      "push": 0, "pushDir": "away", "pushFlyers": true
+      "dps": 14,
+      "dpsMult": {
+        "other": 1
+      },
+      "dpsFlyers": true,
+      "slow": 0,
+      "slowMult": {
+        "other": 1
+      },
+      "slowFlyers": false,
+      "hp": 80,
+      "resist": {},
+      "passBy": [],
+      "push": 0,
+      "pushDir": "away",
+      "pushFlyers": true,
+      "blind": 0,
+      "blindFlyers": false,
+      "discount": 0,
+      "discountRadius": 0,
+      "discountFor": "water",
+      "discountTiles": false,
+      "area": 0,
+      "thorns": 0,
+      "energy": 0
     }
   },
   {
     "id": "sand",
     "name": "Sand",
     "color": "#e3c27a",
-    "recipe": ["fire", "earth"],
+    "recipe": [
+      "fire",
+      "earth"
+    ],
+    "alt": [],
     "power": 40,
     "unlock": 0,
     "desc": "Lobbed sand that slows",
-    "strongVs": ["air"],
-    "weakVs": ["water"],
+    "strongVs": [
+      "air"
+    ],
+    "weakVs": [
+      "water"
+    ],
     "tower": null,
     "tile": {
-      "name": "Sandstone Block", "kind": "block", "power": 14,
+      "name": "Sandstone Block",
+      "kind": "block",
+      "power": 14,
       "desc": "Sturdy block, weak to water",
-      "dps": 0, "dpsMult": { "other": 1 }, "dpsFlyers": false,
-      "slow": 0, "slowMult": { "other": 1 }, "slowFlyers": false,
-      "hp": 160, "resist": { "water": 1.5, "air": 0.75 }, "passBy": [],
-      "push": 0, "pushDir": "away", "pushFlyers": true
+      "dps": 0,
+      "dpsMult": {
+        "other": 1
+      },
+      "dpsFlyers": false,
+      "slow": 0,
+      "slowMult": {
+        "other": 1
+      },
+      "slowFlyers": false,
+      "hp": 160,
+      "resist": {
+        "water": 1.5,
+        "air": 0.75
+      },
+      "passBy": [],
+      "push": 0,
+      "pushDir": "away",
+      "pushFlyers": true,
+      "blind": 0,
+      "blindFlyers": false,
+      "discount": 0,
+      "discountRadius": 0,
+      "discountFor": "water",
+      "discountTiles": false,
+      "area": 0,
+      "thorns": 0,
+      "energy": 0
     },
-    "minion": { "id": "sand", "name": "Sand Golem", "target": "defense", "flying": false, "boss": false, "hp": 130, "speed": 38, "damage": 20, "rate": 1000, "size": 17, "score": 24, "steal": 0, "summonCost": 20 }
+    "minion": {
+      "id": "sand",
+      "name": "Sand Golem",
+      "target": "defense",
+      "flying": false,
+      "boss": false,
+      "hp": 130,
+      "speed": 38,
+      "damage": 20,
+      "rate": 1000,
+      "size": 17,
+      "score": 24,
+      "steal": 0,
+      "summonCost": 20
+    }
   },
   {
     "id": "grass",
     "name": "Grass",
     "color": "#5cbf4a",
-    "recipe": ["earth", "aether"],
-    "power": 10,
+    "recipe": [
+      "earth",
+      "aether"
+    ],
+    "alt": [],
+    "power": 34,
     "unlock": 0,
     "desc": "Living ground that feeds the Summoner",
     "strongVs": [],
     "weakVs": [],
     "tower": null,
     "tile": {
-      "name": "Grass", "kind": "terrain", "power": 2,
+      "name": "Grass",
+      "kind": "terrain",
+      "power": 30,
       "desc": "Grows +1 Summoner energy per tile",
-      "dps": 0, "dpsMult": { "other": 1 }, "dpsFlyers": false,
-      "slow": 0, "slowMult": { "other": 1 }, "slowFlyers": false,
-      "hp": 80, "resist": {}, "passBy": [],
-      "push": 0, "pushDir": "away", "pushFlyers": true,
+      "dps": 0,
+      "dpsMult": {
+        "other": 1
+      },
+      "dpsFlyers": false,
+      "slow": 0,
+      "slowMult": {
+        "other": 1
+      },
+      "slowFlyers": false,
+      "hp": 80,
+      "resist": {},
+      "passBy": [],
+      "push": 0,
+      "pushDir": "away",
+      "pushFlyers": true,
+      "blind": 0,
+      "blindFlyers": false,
+      "discount": 0,
+      "discountRadius": 0,
+      "discountFor": "water",
+      "discountTiles": false,
+      "area": 0,
+      "thorns": 0,
       "energy": 1
     },
-    "minion": { "id": "grass", "name": "Grasshopper", "target": "any", "flying": false, "boss": false, "hp": 30, "speed": 72, "damage": 4, "rate": 750, "size": 8, "score": 6, "steal": 0, "summonCost": 5 }
+    "minion": {
+      "id": "grass",
+      "name": "Grasshopper",
+      "target": "any",
+      "flying": false,
+      "boss": false,
+      "hp": 30,
+      "speed": 72,
+      "damage": 4,
+      "rate": 750,
+      "size": 8,
+      "score": 6,
+      "steal": 0,
+      "summonCost": 5
+    }
   },
   {
     "id": "pollen",
     "name": "Pollen",
     "color": "#f2e04a",
-    "recipe": ["grass", "air"],
-    "alt": [["dust", "aether"], ["mirage", "earth"]],
+    "recipe": [
+      "grass",
+      "air"
+    ],
+    "alt": [
+      [
+        "dust",
+        "aether"
+      ],
+      [
+        "mirage",
+        "earth"
+      ]
+    ],
     "power": 10,
     "unlock": 0,
     "desc": "Drifting spores that slow and blind nearby walkers",
-    "strongVs": ["earth"],
-    "weakVs": ["fire"],
+    "strongVs": [
+      "earth"
+    ],
+    "weakVs": [
+      "fire"
+    ],
     "tower": null,
     "tile": {
-      "name": "Pollen Cloud", "kind": "terrain", "power": 14,
+      "name": "Pollen Cloud",
+      "kind": "terrain",
+      "power": 14,
       "desc": "Slows and blinds walkers within 1 cell",
-      "dps": 0, "dpsMult": { "other": 1 }, "dpsFlyers": false,
-      "slow": 0.25, "slowMult": { "other": 1 }, "slowFlyers": true,
-      "hp": 80, "resist": {}, "passBy": [],
-      "push": 0, "pushDir": "away", "pushFlyers": true,
-      "blind": 1500, "blindFlyers": false,
-      "area": 1
+      "dps": 0,
+      "dpsMult": {
+        "other": 1
+      },
+      "dpsFlyers": false,
+      "slow": 0.25,
+      "slowMult": {
+        "other": 1
+      },
+      "slowFlyers": true,
+      "hp": 80,
+      "resist": {},
+      "passBy": [],
+      "push": 0,
+      "pushDir": "away",
+      "pushFlyers": true,
+      "blind": 1500,
+      "blindFlyers": false,
+      "discount": 0,
+      "discountRadius": 0,
+      "discountFor": "water",
+      "discountTiles": false,
+      "area": 1,
+      "thorns": 0,
+      "energy": 0
     }
   },
   {
     "id": "moss",
     "name": "Moss",
     "color": "#3f8f5a",
-    "recipe": ["grass", "water"],
+    "recipe": [
+      "grass",
+      "water"
+    ],
+    "alt": [],
     "power": 10,
     "unlock": 0,
     "desc": "Damp growth that makes nearby tiles cheaper",
-    "strongVs": ["fire"],
-    "weakVs": ["earth"],
+    "strongVs": [
+      "fire"
+    ],
+    "weakVs": [
+      "earth"
+    ],
     "tower": null,
     "tile": {
-      "name": "Moss", "kind": "terrain", "power": 14,
+      "name": "Moss",
+      "kind": "terrain",
+      "power": 14,
       "desc": "Water and Grass tiles within 2 cells cost 30% less",
-      "dps": 0, "dpsMult": { "other": 1 }, "dpsFlyers": false,
-      "slow": 0, "slowMult": { "other": 1 }, "slowFlyers": false,
-      "hp": 80, "resist": {}, "passBy": [],
-      "push": 0, "pushDir": "away", "pushFlyers": true,
-      "discount": 0.3, "discountRadius": 2, "discountFor": ["water", "grass"], "discountTiles": true
+      "dps": 0,
+      "dpsMult": {
+        "other": 1
+      },
+      "dpsFlyers": false,
+      "slow": 0,
+      "slowMult": {
+        "other": 1
+      },
+      "slowFlyers": false,
+      "hp": 80,
+      "resist": {},
+      "passBy": [],
+      "push": 0,
+      "pushDir": "away",
+      "pushFlyers": true,
+      "blind": 0,
+      "blindFlyers": false,
+      "discount": 0.3,
+      "discountRadius": 2,
+      "discountFor": [
+        "water",
+        "grass"
+      ],
+      "discountTiles": true,
+      "area": 0,
+      "thorns": 0,
+      "energy": 0
     }
   },
   {
     "id": "cactus",
     "name": "Cactus",
     "color": "#2f8f4a",
-    "recipe": ["grass", "fire"],
-    "alt": [["sand", "aether"], ["sunbeam", "earth"]],
+    "recipe": [
+      "grass",
+      "fire"
+    ],
+    "alt": [
+      [
+        "sand",
+        "aether"
+      ],
+      [
+        "sunbeam",
+        "earth"
+      ]
+    ],
     "power": 10,
     "unlock": 0,
     "desc": "Thorny barrier that hurts whatever hits it",
-    "strongVs": ["air"],
-    "weakVs": ["fire"],
+    "strongVs": [
+      "air"
+    ],
+    "weakVs": [
+      "fire"
+    ],
     "tower": null,
     "tile": {
-      "name": "Cactus", "kind": "block", "power": 14,
+      "name": "Cactus",
+      "kind": "block",
+      "power": 14,
       "desc": "Fragile block; hitters take 8 thorn damage",
-      "dps": 0, "dpsMult": { "other": 1 }, "dpsFlyers": false,
-      "slow": 0, "slowMult": { "other": 1 }, "slowFlyers": false,
-      "hp": 50, "resist": { "fire": 1.5 }, "passBy": [],
-      "push": 0, "pushDir": "away", "pushFlyers": true,
-      "thorns": 8
+      "dps": 0,
+      "dpsMult": {
+        "other": 1
+      },
+      "dpsFlyers": false,
+      "slow": 0,
+      "slowMult": {
+        "other": 1
+      },
+      "slowFlyers": false,
+      "hp": 50,
+      "resist": {
+        "fire": 1.5
+      },
+      "passBy": [],
+      "push": 0,
+      "pushDir": "away",
+      "pushFlyers": true,
+      "blind": 0,
+      "blindFlyers": false,
+      "discount": 0,
+      "discountRadius": 0,
+      "discountFor": "water",
+      "discountTiles": false,
+      "area": 0,
+      "thorns": 8,
+      "energy": 0
     }
   },
   {
     "id": "wheat",
     "name": "Wheat",
     "color": "#e8c84a",
-    "recipe": ["grass", "aether"],
+    "recipe": [
+      "grass",
+      "aether"
+    ],
+    "alt": [],
     "power": 10,
     "unlock": 0,
     "desc": "Golden crop that feeds the Summoner",
@@ -269,12 +757,34 @@ EL.CUSTOM_ELEMENTS = [
     "weakVs": [],
     "tower": null,
     "tile": {
-      "name": "Wheat Field", "kind": "terrain", "power": 14,
+      "name": "Wheat Field",
+      "kind": "terrain",
+      "power": 14,
       "desc": "Grows +3 Summoner energy per tile",
-      "dps": 0, "dpsMult": { "other": 1 }, "dpsFlyers": false,
-      "slow": 0, "slowMult": { "other": 1 }, "slowFlyers": false,
-      "hp": 80, "resist": {}, "passBy": [],
-      "push": 0, "pushDir": "away", "pushFlyers": true,
+      "dps": 0,
+      "dpsMult": {
+        "other": 1
+      },
+      "dpsFlyers": false,
+      "slow": 0,
+      "slowMult": {
+        "other": 1
+      },
+      "slowFlyers": false,
+      "hp": 80,
+      "resist": {},
+      "passBy": [],
+      "push": 0,
+      "pushDir": "away",
+      "pushFlyers": true,
+      "blind": 0,
+      "blindFlyers": false,
+      "discount": 0,
+      "discountRadius": 0,
+      "discountFor": "water",
+      "discountTiles": false,
+      "area": 0,
+      "thorns": 0,
       "energy": 3
     }
   },
@@ -282,30 +792,77 @@ EL.CUSTOM_ELEMENTS = [
     "id": "spring",
     "name": "Water Spring",
     "color": "#7fe3ff",
-    "recipe": ["water", "aether"],
+    "recipe": [
+      "water",
+      "aether"
+    ],
+    "alt": [],
     "power": 40,
     "unlock": 0,
     "desc": "Cheaper water magic nearby",
-    "strongVs": ["fire"],
-    "weakVs": ["earth"],
+    "strongVs": [
+      "fire"
+    ],
+    "weakVs": [
+      "earth"
+    ],
     "tower": null,
     "tile": {
-      "name": "Water Spring", "kind": "terrain", "power": 15,
+      "name": "Water Spring",
+      "kind": "terrain",
+      "power": 15,
       "desc": "Water elements nearby cost 30% less Power",
-      "dps": 0, "dpsMult": { "other": 1 }, "dpsFlyers": false,
-      "slow": 0, "slowMult": { "other": 1 }, "slowFlyers": false,
-      "hp": 80, "resist": {}, "passBy": [],
-      "push": 0, "pushDir": "away", "pushFlyers": false,
-      "blind": 0, "blindFlyers": false,
-      "discount": 0.3, "discountRadius": 2, "discountFor": "water"
+      "dps": 0,
+      "dpsMult": {
+        "other": 1
+      },
+      "dpsFlyers": false,
+      "slow": 0,
+      "slowMult": {
+        "other": 1
+      },
+      "slowFlyers": false,
+      "hp": 80,
+      "resist": {},
+      "passBy": [],
+      "push": 0,
+      "pushDir": "away",
+      "pushFlyers": false,
+      "blind": 0,
+      "blindFlyers": false,
+      "discount": 0.3,
+      "discountRadius": 2,
+      "discountFor": "water",
+      "discountTiles": false,
+      "area": 0,
+      "thorns": 0,
+      "energy": 0
     },
-    "minion": { "id": "spring", "name": "Spring Naiad", "target": "core", "flying": false, "boss": false, "hp": 190, "speed": 36, "damage": 15, "rate": 1000, "size": 15, "score": 32, "steal": 0, "summonCost": 28 }
+    "minion": {
+      "id": "spring",
+      "name": "Spring Naiad",
+      "target": "core",
+      "flying": false,
+      "boss": false,
+      "hp": 190,
+      "speed": 36,
+      "damage": 15,
+      "rate": 1000,
+      "size": 15,
+      "score": 32,
+      "steal": 0,
+      "summonCost": 28
+    }
   },
   {
     "id": "mirage",
     "name": "Mirage",
     "color": "#e8d5ff",
-    "recipe": ["air", "aether"],
+    "recipe": [
+      "air",
+      "aether"
+    ],
+    "alt": [],
     "power": 38,
     "unlock": 0,
     "desc": "Shimmering air that confuses",
@@ -313,16 +870,37 @@ EL.CUSTOM_ELEMENTS = [
     "weakVs": [],
     "tower": null,
     "tile": {
-      "name": "Mirage Field", "kind": "terrain", "power": 12,
+      "name": "Mirage Field",
+      "kind": "terrain",
+      "power": 12,
       "desc": "Long blindness for walkers; no damage",
-      "dps": 0, "dpsMult": { "other": 1 }, "dpsFlyers": false,
-      "slow": 0, "slowMult": { "other": 1 }, "slowFlyers": false,
-      "hp": 80, "resist": {}, "passBy": [],
-      "push": 0, "pushDir": "away", "pushFlyers": false,
-      "blind": 4000, "blindFlyers": false
+      "dps": 0,
+      "dpsMult": {
+        "other": 1
+      },
+      "dpsFlyers": false,
+      "slow": 0,
+      "slowMult": {
+        "other": 1
+      },
+      "slowFlyers": false,
+      "hp": 80,
+      "resist": {},
+      "passBy": [],
+      "push": 0,
+      "pushDir": "away",
+      "pushFlyers": false,
+      "blind": 4000,
+      "blindFlyers": false,
+      "discount": 0,
+      "discountRadius": 0,
+      "discountFor": "water",
+      "discountTiles": false,
+      "area": 0,
+      "thorns": 0,
+      "energy": 0
     }
   }
 ];
 // Edited base elements (only the fields that differ from config.js).
 EL.BASE_ELEMENT_OVERRIDES = {};
-
