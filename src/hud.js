@@ -95,8 +95,9 @@ window.EL = window.EL || {};
         bg.on('pointerdown', (p, lx, ly, ev) => { if (ev && ev.stopPropagation) ev.stopPropagation(); EL.Hud.pick(scene, cat, type); });
         const tex = cat === 'element' ? 'el_' + type : (EL.STRUCTURES[type] && EL.STRUCTURES[type].texture) || type;
         const icon = scene.add.image(x, Y - 7, tex).setDepth(D + 1);
-        const sc = Math.min(1, 34 / Math.max(icon.width, icon.height, 1));
+        const sc = Math.min(1, (cat === 'element' ? 28 : 34) / Math.max(icon.width, icon.height, 1));
         icon.setScale(sc);
+        if (cat === 'element') icon.y = Y - 15;
         const key = scene.add.text(x - 29, Y - 29, '[' + (keyNo % 10) + ']', style(11, '#9aa3c7', true)).setDepth(D + 2);
         const cost = scene.add.text(x, Y + 20, '', style(13, GOLD, true)).setOrigin(0.5).setDepth(D + 2);
         const lock = scene.add.image(x, Y - 5, 'lock').setDepth(D + 3).setVisible(false);
@@ -260,21 +261,24 @@ window.EL = window.EL || {};
           sl.cost2.setVisible(false); sl.sep.setVisible(false);
           continue;
         }
-        const ec = isEl ? EL.Hud.elCost(scene, sl.type, curTarget) : null;
+        const ecs = isEl ? EL.Hud.elCosts(scene, sl.type, curTarget) : null;
+        const ec = ecs ? ecs.st : null;
         const cost = isEl ? ec.power : stCost(EL.STRUCTURES[sl.type]);
         const have = isEl ? s.power : s.matter;
         const ok = have >= cost;
         const tile = isEl ? elDef(sl.type).tile : null;
         const dcol = ec && ec.discount > 0 ? GREEN : GOLD;
         if (tile) {
-          const tc = EL.Hud.discounted(tile.power || 0, ec), tok = have >= tc;
+          const tc = ecs.tile.power, tok = have >= tc;
           sl.icon.setAlpha(ok || tok ? 1 : 0.45);
-          sl.cost.setText(String(cost)).setColor(ok ? dcol : RED).setX(sl.icon.x - 15).setFontSize(12);
-          sl.cost2.setText(String(tc)).setColor(tok ? dcol : RED).setVisible(true);
-          sl.sep.setVisible(true);
+          const cy = sl.bg.y;
+          sl.cost.setText('Tile ' + tc).setColor(tok ? dcol : RED).setX(sl.icon.x).setY(cy + 10).setFontSize(10);
+          sl.cost2.setText('Struct ' + cost).setColor(ok ? dcol : RED).setX(sl.icon.x).setY(cy + 21).setFontSize(10).setVisible(true);
+          sl.sep.setVisible(false);
         } else {
           sl.icon.setAlpha(ok ? 1 : 0.45);
-          sl.cost.setText(cost + (isEl ? ' EP' : ' EM')).setColor(ok ? (isEl ? dcol : TEAL) : RED).setX(sl.icon.x).setFontSize(13);
+          const cy = sl.bg.y;
+          sl.cost.setText((isEl ? 'Struct ' : '') + cost + (isEl ? '' : ' EM')).setColor(ok ? (isEl ? dcol : TEAL) : RED).setX(sl.icon.x).setY(isEl ? cy + 16 : cy + 20).setFontSize(isEl ? 10 : 13);
           sl.cost2.setVisible(false); sl.sep.setVisible(false);
         }
       }
@@ -415,15 +419,16 @@ window.EL = window.EL || {};
           h.title.setText(elName(el) + ' on ' + ((elDef(cur0.type).tile || {}).name || elName(cur0.type)));
           h.info.setText(EL.Hud.tileCombineText(scene, el, cur0)); combineWarn = EL.Hud.lastCombineWarn;
         } else if (tile) {
-          const ec = EL.Hud.elCost(scene, el, curCore);
-          h.title.setText(elName(el) + ' - infuse ' + ec.power + ' | tile ' + EL.Hud.discounted(tile.power || 0, ec) + ' EP');
-          const dt = EL.Hud.discText(ec);
+          const ecs = EL.Hud.elCosts(scene, el, curCore);
+          const ec = ecs.st;
+          h.title.setText(elName(el) + ' - tile ' + ecs.tile.power + ' | structure ' + ec.power + ' EP');
+          const dt = EL.Hud.discText(ecs.tile.discount > 0 ? ecs.tile : ec);
           const pt = [dt,EL.Hud.pushText(tile), EL.Hud.blindText(tile)].filter(Boolean).join(' â€¢ ');
           h.info.setText(cut(EL.Hud.matchText(el), 38) + '\n' + cut(tile.desc || '', 38) +
-            (pt ? '\n' + pt : '') + '\nTower/Core: infuse - empty tile: place');
+            (pt ? '\n' + pt : '') + '\nStructure (tower/Core): add - empty cell: tile');
         } else {
-          const ec = EL.Hud.elCost(scene, el, curCore);
-          h.title.setText(elName(el) + ' - infuse ' + ec.power + ' EP' + (ec.discount > 0 ? '  ' + EL.Hud.discText(ec) : ''));
+          const ec = EL.Hud.elCosts(scene, el, curCore).st;
+          h.title.setText(elName(el) + ' - structure ' + ec.power + ' EP' + (ec.discount > 0 ? '  ' + EL.Hud.discText(ec) : ''));
           let more = '\nClick a Mage Tower or the Core to infuse';
           const cur = s.cursor && S.at(scene, s.cursor.c, s.cursor.r);
           if (cur && cur.kind === 'tower' && cur.form) {
@@ -530,6 +535,17 @@ window.EL = window.EL || {};
         }
       } catch (e) { /* fall back to the base cost */ }
       return base;
+    },
+
+    // separate prices: st = into a structure (tower/Core under cursor, else the Core), tile = on the cursor cell
+    elCosts(scene, el, cell) {
+      const s = scene.state;
+      const cur = cell && (cell.kind === 'tower' || cell.kind === 'core') ? cell : null;
+      const st = EL.Hud.elCost(scene, el, cur || s.core || null);
+      const hasTile = !!elDef(el).tile;
+      const c = cell && cell.c != null ? { c: cell.c, r: cell.r } : (s.cursor ? { c: s.cursor.c, r: s.cursor.r } : null);
+      const tile = hasTile ? EL.Hud.elCost(scene, el, c || { c: -1, r: -1 }) : null;
+      return { st, tile };
     },
 
     // apply a cost's discount fraction to another base price (e.g. the tile price)

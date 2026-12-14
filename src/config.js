@@ -162,7 +162,7 @@ EL.STRUCTURES = {
       { hp: 2400, towers: 1, matterCap: 300 },
       // v10: level 2 = pick the Core's type, paid in Matter only (80 EM ~ 13 s of trickle; was too high).
       { hp: 3200, towers: 2, matterCap: 400, matter: 80 },
-      { hp: 4000, towers: 6, matterCap: 600, matter: 180 }
+      { hp: 4000, towers: 3, matterCap: 600, matter: 180 } // tower limit lowered 6 -> 3 on request
     ]
   },
   mage: {
