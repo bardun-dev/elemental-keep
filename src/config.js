@@ -181,7 +181,7 @@ EL.STRUCTURES = {
   // (25 + 20 + 30 = 75 total, about one wave bonus per level). Limit-gated only, open from the start.
   conduit: {
     name: 'Elemental Conduit', category: 'structure', kind: 'conduit', texture: 'conduit',
-    matter: 60, hp: 200, unlock: 0, upgradeMatter: [50, 80], limit: [0, 2, 3],   // v13: from Core level 2
+    matter: 60, hp: 200, unlock: 0, upgradeMatter: [50, 80], limit: [0, 2, 4],   // v13: from Core level 2; Core level 3 raised 3 -> 4 on request
     grant: [30, 25, 35],   // v14: was [25, 20, 30]; Conduit is now the only EP source after START_POWER (90 total)
     desc: '+30 Power when built, +25 on level 2, +35 on level 3'
   },
