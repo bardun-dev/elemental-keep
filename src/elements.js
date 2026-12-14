@@ -49,6 +49,14 @@ EL.Elements = {
     }
     if (b.kind === 'core') {
       if (b.level === 2) {
+        const lv2 = EL.STRUCTURES && EL.STRUCTURES.core && EL.STRUCTURES.core.levels;
+        const m3 = (lv2 && lv2[2] && lv2[2].matter) || 0;
+        // v18.1: a base element that combines with the Core's type into a level 3 type also works.
+        if (!d.compound) {
+          const c = EL.Tech && EL.Tech.combine && b.element ? EL.Tech.combine(b.element, el) : null;
+          if (c && this.coreChoices(b).indexOf(c) >= 0) return { target: c, d: this.def(c), matter: m3, level: 3 };
+          return this.coreUpgradeHint(b);
+        }
         // v17: level 3 = a compound that contains the Core's current type, paid in Matter only.
         const list = this.coreTypesL3();
         const names = list.map(id => (this.def(id) || {}).name || id).join(', ');
@@ -116,6 +124,32 @@ EL.Elements = {
       const d = this.def(id);
       return d && d.compound && Array.isArray(d.recipe) && d.recipe.indexOf(b.element) >= 0;
     });
+  },
+
+  // v18.1: base elements that turn a level-2 Core into a level-3 type: [{ el, result }].
+  coreUpgrades(b) {
+    if (!b || b.kind !== 'core' || b.level !== 2 || !b.element || !(EL.Tech && EL.Tech.combine)) return [];
+    const choices = this.coreChoices(b), out = [];
+    for (const id of Object.keys(EL.ELEMENT_DEFS)) {
+      const d = EL.ELEMENT_DEFS[id];
+      if (!d || d.compound) continue;
+      const c = EL.Tech.combine(b.element, id);
+      if (c && choices.indexOf(c) >= 0) out.push({ el: id, result: c });
+    }
+    return out;
+  },
+
+  // "Aether (Grass), Fire (Sand) or Air (Dust)"
+  coreUpgradeList(b) {
+    const nm = (id) => (this.def(id) || {}).name || id;
+    const a = this.coreUpgrades(b).map(u => nm(u.el) + ' (' + nm(u.result) + ')');
+    return a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' or ' + a[a.length - 1];
+  },
+
+  coreUpgradeHint(b) {
+    const cn = (this.def(b.element) || {}).name || b.element || 'This';
+    const l = this.coreUpgradeList(b);
+    return l ? cn + ' Core: add ' + l : cn + ' Core has no level 3 type';
   },
 
   coreMatter() {

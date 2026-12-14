@@ -16,8 +16,9 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
   Earth, Fire or Aether Mage Tower, and can then be upgraded twice with Matter.
 - **Structures cost Elemental Matter only**, the Core included; elements cost Elemental Power.
 - The **Core** (4x4) reaches level 2 when you pick a base element and click it: that element becomes the
-  Core's **type** (80 Matter). For level 3 (180 Matter) drop Grass, Water Spring,
-  Sand, Steam or Dust on it; the compound must contain the Core's element, and both of its families become available. The Core's level sets the limits:
+  Core's **type** (80 Matter). For level 3 (180 Matter, no Power) click it with a second base
+  element: the two combine into its new type, as in a tower. An Earth Core + Aether becomes a Grass Core, + Fire Sand,
+  + Air Dust; Water + Aether makes Water Spring, Water + Fire Steam. Both families become available. The Core's level sets the limits:
   Mage Towers 1 / 2 / 6, Cisterns 1 / 2 / 3, Conduits 0 / 2 / 3, Generators 0 / 1 / 2, Summoner's Lodge 0 / 1 / 1. The Core fires a weak bolt at minions near it.
 - **Core type and compounds:** base elements are always available. A compound can only be made if the Core's
   type is in its recipe (a Water Core allows Steam, Splash, Mud and Water Spring; a level 1 Core allows none).

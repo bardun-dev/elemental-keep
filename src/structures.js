@@ -239,7 +239,8 @@ EL.Structures = {
       // v17: level 2 -> 3 is a type choice too (a compound dropped on the Core), paid in Matter only.
       if (b.level === 2) {
         const choices = EL.Elements && EL.Elements.coreChoices ? EL.Elements.coreChoices(b) : [];
-        return { element: true, matter: b.def.levels[2].matter, choices };
+        const upgrades = EL.Elements && EL.Elements.coreUpgrades ? EL.Elements.coreUpgrades(b) : [];
+        return { element: true, matter: b.def.levels[2].matter, choices, upgrades };
       }
       return { matter: b.def.levels[b.level].matter };
     }
@@ -258,6 +259,8 @@ EL.Structures = {
     if (info.max) return 'Already at max level';
     if (info.element) {
       if (b.level >= 2) {
+        const l = EL.Elements && EL.Elements.coreUpgradeList ? EL.Elements.coreUpgradeList(b) : '';
+        if (l) return 'Add ' + l + ' to the Core for level 3';
         const names = (info.choices || []).map(id => (EL.ELEMENT_NAMES && EL.ELEMENT_NAMES[id]) || id).join(', ');
         return 'Drop ' + (names || 'a compound') + ' on the Core to make it level 3';
       }

@@ -340,7 +340,11 @@ window.EL = window.EL || {};
           lines.push('Tower limit ' + S.towerLimit(scene));
           if (b.level >= 2 && u0.element && u0.choices) {
             lines.push('Type: ' + (b.element ? elName(b.element) : 'none'));
-            lines.push('Level 3: drop ' + EL.Hud.listOr(u0.choices.map(elName)) + ' on the Core' + (u0.matter != null ? ' (' + u0.matter + ' EM)' : ''));
+            let cu = null;
+            try { cu = EL.Elements && EL.Elements.coreUpgrades ? EL.Elements.coreUpgrades(b) : null; } catch (e) { cu = null; }
+            const mt = u0.matter != null ? ' - ' + u0.matter + ' EM' : '';
+            if (cu && cu.length) lines.push('Level 3: add ' + EL.Hud.listOr(cu.map(c => elName(c.el) + ' (' + elName(c.result) + ')')) + mt);
+            else lines.push('Level 3: drop ' + EL.Hud.listOr(u0.choices.map(elName)) + ' on the Core' + (u0.matter != null ? ' (' + u0.matter + ' EM)' : ''));
           } else if (b.level <= 1 || u0.element) {
             lines.push('Level 2: pick an element and click the Core to set its type' + (u0.matter != null ? ' - ' + u0.matter + ' Matter' : ''));
           } else lines.push('Type: ' + (b.element ? elName(b.element) : 'none'));
@@ -371,7 +375,7 @@ window.EL = window.EL || {};
         const u = S.upgradeInfo(scene, b) || {};
         let ut;
         if (u.max) ut = 'Max level';
-        else if (u.element && u.choices) ut = 'Drop a compound [U]';
+        else if (u.element && u.choices) ut = 'Add an element [U]';
         else if (u.element) ut = (u.matter != null ? u.matter + ' EM: ' : '') + 'pick type [U]';
         else if (u.blocked) ut = u.blocked;
         else ut = (u.matter || 0) + ' EM [U]';

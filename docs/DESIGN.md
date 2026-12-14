@@ -747,6 +747,18 @@ All tile-only (`tower: null`), all unlock 0.
   (balance-designer). Added to the defence energy (home) **and** to the raid attack energy (lead, RaidScene).
 - Lodge screen shows the bonus ("Energy 100 + 6 from Grass/Wheat").
 
+## v18.1: Level 3 Core by combining (fix)
+- Bug: the build bar only offers base elements, so a player could never "drop Grass on the Core".
+- Rule now: dropping a **base element** on a level 2 Core combines it with the Core's element through the tech tree
+  (`EL.Tech.combine(core.element, el)`), exactly like infusing an already-infused tower. If the result is in
+  `coreChoices(core)` the Core becomes that level 3 type for levels[2].matter Matter and no Power
+  (Earth Core + Aether → Grass, + Fire → Sand, + Air → Dust; Water + Aether → Water Spring, + Fire → Steam;
+  Fire + Water → Steam, + Earth → Sand; Air + Earth → Dust; Aether + Earth → Grass, + Water → Water Spring).
+  Otherwise the reason names the elements that work: "Earth Core: add Aether (Grass), Fire (Sand) or Air (Dust)".
+  Dropping one of the compounds directly (if it can ever be picked) still works.
+- HUD: Core panel "Level 3: add Aether (Grass), Fire (Sand) or Air (Dust) — 180 EM"; [U] / the button explains the
+  same; the element ring on the cursor marks the Core for the elements that work.
+
 ## v18: Waves are an auto-battle; moving structures and tiles
 
 ### Commands are frozen during a wave (lead + ui-engineer)
