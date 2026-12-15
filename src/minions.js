@@ -56,7 +56,7 @@ EL.Minions = {
       hp: d.hp * hpScale, maxHp: d.hp * hpScale, speed: d.speed,
       flying: !!d.flying, size: d.size, cd: 0, target: null, evade: d.evade || 0,
       slowT: 0, slowAmt: 0, burnT: 0, burnDps: 0, bleedT: 0, bleedStacks: 0, bleedDps: 0, bleedMul: 1, flashT: 0,
-      bob: Math.random() * 6, dead: false
+      bob: Math.random() * 6, dead: false, spawnX: x, spawnY: y
     };
     e.shadow = scene.add.image(x, y + d.size * 0.6, 'shadow').setScale(d.size / 14, 1).setDepth(y - 1);
     e.sprite = scene.add.image(x, y, scene.textures.exists('enemy_' + type) ? 'enemy_' + type : 'enemy_slime').setDepth(y + (e.flying ? 2000 : 0));
@@ -70,6 +70,8 @@ EL.Minions = {
   // 'any' = nearest non-wall, 'defense' = towers (attuned first), 'resource' = wells,
   // 'core' (alias 'hall') = the Core.
   findTarget(scene, e) {
+    const lure = this.findLure(scene, e);
+    if (lure) return lure;
     // earth blocks are obstacles only, never a primary target
     const all = scene.state.structures.filter(b => !b.dead && b.kind !== 'block');
     const want = { defense: 'tower', resource: ['cistern', 'conduit', 'generator'], core: 'core', hall: 'core' }[e.def.target];
@@ -95,6 +97,79 @@ EL.Minions = {
       if (d < bestD) { bestD = d; best = b; }
     }
     return best;
+  },
+
+  // v26: nearest living lure tile (tile.lure cells, Chebyshev by cell) for a walker not carrying loot, or null.
+  findLure(scene, e) {
+    if (e.flying || e.carry > 0) return null;
+    const me = EL.Structures.tileAt(e.x, e.y);
+    if (!me) return null;
+    let best = null, bestD = Infinity;
+    for (const b of scene.state.structures) {
+      if (b.dead || b.kind !== 'block') continue;
+      const td = this.tileDef(b);
+      if (!td || !(td.lure > 0)) continue;
+      const n = b.size || 1;
+      const dc = Math.max(b.c - me.c, me.c - (b.c + n - 1), 0), dr = Math.max(b.r - me.r, me.r - (b.r + n - 1), 0);
+      if (Math.max(dc, dr) > td.lure) continue;
+      const d = Math.hypot(b.x - e.x, b.y - e.y);
+      if (d < bestD) { bestD = d; best = b; }
+    }
+    return best;
+  },
+
+  // v26: turn a minion around toward its spawn point for ms. False if confused, immune or dead.
+  confuse(scene, e, ms) {
+    if (!(ms > 0) || e.dead || e.confuseT > 0 || e.immuneConfT > 0) return false;
+    const cc = EL.CONFUSE || { immune: 2000, bossMult: 0.4 };
+    e.confuseT = ms * (e.def.boss ? cc.bossMult : 1);
+    e.target = null; e.brk = null; e.path = null;
+    const T = EL.TILE, sx = e.spawnX != null ? e.spawnX : e.x, sy = e.spawnY != null ? e.spawnY : e.y;
+    const tl = EL.Structures.tileAt(sx, sy);
+    e.confSpot = { x: sx, y: sy, c: tl ? tl.c : 0, r: tl ? tl.r : 0, size: 1, kind: 'spot', dead: false };
+    return true;
+  },
+
+  // Walk toward the spawn point (walkers via pathing, flyers straight); never attacks.
+  confusedWalk(scene, e, dt, mul) {
+    const sp = e.confSpot;
+    if (!sp) return;
+    const dx = sp.x - e.x, dy = sp.y - e.y, dist = Math.hypot(dx, dy);
+    if (dist < 4) return;
+    let ax = dx, ay = dy, ad = dist;
+    if (!e.flying) {
+      e.target = sp;
+      const wp = this.nextWaypoint(scene, e, dt);
+      if (wp) { ax = wp.x - e.x; ay = wp.y - e.y; ad = Math.hypot(ax, ay) || 1; }
+    }
+    const step = Math.min(e.speed * mul * dt / 1000, ad);
+    const nx = e.x + ax / ad * step, ny = e.y + ay / ad * step;
+    if (!e.flying) {
+      const cur = EL.Structures.tileAt(e.x, e.y), tl = EL.Structures.tileAt(nx, ny);
+      if (tl && (!cur || tl.c !== cur.c || tl.r !== cur.r)) {
+        const b = EL.Structures.at(scene, tl.c, tl.r);
+        if (b && !b.dead) {
+          const bd = b.kind === 'block' ? this.tileDef(b) : null;
+          if (!(bd && Array.isArray(bd.passBy) && bd.passBy.includes(e.element))) { e.path = null; return; }
+        }
+      }
+    }
+    e.x = nx; e.y = ny;
+    if (Math.abs(ax) > 2) e.sprite.setFlipX(ax < 0);
+  },
+
+  // Floating dizzy icon (fx_confused) or a tint fallback.
+  confuseIcon(scene, e, lift) {
+    if (e.confuseT > 0) {
+      if (!e.confuseFx && !e.confuseTint) {
+        if (scene.textures.exists('fx_confused')) e.confuseFx = scene.add.image(e.x, e.y, 'fx_confused');
+        else e.confuseTint = true;
+      }
+      if (e.confuseFx) e.confuseFx.setPosition(e.x, e.y - lift - e.size - (e.blindFx ? 24 : 10)).setDepth(e.y + 3000);
+    } else {
+      if (e.confuseFx) { e.confuseFx.destroy(); e.confuseFx = null; }
+      e.confuseTint = false;
+    }
   },
 
   // A living ally in contact with this raider, or null.
@@ -356,6 +431,11 @@ EL.Minions = {
             if (td.push > 0) this.tilePush(scene, e, td, EL.GRID_X + (c + 0.5) * EL.TILE, EL.GRID_Y + (r + 0.5) * EL.TILE, dt, ter);
             // blindness: applied by terrain, then a short immunity
             if (td.blind > 0 && (!e.flying || td.blindFlyers)) this.blind(scene, e, td.blind);
+            // confusion: once per tile instance, walkers only
+            if (td.confuseTime > 0 && !e.flying) {
+              if (!e.confTiles) e.confTiles = new Set();
+              if (!e.confTiles.has(ter)) { e.confTiles.add(ter); this.confuse(scene, e, td.confuseTime); }
+            }
           }
         }
       }
@@ -372,15 +452,30 @@ EL.Minions = {
         }
       }
       this.blindIcon(scene, e);
-      const fleeing = e.carry > 0;
+      // priority: shove > blind > confused > flee-with-loot > normal
+      const cn = EL.CONFUSE || { immune: 2000, bossMult: 0.4 };
+      if (e.immuneConfT > 0) e.immuneConfT -= dt;
+      let confused = false;
+      if (e.confuseT > 0 && !shoved && !blind) {
+        e.confuseT -= dt;
+        if (e.confuseT <= 0) { e.confuseT = 0; e.target = null; e.path = null; e.confSpot = null; e.immuneConfT = cn.immune; }
+        else { confused = true; e.brk = null; this.confusedWalk(scene, e, dt, mul); }
+      }
+      const fleeing = e.carry > 0 && !confused;
       if (fleeing && !shoved && !blind) {
         if (this.flee(scene, e, dt, mul)) continue;   // escaped
       }
       if (shoved || blind) { e.path = null; e.brk = null; }
-      if (!shoved && !blind && !fleeing && (!e.target || e.target.dead)) e.target = this.findTarget(scene, e);
+      if (!shoved && !blind && !confused && !fleeing) {
+        if (!e.target || e.target.dead) e.target = this.findTarget(scene, e);
+        else if (!e.flying && !(e.carry > 0) && !(this.tileDef(e.target) || {}).lure) {
+          e.lureT = (e.lureT || 0) - dt;   // a lure placed later still catches walkers
+          if (e.lureT <= 0) { e.lureT = 500; const l = this.findLure(scene, e); if (l) { e.target = l; e.brk = null; e.path = null; } }
+        }
+      }
       if (e.brk && e.brk.dead) e.brk = null;
-      const t = (shoved || blind || fleeing) ? null : (e.brk || e.target);
-      const al = (!shoved && !blind && !fleeing && !scene.isRaid) ? this.touchingAlly(scene, e) : null;
+      const t = (shoved || blind || confused || fleeing) ? null : (e.brk || e.target);
+      const al = (!shoved && !blind && !confused && !fleeing && !scene.isRaid) ? this.touchingAlly(scene, e) : null;
       if (al) {
         e.cd -= dt;
         if (e.cd <= 0) {
@@ -461,9 +556,11 @@ EL.Minions = {
       e.shadow.setPosition(e.x, e.y + e.size * 0.6).setDepth(e.y - 1);
       if (e.blindFx) e.blindFx.setPosition(e.x, e.y - lift - e.size - 10).setDepth(e.y + 3000);
       if (e.carry > 0 && !e.carryFx && scene.textures.exists('fx_carry')) e.carryFx = scene.add.image(e.x, e.y, 'fx_carry');
+      this.confuseIcon(scene, e, lift);
       if (e.carryFx) e.carryFx.setPosition(e.x, e.y - lift - e.size - (e.blindFx ? 24 : 8)).setDepth(e.y + 3000);
       if (e.flashT > 0) { e.flashT -= dt; e.sprite.setTint(0xffffff); }
       else if (e.blindGrey) e.sprite.setTint(0x999999);
+      else if (e.confuseTint) e.sprite.setTint(0xd9a0ff);
       else if (e.slowT > 0) e.sprite.setTint(0x8fd0ff);
       else if (e.bleedT > 0) e.sprite.setTint(0xc0392b);
       else if (e.burnT > 0 || onFire) e.sprite.setTint(0xffb27a);
@@ -527,6 +624,7 @@ EL.Minions = {
     if (e.sprite) e.sprite.destroy();
     if (e.shadow) e.shadow.destroy();
     if (e.blindFx) { e.blindFx.destroy(); e.blindFx = null; }
+    if (e.confuseFx) { e.confuseFx.destroy(); e.confuseFx = null; }
     if (e.carryFx) { e.carryFx.destroy(); e.carryFx = null; }
   },
 

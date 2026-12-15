@@ -70,8 +70,10 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
 | Fire + Earth | Sand | **Sand Mage Tower**: a sandstorm around it (range 95) does 3 damage per second to every minion inside, flyers too, and blinds them for 1.5 s; no shots. Add Earth for Gravel or Fire for Glass | Sandstone Block: a tough block |
 | Earth + Aether | Grass | — | Grass: +1 Summoner energy per tile |
 | Aether + Water | Water Spring | — | Water Spring: placing or infusing water elements (water and every compound made with water) within 2 tiles costs 30% less Power (a combine counts when its result is made with water, e.g. Fire added to a Water Spring tile to make a Hot Spring) |
-| Air + Aether | Mirage | — | Mirage Field: blinds walkers for 4 s, no damage |
+| Air + Aether | Mirage | Mirage Mage Tower: unfinished, does not attack; add Air to make Vertigo | Mirage Field: blinds walkers for 4 s, no damage |
 | Mirage + Aether | Illusion | — | Illusion Pool: in home defence only, summons 2 Shade Illusions next to itself each wave (20 energy, no Lodge needed; at most 2 pools work). A Shade Illusion is a see-through Aether Shade: 40 HP, 6 damage, costs 10 |
+| Mirage + Air | Vertigo | Vertigo Mage Tower: fast weak shots (5 damage, 0.45 s, range 170, hits flyers); each hit has a 20% chance to turn the minion around toward its spawn for 1.5 s | Vertigo Field: turns each walker around once for 2 s |
+| Mirage + Water | Shimmerpool | — | Shimmerpool (block, 300 HP): a decoy; walkers within 2 cells attack it instead of their target |
 | Grass + Air (or Dust + Aether, or Mirage + Earth) | Pollen | — | Like Dust, but reaches 1 cell around the tile (3x3) |
 | Grass + Water (or Water Spring + Earth) | Moss | — | Tiles using Water or Grass within 2 cells cost 30% less |
 | Grass + Fire (or Sand + Aether, or Sunbeam + Earth) | Cactus | — | Weak barrier; minions that hit it take 8 damage |

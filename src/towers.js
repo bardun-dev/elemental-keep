@@ -14,6 +14,8 @@ EL.Towers = {
       rate: Math.max(50, d.rate || 1000),
       burn: d.burn || 0,
       bleed: d.bleed || 0,
+      confuse: d.confuse || 0,
+      confuseTime: d.confuseTime || 0,
       aura: d.inert ? 0 : (d.aura || 0),
       auraBlind: d.inert ? 0 : (d.auraBlind || 0)
     };
@@ -147,6 +149,7 @@ EL.Towers = {
       burn: st.burn || 0, burnTime: d.burnTime || 0,
       bleed: st.bleed || 0, bleedTime: d.bleedTime || 0, bleedStacks: d.bleedStacks || 1,
       chain: d.chain || 0, chainRange: d.chainRange || 0,
+      confuse: st.confuse || 0, confuseTime: st.confuseTime || 0,
       push: d.push || 0, pushDir: d.pushDir || 'away', sx: b.x, sy: b.y
     };
     // Pure instant arc (no lob): the chain itself is the shot.

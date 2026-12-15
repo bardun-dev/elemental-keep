@@ -49,7 +49,7 @@ EL.Elements = {
         const cd = this.def(c);
         const al = this.allowed(scene, c);
         if (al !== true) return al;
-        if (!EL.MAGE_FORMS[c]) return cd.name + ' cannot go in a tower';
+        if (!EL.MAGE_FORMS[c]) return cd.tile ? hn + ' + ' + d.name + ' makes ' + cd.name + ' on the map only' : cd.name + ' cannot go in a tower';
         return { target: c, d: cd };
       }
       if (d.compound) return 'Combine two elements to make ' + d.name;

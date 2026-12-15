@@ -747,6 +747,36 @@ All tile-only (`tower: null`), all unlock 0.
   (balance-designer). Added to the defence energy (home) **and** to the raid attack energy (lead, RaidScene).
 - Lodge screen shows the bonus ("Energy 100 + 6 from Grass/Wheat").
 
+## v26: Vertigo (Mirage + Air), Shimmerpool (Mirage + Water), Mirage tower step
+### Mirage tower step
+- Mirage gets a tower form: **Mirage Mage Tower**, `inert: true` (no attack, no range ring), like the old Sand step.
+  Air tower + Aether (or Aether tower + Air) makes it; + Air → **Vertigo** tower. Its panel's "Can become" line
+  lists only tower results (Earth → Pollen, Aether → Illusion, Water → Shimmerpool are map-only and refused).
+
+### Confusion (new effect; enemy-engineer owns the state, combat-engineer applies it from towers)
+- `EL.Minions.confuse(scene, e, ms)`: if not already confused and not immune, the minion **turns around**: for `ms`
+  it walks back toward where it spawned (`e.spawnX/spawnY`, recorded at spawn), does not attack, and drops its
+  target; then it re-targets and gets `EL.CONFUSE.immune` ms of immunity. Bosses × `EL.CONFUSE.bossMult`.
+  Flyers fly back the same way. A dizzy icon (`fx_confused`, art-director) floats above it; fall back to a tint.
+- **Tower fields** `confuse` (chance per hit, 0–1) and `confuseTime` (ms, 0–4000). Rolled in `EL.Combat.apply` on
+  a hit that lands (an evaded hit does nothing).
+- **Tile field** `confuseTime` (ms): a walker that enters the tile is turned around once per tile (remember the tile
+  on the minion); flyers unaffected.
+
+### Shimmerpool — a decoy (tile only)
+- Tile kind **block** (it has hp, can be attacked and destroyed, blocks movement like other blocks).
+- New tile field **`lure`** (cells, 0–4): walkers whose position is within `lure` cells (Chebyshev) of a living lure
+  tile take it as their target instead of their usual one (`findTarget` checks lure tiles first, nearest wins) and
+  attack it until it breaks; thieves carrying loot ignore it. Flyers ignore lures. Works in raids the same way.
+
+### Starting numbers (balance-designer reviews; costs are derived from recipes)
+| | Tower | Tile |
+|---|---|---|
+| Mirage (step) | inert, hp 250 | Mirage Field unchanged |
+| Vertigo | dmg 5, rate 450, range 170, hitsAir, confuse 0.2, confuseTime 1500, hp 220 | **Vertigo Field** (terrain): confuseTime 2000, walkers only, hp 80 |
+| Shimmerpool | — | **Shimmerpool** (block): lure 2, hp 300, no damage |
+- `EL.CONFUSE = { immune: 2000, bossMult: 0.4 }`.
+
 ## v25: Illusion (Mirage + Aether)
 - Mirage is tile-only, so **Illusion** (`illusion`, recipe `['mirage','aether']`) is a **tile only** (terrain): a
   Mirage Field + Aether. Core gate as usual (Air or Aether level 2+ Core allows Mirage's family).

@@ -11,6 +11,7 @@ window.EL = window.EL || {};
     burn: [0, 100, 1, 0], burnTime: [0, 10, 0.1, 0], chain: [0, 10, 1, 0], chainRange: [0, 300, 5, 0],
     aura: [0, 20, 1, 0], auraBlind: [0, 6000, 250, 0],
     bleed: [0, 20, 1, 0], bleedTime: [0, 8000, 250, 0], bleedStacks: [1, 10, 1, 1],
+    confuse: [0, 1, 0.05, 0], confuseTime: [0, 4000, 250, 0],
     minRange: [0, 300, 5, 0], hp: [10, 2000, 5, 100]
   };
   const toHex = n => '#' + ('000000' + (n >>> 0).toString(16)).slice(-6);
@@ -24,7 +25,7 @@ window.EL = window.EL || {};
     const L = EL.TECH_LIMITS;
     if (L) {
       for (const k of Object.keys(L)) out[k] = L[k];
-      ['bleed', 'bleedTime', 'bleedStacks', 'aura', 'auraBlind'].forEach(k => {
+      ['bleed', 'bleedTime', 'bleedStacks', 'aura', 'auraBlind', 'confuse', 'confuseTime'].forEach(k => {
         if (!out[k]) { const f = FALLBACK_STATS[k]; out[k] = { min: f[0], max: f[1], step: f[2], default: f[3] }; }
       });
     } else for (const k of Object.keys(FALLBACK_STATS)) {
@@ -697,6 +698,11 @@ window.EL = window.EL || {};
       const bf = cbox('Flyers blinded', t.blindFlyers); tf.blindFlyers = bf.cb;
       r = mk('div', { className: 'row' }); r.appendChild(field('Blind (ms)', tf.blind)); box.appendChild(r);
       box.appendChild(bf.l);
+      const LCT = lm('confuseTime', { min: 0, max: 4000, step: 250, default: 0 });
+      const LLU = lm('lure', { min: 0, max: 4, step: 1, default: 0 });
+      tf.confuseTime = num(nv(t.confuseTime, LCT.default), LCT.min, LCT.max, LCT.step);
+      tf.lure = num(nv(t.lure, LLU.default), LLU.min, LLU.max, LLU.step);
+      r = mk('div', { className: 'row' }); r.appendChild(field('Turns walkers around for (ms)', tf.confuseTime)); r.appendChild(field('Lure radius (cells, 0 = off)', tf.lure)); box.appendChild(r);
       tf.discount = num(nv(t.discount, 0), 0, 0.9, 0.05);
       tf.discountRadius = num(nv(t.discountRadius, 0), 0, 6, 1);
       tf.discountForOrig = t.discountFor;
@@ -823,6 +829,8 @@ window.EL = window.EL || {};
       tile.bleedTime = clamp(tf.bleedTime, Object.assign({ min: 0, max: 8000 }, L.bleedTime || {}), 3000);
       tile.bleedStacks = clamp(tf.bleedStacks, Object.assign({ min: 1, max: 10 }, L.bleedStacks || {}), 3);
       tile.bleedEvery = clamp(tf.bleedEvery, Object.assign({ min: 250, max: 4000 }, L.bleedEvery || {}), 1000);
+      tile.confuseTime = clamp(tf.confuseTime, Object.assign({ min: 0, max: 4000 }, L.confuseTime || {}), 0);
+      tile.lure = Math.round(clamp(tf.lure, Object.assign({ min: 0, max: 4 }, L.lure || {}), 0));
       tile.blind = clamp(tf.blind, LB, 0); tile.blindFlyers = tf.blindFlyers.checked;
       const cl = (inp, lo, hi) => { const v = parseFloat(inp.value); return isNaN(v) ? lo : Math.min(hi, Math.max(lo, v)); };
       tile.discount = cl(tf.discount, 0, 0.9);

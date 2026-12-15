@@ -117,7 +117,10 @@ EL.TECH_TILE_LIMITS = {
   bleed:       { min: 0,   max: 20,   step: 1,   default: 0 },    // HP/s per stack
   bleedTime:   { min: 0,   max: 8000, step: 250, default: 0 },    // ms the bleed lasts after the last stack
   bleedStacks: { min: 1,   max: 10,   step: 1,   default: 1 },    // max stacks
-  bleedEvery:  { min: 250, max: 4000, step: 250, default: 1000 }  // ms between stacks while standing on the tile
+  bleedEvery:  { min: 250, max: 4000, step: 250, default: 1000 }, // ms between stacks while standing on the tile
+  // v26 tile fields
+  confuseTime: { min: 0, max: 4000, step: 250, default: 0 },      // ms a walker is turned around on entering the tile (once per tile)
+  lure:        { min: 0, max: 4,    step: 1,   default: 0 }       // cells: walkers within this Chebyshev radius attack this block first
 };
 // v17: compounds allowed on a level-2 Core to make it level 3 (costs levels[2].matter EM, no Power).
 // v24: dust removed (Mirage replaces it); a legacy L3 Dust Core in old saves/base codes still loads, it just can't be made.
@@ -127,6 +130,12 @@ EL.BLIND = {
   turn: 500,     // ms between random heading changes while blind
   immune: 1500,  // ms of immunity after blindness ends (prevents perma-blind)
   bossMult: 0.4  // bosses are blinded for only 40% of the duration
+};
+// v26 Confusion: a confused walker turns back toward its spawn for the effect time. It loses that distance going
+// back and has to regain it, so it costs about 2x the time (1.5 s -> ~3 s, 2 s -> ~4 s of progress).
+EL.CONFUSE = {
+  immune: 2000,  // ms of immunity after confusion ends (stops perma-turnaround; Vertigo tower is ~25% uptime at most)
+  bossMult: 0.4  // bosses are confused for only 40% of the duration (same as blindness)
 };
 EL.ELEMENT_ORDER = ['water', 'air', 'earth', 'fire', 'aether'];
 
@@ -312,7 +321,9 @@ EL.TECH_LIMITS = {
   chainRange: { min: 40,  max: 220,  step: 5,   default: 110 },
   minRange:   { min: 0,   max: 120,  step: 5,   default: 0 },
   hp:         { min: 80,  max: 600,  step: 10,  default: 250 },
-  push:       { min: 0,   max: 120,  step: 5,   default: 0 }      // px shoved per tower hit (base towers: 0); 120 px = 2.5 tiles
+  push:       { min: 0,   max: 120,  step: 5,   default: 0 },     // px shoved per tower hit (base towers: 0); 120 px = 2.5 tiles
+  confuse:     { min: 0, max: 1,    step: 0.05, default: 0 },     // v26: chance per landed hit to turn a walker around
+  confuseTime: { min: 0, max: 4000, step: 250,  default: 0 }      // v26: ms the confusion lasts
 };
 
 // Push (knockback), v6. Base elements keep push 0; only compound elements set it.

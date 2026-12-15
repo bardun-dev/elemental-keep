@@ -335,7 +335,7 @@ window.EL = window.EL || {};
             if (b.form.inert) {
               lines.push('Unfinished — does not attack');
               const nx = EL.Hud.inertNext(fe);
-              if (nx) lines.push('Add ' + nx);
+              if (nx) lines.push('Can become: ' + nx);
             } else if (st && st.aura > 0) {
               lines.push('Sandstorm: ' + st.aura + ' dmg/s to all foes within ' + Math.round(st.range));
               if (st.auraBlind > 0) lines.push('Blinds for ' + (st.auraBlind / 1000) + ' s' + ((b.form.hitsAir != null ? b.form.hitsAir : st.hitsAir) ? '' : ' (not flyers)'));
@@ -348,6 +348,7 @@ window.EL = window.EL || {};
               if (nx) lines.push('Can become: ' + nx);
             }
             if (fd.compound && fd.recipe) lines.push('Recipe: ' + elName(fd.recipe[0]) + ' + ' + elName(fd.recipe[1]));
+            { const cf = (st && st.confuse != null) ? st.confuse : b.form.confuse, ct = (st && st.confuseTime != null) ? st.confuseTime : b.form.confuseTime; if (cf > 0) lines.push('Turns foes around: ' + Math.round(cf * 100) + '% per hit, ' + ((ct || 0) / 1000) + ' s'); }
             lines.push(EL.Hud.matchText(fe));
             const bl = EL.Hud.bleedText(st && st.bleed > 0 ? Object.assign({}, b.form, { bleed: st.bleed, bleedTime: st.bleedTime != null ? st.bleedTime : b.form.bleedTime, bleedStacks: st.bleedStacks != null ? st.bleedStacks : b.form.bleedStacks }) : b.form); if (bl) lines.push(bl);
             const pt = EL.Hud.pushText(b.form); if (pt) lines.push(pt);
@@ -710,6 +711,8 @@ window.EL = window.EL || {};
         } else p.push('Still water: place next to a Water Spring or River to make it flow');
       }
       if (td.area > 0) { const n = 2 * Math.round(td.area) + 1; p.push('Area: ' + n + 'x' + n); }
+      if (td.confuseTime > 0) p.push('Turns walkers around once for ' + (td.confuseTime / 1000) + ' s');
+      if (td.lure > 0) p.push('Lures walkers within ' + Math.round(td.lure) + ' cells: they attack it instead');
       if (td.thorns > 0) p.push('Thorns: ' + Math.round(td.thorns) + ' damage per hit');
       if (td.energy > 0) p.push('+' + td.energy + ' Summoner energy');
       if (td.bleed > 0) {

@@ -202,8 +202,97 @@ window.EL = window.EL || {};
     g.fillStyle(0xff8a8a, 0.9); g.fillCircle(6.3, 9, 1.3);
   }
 
+  // --- v26 Vertigo / Shimmerpool / Mirage tower / confused icon ---
+  function spiral(g, cx, cy, r0, r1, turns, w, col, a, rot) {
+    g.lineStyle(w, col, a);
+    g.beginPath();
+    const n = Math.max(12, Math.round(turns * 18));
+    for (let i = 0; i <= n; i++) {
+      const t = i / n, ang = (rot || 0) + t * turns * Math.PI * 2, r = r0 + (r1 - r0) * t;
+      const x = cx + Math.cos(ang) * r, y = cy + Math.sin(ang) * r;
+      if (i === 0) g.moveTo(x, y); else g.lineTo(x, y);
+    }
+    g.strokePath();
+  }
+  function drawVertigoTile(g) {
+    g.fillStyle(0x5a5a96, 1);    g.fillRoundedRect(1, 2, 46, 44, 14);
+    g.fillStyle(0x9aa6e0, 1);    g.fillRoundedRect(3, 4, 42, 40, 12);
+    g.fillStyle(0xc4d4fa, 1);    g.fillRoundedRect(5, 6, 38, 34, 11);
+    g.fillStyle(0xe6ecff, 0.5);  g.fillRoundedRect(9, 8, 28, 9, 5);
+    spiral(g, 24, 24, 1.5, 17, 2.6, 3, 0x7a78c8, 0.9, 0.3);
+    spiral(g, 24, 24, 2, 16, 2.6, 1.5, 0xffffff, 0.9, 0.55);
+    g.fillStyle(0x6a68b8, 1);    g.fillCircle(24, 24, 2.4);
+    g.fillStyle(0xffffff, 0.9);  g.fillRect(9, 36, 2, 2); g.fillRect(37, 10, 2, 2);
+  }
+  function drawShimmerpoolTile(g) {
+    g.fillStyle(0x000000, 0.28); g.fillEllipse(24, 42, 40, 8);
+    g.fillStyle(0x5d6a7a, 1);    g.fillRoundedRect(5, 20, 38, 22, 8);          // stone basin (solid block)
+    g.fillStyle(0x8e9db0, 1);    g.fillRoundedRect(6, 12, 36, 24, 10);
+    g.fillStyle(0xb9c8da, 1);    g.fillRoundedRect(8, 11, 32, 8, 4);
+    g.fillStyle(0x2f9ad8, 1);    g.fillRoundedRect(10, 14, 28, 18, 8);          // water surface
+    g.fillStyle(0x62c8f2, 1);    g.fillRoundedRect(11, 15, 26, 14, 7);
+    g.fillStyle(0xbdf0ff, 0.7);  g.fillEllipse(20, 20, 14, 5);
+    g.lineStyle(1.2, 0xffffff, 0.8); g.strokeEllipse(25, 24, 14, 6); g.strokeEllipse(25, 24, 6, 2.6);
+    g.fillStyle(0xffffff, 1);                                                     // glitter
+    [[16, 18], [31, 20], [22, 27], [34, 27]].forEach(p => {
+      g.fillRect(p[0] - 0.7, p[1] - 2.5, 1.4, 5); g.fillRect(p[0] - 2.5, p[1] - 0.7, 5, 1.4);
+    });
+    g.lineStyle(1.5, 0xfff0c8, 0.55);                                             // heat haze wobble
+    for (let k = 0; k < 3; k++) {
+      const x = 15 + k * 9;
+      g.beginPath(); g.moveTo(x, 12);
+      g.lineTo(x + 2.5, 8); g.lineTo(x - 2, 4); g.lineTo(x + 2, 0.5); g.strokePath();
+    }
+    g.fillStyle(0xfff0c8, 0.18); g.fillEllipse(24, 7, 34, 12);
+  }
+  function drawConfused(g) {
+    spiral(g, 8, 9, 0.8, 5.5, 1.8, 1.6, 0xffffff, 1, 0);
+    g.fillStyle(0xffe34a, 1);
+    [[3, 3], [13, 4], [12, 13]].forEach(p => { g.fillRect(p[0] - 0.5, p[1] - 1.8, 1, 3.6); g.fillRect(p[0] - 1.8, p[1] - 0.5, 3.6, 1); });
+  }
+  function drawMirageTower(g, col) {
+    g.fillStyle(0x000000, 0.12); g.fillEllipse(24, 42, 40, 10);
+    g.fillStyle(0x8a90a3, 0.35); g.fillRoundedRect(6, 26, 36, 18, 6);            // ghostly half-built base
+    g.fillStyle(0xd6c8a0, 0.45); g.fillRoundedRect(7, 22, 34, 6, 3);
+    g.lineStyle(1.5, 0xffffff, 0.6); g.strokeRoundedRect(6, 26, 36, 18, 6);
+    g.fillStyle(0xcdbc90, 0.4);  g.fillRoundedRect(14, 13, 20, 13, 2);           // unfinished walls
+    g.fillStyle(0xcdbc90, 0.4);  g.fillRect(14, 8, 5, 5); g.fillRect(29, 10, 5, 3);
+    g.lineStyle(1, 0xffffff, 0.55);
+    g.strokeRoundedRect(14, 13, 20, 13, 2); g.strokeRect(14, 8, 5, 5);
+    g.lineBetween(14, 3, 14, 8); g.lineBetween(19, 1, 19, 8);                   // dashed scaffolding
+    for (let y = 17; y < 26; y += 3) g.lineBetween(15, y, 33, y);
+    g.fillStyle(0xffffff, 0.35);                                                // shimmer streaks
+    g.fillRect(8, 31, 12, 1.5); g.fillRect(26, 36, 12, 1.5); g.fillRect(16, 19, 10, 1.5);
+    g.fillStyle(0xfff0c8, 0.6); g.fillRect(36, 5, 2, 2); g.fillRect(9, 12, 1.5, 1.5);
+  }
+  function drawVertigoTower(g, col) {
+    plinth(g, 0xb4aef0);
+    g.fillStyle(0x8f95c0, 1); g.fillRoundedRect(14, 12, 20, 16, 3);
+    g.fillStyle(0xc4cbf0, 1); g.fillRect(16, 12, 6, 16);
+    g.fillStyle(0x7a74c0, 1); g.fillTriangle(10, 14, 38, 14, 24, 0);
+    g.fillStyle(0xb8d8ff, 1); g.fillTriangle(10, 14, 24, 14, 24, 0);
+    g.fillStyle(0xb8d8ff, 1); g.fillRect(10, 13, 28, 2);
+    g.fillStyle(0xe6e0ff, 0.5); g.fillCircle(24, 3, 5);
+    g.fillStyle(0xffffff, 1); g.fillCircle(24, 3, 2.4);
+    g.fillStyle(0x4a4890, 1); g.fillCircle(24, 21, 6.5);                         // spiral orb
+    g.fillStyle(0xcfe0ff, 1); g.fillCircle(24, 21, 5);
+    spiral(g, 24, 21, 0.8, 4.4, 1.6, 1.3, 0x5a58b0, 1, 0);
+  }
+  function drawVertigoProj(g) {
+    g.fillStyle(0xc4d4fa, 0.35); g.fillCircle(7, 7, 7);
+    g.fillStyle(0xe6ecff, 1);    g.fillCircle(7, 7, 5);
+    spiral(g, 7, 7, 0.6, 4.2, 1.6, 1.3, 0x6a68b8, 1, 0.5);
+  }
+  function drawVertigoIcon(g) {
+    spiral(g, 20, 20, 1.5, 11, 2.2, 3.5, 0x4a4890, 1, 0.2);
+    spiral(g, 20, 20, 1.5, 11, 2.2, 2, 0xffffff, 1, 0.2);
+  }
+
   EL.makeTextures = function (scene) {
     make(scene, 'fx_bleed', 16, 16, drawBleed);
+    make(scene, 'fx_confused', 16, 16, drawConfused);
+    make(scene, 'tile_vertigo', T, T, drawVertigoTile);
+    make(scene, 'tile_shimmerpool', T, T, drawShimmerpoolTile);
     make(scene, 'fx_sandstorm', 128, 128, g => {
       for (let r = 0; r < 3; r++) {
         const rad = 54 - r * 8;
@@ -1077,7 +1166,9 @@ window.EL = window.EL || {};
       });
     }
 
-    if (id !== 'sand') redo('tower_' + id, T, T, g => {
+    if (id === 'mirage') redo('tower_mirage', T, T, g => drawMirageTower(g, col));
+    if (id === 'vertigo') redo('tower_vertigo', T, T, g => drawVertigoTower(g, col));
+    if (id !== 'sand' && id !== 'mirage' && id !== 'vertigo') redo('tower_' + id, T, T, g => {
       plinth(g, col);
       g.fillStyle(0x6d7284, 1); g.fillRoundedRect(14, 12, 20, 16, 3);
       g.fillStyle(0x8a90a3, 1); g.fillRect(16, 12, 6, 16);
@@ -1095,6 +1186,7 @@ window.EL = window.EL || {};
     });
 
     redo('proj_' + id, 14, 14, g => {
+      if (id === 'vertigo') { drawVertigoProj(g); return; }
       g.fillStyle(col, 0.35); g.fillCircle(7, 7, 7);
       g.fillStyle(col, 1); g.fillCircle(7, 7, 5);
       g.fillStyle(light, 1); g.fillCircle(8, 8, 2.2);
@@ -1109,6 +1201,14 @@ window.EL = window.EL || {};
       g.fillStyle(col, 0.55); g.fillCircle(20, 20, 12);
       g.lineStyle(2, 0xffffff, 0.8); g.strokeCircle(20, 20, 16);
       if (id === 'illusion') { drawIllusionIcon(g, col); return; }
+      if (id === 'vertigo') { drawVertigoIcon(g); return; }
+      if (id === 'shimmerpool') {
+        g.fillStyle(0xffffff, 1); g.fillCircle(20, 23, 6); g.fillTriangle(14.3, 21, 25.7, 21, 20, 10);   // drop
+        g.fillStyle(0x62c8f2, 1); g.fillCircle(20, 23, 4.6); g.fillTriangle(15.4, 21.2, 24.6, 21.2, 20, 12.5);
+        g.fillStyle(0xfff0c8, 0.9); g.fillRect(28, 11, 1.5, 6); g.fillRect(25.8, 13.2, 6, 1.5);
+        g.lineStyle(1.5, 0xfff0c8, 0.8); g.beginPath(); g.moveTo(12, 32); g.lineTo(15, 30); g.lineTo(18, 32); g.lineTo(21, 30); g.lineTo(24, 32); g.lineTo(28, 30); g.strokePath();
+        return;
+      }
       if (id === 'mist') {
         g.fillStyle(0xe8f2fa, 0.9); g.fillCircle(14, 22, 6); g.fillCircle(21, 17, 7); g.fillCircle(28, 21, 6); g.fillRoundedRect(10, 21, 23, 7, 3);
         g.fillStyle(0xb4c8d8, 0.9); g.fillRoundedRect(8, 29, 24, 3, 1.5); g.fillRoundedRect(14, 34, 20, 3, 1.5);
@@ -1224,6 +1324,8 @@ window.EL = window.EL || {};
     if (id === 'river') { redo(tkey, T, T, drawRiver); return; }
     if (id === 'gateway') { redo(tkey, T, T, drawGateway); return; }
     if (id === 'illusion') { redo(tkey, T, T, drawIllusionTile); return; }
+    if (id === 'vertigo') { redo(tkey, T, T, drawVertigoTile); return; }
+    if (id === 'shimmerpool') { redo(tkey, T, T, drawShimmerpoolTile); return; }
     if (id === 'spring') {
       redo(tkey, T, T, g => {
         g.fillStyle(0x000000, 0.25); g.fillEllipse(24, 41, 42, 8);
