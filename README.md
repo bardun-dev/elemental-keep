@@ -13,7 +13,8 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
 | **Minions** | The raiders. They come only when you call the wave. | — |
 
 - A **Mage Tower** does nothing until you infuse an element into it. It becomes a Water, Air,
-  Earth, Fire or Aether Mage Tower, and can then be upgraded twice with Matter.
+  Earth, Fire or Aether Mage Tower, and can then be upgraded twice with Matter. Upgrades only add HP (+50% per level):
+  how hard a tower hits, how far and how fast comes only from its elements.
 - **Structures cost Elemental Matter only**, the Core included; elements cost Elemental Power.
 - The **Core** (4x4) reaches level 2 when you pick a base element and click it: that element becomes the
   Core's **type** (80 Matter). For level 3 (180 Matter, no Power) click it with a second base

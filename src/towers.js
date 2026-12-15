@@ -7,14 +7,14 @@ EL.Towers = {
   stats(b) {
     const d = b && b.form;
     if (!d) return null;
-    const L = (b.level || 1) - 1;
     return {
       inert: !!d.inert,
-      damage: (d.damage || 0) * (1 + 0.5 * L),
-      range: d.inert ? 0 : (d.range || 0) * (1 + 0.1 * L),
-      rate: Math.max(50, (d.rate || 1000) * (1 - 0.08 * L)),
-      burn: (d.burn || 0) * (1 + 0.5 * L),
-      aura: d.inert ? 0 : (d.aura || 0) * (1 + 0.5 * L),
+      damage: d.damage || 0,
+      range: d.inert ? 0 : (d.range || 0),
+      rate: Math.max(50, d.rate || 1000),
+      burn: d.burn || 0,
+      bleed: d.bleed || 0,
+      aura: d.inert ? 0 : (d.aura || 0),
       auraBlind: d.inert ? 0 : (d.auraBlind || 0)
     };
   },
@@ -145,7 +145,7 @@ EL.Towers = {
       splash: d.splash || 0, groundOnly: !d.hitsAir, airBonus: d.airBonus || 1,
       slow: d.slow || 0, slowTime: d.slowTime || 0,
       burn: st.burn || 0, burnTime: d.burnTime || 0,
-      bleed: d.bleed || 0, bleedTime: d.bleedTime || 0, bleedStacks: d.bleedStacks || 1,
+      bleed: st.bleed || 0, bleedTime: d.bleedTime || 0, bleedStacks: d.bleedStacks || 1,
       chain: d.chain || 0, chainRange: d.chainRange || 0,
       push: d.push || 0, pushDir: d.pushDir || 'away', sx: b.x, sy: b.y
     };

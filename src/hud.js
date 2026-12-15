@@ -349,7 +349,7 @@ window.EL = window.EL || {};
             }
             if (fd.compound && fd.recipe) lines.push('Recipe: ' + elName(fd.recipe[0]) + ' + ' + elName(fd.recipe[1]));
             lines.push(EL.Hud.matchText(fe));
-            const bl = EL.Hud.bleedText(b.form); if (bl) lines.push(bl);
+            const bl = EL.Hud.bleedText(st && st.bleed > 0 ? Object.assign({}, b.form, { bleed: st.bleed, bleedTime: st.bleedTime != null ? st.bleedTime : b.form.bleedTime, bleedStacks: st.bleedStacks != null ? st.bleedStacks : b.form.bleedStacks }) : b.form); if (bl) lines.push(bl);
             const pt = EL.Hud.pushText(b.form); if (pt) lines.push(pt);
             if (fd.tile) lines.push('Also placeable on the map');
             if (s.pick && s.pick.cat === 'element') { lines.push(EL.Hud.towerCombineText(scene, fe, s.pick.type, b)); combineWarn = EL.Hud.lastCombineWarn; }
@@ -665,7 +665,8 @@ window.EL = window.EL || {};
     bleedText(o) {
       if (!o || !(o.bleed > 0)) return '';
       const t = Math.round((o.bleedTime || 0) / 100) / 10;
-      return 'Bleeds ' + o.bleed + ' HP/s per hit, stacks x' + (o.bleedStacks || 1) + (t > 0 ? ', ' + t + ' s' : '');
+      const bv = Math.round(o.bleed * 10) / 10;
+      return 'Bleeds ' + bv + ' HP/s per stack, up to ' + (o.bleedStacks || 1) + ' stacks (one per hit)' + (t > 0 ? ', ' + t + ' s' : '');
     },
     blindText(o) {
       if (!o || !(o.blind > 0)) return '';

@@ -799,6 +799,8 @@ All tile-only (`tower: null`), all unlock 0.
 - The tile's stacks and the tower's stack together on one minion (cap = the larger cap; dps = the larger).
 
 ### Bleeding (new tower fields; combat-engineer applies on hit, enemy-engineer ticks it)
+- (2026-12-15, user) Tower level changes nothing in combat (damage, range, rate, aura, burn, bleed): a tower's strength comes from its elements. Upgrades only raise HP (structures.js hpFor).
+- Water Spring + Air has no recipe, by the user's decision.
 - `bleed` (damage/s per stack, 0–20), `bleedTime` (ms, 0–8000), `bleedStacks` (max stacks, 1–10).
 - Each hit adds one stack (up to `bleedStacks`) and refreshes the duration; while bleeding a minion takes
   `bleed × stacks` damage/s, then all stacks end together. Unlike burn (one source, no stacks), bleeding grows with
