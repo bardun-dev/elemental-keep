@@ -229,6 +229,9 @@ EL.SUMMON = {
   // v21: max living Spiritual Gateways per base (each has its own pool of tile.summon energy per home wave).
   // 2 x 15 = 30 energy/wave = a Lodge-2 pool for ~112 EP; a third would out-pace the Lodge (40 at L3) on Power alone.
   gatewayMax: 2,
+  // v25: max living Illusion-style tiles (summonOnly set) per base, counted apart from gatewayMax.
+  // 2 x 16 = 32 energy/wave = 4 Shade Illusions (160 HP, 24 dps total): a cheap screen, well under one real Shade squad.
+  illusionMax: 2,
   // v22: a raid uses the best Lodge's attackEnergy + this share x the second Lodge's attackEnergy (+ tile energy).
   // 0.5: two L3 Lodges = 240 + 120 = 360, not 480. Raid base HP is fixed (raidHpMult/raidCoreHpMult, base 3 beatable
   // with 180), so the second Lodge (90 EM + upgrades) is a margin/speed bonus, not a requirement.

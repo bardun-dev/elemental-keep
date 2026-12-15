@@ -238,15 +238,20 @@ window.EL = window.EL || {};
         const solo = this.baseEnergy() + this.tileBonus();
         this.dynText(272, 580, this.lodgeCount() + ' Lodges: raid energy ' + en + ' (second Lodge +' + Math.max(0, en - solo) + ')', 12, GREY, true);
       }
-      let gw = 0;
+      let gw = 0, il = 0;
       (this.st.structures || []).forEach(b => {
         if (!b || b.dead || b.category !== 'element') return;
         const d = EL.ELEMENT_DEFS && EL.ELEMENT_DEFS[b.type], td = d && d.tile;
-        if (td && td.summon > 0) gw += td.summon;
+        if (td && td.summon > 0) { if (td.summonOnly) il += td.summon; else gw += td.summon; }
       });
       const gmx = EL.SUMMON && EL.SUMMON.gatewayMax;
       if (gmx > 0) gw = Math.min(gw, gmx);
       if (gw > 0) this.dynText(272, 640, 'Gateways: +' + Math.round(gw) + ' energy per home wave', 12, GREY, true);
+      if (EL.Summoner && EL.Summoner.illusionTiles) {
+        il = 0;
+        EL.Summoner.illusionTiles(this.st).forEach(t => { const d = EL.ELEMENT_DEFS && EL.ELEMENT_DEFS[t.type]; if (d && d.tile) il += d.tile.summon || 0; });
+      }
+      if (il > 0) this.dynText(272, 658, 'Illusions: +' + Math.round(il) + ' energy per home wave', 12, GREY, true);
 
       // targets
       const n = this.targets.length;

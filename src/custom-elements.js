@@ -1049,6 +1049,7 @@ EL.CUSTOM_ELEMENTS = [
       "energy": 0,
       "heal": 0,
       "summon": 15,
+      "summonOnly": "",
       "flow": false
     },
     "minion": null
@@ -1114,6 +1115,77 @@ EL.CUSTOM_ELEMENTS = [
       "steal": 0,
       "summonCost": 22,
       "evade": 0.35
+    }
+  },
+  {
+    "id": "illusion",
+    "name": "Illusion",
+    "color": "#b9a3ff",
+    "recipe": [
+      "mirage",
+      "aether"
+    ],
+    "alt": [],
+    "power": 40,
+    "unlock": 0,
+    "desc": "Shimmering copies of shades that defend your base",
+    "strongVs": [
+      "aether"
+    ],
+    "weakVs": [
+      "air"
+    ],
+    "tower": null,
+    "tile": {
+      "name": "Illusion Pool",
+      "kind": "terrain",
+      "power": 0,
+      "desc": "Summons 2 Shade Illusions each home wave",
+      "dps": 0,
+      "dpsMult": {
+        "other": 1
+      },
+      "dpsFlyers": false,
+      "slow": 0,
+      "slowMult": {
+        "other": 1
+      },
+      "slowFlyers": false,
+      "hp": 80,
+      "resist": {},
+      "passBy": [],
+      "push": 0,
+      "pushDir": "away",
+      "pushFlyers": false,
+      "blind": 0,
+      "blindFlyers": false,
+      "discount": 0,
+      "discountRadius": 0,
+      "discountFor": "water",
+      "discountTiles": false,
+      "area": 0,
+      "thorns": 0,
+      "energy": 0,
+      "heal": 0,
+      "summon": 20,
+      "summonOnly": "illusion",
+      "flow": false
+    },
+    "minion": {
+      "id": "illusion",
+      "name": "Shade Illusion",
+      "target": "core",
+      "flying": false,
+      "boss": false,
+      "hp": 40,
+      "speed": 40,
+      "damage": 6,
+      "rate": 1000,
+      "size": 16,
+      "score": 0,
+      "steal": 0,
+      "summonCost": 10,
+      "evade": 0
     }
   },
   {

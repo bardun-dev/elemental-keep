@@ -238,6 +238,11 @@ EL.Tech = (function () {
     return out;
   }
   function allPairs(d) { return [d.recipe].concat(d.alt || []); }
+  // v25: summonOnly is a minion id string ('' = summon anything).
+  function normSummonOnly(v) {
+    const s = typeof v === 'string' ? v.trim().toLowerCase() : '';
+    return /^[a-z0-9_]*$/.test(s) ? s : '';
+  }
   function normTile(t, name) {
     if (!t || typeof t !== 'object') return null;
     const kind = t.kind === 'block' ? 'block' : 'terrain';
@@ -270,6 +275,7 @@ EL.Tech = (function () {
       energy: tclamp('energy', t.energy),
       heal: tclamp('heal', t.heal),
       summon: tclamp('summon', t.summon),
+      summonOnly: normSummonOnly(t.summonOnly),
       bleed: tclamp('bleed', t.bleed),
       bleedTime: tclamp('bleedTime', t.bleedTime),
       bleedStacks: tclamp('bleedStacks', t.bleedStacks),
@@ -398,6 +404,7 @@ EL.Tech = (function () {
     if (hasL) {
       if (tl.kind !== 'terrain' && tl.kind !== 'block') return 'Tile kind must be terrain or block';
       if (tl.pushDir !== undefined && pushDirs().indexOf(tl.pushDir) < 0) return 'Bad tile pushDir';
+      if (tl.summonOnly !== undefined && (typeof tl.summonOnly !== 'string' || !/^[a-z0-9_]*$/.test(tl.summonOnly.trim().toLowerCase()))) return 'tile summonOnly must be a minion id';
       if (tl.discountFor !== undefined && !discountForOk(tl.discountFor, map)) return 'tile discountFor must be an element id or a list of them';
       for (const k of ['power', 'dps', 'slow', 'hp', 'push', 'blind', 'discount', 'discountRadius', 'area', 'thorns', 'energy', 'heal', 'summon', 'bleed', 'bleedTime', 'bleedStacks', 'bleedEvery']) {
         const v = tl[k], l = tlim(k);
@@ -569,6 +576,7 @@ EL.Tech = (function () {
     const t = s.tile || {};
     if (t[k] !== undefined) return t[k];
     if (k === 'pushDir') return 'away';
+    if (k === 'summonOnly') return '';
     if (k === 'pushFlyers') return true;
     if (k === 'discountFor') return 'water';
     if (k === 'passBy') return [];
@@ -640,6 +648,10 @@ EL.Tech = (function () {
         if (t[k] !== undefined && !!t[k] !== snapTile(s, k)) out[k] = !!t[k];
       }
       if (t.pushDir !== undefined && t.pushDir !== snapTile(s, 'pushDir')) out.pushDir = t.pushDir;
+      if (t.summonOnly !== undefined) {
+        const v = normSummonOnly(t.summonOnly);
+        if (v !== snapTile(s, 'summonOnly')) out.summonOnly = v;
+      }
       if (t.discountFor !== undefined && discountForOk(t.discountFor)) {
         const v = discountForId(t.discountFor);
         if (!same(v, snapTile(s, 'discountFor'))) out.discountFor = v;
@@ -812,6 +824,7 @@ EL.Tech = (function () {
       if (tile.bleedEvery === undefined) tile.bleedEvery = 1000;
       tile.flow = !!tile.flow;
       tile.pushDir = normDir(tile.pushDir);
+      tile.summonOnly = normSummonOnly(tile.summonOnly);
       if (tile.pushFlyers === undefined) tile.pushFlyers = true;
     }
     return {

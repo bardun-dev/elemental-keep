@@ -147,6 +147,7 @@ EL.Summoner = {
     };
     a.shadow = scene.add.image(x, y + d.size * 0.6, 'shadow').setScale(d.size / 14, 1).setDepth(y - 1);
     a.sprite = scene.add.image(x, y, scene.textures.exists('enemy_' + type) ? 'enemy_' + type : 'enemy_slime').setDepth(y).setTint(0xa8ffb0);
+    if (d.ghost || type === 'illusion') a.sprite.setAlpha(0.6);
     if (scene.textures.exists('fx_ally')) a.marker = scene.add.image(x, y, 'fx_ally');
     if (scene.textures.exists('fx_summon')) {
       const ring = scene.add.image(x, y, 'fx_summon').setDepth(y + 3000).setAlpha(0.9);
@@ -204,28 +205,37 @@ EL.Summoner = {
   },
 
   // Living Spiritual Gateways (tiles with summon > 0), in placement order, limited by SUMMON.gatewayMax.
-  gateways(state) {
+  _summonTiles(state, only) {
     const out = [];
     for (const t of (state && state.tiles) || []) {
       if (!t || t.dead) continue;
       const d = EL.ELEMENT_DEFS && EL.ELEMENT_DEFS[t.type];
-      if (d && d.tile && d.tile.summon > 0) out.push(t);
+      if (d && d.tile && d.tile.summon > 0 && !!d.tile.summonOnly === only) out.push(t);
     }
-    const max = EL.SUMMON && EL.SUMMON.gatewayMax;
+    const max = EL.SUMMON && EL.SUMMON[only ? 'illusionMax' : 'gatewayMax'];
     return max > 0 ? out.slice(0, max) : out;
   },
+  // Gateways: summoning tiles WITHOUT summonOnly (use the Lodge army).
+  gateways(state) { return this._summonTiles(state, false); },
+  // Illusion-style tiles: summonOnly set, capped by SUMMON.illusionMax.
+  illusionTiles(state) { return this._summonTiles(state, true); },
 
-  // Total Gateway energy left (for the info panel).
+  // Total Gateway energy left (for the info panel). Excludes illusion tiles.
   gatewayEnergy(state) {
     let sum = 0;
     for (const g of this.gateways(state)) sum += Math.max(0, g.summonEnergy || 0);
+    return sum;
+  },
+  illusionEnergy(state) {
+    let sum = 0;
+    for (const g of this.illusionTiles(state)) sum += Math.max(0, g.summonEnergy || 0);
     return sum;
   },
 
   startGateways(scene) {
     const s = scene.state;
     for (const t of (s.tiles || [])) { t.summonEnergy = 0; t.summonTimer = 0; t.summonIdx = 0; }
-    for (const g of this.gateways(s)) {
+    for (const g of this.gateways(s).concat(this.illusionTiles(s))) {
       g.summonEnergy = EL.ELEMENT_DEFS[g.type].tile.summon;
       g.summonTimer = 600;
       g.summonIdx = 0;
@@ -234,13 +244,16 @@ EL.Summoner = {
 
   updateGateways(scene, dt) {
     const s = scene.state, iv = this.cfg().interval || 2500;
-    for (const g of this.gateways(s)) {
-      if (!(g.summonEnergy > 0) || !s.army.length) continue;
+    for (const g of this.gateways(s).concat(this.illusionTiles(s))) {
+      const only = EL.ELEMENT_DEFS[g.type].tile.summonOnly;
+      if (!(g.summonEnergy > 0) || (!only && !s.army.length)) continue;
       g.summonTimer -= dt;
       if (g.summonTimer > 0) continue;
       g.summonTimer = iv;
       let type = null;
-      for (let k = 0; k < s.army.length; k++) {
+      if (only) {
+        if (EL.MINIONS[only] && this.armyCost(only) <= g.summonEnergy) type = only;
+      } else for (let k = 0; k < s.army.length; k++) {
         const t = s.army[((g.summonIdx || 0) + k) % s.army.length];
         if (this.armyCost(t) <= g.summonEnergy && this.canUse(scene, t) === true) { type = t; g.summonIdx = ((g.summonIdx || 0) + k + 1) % s.army.length; break; }
       }

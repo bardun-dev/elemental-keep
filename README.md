@@ -71,6 +71,7 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
 | Earth + Aether | Grass | — | Grass: +1 Summoner energy per tile |
 | Aether + Water | Water Spring | — | Water Spring: placing or infusing water elements (water and every compound made with water) within 2 tiles costs 30% less Power (a combine counts when its result is made with water, e.g. Fire added to a Water Spring tile to make a Hot Spring) |
 | Air + Aether | Mirage | — | Mirage Field: blinds walkers for 4 s, no damage |
+| Mirage + Aether | Illusion | — | Illusion Pool: in home defence only, summons 2 Shade Illusions next to itself each wave (20 energy, no Lodge needed; at most 2 pools work). A Shade Illusion is a see-through Aether Shade: 40 HP, 6 damage, costs 10 |
 | Grass + Air (or Dust + Aether, or Mirage + Earth) | Pollen | — | Like Dust, but reaches 1 cell around the tile (3x3) |
 | Grass + Water (or Water Spring + Earth) | Moss | — | Tiles using Water or Grass within 2 cells cost 30% less |
 | Grass + Fire (or Sand + Aether, or Sunbeam + Earth) | Cactus | — | Weak barrier; minions that hit it take 8 damage |

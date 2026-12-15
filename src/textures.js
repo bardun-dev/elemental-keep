@@ -105,6 +105,48 @@ window.EL = window.EL || {};
     g.fillStyle(0xffffff, 1); g.fillRect(40, 8, 2, 2); g.fillRect(6, 38, 2, 2); g.fillRect(8, 10, 1.5, 1.5);
   }
 
+  // --- v25 Illusion: mirror pool tile, ghost shade, icon ---
+  function drawIllusionTile(g) {
+    g.fillStyle(0x5b4a8a, 1);   g.fillCircle(24, 24, 23);
+    g.fillStyle(0xcdb8ff, 1);   g.fillCircle(24, 24, 21);
+    g.fillStyle(0x8f6fe0, 1);   g.fillCircle(24, 24, 18);
+    g.fillStyle(0x3b2a78, 1);   g.fillEllipse(24, 24, 28, 34);
+    g.fillStyle(0xb9a0ff, 0.9); g.fillEllipse(24, 24, 24, 30);
+    g.fillStyle(0xe9deff, 0.85); g.fillEllipse(24, 24, 16, 22);
+    g.lineStyle(1, 0xffffff, 0.7); g.strokeEllipse(24, 24, 26, 32);
+    // faint shade silhouettes inside the mirror
+    g.fillStyle(0x4a3590, 0.45);
+    g.fillCircle(17, 20, 4); g.fillRect(13, 20, 8, 8); g.fillTriangle(13, 27, 17, 27, 14, 32); g.fillTriangle(17, 27, 21, 27, 19, 32);
+    g.fillStyle(0x4a3590, 0.3);
+    g.fillCircle(31, 25, 4); g.fillRect(27, 25, 8, 8); g.fillTriangle(27, 32, 31, 32, 28, 37); g.fillTriangle(31, 32, 35, 32, 33, 37);
+    // shimmer streaks and sparkles
+    g.lineStyle(1.5, 0xffffff, 0.75);
+    g.beginPath(); g.moveTo(14, 12); g.lineTo(22, 8); g.strokePath();
+    g.beginPath(); g.moveTo(30, 40); g.lineTo(36, 34); g.strokePath();
+    g.fillStyle(0xffffff, 1); g.fillRect(38, 10, 2, 2); g.fillRect(8, 36, 2, 2); g.fillRect(24, 14, 1.5, 1.5);
+  }
+  function drawIllusionMinion(g) {
+    g.fillStyle(0xe6d4ff, 0.15); g.fillCircle(17, 15, 16);
+    g.fillStyle(0xcdb2f2, 0.6); g.fillCircle(17, 12, 10); g.fillRect(7, 12, 20, 15);
+    g.fillTriangle(7, 26, 14, 26, 8, 35); g.fillTriangle(13, 26, 22, 26, 17, 35); g.fillTriangle(21, 26, 27, 26, 26, 35);
+    g.fillStyle(0xeadbff, 0.65); g.fillCircle(17, 13, 7);
+    g.fillStyle(0x7a5cb0, 0.8); g.fillEllipse(17, 14, 11, 9);
+    g.fillStyle(0xffffff, 0.95); g.fillCircle(14, 14, 1.8); g.fillCircle(20, 14, 1.8);
+    // dashed flickering outline
+    g.lineStyle(1.5, 0xffffff, 0.85);
+    for (let a = 0; a < 6.28; a += 0.9) { g.beginPath(); g.arc(17, 12, 10.5, a, a + 0.5); g.strokePath(); }
+    g.lineBetween(6.5, 14, 6.5, 18); g.lineBetween(6.5, 22, 6.5, 26); g.lineBetween(27.5, 14, 27.5, 18); g.lineBetween(27.5, 22, 27.5, 26);
+    g.lineBetween(7, 30, 8.5, 34); g.lineBetween(15, 31, 17, 34); g.lineBetween(25, 30, 26, 34);
+  }
+  function drawIllusionIcon(g, col) {
+    g.fillStyle(0xe9deff, 1); g.fillEllipse(20, 19, 15, 21);
+    g.fillStyle(0x6b4fc0, 1); g.fillEllipse(20, 19, 12, 18);
+    g.fillStyle(0xcdb8ff, 0.9); g.fillCircle(20, 16, 3.5); g.fillRect(16.5, 16, 7, 6);
+    g.fillTriangle(16.5, 21, 20, 21, 17, 25); g.fillTriangle(20, 21, 23.5, 21, 22.5, 25);
+    g.lineStyle(1.5, 0xffffff, 0.9); g.beginPath(); g.moveTo(12, 13); g.lineTo(16, 8); g.strokePath();
+    g.fillStyle(0xffffff, 1); g.fillRect(28, 26, 2, 2); g.fillRect(10, 27, 1.5, 1.5);
+  }
+
   // --- v22 Mist tile and bleed icon ------------------------------------------
   function drawMist(g) {
     g.fillStyle(0xc8d8e6, 0.14); g.fillCircle(24, 24, 24);
@@ -182,6 +224,7 @@ window.EL = window.EL || {};
     make(scene, 'tile_river', T, T, drawRiver);
     make(scene, 'tile_river_still', T, T, drawRiverStill);
     make(scene, 'tile_gateway', T, T, drawGateway);
+    make(scene, 'tile_illusion', T, T, drawIllusionTile);
 
     // --- ground tiles -----------------------------------------------------
     const grass = [[0x3b6b38, 0x44793f, 0x528a4a], [0x386634, 0x40743b, 0x4c8445]];
@@ -659,6 +702,7 @@ window.EL = window.EL || {};
       g.fillStyle(0x9b9488, 1); g.fillCircle(14, 30, 3); g.fillCircle(30, 12, 2.5);
       g.fillStyle(0x7dff8a, 1); g.fillRect(13, 15, 6, 4); g.fillRect(25, 15, 6, 4);
     });
+    make(scene, 'enemy_illusion', 34, 36, drawIllusionMinion);
     make(scene, 'enemy_shade', 34, 36, g => {
       g.fillStyle(0xc77dff, 0.2); g.fillCircle(17, 15, 16);
       g.fillStyle(0x5d2a91, 1); g.fillCircle(17, 12, 10); g.fillRect(7, 12, 20, 15);
@@ -769,7 +813,7 @@ window.EL = window.EL || {};
 
   // Generic minion texture 'enemy_<id>' (never overwrites the hand-drawn built-ins).
   EL.makeMinionTexture = function (scene, id, color, size, flying) {
-    if (['slime', 'wisp', 'imp', 'golem', 'shade', 'grass', 'spring', 'sand', 'steam', 'dust', 'mirage'].indexOf(id) >= 0) return;
+    if (['slime', 'wisp', 'imp', 'golem', 'shade', 'grass', 'spring', 'sand', 'steam', 'dust', 'mirage', 'illusion'].indexOf(id) >= 0) return;
     const col = typeof color === 'string' ? parseInt(color.replace('#', ''), 16) : (color | 0);
     const mix = (c, t, a) => {
       const r = (c >> 16) & 255, gg = (c >> 8) & 255, b = c & 255;
@@ -1064,6 +1108,7 @@ window.EL = window.EL || {};
       g.fillStyle(0x000000, 0.22); g.fillCircle(20, 22, 12);
       g.fillStyle(col, 0.55); g.fillCircle(20, 20, 12);
       g.lineStyle(2, 0xffffff, 0.8); g.strokeCircle(20, 20, 16);
+      if (id === 'illusion') { drawIllusionIcon(g, col); return; }
       if (id === 'mist') {
         g.fillStyle(0xe8f2fa, 0.9); g.fillCircle(14, 22, 6); g.fillCircle(21, 17, 7); g.fillCircle(28, 21, 6); g.fillRoundedRect(10, 21, 23, 7, 3);
         g.fillStyle(0xb4c8d8, 0.9); g.fillRoundedRect(8, 29, 24, 3, 1.5); g.fillRoundedRect(14, 34, 20, 3, 1.5);
@@ -1178,6 +1223,7 @@ window.EL = window.EL || {};
     if (id === 'hotspring') { redo(tkey, T, T, drawHotspring); return; }
     if (id === 'river') { redo(tkey, T, T, drawRiver); return; }
     if (id === 'gateway') { redo(tkey, T, T, drawGateway); return; }
+    if (id === 'illusion') { redo(tkey, T, T, drawIllusionTile); return; }
     if (id === 'spring') {
       redo(tkey, T, T, g => {
         g.fillStyle(0x000000, 0.25); g.fillEllipse(24, 41, 42, 8);

@@ -747,6 +747,22 @@ All tile-only (`tower: null`), all unlock 0.
   (balance-designer). Added to the defence energy (home) **and** to the raid attack energy (lead, RaidScene).
 - Lodge screen shows the bonus ("Energy 100 + 6 from Grass/Wheat").
 
+## v25: Illusion (Mirage + Aether)
+- Mirage is tile-only, so **Illusion** (`illusion`, recipe `['mirage','aether']`) is a **tile only** (terrain): a
+  Mirage Field + Aether. Core gate as usual (Air or Aether level 2+ Core allows Mirage's family).
+- It works like a Spiritual Gateway, home defence only (never in raids), but it does not use the Lodge army: new tile
+  field **`summonOnly`** (a minion id, default `''`). A summoning tile with `summonOnly` set spends its own `summon`
+  energy per home wave on that minion only, ignoring the army and `canUse`.
+- **Shade Illusion** (`illusion.minion`, id `illusion`): a translucent copy of the Aether Shade — much weaker and
+  cheaper. Never offered in the Lodge (canUse needs a level 3 Illusion Core, which doesn't exist; cleanArmy drops it).
+  Starting numbers (balance-designer): like Shade (target core, speed 40, size 16) but hp 40, damage 6, rate 1000,
+  summonCost **10**, score 0. Tile "Illusion Pool": summon **20** per home wave (2 illusions), summonOnly 'illusion'.
+  (balance-designer: at cost 10 an illusion is ~15% worse per energy than a Shade; illusionMax 2.)
+- Caps: `EL.SUMMON.gatewayMax` counts only summoning tiles **without** `summonOnly`; new `EL.SUMMON.illusionMax`
+  (balance-designer, e.g. 2) caps tiles **with** `summonOnly`.
+- UI: panel "Summons Shade Illusions: N energy per home wave (each costs C)"; Dev Mode tile field summonOnly (select
+  of minion ids + none); Lodge line counts illusion energy separately.
+
 ## v24: Mirage Core replaces the Dust Core (user's request)
 - `EL.CORE_TYPES_L3` = grass, spring, sand, steam, **mirage** (dust removed). A level 2 **Air** Core + Aether or a
   level 2 **Aether** Core + Air becomes a level 3 Mirage Core. Earth + Air no longer upgrades a Core (refused with the

@@ -690,7 +690,13 @@ window.EL = window.EL || {};
         p.push('Heals allies ' + Math.round(td.heal * 10) / 10 + ' HP/s ' +
           (td.area > 0 ? 'within ' + Math.round(td.area) + ' cell' + (Math.round(td.area) === 1 ? '' : 's') : 'on this tile'));
       }
-      if (td.summon > 0) {
+      if (td.summon > 0 && td.summonOnly) {
+        let mn = EL.MINIONS && EL.MINIONS[td.summonOnly];
+        if (!mn) for (const k in (EL.ELEMENT_DEFS || {})) { const m = EL.ELEMENT_DEFS[k].minion; if (m && m.id === td.summonOnly) { mn = m; break; } }
+        const c = EL.Summoner && EL.Summoner.armyCost ? EL.Summoner.armyCost(td.summonOnly) : (mn && mn.summonCost) || 0;
+        const im = EL.SUMMON && EL.SUMMON.illusionMax;
+        p.push('Summons ' + ((mn && mn.name) || td.summonOnly) + 's: ' + Math.round(td.summon) + ' energy per home wave (each costs ' + c + ')' + (im ? ', max ' + im + ' work' : ''));
+      } else if (td.summon > 0) {
         const gm = EL.SUMMON && EL.SUMMON.gatewayMax;
         p.push('Summons your army: ' + Math.round(td.summon) + ' energy per wave (home only)' + (gm ? ', max ' + gm + ' total' : ''));
       }

@@ -736,6 +736,19 @@ window.EL = window.EL || {};
       r.appendChild(field('Heal allies (0..' + LHL.max + ' HP/s, uses Area)', tf.heal));
       r.appendChild(field('Summon energy per wave (0..' + LSM.max + ', Gateway)', tf.summon));
       box.appendChild(r);
+      tf.summonOnly = mk('select');
+      const soIds = Object.keys(EL.MINIONS || {});
+      Object.keys(EL.ELEMENT_DEFS || {}).forEach(k => { const m = EL.ELEMENT_DEFS[k].minion; if (m && m.id && soIds.indexOf(m.id) < 0) soIds.push(m.id); });
+      tf.summonOnly.appendChild(mk('option', { value: '', text: 'none (summons your army)' }));
+      soIds.forEach(id => {
+        const mn = (EL.MINIONS || {})[id];
+        const o = mk('option', { value: id, text: (mn && mn.name) || id });
+        if (t.summonOnly === id) o.selected = true; tf.summonOnly.appendChild(o);
+      });
+      tf.summonOnlyOrig = t.summonOnly;
+      r = mk('div', { className: 'row' });
+      r.appendChild(field('Summon only (Illusion: one minion kind)', tf.summonOnly));
+      box.appendChild(r);
       const fw = cbox('Flows (River)', t.flow); tf.flow = fw.cb; tf.flowOrig = t.flow; box.appendChild(fw.l);
       tf.pushC = this.pushControls(box, t, 'tile', EL.TECH_TILE_LIMITS && EL.TECH_TILE_LIMITS.push, field, num, true);
 
@@ -829,6 +842,8 @@ window.EL = window.EL || {};
         const v = Math.round(cl(inp, lm2.min, lm2.max));
         if (v > 0 || o !== undefined) tile[k] = v;
       });
+      if (tf.summonOnly.value) tile.summonOnly = tf.summonOnly.value;
+      else if (tf.summonOnlyOrig) tile.summonOnly = '';
       Object.assign(tile, this.readPush(tf.pushC));
       if (block) {
         tile.hp = Math.round(clamp(tf.hp, LH, 80));
