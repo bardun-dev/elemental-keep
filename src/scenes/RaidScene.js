@@ -24,7 +24,9 @@ EL.RaidScene = class extends Phaser.Scene {
     const lv = lodge ? lodge.level : 1;
     // v17: Grass/Wheat tiles at home add Summoner energy to raids too.
     const tileBonus = EL.Summoner && EL.Summoner.tileEnergy ? (EL.Summoner.tileEnergy(home) || 0) : 0;
-    const energy = EL.SUMMON.attackEnergy[Math.min(lv, EL.SUMMON.attackEnergy.length) - 1] + tileBonus;
+    // v22: up to 2 Lodges; EL.Summoner.raidEnergy adds a share of the second one (and the tile bonus).
+    const energy = EL.Summoner && EL.Summoner.raidEnergy ? EL.Summoner.raidEnergy(home)
+      : EL.SUMMON.attackEnergy[Math.min(lv, EL.SUMMON.attackEnergy.length) - 1] + tileBonus;
     const army = (home.army && home.army.length ? home.army : EL.SUMMON.defaultArmy).slice();
     const types = army.filter((t, i) => army.indexOf(t) === i);   // unique, in army order
     this.state = {

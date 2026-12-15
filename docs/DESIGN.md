@@ -747,6 +747,50 @@ All tile-only (`tower: null`), all unlock 0.
   (balance-designer). Added to the defence energy (home) **and** to the raid attack energy (lead, RaidScene).
 - Lodge screen shows the bonus ("Energy 100 + 6 from Grass/Wheat").
 
+## v22: Steam recipes, Clay, two Lodges, Generators 1-2-4
+### Recipes (base-builder data; numbers by balance-designer)
+| Recipe | Result (id) | Where | Effect |
+|---|---|---|---|
+| Steam + Fire | Hot Spring (existing) | — | new `alt` `['steam','fire']` |
+| Fire + Water + Earth: Steam + Earth, Mud + Fire, Sand + Water | Clay (`clay`) | tower, and tile since v22.1 | projectile that makes minions **bleed** |
+| Steam + Water | Mist (`mist`) | **tile only** (terrain) | blinds walkers **and flyers** within `area` 2 (Dust: own tile; Pollen: 1) |
+| Steam + Aether | Electricity (`electricity`) | **tower only** | high damage, fast attacks, short range |
+
+- Clay's main recipe is `['steam','earth']` with `alt: [['mud','fire'],['sand','water']]` (Sand + Water works on the map: see v22.1). Final numbers: custom-elements.js; Electricity raised to 18 dmg / 500 ms / range 115 by the lead.
+- Tower-only compounds have `tile: null`; tile-only ones `tower: null` (as today).
+
+### Clay tile: Sand + Water (v22.1)
+- Clay gets a tile form so Sand (tile-only) + Water makes Clay on the map; the tower form keeps Steam + Earth and
+  Mud + Fire. `alt` adds `['sand','water']` again. Tile "Clay Pit" (terrain, area 0): sticky (`slow` 0.25, walkers only)
+  and sharp — a walker standing on it gains one bleed stack every `bleedEvery` ms (1000), up to `bleedStacks` 3, each
+  `bleed` 2 HP/s, lasting `bleedTime` 3000 ms after the last stack (so bleeding continues after it walks off).
+  Flyers unaffected. hp 100. Uses the same minion bleed fields (bleedT, bleedStacks, bleedDps, bleedMul = 1).
+- New tile fields `bleed` 0–20, `bleedTime` 0–8000, `bleedStacks` 1–10, `bleedEvery` 250–4000 (EL.TECH_TILE_LIMITS).
+- The tile's stacks and the tower's stack together on one minion (cap = the larger cap; dps = the larger).
+
+### Bleeding (new tower fields; combat-engineer applies on hit, enemy-engineer ticks it)
+- `bleed` (damage/s per stack, 0–20), `bleedTime` (ms, 0–8000), `bleedStacks` (max stacks, 1–10).
+- Each hit adds one stack (up to `bleedStacks`) and refreshes the duration; while bleeding a minion takes
+  `bleed × stacks` damage/s, then all stacks end together. Unlike burn (one source, no stacks), bleeding grows with
+  sustained fire. Hits flyers too if the tower hits air. Tint: dark red while bleeding.
+- Minion fields: `bleedT`, `bleedStacks`, `bleedDps`. Ticks in minions.js next to burn. Elemental matchup applies
+  as for the tower's element (use `EL.matchup(towerElement, e.element)` captured at hit time, or 1 if simpler).
+
+### Two Summoner's Lodges at Core level 3 (balance-designer limit; enemy-engineer + ui-engineer)
+- `EL.STRUCTURES.lodge.limit` = `[0, 1, 2]`.
+- **Home defence:** each living Lodge has its own pool (`defenceEnergy[its level]`, tile energy is added once, to the
+  first Lodge) and summons next to itself from the shared army list.
+- **Raids:** raid energy = the best Lodge's `attackEnergy` + `EL.SUMMON.secondLodgeRaidShare` (0–1, balance-designer)
+  × the second Lodge's `attackEnergy` + tile energy. The Lodge screen [L] opens from any Lodge and shows the total.
+
+### Elemental Generators 1-2-4 and the Core trickle (balance-designer; base-builder if code needs it)
+- `EL.STRUCTURES.generator.limit` = `[1, 2, 4]` (now buildable at Core level 1).
+- `EL.MATTER_RATE` may become an array by Core level (`[l1, l2, l3]`, EM/s, build phase); base-builder makes the
+  Core trickle read `EL.MATTER_RATE[coreLevel-1]` when it is an array, a number otherwise. Rebalance it so a player
+  who builds the Generators ends up roughly where the old economy was at each Core level (old: Core 6/s flat in
+  the build phase, Generators 0/1/2 × 1.5/2.5/3.5 EM/s in both phases), and one who doesn't is a bit poorer.
+  Chosen: `EL.MATTER_RATE = [4.5, 4, 4]` → 6 / 7 / 10 EM/s with all level 1 Generators; 4.5 / 4 / 4 without. Second-Lodge raid share 0.5.
+
 ## v21: Water Spring recipes (Hot Spring, River, Spiritual Gateway, Moss alt)
 All three new compounds are **tile-only** (`tower: null`, `kind: 'terrain'`), like Water Spring. Their costs are
 derived from the recipe as usual. Water Spring + Air is not defined yet (left out on purpose).

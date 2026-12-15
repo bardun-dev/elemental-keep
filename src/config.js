@@ -112,7 +112,12 @@ EL.TECH_TILE_LIMITS = {
   energy: { min: 0, max: 10, step: 1, default: 0 },         // Summoner energy per living tile (Grass 1, Wheat 3)
   // v21 tile fields (flow is a boolean: no limit)
   heal:   { min: 0, max: 30, step: 1, default: 0 },         // HP/s healed to allies within `area` cells (Hot Spring)
-  summon: { min: 0, max: 60, step: 1, default: 0 }          // Gateway: own energy pool per home wave (Lodge: 20/30/40)
+  summon: { min: 0, max: 60, step: 1, default: 0 },         // Gateway: own energy pool per home wave (Lodge: 20/30/40)
+  // v22.1 tile bleed (Clay Pit): same meaning as the tower bleed fields, ticked on walkers standing on the tile
+  bleed:       { min: 0,   max: 20,   step: 1,   default: 0 },    // HP/s per stack
+  bleedTime:   { min: 0,   max: 8000, step: 250, default: 0 },    // ms the bleed lasts after the last stack
+  bleedStacks: { min: 1,   max: 10,   step: 1,   default: 1 },    // max stacks
+  bleedEvery:  { min: 250, max: 4000, step: 250, default: 1000 }  // ms between stacks while standing on the tile
 };
 // v17: compounds allowed on a level-2 Core to make it level 3 (costs levels[2].matter EM, no Power).
 EL.CORE_TYPES_L3 = ['grass', 'spring', 'sand', 'steam', 'dust'];
@@ -134,7 +139,10 @@ EL.START_POWER = 100;
 // v13 pathing: search window (tiles), hazard tile extra cost, A* budget per frame, repath interval (ms).
 EL.PATHING = { window: 4, hazardCost: 3, maxSearchesPerFrame: 4, repathMs: 1500 };
 EL.START_MATTER = 120;
-EL.MATTER_RATE = 6;         // EM/s, build phase only; playtest: 3 was ~1 tower per break and golems won at wave 4
+// v22: Core trickle by Core level [l1,l2,l3], EM/s, build phase only (was flat 6; playtest: 3 was ~1 tower per break and golems won at wave 4).
+// Generators (limit 1/2/4, 1.5 EM/s each at level 1, both phases) make up the rest: all built = 6.0 / 7.0 / 10.0 EM/s
+// (old economy with Generators 0/1/2: 6.0 / 7.5 / 9.0). Without Generators 4.5 / 4 / 4: 25-33% poorer.
+EL.MATTER_RATE = [4.5, 4, 4];
 EL.MAX_LEVEL = 3;
 // Core repair, HP per second during the build phase only (base-builder applies it in Structures.update).
 // 40/s clears a typical run's 100-440 damage in about 3-11 s, so replays do not wear the Core down.
@@ -188,11 +196,11 @@ EL.STRUCTURES = {
     grant: [30, 25, 35],   // v14: was [25, 20, 30]; Conduit is now the only EP source after START_POWER (90 total)
     desc: '+30 Power when built, +25 on level 2, +35 on level 3'
   },
-  // Elemental Generator (v14): 1x1, from Core level 2. Trickle of Matter in BOTH phases (matterRate[L-1] EM/s).
+  // Elemental Generator (v14): 1x1; v22: limit 1/2/4 by Core level (buildable from level 1). Trickle of Matter in BOTH phases (matterRate[L-1] EM/s).
   // Build-phase Core trickle is 6/s, so even 3.5/s is a supplement; level 1 pays back its 70 EM in ~47 s.
   generator: {
     name: 'Elemental Generator', category: 'structure', kind: 'generator', texture: 'generator', size: 1,
-    matter: 70, hp: 220, unlock: 0, upgradeMatter: [55, 90], limit: [0, 1, 2],
+    matter: 70, hp: 220, unlock: 0, upgradeMatter: [55, 90], limit: [1, 2, 4],
     matterRate: [1.5, 2.5, 3.5],
     desc: 'Produces a trickle of Elemental Matter'
   }
@@ -200,7 +208,7 @@ EL.STRUCTURES = {
 // Summoner's Lodge (v11): 2x2, available from Core level 2 (limit 0 at level 1). Army/energy numbers: EL.SUMMON.
 EL.STRUCTURES.lodge = {
   name: "Summoner's Lodge", category: 'structure', kind: 'lodge', texture: 'lodge', size: 2,
-  matter: 90, hp: 350, unlock: 0, upgradeMatter: [70, 110], limit: [0, 1, 1],
+  matter: 90, hp: 350, unlock: 0, upgradeMatter: [70, 110], limit: [0, 1, 2],   // v22: second Lodge at Core level 3
   desc: 'Summons your army: defends automatically, raids other bases [L]'
 };
 EL.STRUCTURE_ORDER = ['mage', 'cistern', 'conduit', 'generator', 'lodge'];
@@ -220,6 +228,10 @@ EL.SUMMON = {
   // v21: max living Spiritual Gateways per base (each has its own pool of tile.summon energy per home wave).
   // 2 x 15 = 30 energy/wave = a Lodge-2 pool for ~112 EP; a third would out-pace the Lodge (40 at L3) on Power alone.
   gatewayMax: 2,
+  // v22: a raid uses the best Lodge's attackEnergy + this share x the second Lodge's attackEnergy (+ tile energy).
+  // 0.5: two L3 Lodges = 240 + 120 = 360, not 480. Raid base HP is fixed (raidHpMult/raidCoreHpMult, base 3 beatable
+  // with 180), so the second Lodge (90 EM + upgrades) is a margin/speed bonus, not a requirement.
+  secondLodgeRaidShare: 0.5,
   interval: 1200,                    // ms between defence summons
   deployInner: 3,                    // raid deploy zone: cells beyond the base bounds expanded by this...
   deployOuter: 7,                    // ...and within the bounds expanded by this
@@ -287,6 +299,9 @@ EL.TECH_LIMITS = {
   slowTime:   { min: 200, max: 4000, step: 100, default: 1500 },
   burn:       { min: 0,   max: 20,   step: 1,   default: 0 },     // dps
   burnTime:   { min: 500, max: 6000, step: 250, default: 2500 },
+  bleed:      { min: 0,   max: 20,   step: 1,   default: 0 },     // v22: dps per stack
+  bleedTime:  { min: 0,   max: 8000, step: 250, default: 0 },     // ms, refreshed by each hit
+  bleedStacks:{ min: 1,   max: 10,   step: 1,   default: 1 },
   chain:      { min: 0,   max: 6,    step: 1,   default: 0 },
   chainRange: { min: 40,  max: 220,  step: 5,   default: 110 },
   minRange:   { min: 0,   max: 120,  step: 5,   default: 0 },

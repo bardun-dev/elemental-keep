@@ -55,7 +55,7 @@ EL.Minions = {
       type, def: d, element: d.element, x, y,
       hp: d.hp * hpScale, maxHp: d.hp * hpScale, speed: d.speed,
       flying: !!d.flying, size: d.size, cd: 0, target: null,
-      slowT: 0, slowAmt: 0, burnT: 0, burnDps: 0, flashT: 0,
+      slowT: 0, slowAmt: 0, burnT: 0, burnDps: 0, bleedT: 0, bleedStacks: 0, bleedDps: 0, bleedMul: 1, flashT: 0,
       bob: Math.random() * 6, dead: false
     };
     e.shadow = scene.add.image(x, y + d.size * 0.6, 'shadow').setScale(d.size / 14, 1).setDepth(y - 1);
@@ -294,6 +294,12 @@ EL.Minions = {
         this.damage(scene, e, e.burnDps * dt / 1000 * EL.matchup('fire', e.element), true);
         if (e.dead) continue;
       }
+      if (e.bleedT > 0) {
+        e.bleedT -= dt;
+        this.damage(scene, e, (e.bleedDps || 0) * (e.bleedStacks || 0) * (e.bleedMul || 1) * dt / 1000, true);
+        if (e.dead) continue;
+        if (e.bleedT <= 0) { e.bleedStacks = 0; e.bleedDps = 0; }
+      }
       let mul = 1;
       if (e.slowT > 0) { e.slowT -= dt; mul = 1 - e.slowAmt; } else e.slowAmt = 0;
 
@@ -302,6 +308,7 @@ EL.Minions = {
       const bc = EL.BLIND || { turn: 500, immune: 1500, bossMult: 0.4 };
       if (e.immuneT > 0) e.immuneT -= dt;
       let dead = false;
+      let onBleed = false;
       const tcell = scene.state.terrain && EL.Elements && EL.Elements.terrainAt ? EL.Structures.tileAt(e.x, e.y) : null;
       if (tcell) {
         const M = this.maxArea();
@@ -321,6 +328,22 @@ EL.Minions = {
               if (e.dead) { dead = true; break; }
               onFire = true;
             }
+            if (td.bleed > 0 && !e.flying) {
+              onBleed = true;
+              const every = td.bleedEvery || 1000;
+              if (e.tileBleedAcc == null) e.tileBleedAcc = every;   // first stack is immediate
+              e.tileBleedAcc += dt;
+              while (e.tileBleedAcc >= every) {
+                e.tileBleedAcc -= every;
+                const on = e.bleedT > 0;
+                const cap = Math.max(on ? (e.bleedCap || 0) : 0, td.bleedStacks || 1);
+                e.bleedCap = cap;
+                e.bleedStacks = Math.min(cap, (on ? e.bleedStacks || 0 : 0) + 1);
+                e.bleedDps = Math.max(on ? e.bleedDps || 0 : 0, td.bleed);
+                e.bleedT = td.bleedTime || 3000;
+                e.bleedMul = on ? (e.bleedMul || 1) : 1;
+              }
+            }
             if (td.push > 0) this.tilePush(scene, e, td, EL.GRID_X + (c + 0.5) * EL.TILE, EL.GRID_Y + (r + 0.5) * EL.TILE, dt, ter);
             // blindness: applied by terrain, then a short immunity
             if (td.blind > 0 && (!e.flying || td.blindFlyers) && !(e.blindT > 0) && !(e.immuneT > 0)) {
@@ -331,6 +354,7 @@ EL.Minions = {
         }
       }
       if (dead || e.dead) continue;
+      if (!onBleed) e.tileBleedAcc = null;
 
       const shoved = this.stepKnock(scene, e, dt);
       let blind = false;
@@ -435,6 +459,7 @@ EL.Minions = {
       if (e.flashT > 0) { e.flashT -= dt; e.sprite.setTint(0xffffff); }
       else if (e.blindGrey) e.sprite.setTint(0x999999);
       else if (e.slowT > 0) e.sprite.setTint(0x8fd0ff);
+      else if (e.bleedT > 0) e.sprite.setTint(0xc0392b);
       else if (e.burnT > 0 || onFire) e.sprite.setTint(0xffb27a);
       else e.sprite.clearTint();
     }

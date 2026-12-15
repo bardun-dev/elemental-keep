@@ -25,6 +25,9 @@ EL.Tech = (function () {
     slowTime: { min: 0, max: 6000, step: 100, default: 0 },
     burn: { min: 0, max: 40, step: 1, default: 0 },
     burnTime: { min: 0, max: 8000, step: 100, default: 0 },
+    bleed: { min: 0, max: 20, step: 1, default: 0 },
+    bleedTime: { min: 0, max: 8000, step: 250, default: 0 },
+    bleedStacks: { min: 1, max: 10, step: 1, default: 1 },
     chain: { min: 0, max: 6, step: 1, default: 0 },
     chainRange: { min: 0, max: 300, step: 5, default: 0 },
     minRange: { min: 0, max: 200, step: 5, default: 0 },
@@ -72,7 +75,11 @@ EL.Tech = (function () {
     thorns: { min: 0, max: 60, step: 1, default: 0 },
     energy: { min: 0, max: 10, step: 1, default: 0 },
     heal: { min: 0, max: 30, step: 1, default: 0 },
-    summon: { min: 0, max: 60, step: 1, default: 0 }
+    summon: { min: 0, max: 60, step: 1, default: 0 },
+    bleed: { min: 0, max: 20, step: 1, default: 0 },
+    bleedTime: { min: 0, max: 8000, step: 250, default: 0 },
+    bleedStacks: { min: 1, max: 10, step: 1, default: 1 },
+    bleedEvery: { min: 250, max: 4000, step: 250, default: 1000 }
   };
   function tlim(k) {
     const L = EL.TECH_TILE_LIMITS && EL.TECH_TILE_LIMITS[k];
@@ -260,6 +267,10 @@ EL.Tech = (function () {
       energy: tclamp('energy', t.energy),
       heal: tclamp('heal', t.heal),
       summon: tclamp('summon', t.summon),
+      bleed: tclamp('bleed', t.bleed),
+      bleedTime: tclamp('bleedTime', t.bleedTime),
+      bleedStacks: tclamp('bleedStacks', t.bleedStacks),
+      bleedEvery: tclamp('bleedEvery', t.bleedEvery),
       flow: !!t.flow
     };
     return out;
@@ -384,7 +395,7 @@ EL.Tech = (function () {
       if (tl.kind !== 'terrain' && tl.kind !== 'block') return 'Tile kind must be terrain or block';
       if (tl.pushDir !== undefined && pushDirs().indexOf(tl.pushDir) < 0) return 'Bad tile pushDir';
       if (tl.discountFor !== undefined && !discountForOk(tl.discountFor, map)) return 'tile discountFor must be an element id or a list of them';
-      for (const k of ['power', 'dps', 'slow', 'hp', 'push', 'blind', 'discount', 'discountRadius', 'area', 'thorns', 'energy', 'heal', 'summon']) {
+      for (const k of ['power', 'dps', 'slow', 'hp', 'push', 'blind', 'discount', 'discountRadius', 'area', 'thorns', 'energy', 'heal', 'summon', 'bleed', 'bleedTime', 'bleedStacks', 'bleedEvery']) {
         const v = tl[k], l = tlim(k);
         if (v === undefined) continue;
         if (typeof v !== 'number' || !isFinite(v) || v < l.min || v > l.max) return 'tile ' + k + ' must be ' + l.min + '-' + l.max;
@@ -514,7 +525,7 @@ EL.Tech = (function () {
     return JSON.stringify(v);
   }
   const same = (a, b) => stable(a) === stable(b);
-  const TILE_NUM = ['power', 'dps', 'slow', 'hp', 'push', 'blind', 'discount', 'discountRadius', 'area', 'thorns', 'energy', 'heal', 'summon'];
+  const TILE_NUM = ['power', 'dps', 'slow', 'hp', 'push', 'blind', 'discount', 'discountRadius', 'area', 'thorns', 'energy', 'heal', 'summon', 'bleed', 'bleedTime', 'bleedStacks', 'bleedEvery'];
   const TILE_MAPS = ['dpsMult', 'slowMult', 'resist'];
   const TILE_BOOL = ['dpsFlyers', 'slowFlyers', 'blindFlyers', 'discountTiles', 'flow'];
 
@@ -547,7 +558,7 @@ EL.Tech = (function () {
     if (k === 'hitsAir') return true;
     if (k === 'lob') return false;
     if (k === 'pushDir') return 'away';
-    if (k === 'airBonus') return 1;
+    if (k === 'airBonus' || k === 'bleedStacks') return 1;
     return 0;
   }
   function snapTile(s, k) {
@@ -792,7 +803,9 @@ EL.Tech = (function () {
       if (tile.discountRadius === undefined) tile.discountRadius = 0;
       tile.discountFor = discountForId(tile.discountFor);
       tile.discountTiles = !!tile.discountTiles;
-      for (const k of ['area', 'thorns', 'energy', 'heal', 'summon']) if (tile[k] === undefined) tile[k] = 0;
+      for (const k of ['area', 'thorns', 'energy', 'heal', 'summon', 'bleed', 'bleedTime']) if (tile[k] === undefined) tile[k] = 0;
+      if (tile.bleedStacks === undefined) tile.bleedStacks = 1;
+      if (tile.bleedEvery === undefined) tile.bleedEvery = 1000;
       tile.flow = !!tile.flow;
       tile.pushDir = normDir(tile.pushDir);
       if (tile.pushFlyers === undefined) tile.pushFlyers = true;

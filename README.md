@@ -19,12 +19,14 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
   Core's **type** (80 Matter). For level 3 (180 Matter, no Power) click it with a second base
   element: the two combine into its new type, as in a tower. An Earth Core + Aether becomes a Grass Core, + Fire Sand,
   + Air Dust; Water + Aether makes Water Spring, Water + Fire Steam. Both families become available. The Core's level sets the limits:
-  Mage Towers 1 / 2 / 3, Cisterns 1 / 2 / 3, Conduits 0 / 2 / 4, Generators 0 / 1 / 2, Summoner's Lodge 0 / 1 / 1. The Core fires a weak bolt at minions near it.
+  Mage Towers 1 / 2 / 3, Cisterns 1 / 2 / 3, Conduits 0 / 2 / 4, Generators 1 / 2 / 4, Summoner's Lodges 0 / 1 / 2. The Core fires a weak bolt at minions near it.
 - **Core type and compounds:** base elements are always available. A compound can only be made if the Core's
   type is in its recipe (a Water Core allows Steam, Splash, Mud and Water Spring; a level 1 Core allows none).
 - **Elemental Cistern** (2x2) stores extra Matter (+150 cap per level). Gust Wisps steal Matter from it (from the Core if you have no Cistern) and run
   for the map edge: kill them to get it back.
-- **Elemental Generator** (from a level 2 Core) produces a trickle of Matter, during waves too (+1.5 / 2.5 / 3.5 per second).
+- **Elemental Generator** (from a level 1 Core) produces a trickle of Matter, during waves too (+1.5 / 2.5 / 3.5 per second).
+  The Core's own trickle between waves is 4.5 / 4 / 4 Matter per second by Core level, so Generators are now the main
+  way to grow your income (all Generators built at level 1: 6 / 7 / 10 per second).
 - **Elemental Conduit** gives a fixed lump of Power when built (+30) and on each upgrade (+25, +35). Selling one
   takes that Power back; minions can destroy it.
 - Every structure repairs itself between waves.
@@ -33,7 +35,8 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
   - **Defence:** when a wave starts, the Summoner gets a little energy (20 / 30 / 40 by Lodge level) and
     automatically summons allies next to the Lodge, who fight the raiders. Towers never hit them.
   - **Raids:** select the Lodge and press **L** (or "Summon / Raid") to edit the army and attack another base
-    with much more energy (100 / 150 / 240). Summon minions in the violet zone at the map edge; destroy the
+    with much more energy (100 / 150 / 240). A level 3 Core allows a second Lodge: in defence each Lodge summons
+    next to itself with its own energy; raids get the best Lodge's energy plus half of the second one's. Summon minions in the violet zone at the map edge; destroy the
     enemy Core to win. Three computer bases (Mossy Outpost, Ember Hold, Tidewall Bastion) pay a Matter reward on
     the first win. You can also export your own base as a code and import a friend's code to raid it (no reward).
 - **Waves** are a list unlocked by Core level and by the waves you've cleared. Pick one with N (or the
@@ -52,6 +55,10 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
 | Recipe | Compound | Tower | Tile |
 |---|---|---|---|
 | Fire + Water | Steam | Splash that slows | Steam Cloud: slows and scalds, flyers too |
+| Steam + Fire | Hot Spring | — | Alternate recipe (see Water Spring + Fire) |
+| Steam + Water | Mist | — | Blinds walkers **and flyers** within 2 cells for 2 s, light slow |
+| Steam + Aether | Electricity | 18 damage every 0.5 s (the highest damage per second), hits flyers, but short range (115) | — |
+| Steam + Earth, Mud + Fire, or Sand + Water | Clay | Clay shards that make minions **bleed**: 3 HP/s per stack, one stack per hit up to 5, 3 s | Clay Pit (from a Sand tile + Water): slows walkers 25%; each second on it adds a bleed stack (2 HP/s, up to 3), which lasts 3 s after they leave |
 | Air + Water | Splash | Wide splash that slows and pushes foes away | Splash Puddle: slows and pushes away (ground only) |
 | Water + Earth | Mud | Splash with a strong slow (ground only) | Mud Pit: heavy slow |
 | Air + Fire | Flame | Rapid fire that burns | Flame Vent: burns and jostles |

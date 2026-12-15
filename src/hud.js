@@ -203,7 +203,7 @@ window.EL = window.EL || {};
       h.matterIcon.setX(128 + shift); h.matter.setX(144 + shift);
       let mt = Math.floor(s.matter) + ' / ' + cap;
       const genRate = EL.Hud.generatorRate(scene);
-      if (building || genRate > 0) mt += '  +' + (Math.round(((building ? (EL.MATTER_RATE || 0) : 0) + genRate) * 10) / 10) + '/s';
+      if (building || genRate > 0) mt += '  +' + (Math.round(((building ? EL.Hud.matterRate(scene) : 0) + genRate) * 10) / 10) + '/s';
       h.matter.setText(mt).setColor(building || genRate > 0 ? TEAL : GREY);
       h.matterIcon.setAlpha(building ? 1 : 0.5);
       h.towers.setText('Towers ' + S.towerCount(scene) + ' / ' + S.towerLimit(scene));
@@ -335,6 +335,7 @@ window.EL = window.EL || {};
             const fe = b.form.element || b.element, fd = elDef(fe);
             if (fd.compound && fd.recipe) lines.push('Recipe: ' + elName(fd.recipe[0]) + ' + ' + elName(fd.recipe[1]));
             lines.push(EL.Hud.matchText(fe));
+            const bl = EL.Hud.bleedText(b.form); if (bl) lines.push(bl);
             const pt = EL.Hud.pushText(b.form); if (pt) lines.push(pt);
             if (fd.tile) lines.push('Also placeable on the map');
             if (s.pick && s.pick.cat === 'element') { lines.push(EL.Hud.towerCombineText(scene, fe, s.pick.type, b)); combineWarn = EL.Hud.lastCombineWarn; }
@@ -459,6 +460,12 @@ window.EL = window.EL || {};
     },
 
     // Matter/s from living Generators (sum of matterRate[level-1])
+    matterRate(scene) {
+      const S = EL.Structures;
+      if (S && S.matterRate) return S.matterRate(scene) || 0;
+      const r = EL.MATTER_RATE;
+      return Array.isArray(r) ? (r[(S && S.coreLevel ? S.coreLevel(scene) : 1) - 1] || 0) : (r || 0);
+    },
     generatorRate(scene) {
       let t = 0;
       for (const b of (scene.state.structures || [])) {
@@ -621,9 +628,14 @@ window.EL = window.EL || {};
     },
 
     // 'Blinds for 2.5s (flyers too)' for anything with blind > 0, else ''
+    bleedText(o) {
+      if (!o || !(o.bleed > 0)) return '';
+      const t = Math.round((o.bleedTime || 0) / 100) / 10;
+      return 'Bleeds ' + o.bleed + ' HP/s per hit, stacks x' + (o.bleedStacks || 1) + (t > 0 ? ', ' + t + ' s' : '');
+    },
     blindText(o) {
       if (!o || !(o.blind > 0)) return '';
-      return 'Blinds for ' + (Math.round(o.blind / 100) / 10) + 's' + (o.blindFlyers ? ' (flyers too)' : '');
+      return 'Blinds for ' + (Math.round(o.blind / 100) / 10) + 's' + (o.blindFlyers ? ' (flyers too)' : '') + (o.area > 0 ? ', within ' + o.area + ' tile' + (o.area > 1 ? 's' : '') : '');
     },
 
     // 'a, b or c'
@@ -656,6 +668,11 @@ window.EL = window.EL || {};
       if (td.area > 0) { const n = 2 * Math.round(td.area) + 1; p.push('Area: ' + n + 'x' + n); }
       if (td.thorns > 0) p.push('Thorns: ' + Math.round(td.thorns) + ' damage per hit');
       if (td.energy > 0) p.push('+' + td.energy + ' Summoner energy');
+      if (td.bleed > 0) {
+        const sec = v => Math.round(v / 100) / 10;
+        p.push('Walkers bleed: +1 stack every ' + sec(td.bleedEvery || 1000) + ' s, ' + td.bleed + ' HP/s per stack, up to ' +
+          (td.bleedStacks || 3) + ', lasts ' + sec(td.bleedTime || 3000) + ' s');
+      }
       if (td.discount > 0) {
         const f = td.discountFor == null ? [] : [].concat(td.discountFor);
         const what = (td.discountTiles ? 'Tiles' : 'Structures') + (f.length ? ' using ' + EL.Hud.listOr(f.map(elName)) : '');

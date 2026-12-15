@@ -117,6 +117,12 @@ EL.Structures = {
     return c.levels[Math.min(lv, c.levels.length) - 1];
   },
   towerCount(scene) { return scene.state.structures.filter(b => b.kind === 'tower' && !b.dead).length; },
+  // v22: EL.MATTER_RATE is an array by Core level (a plain number still works).
+  matterRate(scene) {
+    const r = EL.MATTER_RATE;
+    if (Array.isArray(r)) return r[Math.min(this.coreLevel(scene), r.length) - 1] || 0;
+    return typeof r === 'number' ? r : 0;
+  },
   towerLimit(scene) { return this.coreLevelDef(scene).towers; },
   // Core level cap plus the storage of every living Cistern (store * level).
   matterCap(scene, except) {
@@ -372,7 +378,7 @@ EL.Structures = {
     }
     if (s.phase === 'build') {
       // Matter trickles in between waves, up to the Core's cap (fractional is fine).
-      this.gainMatter(scene, EL.MATTER_RATE * dt / 1000);
+      this.gainMatter(scene, this.matterRate(scene) * dt / 1000);
       // Every living structure (not element tiles) repairs itself between waves.
       const frac = typeof EL.STRUCTURE_REGEN === 'number' ? EL.STRUCTURE_REGEN : 0.05;
       for (const b of s.structures) {

@@ -61,7 +61,7 @@ window.EL = window.EL || {};
         'Combine elements on towers or on map tiles (Fire + Water = Steam).\n' +
         'Minions attack only when YOU call a wave (Space). Pick which wave with N or the Next wave button.\n' +
         'Waves are an auto-battle: build between waves. V moves the selected structure or tile.\n' +
-        'Build a Summoner\'s Lodge (Core Lv 2) to command your own minions: they defend, and you can raid other bases.', 18, '#e8ecff');
+        'Build a Summoner\'s Lodge to command your own minions: they defend, and you can raid other bases.', 18, '#e8ecff');
       const nS = (EL.STRUCTURE_ORDER || []).length, nE = (EL.ELEMENT_ORDER || EL.ELEMENTS).length;
       txt(this, EL.W / 2, 556,
         'Keys 1-9 and 0 pick a structure or element  •  Q clears the pick  •  Click / Enter: build, infuse or select  •  Arrows / WASD: move cursor\n' +

@@ -72,6 +72,13 @@ EL.Combat = {
     if (e.flying) dmg *= p.airBonus || 1;
     if (p.slow) { e.slowT = p.slowTime || 0; e.slowAmt = Math.max(e.slowAmt || 0, p.slow); }
     if (p.burn) { e.burnDps = e.burnT > 0 ? Math.max(e.burnDps || 0, p.burn) : p.burn; e.burnT = p.burnTime || 0; }
+    if (p.bleed > 0) {
+      const active = e.bleedT > 0;
+      e.bleedStacks = Math.min(p.bleedStacks || 1, (active ? e.bleedStacks || 0 : 0) + 1);
+      e.bleedDps = active ? Math.max(e.bleedDps || 0, p.bleed) : p.bleed;
+      e.bleedT = p.bleedTime || 0;
+      e.bleedMul = EL.matchup(p.element, e.element);
+    }
     EL.Minions.damage(scene, e, dmg);
     if (p.push > 0 && !e.dead && EL.Minions.push) {
       EL.Minions.push(scene, e, p.sx, p.sy, p.push, p.pushDir || 'away');

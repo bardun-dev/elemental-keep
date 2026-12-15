@@ -60,13 +60,32 @@ EL.Summoner = {
     return scene.state.structures.find(b => b.kind === 'lodge' && !b.dead) || null;
   },
 
+  // Living Lodges, best level first.
+  lodges(state) {
+    return ((state && state.structures) || []).filter(b => b.kind === 'lodge' && !b.dead)
+      .sort((a, b) => (b.level || 1) - (a.level || 1));
+  },
+
+  lvl(arr, l) { return (arr && arr[Math.min(l.level || 1, arr.length) - 1]) || 0; },
+
+  // Energy for a raid: best Lodge + share of the second Lodge + tile energy.
+  raidEnergy(state) {
+    const c = this.cfg(), ls = this.lodges(state);
+    if (!ls.length) return 0;
+    let e = this.lvl(c.attackEnergy, ls[0]);
+    if (ls[1]) e += (c.secondLodgeRaidShare || 0) * this.lvl(c.attackEnergy, ls[1]);
+    return Math.round(e + this.tileEnergy(state));
+  },
+
   startDefence(scene) {
     if (scene.isRaid) return;
     const s = this.init(scene), c = this.cfg();
     this.clearAllies(scene);
     this.startGateways(scene);
-    const l = this.lodge(scene);
-    s.summoner.energy = l ? (c.defenceEnergy[Math.min(l.level, c.defenceEnergy.length) - 1] || 0) + this.tileEnergy(s) : 0;
+    const ls = this.lodges(s), te = this.tileEnergy(s);
+    ls.forEach((l, i) => { l.sumEnergy = this.lvl(c.defenceEnergy, l) + (i === 0 ? te : 0); l.sumTimer = 600; l.sumIdx = 0; });
+    for (const b of s.structures) if (b.kind === 'lodge' && b.dead) b.sumEnergy = 0;
+    s.summoner.energy = ls.reduce((a, l) => a + l.sumEnergy, 0);
     s.summoner.timer = 600;
     s.summoner.idx = 0;
   },
@@ -86,16 +105,17 @@ EL.Summoner = {
   },
 
   // Summon the next affordable army type next to the Lodge.
-  summonOne(scene) {
-    const s = scene.state, sm = s.summoner, l = this.lodge(scene);
-    if (!l || !s.army.length) { sm.energy = 0; return; }
+  summonOne(scene, l) {
+    const s = scene.state;
+    if (!l || !s.army.length) { if (l) l.sumEnergy = 0; return; }
+    const idx = l.sumIdx || 0;
     let type = null;
     for (let k = 0; k < s.army.length; k++) {
-      const t = s.army[(sm.idx + k) % s.army.length];
-      if (this.armyCost(t) <= sm.energy && this.canUse(scene, t) === true) { type = t; sm.idx = (sm.idx + k + 1) % s.army.length; break; }
+      const t = s.army[(idx + k) % s.army.length];
+      if (this.armyCost(t) <= l.sumEnergy && this.canUse(scene, t) === true) { type = t; l.sumIdx = (idx + k + 1) % s.army.length; break; }
     }
-    if (!type) { sm.energy = 0; return; }
-    sm.energy -= this.armyCost(type);
+    if (!type) { l.sumEnergy = 0; return; }
+    l.sumEnergy -= this.armyCost(type);
     const ang = Math.random() * Math.PI * 2, r = l.size * EL.TILE / 2 + 18;
     const x = Phaser.Math.Clamp(l.x + Math.cos(ang) * r, EL.GRID_X + 8, EL.GRID_X + EL.COLS * EL.TILE - 8);
     const y = Phaser.Math.Clamp(l.y + Math.sin(ang) * r, EL.GRID_Y + 8, EL.GRID_Y + EL.ROWS * EL.TILE - 8);
@@ -266,11 +286,16 @@ EL.Summoner = {
     if (s.phase !== 'wave') { if (s.allies.length) this.clearAllies(scene); return; }
     this.updateGateways(scene, dt);
     this.healAllies(scene, dt);
-    const sm = s.summoner;
-    if (sm.energy > 0) {
-      sm.timer -= dt;
-      if (sm.timer <= 0) { sm.timer = this.cfg().interval || 2500; this.summonOne(scene); }
+    const sm = s.summoner, iv = this.cfg().interval || 2500;
+    let total = 0;
+    for (const l of this.lodges(s)) {
+      if (l.sumEnergy > 0) {
+        l.sumTimer = (l.sumTimer == null ? 600 : l.sumTimer) - dt;
+        if (l.sumTimer <= 0) { l.sumTimer = iv; this.summonOne(scene, l); }
+      }
+      total += Math.max(0, l.sumEnergy || 0);
     }
+    sm.energy = total;
     this.updateAllies(scene, dt);
   },
 

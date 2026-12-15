@@ -105,8 +105,43 @@ window.EL = window.EL || {};
     g.fillStyle(0xffffff, 1); g.fillRect(40, 8, 2, 2); g.fillRect(6, 38, 2, 2); g.fillRect(8, 10, 1.5, 1.5);
   }
 
+  // --- v22 Mist tile and bleed icon ------------------------------------------
+  function drawMist(g) {
+    g.fillStyle(0xc8d8e6, 0.14); g.fillCircle(24, 24, 24);
+    const puffs = [[14, 30, 11, 0.5], [32, 29, 12, 0.5], [24, 20, 13, 0.55], [10, 17, 8, 0.4], [38, 16, 8, 0.4], [24, 36, 10, 0.4]];
+    puffs.forEach(p => { g.fillStyle(0xaabccc, p[3] * 0.7); g.fillCircle(p[0], p[1] + 2, p[2]); });
+    puffs.forEach(p => { g.fillStyle(0xe6eef6, p[3]); g.fillCircle(p[0], p[1], p[2] - 1); });
+    g.fillStyle(0xffffff, 0.4); g.fillCircle(20, 16, 7); g.fillCircle(31, 24, 5);
+    g.lineStyle(1.5, 0xffffff, 0.55);
+    g.beginPath(); g.arc(18, 28, 6, 3.4, 5.9); g.strokePath();
+    g.beginPath(); g.arc(32, 18, 5, 0.3, 2.8); g.strokePath();
+  }
+  function drawClay(g) {
+    g.fillStyle(0x5a2c1a, 1);    g.fillRoundedRect(1, 2, 46, 44, 14);
+    g.fillStyle(0x9a4e2e, 1);    g.fillRoundedRect(3, 4, 42, 40, 12);
+    g.fillStyle(0xc4693f, 1);    g.fillRoundedRect(5, 6, 38, 34, 11);
+    g.fillStyle(0xe6a074, 0.55); g.fillRoundedRect(9, 8, 28, 9, 5);
+    g.fillStyle(0x7a3f26, 0.8);                                                // sticky puddles
+    g.fillCircle(15, 30, 5); g.fillCircle(31, 31, 6); g.fillCircle(24, 22, 4);
+    g.fillStyle(0xb85c36, 1);    g.fillCircle(14, 29, 3); g.fillCircle(30, 30, 4);
+    g.fillStyle(0xf0b088, 0.8);  g.fillCircle(12.5, 27.5, 1.2); g.fillCircle(28.5, 28.5, 1.5);
+    const shard = (x, y, w, h, l) => {                                         // sharp shards
+      g.fillStyle(0x4a2214, 1);  g.fillTriangle(x - w, y, x + w, y, x + l, y - h);
+      g.fillStyle(0xd98a5c, 1);  g.fillTriangle(x - w + 1, y, x, y, x + l, y - h + 1);
+    };
+    shard(12, 20, 4, 13, -2); shard(35, 22, 4, 15, 2); shard(24, 38, 4, 11, 1); shard(21, 18, 3, 9, -1);
+  }
+  function drawBleed(g) {
+    g.fillStyle(0x3a0508, 1); g.fillCircle(8, 10, 5.5); g.fillTriangle(2.9, 8.5, 13.1, 8.5, 8, 0.5);
+    g.fillStyle(0xc4121e, 1); g.fillCircle(8, 10, 4.3); g.fillTriangle(3.8, 8.5, 12.2, 8.5, 8, 2);
+    g.fillStyle(0xff8a8a, 0.9); g.fillCircle(6.3, 9, 1.3);
+  }
+
   EL.makeTextures = function (scene) {
+    make(scene, 'fx_bleed', 16, 16, drawBleed);
+    make(scene, 'tile_mist', T, T, drawMist);
     make(scene, 'tile_hotspring', T, T, drawHotspring);
+    make(scene, 'tile_clay', T, T, drawClay);
     make(scene, 'tile_river', T, T, drawRiver);
     make(scene, 'tile_river_still', T, T, drawRiverStill);
     make(scene, 'tile_gateway', T, T, drawGateway);
@@ -793,6 +828,72 @@ window.EL = window.EL || {};
       g.destroy();
     };
 
+    if (id === 'clay' || id === 'electricity') {
+      const isClay = id === 'clay';
+      redo('tower_' + id, T, T, g => {
+        plinth(g, col);
+        g.fillStyle(0x6d7284, 1); g.fillRoundedRect(14, 12, 20, 16, 3);
+        g.fillStyle(0x8a90a3, 1); g.fillRect(16, 12, 6, 16);
+        if (isClay) {
+          g.fillStyle(0x7a3f26, 1); g.fillTriangle(10, 14, 38, 14, 24, 0);
+          g.fillStyle(0xc4693f, 1); g.fillTriangle(10, 14, 24, 14, 24, 0);
+          g.fillStyle(0xc4693f, 1); g.fillRect(10, 13, 28, 2);
+          g.fillStyle(0x5a2c1a, 1); g.fillCircle(24, 4, 4);                 // clay pot finial
+          g.fillStyle(0xd98a5c, 1); g.fillCircle(24, 4, 3);
+          g.fillStyle(0x7a3f26, 1); g.fillRect(21, 0, 6, 2);
+          // brick sling-stone orb with crack
+          g.fillStyle(0x3a1d12, 1); g.fillCircle(24, 21, 6.5);
+          g.fillStyle(0xb85c36, 1); g.fillCircle(24, 21, 5);
+          g.fillStyle(0xe6a074, 1); g.fillCircle(22, 19, 2.4);
+          g.lineStyle(1.2, 0x5a2c1a, 1); g.beginPath(); g.moveTo(25, 17); g.lineTo(23.5, 21); g.lineTo(26, 24); g.strokePath();
+        } else {
+          g.fillStyle(0x1c2e5a, 1); g.fillTriangle(10, 14, 38, 14, 24, 0);
+          g.fillStyle(0x3a78e0, 1); g.fillTriangle(10, 14, 24, 14, 24, 0);
+          g.fillStyle(0x3a78e0, 1); g.fillRect(10, 13, 28, 2);
+          // lightning rod with glowing tip
+          g.fillStyle(0xfff6a0, 0.35); g.fillCircle(24, 3, 5.5);
+          g.fillStyle(0xffffff, 1); g.fillCircle(24, 3, 3);
+          g.fillStyle(0xffe94a, 1); g.fillCircle(24, 3, 2);
+          // coil orb with bolt
+          g.fillStyle(0x10183a, 1); g.fillCircle(24, 21, 6.5);
+          g.fillStyle(0x2a5ad0, 1); g.fillCircle(24, 21, 5);
+          g.fillStyle(0xffe94a, 1); g.fillTriangle(26.5, 16.5, 21, 22, 24.5, 22); g.fillTriangle(23, 20.5, 27, 20.5, 22.5, 26.5);
+          g.lineStyle(1, 0xfff6a0, 0.9); g.lineBetween(14, 12, 14, 28); g.lineBetween(34, 12, 34, 28);
+        }
+      });
+      redo('proj_' + id, 14, 14, g => {
+        if (isClay) {
+          g.fillStyle(0x7a3f26, 0.4); g.fillCircle(7, 7, 7);
+          g.fillStyle(0x5a2c1a, 1); g.fillTriangle(1, 8, 9, 1, 13, 9); g.fillTriangle(13, 9, 6, 13, 1, 8);
+          g.fillStyle(0xc4693f, 1); g.fillTriangle(2.5, 8, 9, 3, 11.5, 9); g.fillTriangle(11.5, 9, 6, 11.5, 2.5, 8);
+          g.fillStyle(0xe6a074, 1); g.fillCircle(6, 6, 1.8);
+        } else {
+          g.fillStyle(0xffe94a, 0.3); g.fillCircle(7, 7, 7);
+          g.fillStyle(0x6aa8ff, 1); g.fillTriangle(9.5, 0.5, 2.5, 8, 7, 8); g.fillTriangle(5.5, 6, 11.5, 6, 4.5, 13.5);
+          g.fillStyle(0xffffff, 1); g.fillTriangle(9, 2, 4.5, 7.5, 7.5, 7.5); g.fillTriangle(6, 6.5, 10, 6.5, 5, 12);
+        }
+      });
+      redo('el_' + id, 40, 40, g => {
+        g.fillStyle(col, 0.25); g.fillCircle(20, 20, 20);
+        g.fillStyle(0x1d2235, 1); g.fillCircle(20, 20, 17);
+        g.fillStyle(col, 1); g.fillCircle(20, 20, 15);
+        g.fillStyle(0x000000, 0.22); g.fillCircle(20, 22, 12);
+        g.fillStyle(col, 0.55); g.fillCircle(20, 20, 12);
+        g.lineStyle(2, 0xffffff, 0.8); g.strokeCircle(20, 20, 16);
+        if (isClay) {
+          g.fillStyle(0x5a2c1a, 1); g.fillRoundedRect(11, 14, 18, 14, 5);
+          g.fillStyle(0xe6a074, 1); g.fillRoundedRect(12, 14, 16, 11, 5);
+          g.fillStyle(0x5a2c1a, 1); g.fillTriangle(24, 8, 30, 14, 25, 15);
+          g.fillStyle(0xffffff, 0.7); g.fillCircle(16, 18, 2);
+        } else {
+          g.fillStyle(0x1d2235, 1); g.fillTriangle(24, 6, 12, 22, 20, 22); g.fillTriangle(17, 19, 29, 19, 15, 35);
+          g.fillStyle(0xfff36a, 1); g.fillTriangle(23, 8, 14, 21, 20, 21); g.fillTriangle(18, 20, 27, 20, 16, 33);
+        }
+      });
+      if (isClay) redo('tile_clay', T, T, drawClay);
+      return;
+    }
+
     redo('tower_' + id, T, T, g => {
       plinth(g, col);
       g.fillStyle(0x6d7284, 1); g.fillRoundedRect(14, 12, 20, 16, 3);
@@ -824,6 +925,11 @@ window.EL = window.EL || {};
       g.fillStyle(0x000000, 0.22); g.fillCircle(20, 22, 12);
       g.fillStyle(col, 0.55); g.fillCircle(20, 20, 12);
       g.lineStyle(2, 0xffffff, 0.8); g.strokeCircle(20, 20, 16);
+      if (id === 'mist') {
+        g.fillStyle(0xe8f2fa, 0.9); g.fillCircle(14, 22, 6); g.fillCircle(21, 17, 7); g.fillCircle(28, 21, 6); g.fillRoundedRect(10, 21, 23, 7, 3);
+        g.fillStyle(0xb4c8d8, 0.9); g.fillRoundedRect(8, 29, 24, 3, 1.5); g.fillRoundedRect(14, 34, 20, 3, 1.5);
+        return;
+      }
       if (id === 'spring') {
         // water drop over ripples, with an aether sparkle
         g.lineStyle(1.5, light, 0.9); g.strokeEllipse(20, 27, 20, 8); g.strokeEllipse(20, 27, 11, 4);
@@ -929,6 +1035,7 @@ window.EL = window.EL || {};
       });
       return;
     }
+    if (id === 'mist') { redo(tkey, T, T, drawMist); return; }
     if (id === 'hotspring') { redo(tkey, T, T, drawHotspring); return; }
     if (id === 'river') { redo(tkey, T, T, drawRiver); return; }
     if (id === 'gateway') { redo(tkey, T, T, drawGateway); return; }

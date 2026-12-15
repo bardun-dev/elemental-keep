@@ -36,7 +36,7 @@ EL.Towers = {
       x: c.x, y: c.y - 16, target, tx: target.x, ty: target.y,
       element: 'arcane', damage: a.damage, texture: 'proj_arcane',
       speed: a.projSpeed || 450, lob: false, splash: 0, groundOnly: false, airBonus: 1,
-      slow: 0, slowTime: 0, burn: 0, burnTime: 0, chain: 0, chainRange: 0,
+      slow: 0, slowTime: 0, burn: 0, burnTime: 0, bleed: 0, bleedTime: 0, bleedStacks: 1, chain: 0, chainRange: 0,
       push: 0, pushDir: 'away', sx: c.x, sy: c.y
     });
   },
@@ -85,6 +85,7 @@ EL.Towers = {
       splash: d.splash || 0, groundOnly: !d.hitsAir, airBonus: d.airBonus || 1,
       slow: d.slow || 0, slowTime: d.slowTime || 0,
       burn: st.burn || 0, burnTime: d.burnTime || 0,
+      bleed: d.bleed || 0, bleedTime: d.bleedTime || 0, bleedStacks: d.bleedStacks || 1,
       chain: d.chain || 0, chainRange: d.chainRange || 0,
       push: d.push || 0, pushDir: d.pushDir || 'away', sx: b.x, sy: b.y
     };

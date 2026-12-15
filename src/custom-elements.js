@@ -31,6 +31,9 @@ EL.CUSTOM_ELEMENTS = [
       "slowTime": 1500,
       "burn": 0,
       "burnTime": 500,
+      "bleed": 0,
+      "bleedTime": 0,
+      "bleedStacks": 1,
       "chain": 0,
       "chainRange": 40,
       "minRange": 0,
@@ -116,6 +119,9 @@ EL.CUSTOM_ELEMENTS = [
       "slowTime": 1200,
       "burn": 0,
       "burnTime": 500,
+      "bleed": 0,
+      "bleedTime": 0,
+      "bleedStacks": 1,
       "chain": 0,
       "chainRange": 40,
       "minRange": 0,
@@ -186,6 +192,9 @@ EL.CUSTOM_ELEMENTS = [
       "slowTime": 2000,
       "burn": 0,
       "burnTime": 500,
+      "bleed": 0,
+      "bleedTime": 0,
+      "bleedStacks": 1,
       "chain": 0,
       "chainRange": 40,
       "minRange": 0,
@@ -257,6 +266,9 @@ EL.CUSTOM_ELEMENTS = [
       "slowTime": 200,
       "burn": 6,
       "burnTime": 2500,
+      "bleed": 0,
+      "bleedTime": 0,
+      "bleedStacks": 1,
       "chain": 0,
       "chainRange": 40,
       "minRange": 0,
@@ -393,6 +405,9 @@ EL.CUSTOM_ELEMENTS = [
       "slowTime": 200,
       "burn": 5,
       "burnTime": 2000,
+      "bleed": 0,
+      "bleedTime": 0,
+      "bleedStacks": 1,
       "chain": 0,
       "chainRange": 40,
       "minRange": 0,
@@ -867,7 +882,12 @@ EL.CUSTOM_ELEMENTS = [
       "spring",
       "fire"
     ],
-    "alt": [],
+    "alt": [
+      [
+        "steam",
+        "fire"
+      ]
+    ],
     "power": 40,
     "unlock": 0,
     "desc": "Soothing steam that heals nearby allies",
@@ -1068,6 +1088,185 @@ EL.CUSTOM_ELEMENTS = [
       "thorns": 0,
       "energy": 0
     }
+  },
+  {
+    "id": "clay",
+    "name": "Clay",
+    "color": "#b5651d",
+    "recipe": [
+      "steam",
+      "earth"
+    ],
+    "alt": [
+      ["mud", "fire"],
+      ["sand", "water"]
+    ],
+    "power": 48,
+    "unlock": 0,
+    "desc": "Wet clay that wounds; bleeding stacks with every hit",
+    "strongVs": [
+      "water"
+    ],
+    "weakVs": [
+      "air"
+    ],
+    "tower": {
+      "damage": 9,
+      "range": 160,
+      "rate": 650,
+      "projSpeed": 420,
+      "airBonus": 1,
+      "splash": 0,
+      "slow": 0,
+      "slowTime": 200,
+      "burn": 0,
+      "burnTime": 500,
+      "bleed": 3,
+      "bleedTime": 3000,
+      "bleedStacks": 5,
+      "chain": 0,
+      "chainRange": 40,
+      "minRange": 0,
+      "hp": 260,
+      "push": 0,
+      "hitsAir": false,
+      "lob": false,
+      "pushDir": "away"
+    },
+    "tile": {
+      "name": "Clay Pit",
+      "kind": "terrain",
+      "power": 20,
+      "desc": "Sticky clay full of shards: walkers slow down and bleed",
+      "dps": 0,
+      "dpsMult": {},
+      "dpsFlyers": false,
+      "slow": 0.25,
+      "slowMult": {},
+      "slowFlyers": false,
+      "hp": 100,
+      "resist": {},
+      "passBy": [],
+      "push": 0,
+      "pushDir": "away",
+      "pushFlyers": true,
+      "blind": 0,
+      "blindFlyers": false,
+      "discount": 0,
+      "discountRadius": 0,
+      "discountFor": "water",
+      "discountTiles": false,
+      "area": 0,
+      "thorns": 0,
+      "energy": 0,
+      "heal": 0,
+      "summon": 0,
+      "flow": false,
+      "bleed": 2,
+      "bleedTime": 3000,
+      "bleedStacks": 3,
+      "bleedEvery": 1000
+    },
+    "minion": null
+  },
+  {
+    "id": "electricity",
+    "name": "Electricity",
+    "color": "#7df9ff",
+    "recipe": [
+      "steam",
+      "aether"
+    ],
+    "alt": [],
+    "power": 55,
+    "unlock": 0,
+    "desc": "Crackling bolts: hard and fast, but only up close",
+    "strongVs": [
+      "aether"
+    ],
+    "weakVs": [
+      "earth"
+    ],
+    "tower": {
+      "damage": 18,
+      "range": 115,
+      "rate": 500,
+      "projSpeed": 750,
+      "airBonus": 1,
+      "splash": 0,
+      "slow": 0,
+      "slowTime": 200,
+      "burn": 0,
+      "burnTime": 500,
+      "bleed": 0,
+      "bleedTime": 0,
+      "bleedStacks": 1,
+      "chain": 0,
+      "chainRange": 40,
+      "minRange": 0,
+      "hp": 200,
+      "push": 0,
+      "hitsAir": true,
+      "lob": false,
+      "pushDir": "away"
+    },
+    "tile": null,
+    "minion": null
+  },
+  {
+    "id": "mist",
+    "name": "Mist",
+    "color": "#b8d4e3",
+    "recipe": [
+      "steam",
+      "water"
+    ],
+    "alt": [],
+    "power": 24,
+    "unlock": 0,
+    "desc": "Thick fog that blinds walkers and flyers",
+    "strongVs": [
+      "fire"
+    ],
+    "weakVs": [
+      "air"
+    ],
+    "tower": null,
+    "tile": {
+      "name": "Mist Bank",
+      "kind": "terrain",
+      "power": 24,
+      "desc": "Blinds everything within 2 cells, even flyers",
+      "dps": 0,
+      "dpsMult": {
+        "other": 1
+      },
+      "dpsFlyers": false,
+      "slow": 0.15,
+      "slowMult": {
+        "other": 1
+      },
+      "slowFlyers": false,
+      "hp": 80,
+      "resist": {},
+      "passBy": [],
+      "push": 0,
+      "pushDir": "away",
+      "pushFlyers": false,
+      "blind": 2000,
+      "blindFlyers": true,
+      "discount": 0,
+      "discountRadius": 0,
+      "discountFor": "water",
+      "discountTiles": false,
+      "area": 2,
+      "thorns": 0,
+      "energy": 0,
+      "heal": 0,
+      "summon": 0,
+      "flow": false
+    },
+    "minion": null
   }
 ];
 // Edited base elements (only the fields that differ from config.js).

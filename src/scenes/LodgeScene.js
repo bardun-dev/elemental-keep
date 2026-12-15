@@ -102,7 +102,11 @@ window.EL = window.EL || {};
       });
       return names.join('/');
     }
-    raidEnergy() { return this.baseEnergy() + this.tileBonus(); }
+    raidEnergy() {
+      try { if (EL.Summoner && EL.Summoner.raidEnergy) return EL.Summoner.raidEnergy(this.st); } catch (e) { /* fall back */ }
+      return this.baseEnergy() + this.tileBonus();
+    }
+    lodgeCount() { return (this.st.structures || []).filter(b => b.kind === 'lodge' && !b.dead).length; }
 
     buildTargets() {
       const out = [];
@@ -226,8 +230,12 @@ window.EL = window.EL || {};
         this.dynText(272, 600, line, 12, GREY, true);
       }
       const total = this.army.reduce((n, t) => n + this.cost(t), 0), en = this.raidEnergy();
-      this.dynText(272, 620, 'Army cost ' + total + '   |   Raid energy ' + this.baseEnergy() + (this.tileBonus() > 0 ? ' + ' + this.tileBonus() + ' (tiles)' : '') + (total > en ? '  (too many)' : ''),
+      this.dynText(272, 620, 'Army cost ' + total + '   |   Raid energy ' + en + (this.tileBonus() > 0 ? ' (incl. ' + this.tileBonus() + ' from tiles)' : '') + (total > en ? '  (too many)' : ''),
         13, total > en ? RED : GOLD, true);
+      if (this.lodgeCount() > 1) {
+        const solo = this.baseEnergy() + this.tileBonus();
+        this.dynText(272, 580, this.lodgeCount() + ' Lodges: raid energy ' + en + ' (second Lodge +' + Math.max(0, en - solo) + ')', 12, GREY, true);
+      }
       let gw = 0;
       (this.st.structures || []).forEach(b => {
         if (!b || b.dead || b.category !== 'element') return;

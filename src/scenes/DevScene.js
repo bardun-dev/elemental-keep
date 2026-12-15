@@ -9,6 +9,7 @@ window.EL = window.EL || {};
     damage: [1, 999, 1, 10], range: [30, 600, 5, 160], rate: [0.1, 10, 0.05, 1], projSpeed: [100, 1200, 10, 400],
     airBonus: [0, 5, 0.1, 0], splash: [0, 200, 1, 0], slow: [0, 0.9, 0.05, 0], slowTime: [0, 10, 0.1, 0],
     burn: [0, 100, 1, 0], burnTime: [0, 10, 0.1, 0], chain: [0, 10, 1, 0], chainRange: [0, 300, 5, 0],
+    bleed: [0, 20, 1, 0], bleedTime: [0, 8000, 250, 0], bleedStacks: [1, 10, 1, 1],
     minRange: [0, 300, 5, 0], hp: [10, 2000, 5, 100]
   };
   const toHex = n => '#' + ('000000' + (n >>> 0).toString(16)).slice(-6);
@@ -20,8 +21,12 @@ window.EL = window.EL || {};
   function limits() {
     const out = {};
     const L = EL.TECH_LIMITS;
-    if (L) for (const k of Object.keys(L)) out[k] = L[k];
-    else for (const k of Object.keys(FALLBACK_STATS)) {
+    if (L) {
+      for (const k of Object.keys(L)) out[k] = L[k];
+      ['bleed', 'bleedTime', 'bleedStacks'].forEach(k => {
+        if (!out[k]) { const f = FALLBACK_STATS[k]; out[k] = { min: f[0], max: f[1], step: f[2], default: f[3] }; }
+      });
+    } else for (const k of Object.keys(FALLBACK_STATS)) {
       const f = FALLBACK_STATS[k]; out[k] = { min: f[0], max: f[1], step: f[2], default: f[3] };
     }
     return out;
@@ -664,6 +669,16 @@ window.EL = window.EL || {};
       const fl = cbox('Flyers take damage', t.dpsFlyers), sl = cbox('Flyers are slowed', t.slowFlyers);
       tf.dpsFlyers = fl.cb; tf.slowFlyers = sl.cb;
       const w = mk('div'); w.appendChild(fl.l); w.appendChild(sl.l); box.appendChild(w);
+      const LBL = lm('bleed', { min: 0, max: 20, step: 1, default: 0 });
+      const LBT = lm('bleedTime', { min: 0, max: 8000, step: 250, default: 3000 });
+      const LBS = lm('bleedStacks', { min: 1, max: 10, step: 1, default: 3 });
+      const LBE = lm('bleedEvery', { min: 250, max: 4000, step: 250, default: 1000 });
+      tf.bleed = num(nv(t.bleed, LBL.default), LBL.min, LBL.max, LBL.step);
+      tf.bleedTime = num(nv(t.bleedTime, LBT.default), LBT.min, LBT.max, LBT.step);
+      tf.bleedStacks = num(nv(t.bleedStacks, LBS.default), LBS.min, LBS.max, LBS.step);
+      tf.bleedEvery = num(nv(t.bleedEvery, LBE.default), LBE.min, LBE.max, LBE.step);
+      r = mk('div', { className: 'row' }); r.appendChild(field('Bleed HP/s per stack', tf.bleed)); r.appendChild(field('Bleed lasts (ms)', tf.bleedTime)); box.appendChild(r);
+      r = mk('div', { className: 'row' }); r.appendChild(field('Bleed max stacks', tf.bleedStacks)); r.appendChild(field('New stack every (ms)', tf.bleedEvery)); box.appendChild(r);
 
       const blockOnly = mk('div');
       blockOnly.appendChild(field('Block HP', tf.hp));
@@ -789,6 +804,10 @@ window.EL = window.EL || {};
         slow: clamp(tf.slow, LS, 0), slowMult: map('slow'), slowFlyers: tf.slowFlyers.checked
       };
       const LB = Object.assign({ min: 0, max: 6000 }, L.blind || {});
+      tile.bleed = clamp(tf.bleed, Object.assign({ min: 0, max: 20 }, L.bleed || {}), 0);
+      tile.bleedTime = clamp(tf.bleedTime, Object.assign({ min: 0, max: 8000 }, L.bleedTime || {}), 3000);
+      tile.bleedStacks = clamp(tf.bleedStacks, Object.assign({ min: 1, max: 10 }, L.bleedStacks || {}), 3);
+      tile.bleedEvery = clamp(tf.bleedEvery, Object.assign({ min: 250, max: 4000 }, L.bleedEvery || {}), 1000);
       tile.blind = clamp(tf.blind, LB, 0); tile.blindFlyers = tf.blindFlyers.checked;
       const cl = (inp, lo, hi) => { const v = parseFloat(inp.value); return isNaN(v) ? lo : Math.min(hi, Math.max(lo, v)); };
       tile.discount = cl(tf.discount, 0, 0.9);
