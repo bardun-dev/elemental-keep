@@ -10,7 +10,7 @@ EL.Tech = (function () {
   const dict = () => Object.create(null);
   const own = (m, k) => !!m && typeof k === 'string' && Object.prototype.hasOwnProperty.call(m, k);
   const reserved = (id) => typeof id === 'string' && (id === 'prototype' || id === '__proto__' || id in Object.prototype);
-  const BOOLS = ['hitsAir', 'lob'];
+  const BOOLS = ['hitsAir', 'lob', 'inert'];
   // Fallback limits when EL.TECH_LIMITS is missing (config.js is the real source).
   const FALLBACK = {
     power: { min: 10, max: 300, step: 5, default: 70 },
@@ -28,6 +28,8 @@ EL.Tech = (function () {
     bleed: { min: 0, max: 20, step: 1, default: 0 },
     bleedTime: { min: 0, max: 8000, step: 250, default: 0 },
     bleedStacks: { min: 1, max: 10, step: 1, default: 1 },
+    aura: { min: 0, max: 20, step: 1, default: 0 },
+    auraBlind: { min: 0, max: 6000, step: 250, default: 0 },
     chain: { min: 0, max: 6, step: 1, default: 0 },
     chainRange: { min: 0, max: 300, step: 5, default: 0 },
     minRange: { min: 0, max: 200, step: 5, default: 0 },
@@ -149,7 +151,7 @@ EL.Tech = (function () {
     for (const oid in map) if (oid !== selfId && map[oid].minion && map[oid].minion.id === id) return true;
     return false;
   }
-  function boolKeys() { return (EL.TECH_BOOL && EL.TECH_BOOL.length ? Array.from(EL.TECH_BOOL) : BOOLS); }
+  function boolKeys() { const b = EL.TECH_BOOL && EL.TECH_BOOL.length ? Array.from(EL.TECH_BOOL) : BOOLS.slice(); if (b.indexOf('inert') < 0) b.push('inert'); return b; }
   function clampNum(k, v) {
     const l = lim(k);
     let n = typeof v === 'number' ? v : parseFloat(v);
@@ -292,6 +294,7 @@ EL.Tech = (function () {
       else tower.hitsAir = !!t.hitsAir;
       tower.lob = !!t.lob;
       tower.pushDir = normDir(t.pushDir);
+      if (typeof t.name === 'string' && t.name.trim()) tower.name = t.name.trim().slice(0, 32);
     }
     const id = typeof d.id === 'string' ? d.id.trim() : '';
     const name = typeof d.name === 'string' && d.name.trim() ? d.name.trim().slice(0, 24) : id;
@@ -507,7 +510,7 @@ EL.Tech = (function () {
 
   function towerForm(d) {
     const f = Object.assign({}, d.tower);
-    f.name = d.name + ' Mage Tower';
+    f.name = (typeof d.tower.name === 'string' && d.tower.name) || d.name + ' Mage Tower';
     f.element = d.id;
     f.texture = 'tower_' + d.id;
     f.desc = d.desc;
@@ -556,7 +559,7 @@ EL.Tech = (function () {
     const t = s.tower || {};
     if (t[k] !== undefined) return t[k];
     if (k === 'hitsAir') return true;
-    if (k === 'lob') return false;
+    if (k === 'lob' || k === 'inert') return false;
     if (k === 'pushDir') return 'away';
     if (k === 'airBonus' || k === 'bleedStacks') return 1;
     return 0;
@@ -597,7 +600,7 @@ EL.Tech = (function () {
         const v = clampNum(k, t[k]);
         if (v !== snapTower(s, k)) out[k] = v;
       }
-      for (const k of ['hitsAir', 'lob']) {
+      for (const k of ['hitsAir', 'lob', 'inert']) {
         if (t[k] !== undefined && !!t[k] !== snapTower(s, k)) out[k] = !!t[k];
       }
       if (t.pushDir !== undefined && t.pushDir !== snapTower(s, 'pushDir')) out.pushDir = t.pushDir;
@@ -791,7 +794,7 @@ EL.Tech = (function () {
     if (src.tower) {
       tower = clone(src.tower);
       for (const k of TOWER_KEYS) if (tower[k] === undefined) tower[k] = s ? snapTower(s, k) : 0;
-      for (const k of ['hitsAir', 'lob']) if (tower[k] === undefined) tower[k] = s ? snapTower(s, k) : false;
+      for (const k of ['hitsAir', 'lob', 'inert']) if (tower[k] === undefined) tower[k] = s ? snapTower(s, k) : false;
       tower.pushDir = normDir(tower.pushDir);
     }
     if (src.tile) {

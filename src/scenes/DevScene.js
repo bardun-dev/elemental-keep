@@ -9,6 +9,7 @@ window.EL = window.EL || {};
     damage: [1, 999, 1, 10], range: [30, 600, 5, 160], rate: [0.1, 10, 0.05, 1], projSpeed: [100, 1200, 10, 400],
     airBonus: [0, 5, 0.1, 0], splash: [0, 200, 1, 0], slow: [0, 0.9, 0.05, 0], slowTime: [0, 10, 0.1, 0],
     burn: [0, 100, 1, 0], burnTime: [0, 10, 0.1, 0], chain: [0, 10, 1, 0], chainRange: [0, 300, 5, 0],
+    aura: [0, 20, 1, 0], auraBlind: [0, 6000, 250, 0],
     bleed: [0, 20, 1, 0], bleedTime: [0, 8000, 250, 0], bleedStacks: [1, 10, 1, 1],
     minRange: [0, 300, 5, 0], hp: [10, 2000, 5, 100]
   };
@@ -23,7 +24,7 @@ window.EL = window.EL || {};
     const L = EL.TECH_LIMITS;
     if (L) {
       for (const k of Object.keys(L)) out[k] = L[k];
-      ['bleed', 'bleedTime', 'bleedStacks'].forEach(k => {
+      ['bleed', 'bleedTime', 'bleedStacks', 'aura', 'auraBlind'].forEach(k => {
         if (!out[k]) { const f = FALLBACK_STATS[k]; out[k] = { min: f[0], max: f[1], step: f[2], default: f[3] }; }
       });
     } else for (const k of Object.keys(FALLBACK_STATS)) {
@@ -31,7 +32,8 @@ window.EL = window.EL || {};
     }
     return out;
   }
-  const boolStats = () => EL.TECH_BOOL || ['hitsAir', 'lob'];
+  const boolStats = () => { const b = EL.TECH_BOOL || ['hitsAir', 'lob']; return b.indexOf('inert') < 0 ? b.concat('inert') : b; };
+  const boolLabel = k => k === 'inert' ? 'Does not attack (unfinished)' : k;
   const allDefs = () => (EL.Tech && EL.Tech.list ? EL.Tech.list() : []);
   const isBase = id => (EL.ELEMENTS || []).indexOf(id) >= 0;
   function colorNum(def) {
@@ -480,7 +482,7 @@ window.EL = window.EL || {};
       const bw = mk('div'); bw.style.marginTop = '8px';
       boolStats().forEach(k => {
         const cb = mk('input', { type: 'checkbox', checked: !!t[k] }); f.bools[k] = cb;
-        const l = mk('span', { className: 'chk' }); l.appendChild(cb); l.appendChild(document.createTextNode(k));
+        const l = mk('span', { className: 'chk' }); l.appendChild(cb); l.appendChild(document.createTextNode(boolLabel(k)));
         bw.appendChild(l);
       });
       towerBox.appendChild(bw);

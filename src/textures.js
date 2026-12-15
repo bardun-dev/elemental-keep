@@ -131,6 +131,29 @@ window.EL = window.EL || {};
     };
     shard(12, 20, 4, 13, -2); shard(35, 22, 4, 15, 2); shard(24, 38, 4, 11, 1); shard(21, 18, 3, 9, -1);
   }
+  function drawGgravel(g) {
+        g.fillStyle(0x33353b, 1); g.fillRoundedRect(1, 2, 46, 44, 8);
+        g.fillStyle(0x6d717c, 1); g.fillRoundedRect(3, 4, 42, 40, 6);
+        g.fillStyle(0x8f939e, 1); g.fillRoundedRect(5, 6, 38, 34, 5);
+        const st = [[11, 12, 6], [24, 11, 6.5], [36, 13, 5.5], [14, 25, 7], [29, 24, 6], [39, 28, 5], [10, 37, 5], [22, 36, 6.5], [34, 37, 5.5]];
+        st.forEach((s, i) => {
+          g.fillStyle(0x2f3138, 1); g.fillCircle(s[0], s[1] + 0.8, s[2]);
+          g.fillStyle(i % 2 ? 0xa7abb6 : 0x9296a1, 1); g.fillCircle(s[0], s[1], s[2] - 1);
+          g.fillStyle(0xdde0e8, 0.7); g.fillCircle(s[0] - s[2] * 0.3, s[1] - s[2] * 0.3, s[2] * 0.28);
+        });
+  }
+  function drawGglass(g) {
+        g.fillStyle(0x9ae6f6, 0.16); g.fillRoundedRect(4, 6, 40, 36, 14);       // faint pane on the ground
+        const sh = (x, y, w, h, l) => {
+          g.fillStyle(0x2e6f86, 1); g.fillTriangle(x - w, y, x + w, y, x + l, y - h);
+          g.fillStyle(0xbdeefa, 1); g.fillTriangle(x - w + 1, y, x, y, x + l, y - h + 1.5);
+        };
+        sh(10, 20, 4, 13, -1); sh(22, 14, 3, 9, 1); sh(36, 22, 4, 15, 2); sh(16, 38, 4, 11, -2); sh(30, 40, 3, 9, 1); sh(25, 30, 3, 8, -1);
+        g.fillStyle(0xffffff, 1);
+        [[9, 10], [34, 7], [41, 31], [14, 30], [26, 22], [21, 43]].forEach(p => {
+          g.fillRect(p[0] - 0.7, p[1] - 3, 1.4, 6); g.fillRect(p[0] - 3, p[1] - 0.7, 6, 1.4);   // glints
+        });
+  }
   function drawBleed(g) {
     g.fillStyle(0x3a0508, 1); g.fillCircle(8, 10, 5.5); g.fillTriangle(2.9, 8.5, 13.1, 8.5, 8, 0.5);
     g.fillStyle(0xc4121e, 1); g.fillCircle(8, 10, 4.3); g.fillTriangle(3.8, 8.5, 12.2, 8.5, 8, 2);
@@ -139,9 +162,23 @@ window.EL = window.EL || {};
 
   EL.makeTextures = function (scene) {
     make(scene, 'fx_bleed', 16, 16, drawBleed);
+    make(scene, 'fx_sandstorm', 128, 128, g => {
+      for (let r = 0; r < 3; r++) {
+        const rad = 54 - r * 8;
+        for (let i = 0; i < 4; i++) {
+          const a0 = r * 0.7 + i * Math.PI / 2;
+          g.lineStyle(3 - r * 0.5, r === 1 ? 0xe8d29a : 0xf2e2b4, 0.55 - r * 0.1);
+          g.beginPath(); g.arc(64, 64, rad, a0, a0 + 1.0); g.strokePath();
+          g.fillStyle(0xf2e2b4, 0.6);
+          g.fillCircle(64 + Math.cos(a0 + 1.1) * rad, 64 + Math.sin(a0 + 1.1) * rad, 2);
+        }
+      }
+    });
     make(scene, 'tile_mist', T, T, drawMist);
     make(scene, 'tile_hotspring', T, T, drawHotspring);
     make(scene, 'tile_clay', T, T, drawClay);
+    make(scene, 'tile_gravel', T, T, drawGgravel);
+    make(scene, 'tile_glass', T, T, drawGglass);
     make(scene, 'tile_river', T, T, drawRiver);
     make(scene, 'tile_river_still', T, T, drawRiverStill);
     make(scene, 'tile_gateway', T, T, drawGateway);
@@ -894,7 +931,90 @@ window.EL = window.EL || {};
       return;
     }
 
-    redo('tower_' + id, T, T, g => {
+    if (id === 'gravel' || id === 'glass') {
+      const isGravel = id === 'gravel';
+      redo('tower_' + id, T, T, g => {
+        plinth(g, col);
+        if (isGravel) {
+          g.fillStyle(0x4a4d55, 1); g.fillRoundedRect(11, 11, 26, 18, 4);       // heavy stacked stone body
+          g.fillStyle(0x7d818c, 1); g.fillRoundedRect(12, 12, 11, 8, 3); g.fillRoundedRect(24, 13, 11, 8, 3); g.fillRoundedRect(15, 21, 16, 7, 3);
+          g.fillStyle(0xa9adb8, 1); g.fillRect(14, 13, 5, 2); g.fillRect(26, 14, 5, 2);
+          g.fillStyle(0x3a3c43, 1); g.fillTriangle(8, 14, 40, 14, 24, 1);       // squat slate roof
+          g.fillStyle(0x6a6e78, 1); g.fillTriangle(8, 14, 24, 14, 24, 1);
+          g.fillStyle(0x8e929e, 1); g.fillCircle(19, 5, 2.6); g.fillCircle(27, 6, 2.2); g.fillCircle(23, 2.5, 2.2);   // pebble cairn finial
+          g.fillStyle(0xc4c8d2, 1); g.fillCircle(18.3, 4.3, 1);
+          g.fillStyle(0x23252b, 1); g.fillCircle(24, 22, 5.5);                    // pebble sling cup
+          g.fillStyle(0x9a9ea9, 1); g.fillCircle(22, 21, 2.2); g.fillCircle(26, 22, 2.2); g.fillCircle(24, 24, 1.8);
+        } else {
+          g.fillStyle(0x6a9fb0, 1); g.fillRoundedRect(14, 12, 20, 16, 3);
+          g.fillStyle(0xbdeefa, 0.9); g.fillRect(16, 12, 6, 16);
+          g.fillStyle(0x2e6f86, 1); g.fillTriangle(12, 14, 36, 14, 24, 0);       // crystal spire
+          g.fillStyle(0xa8ecfa, 1); g.fillTriangle(12, 14, 24, 14, 24, 0);
+          g.fillStyle(0xffffff, 0.85); g.fillTriangle(17, 12, 22, 12, 23, 4);
+          g.fillStyle(0xd6fbff, 1); g.fillTriangle(8, 15, 14, 15, 9, 7); g.fillTriangle(34, 15, 40, 15, 39, 7);
+          g.fillStyle(0x1f4f63, 1); g.fillCircle(24, 21, 6.5);                    // glass lens
+          g.fillStyle(0x9ae6f6, 1); g.fillCircle(24, 21, 5);
+          g.fillStyle(0xffffff, 1); g.fillTriangle(21, 18, 25, 17, 22, 22);
+          g.lineStyle(1, 0xffffff, 0.8); g.lineBetween(10, 4, 12, 7); g.lineBetween(37, 3, 36, 6);
+        }
+      });
+      redo('proj_' + id, 14, 14, g => {
+        if (isGravel) {
+          g.fillStyle(0x5a5d66, 0.35); g.fillCircle(7, 7, 7);
+          g.fillStyle(0x2e3036, 1); g.fillCircle(4.5, 8.5, 3.6); g.fillCircle(9.5, 8, 3.4); g.fillCircle(7, 4, 3.4);
+          g.fillStyle(0x8d919c, 1); g.fillCircle(4.5, 8.5, 2.6); g.fillCircle(9.5, 8, 2.4); g.fillCircle(7, 4, 2.4);
+          g.fillStyle(0xd0d4de, 1); g.fillCircle(3.7, 7.8, 0.9); g.fillCircle(6.4, 3.3, 0.9);
+        } else {
+          g.fillStyle(0xbdeefa, 0.3); g.fillCircle(7, 7, 7);
+          g.fillStyle(0x2e6f86, 1); g.fillTriangle(7, 0.5, 11.5, 9, 3, 11); g.fillTriangle(3, 11, 11.5, 9, 9, 13.5);
+          g.fillStyle(0xa8ecfa, 1); g.fillTriangle(7, 2.5, 9.8, 8.6, 4.5, 9.8);
+          g.fillStyle(0xffffff, 1); g.fillCircle(6.5, 5.5, 1.3);
+        }
+      });
+      redo('el_' + id, 40, 40, g => {
+        g.fillStyle(col, 0.25); g.fillCircle(20, 20, 20);
+        g.fillStyle(0x1d2235, 1); g.fillCircle(20, 20, 17);
+        g.fillStyle(col, 1); g.fillCircle(20, 20, 15);
+        g.fillStyle(0x000000, 0.22); g.fillCircle(20, 22, 12);
+        g.fillStyle(col, 0.55); g.fillCircle(20, 20, 12);
+        g.lineStyle(2, 0xffffff, 0.8); g.strokeCircle(20, 20, 16);
+        if (isGravel) {
+          g.fillStyle(0x2e3036, 1); g.fillCircle(14, 24, 5.5); g.fillCircle(25, 24, 5.5); g.fillCircle(20, 16, 5.5);
+          g.fillStyle(0xaeb2bd, 1); g.fillCircle(14, 24, 4.2); g.fillCircle(25, 24, 4.2); g.fillCircle(20, 16, 4.2);
+          g.fillStyle(0xffffff, 0.8); g.fillCircle(12.5, 22.5, 1.3); g.fillCircle(18.5, 14.5, 1.3);
+        } else {
+          g.fillStyle(0x1d2235, 1); g.fillTriangle(20, 6, 31, 22, 9, 22); g.fillTriangle(9, 22, 31, 22, 20, 35);
+          g.fillStyle(0xd6fbff, 1); g.fillTriangle(20, 8, 29, 21, 11, 21); g.fillTriangle(11, 23, 29, 23, 20, 33);
+          g.fillStyle(0x6ac4dc, 1); g.fillTriangle(20, 8, 29, 21, 20, 21); g.fillTriangle(20, 23, 29, 23, 20, 33);
+        }
+      });
+      if (isGravel) {
+        redo('tile_gravel', T, T, drawGgravel);
+      } else {
+        redo('tile_glass', T, T, drawGglass);
+      }
+      return;
+    }
+
+    if (id === 'sand') {
+      redo('tower_sand', T, T, g => {
+        plinth(g, col);
+        g.fillStyle(0xb09060, 1); g.fillRoundedRect(14, 14, 20, 14, 2);        // sandstone walls
+        g.fillStyle(0xd8bc82, 1); g.fillRect(14, 14, 20, 3); g.fillRect(14, 22, 20, 2);
+        g.fillStyle(0x8a6c42, 1); g.fillRect(23, 17, 1.5, 5); g.fillRect(18, 24, 1.5, 4); g.fillRect(29, 24, 1.5, 4);
+        g.fillStyle(0xd8bc82, 1); g.fillRect(13, 11, 4, 5); g.fillRect(31, 11, 4, 5); // battlements
+        g.fillStyle(0x8a6c42, 1); g.fillRect(13, 15, 4, 1); g.fillRect(31, 15, 4, 1);
+        g.fillStyle(0x3a2812, 1); g.fillRoundedRect(21, 22, 6, 6, 2);          // door
+        g.fillStyle(col, 0.35); g.fillCircle(24, 8, 9);                        // vortex glow
+        g.fillStyle(0xe8d29a, 1); g.fillCircle(24, 8, 6);                      // sand orb
+        g.fillStyle(0xc4a468, 1); g.fillCircle(25, 9, 4);
+        g.lineStyle(1.5, 0xfff0c0, 1);
+        g.beginPath(); g.arc(24, 8, 3, 0.5, 4.2); g.strokePath();              // swirl
+        g.beginPath(); g.arc(24, 8, 7.5, 3.6, 6.9); g.strokePath();
+      });
+    }
+
+    if (id !== 'sand') redo('tower_' + id, T, T, g => {
       plinth(g, col);
       g.fillStyle(0x6d7284, 1); g.fillRoundedRect(14, 12, 20, 16, 3);
       g.fillStyle(0x8a90a3, 1); g.fillRect(16, 12, 6, 16);

@@ -747,6 +747,36 @@ All tile-only (`tower: null`), all unlock 0.
   (balance-designer). Added to the defence energy (home) **and** to the raid attack energy (lead, RaidScene).
 - Lodge screen shows the bonus ("Energy 100 + 6 from Grass/Wheat").
 
+## v23: Sand recipes — Gravel, Glass, and the unfinished Sand tower
+### Sand as a tower stepping stone (user's choice)
+- Sand gets a tower form: **Unfinished Sand Tower** — `inert: true` (new boolean tower field, default false). An inert
+  tower never targets or fires and shows no range ring; it keeps its hp and can be attacked, sold, moved, upgraded.
+  Earth + Fire (either order) on a Mage Tower makes it; adding **Earth → Gravel**, **Fire → Glass**.
+  Its info panel says what it can become (from recipes that contain `sand` and whose result has a tower).
+- Sand tiles are unchanged (Sandstone Block).
+- Only Gravel and Glass use the step; Clay's Sand + Water stays tile-only (Clay tower comes from Steam/Mud).
+
+### v23.1: the Sand tower is a sandstorm aura (replaces "unfinished")
+- Sand's tower becomes **Sand Mage Tower**: `inert` false. It fires no projectiles; instead an **aura** of radius
+  `range` around it: every minion inside takes `aura` damage/s (tiny, constant, as dot like burn) and is blinded for
+  `auraBlind` ms, using the same blind rules as tiles (not while already blind or immune; immunity
+  `EL.BLIND.immune` afterwards; bosses × `EL.BLIND.bossMult`). Flyers only if `hitsAir`.
+- New tower fields `aura` (0–20 dmg/s) and `auraBlind` (0–6000 ms); limits in EL.TECH_LIMITS. A tower with
+  `aura` > 0 never fires projectiles. Elemental matchup applies to the aura damage.
+- `EL.Minions.blind(scene, e, ms)` (enemy-engineer) applies blindness with the tile rules; tiles and the aura use it.
+- Combat-engineer: towers with aura tick in `Towers.update`; a faint swirling sand ring shows the aura while
+  minions are in it (texture by art-director, `fx_sandstorm`, drawn under the tower; draw a circle if missing).
+- Still: Sand + Earth → Gravel, Sand + Fire → Glass on that tower; Sand + Water refused on towers.
+- The Sand map tile keeps its name, Sandstone Block. `inert` stays as a Dev Mode option (no element uses it).
+- Numbers: range 95, aura 3, auraBlind 1500, hp 300, **hitsAir true** (user: the tower's sandstorm hits flyers too).
+
+### Recipes (base-builder data; numbers reviewed by balance-designer)
+| Recipe | Result | Tower | Tile |
+|---|---|---|---|
+| Sand + Earth | Gravel (`gravel`) | stronger Earth: lobbed splash, ground only — dmg 38, splash 72, rate 1700, range 210, minRange 55, hp 400 | **Gravel Block** (block): hp 280, resist water 0.5 / air 0.75, no passBy (Air can't pass) |
+| Sand + Fire | Glass (`glass`) | like Clay, lower hit, harder bleed — dmg 5, rate 650, range 160, bleed 5 per stack, 5 stacks, 3000 ms, ground only, hp 220 | **Glass Shards** (terrain): no slow, walkers gain a stack every 1000 ms, bleed 4 per stack, up to 3, 3000 ms; hp 80 |
+| Earth + Fire (tower) | Sand | **Unfinished Sand Tower**: inert, hp 300 | unchanged |
+
 ## v22: Steam recipes, Clay, two Lodges, Generators 1-2-4
 ### Recipes (base-builder data; numbers by balance-designer)
 | Recipe | Result (id) | Where | Effect |

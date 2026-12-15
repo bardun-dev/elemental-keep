@@ -302,6 +302,8 @@ EL.TECH_LIMITS = {
   bleed:      { min: 0,   max: 20,   step: 1,   default: 0 },     // v22: dps per stack
   bleedTime:  { min: 0,   max: 8000, step: 250, default: 0 },     // ms, refreshed by each hit
   bleedStacks:{ min: 1,   max: 10,   step: 1,   default: 1 },
+  aura:       { min: 0,   max: 20,   step: 1,   default: 0 },     // v23.1: dps to every minion in range (tower fires no projectiles)
+  auraBlind:  { min: 0,   max: 6000, step: 250, default: 0 },     // v23.1: ms of blindness the aura applies
   chain:      { min: 0,   max: 6,    step: 1,   default: 0 },
   chainRange: { min: 40,  max: 220,  step: 5,   default: 110 },
   minRange:   { min: 0,   max: 120,  step: 5,   default: 0 },
@@ -318,8 +320,8 @@ EL.PUSH = {
   bossMult: 0.3,   // bosses are shoved only 30% as far
   tilePulse: 900   // ms between tile pushes on a minion standing on a pushing tile
 };
-EL.TECH_BOOL = ['hitsAir', 'lob'];
-EL.TECH_BOOL_DEFAULTS = { hitsAir: true, lob: false };
+EL.TECH_BOOL = ['hitsAir', 'lob', 'inert'];   // v23: inert = tower never targets or fires (Unfinished Sand Tower)
+EL.TECH_BOOL_DEFAULTS = { hitsAir: true, lob: false, inert: false };
 
 // ============================================================================
 // MINIONS

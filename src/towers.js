@@ -9,11 +9,64 @@ EL.Towers = {
     if (!d) return null;
     const L = (b.level || 1) - 1;
     return {
-      damage: d.damage * (1 + 0.5 * L),
-      range: d.range * (1 + 0.1 * L),
-      rate: d.rate * (1 - 0.08 * L),
-      burn: (d.burn || 0) * (1 + 0.5 * L)
+      inert: !!d.inert,
+      damage: (d.damage || 0) * (1 + 0.5 * L),
+      range: d.inert ? 0 : (d.range || 0) * (1 + 0.1 * L),
+      rate: Math.max(50, (d.rate || 1000) * (1 - 0.08 * L)),
+      burn: (d.burn || 0) * (1 + 0.5 * L),
+      aura: d.inert ? 0 : (d.aura || 0) * (1 + 0.5 * L),
+      auraBlind: d.inert ? 0 : (d.auraBlind || 0)
     };
+  },
+
+  // Sandstorm-style aura: constant dot + blind on everything in range; faint swirling ring while active.
+  auraTick(scene, b, st, dt) {
+    let any = false;
+    const s = scene.state;
+    for (const e of s.minions) {
+      if (e.dead || (e.flying && !b.form.hitsAir)) continue;
+      if (Phaser.Math.Distance.Between(b.x, b.y, e.x, e.y) > st.range) continue;
+      any = true;
+      const m = EL.matchup ? EL.matchup(b.form.element, e.element) : 1;
+      EL.Minions.damage(scene, e, st.aura * dt / 1000 * m, true);
+      if (st.auraBlind > 0 && EL.Minions.blind) EL.Minions.blind(scene, e, st.auraBlind);
+    }
+    this.auraRing(scene, b, any ? st.range : 0, dt);
+  },
+
+  auraRing(scene, b, range, dt) {
+    let r = b.auraFx;
+    if (r && !r.active) r = b.auraFx = null;
+    if (!(range > 0)) { if (r) r.setVisible(false); return; }
+    if (!r) {
+      if (scene.textures.exists('fx_sandstorm')) r = scene.add.image(b.x, b.y, 'fx_sandstorm');
+      else {
+        const g = scene.add.graphics();
+        g.fillStyle(0xd9c27a, 0.25); g.fillCircle(0, 0, 100);
+        g.lineStyle(3, 0xe8d79a, 0.6); g.strokeCircle(0, 0, 100);
+        r = g;
+        r.x = b.x; r.y = b.y;
+      }
+      r.setDepth((b.sprite && b.sprite.depth != null ? b.sprite.depth : 5) - 1);
+      b.auraFx = r;
+      (this._auras = this._auras || []).push(b);
+    }
+    const isImg = !!r.setTexture;
+    const sc = isImg ? (range * 2) / (r.width || 1) : range / 100;
+    r.setVisible(true).setAlpha(isImg ? 0.5 : 1).setScale(sc);
+    if (isImg) r.rotation += 0.0006 * dt;
+  },
+
+  // Remove aura rings whose tower is gone.
+  auraCleanup(scene) {
+    if (!this._auras || !this._auras.length) return;
+    const alive = new Set(scene.state.structures);
+    this._auras = this._auras.filter(b => {
+      if (alive.has(b) && b.auraFx && b.auraFx.active) return true;
+      if (b.auraFx && b.auraFx.destroy) b.auraFx.destroy();
+      b.auraFx = null;
+      return false;
+    });
   },
 
   // The Core's weak built-in arcane bolt (works at every level, infused or not).
@@ -43,11 +96,18 @@ EL.Towers = {
 
   update(scene, dt) {
     this.coreFire(scene, dt);
+    this.auraCleanup(scene);
     for (const b of scene.state.structures) {
-      if (b.kind !== 'tower' || !b.form) continue;
+      if (b.kind !== 'tower' || !b.form || b.form.inert) {
+        if (b.auraFx) b.auraFx.setVisible(false);
+        continue;
+      }
+      const st0 = this.stats(b);
+      if (st0 && st0.aura > 0) { this.auraTick(scene, b, st0, dt); continue; }
+      if (b.auraFx) b.auraFx.setVisible(false);
       b.cd -= dt;
       if (b.cd > 0) continue;
-      const st = this.stats(b);
+      const st = st0;
       if (!st) continue;
       const target = this.findTarget(scene, b, st.range);
       if (!target) { b.cd = 0; continue; }
@@ -58,7 +118,7 @@ EL.Towers = {
 
   // The foe in range that is closest to the Core: it is the most dangerous one.
   findTarget(scene, b, range) {
-    if (!b.form) return null;
+    if (!b.form || b.form.inert || !(range > 0)) return null;
     const s = scene.state, hall = s.core;
     let best = null, bestD = Infinity;
     for (const e of s.minions) {

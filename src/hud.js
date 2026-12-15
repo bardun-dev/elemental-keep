@@ -331,8 +331,22 @@ window.EL = window.EL || {};
           if (b.form) {
             let st = null;
             try { st = EL.Towers.stats(b); } catch (e) { st = null; }
-            if (st) lines.push('Damage ' + Math.round(st.damage) + '  Range ' + Math.round(st.range));
             const fe = b.form.element || b.element, fd = elDef(fe);
+            if (b.form.inert) {
+              lines.push('Unfinished — does not attack');
+              const nx = EL.Hud.inertNext(fe);
+              if (nx) lines.push('Add ' + nx);
+            } else if (st && st.aura > 0) {
+              lines.push('Sandstorm: ' + st.aura + ' dmg/s to all foes within ' + Math.round(st.range));
+              if (st.auraBlind > 0) lines.push('Blinds for ' + (st.auraBlind / 1000) + ' s' + ((b.form.hitsAir != null ? b.form.hitsAir : st.hitsAir) ? '' : ' (not flyers)'));
+              lines.push('Range ' + Math.round(st.range));
+              const nx = EL.Hud.inertNext(fe);
+              if (nx) lines.push('Can become: ' + nx);
+            } else if (st) {
+              lines.push('Damage ' + Math.round(st.damage) + '  Range ' + Math.round(st.range));
+              const nx = fd.compound ? '' : EL.Hud.inertNext(fe);
+              if (nx) lines.push('Can become: ' + nx);
+            }
             if (fd.compound && fd.recipe) lines.push('Recipe: ' + elName(fd.recipe[0]) + ' + ' + elName(fd.recipe[1]));
             lines.push(EL.Hud.matchText(fe));
             const bl = EL.Hud.bleedText(b.form); if (bl) lines.push(bl);
@@ -605,6 +619,7 @@ window.EL = window.EL || {};
         name = td.name || elName(c);
       } else {
         const f = EL.MAGE_FORMS && EL.MAGE_FORMS[c];
+        if (E && E.tileOnlyPair && E.tileOnlyPair(have, add)) return elName(have) + ' + ' + elName(add) + ' works on the map only';
         if (!f) return elName(c) + ' cannot go in a tower';
         name = f.name || (elName(c) + ' Mage Tower');
       }
@@ -614,6 +629,25 @@ window.EL = window.EL || {};
       if (have$ < ec.power) return line + '\nNeed ' + ec.power + ' EP (you have ' + have$ + ')';
       H.lastCombineWarn = false;
       return line;
+    },
+
+    // "Earth → Gravel, Fire → Glass": recipes (main and alt) containing `el` whose result has a tower
+    inertNext(el) {
+      const out = [], seen = {};
+      let defs = [];
+      try { defs = EL.Tech && EL.Tech.list ? EL.Tech.list() : []; } catch (e) { defs = []; }
+      for (const d of defs) {
+        if (!d.recipe || !d.tower) continue;
+        for (const p of [d.recipe].concat(d.alt || [])) {
+          if (!p || p.indexOf(el) < 0) continue;
+          const other = p[0] === el ? p[1] : p[0];
+          const E = EL.Elements;
+          if (E && E.tileOnlyPair && E.tileOnlyPair(el, other)) continue;
+          const t = elName(other) + ' → ' + (d.name || elName(d.id));
+          if (!seen[t]) { seen[t] = 1; out.push(t); }
+        }
+      }
+      return out.join(', ');
     },
 
     tileCombineText(scene, el, tile) { return EL.Hud.combineLine(scene, tile.type, el, tile, true); },

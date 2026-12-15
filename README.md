@@ -59,12 +59,14 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
 | Steam + Water | Mist | — | Blinds walkers **and flyers** within 2 cells for 2 s, light slow |
 | Steam + Aether | Electricity | 18 damage every 0.5 s (the highest damage per second), hits flyers, but short range (115) | — |
 | Steam + Earth, Mud + Fire, or Sand + Water | Clay | Clay shards that make minions **bleed**: 3 HP/s per stack, one stack per hit up to 5, 3 s | Clay Pit (from a Sand tile + Water): slows walkers 25%; each second on it adds a bleed stack (2 HP/s, up to 3), which lasts 3 s after they leave |
+| Sand + Earth | Gravel | A heavier Earth: lobbed splash 38, splash 72, range 210, 400 HP, ground only | Gravel Block: 280 HP, resists Water and Air, Air minions can't pass |
+| Sand + Fire | Glass | Like Clay with lighter hits and deeper cuts: 5 damage, bleed 5 HP/s per stack up to 5, 3 s | Glass Shards: each second on it adds a bleed stack (4 HP/s, up to 3), no slow |
 | Air + Water | Splash | Wide splash that slows and pushes foes away | Splash Puddle: slows and pushes away (ground only) |
 | Water + Earth | Mud | Splash with a strong slow (ground only) | Mud Pit: heavy slow |
 | Air + Fire | Flame | Rapid fire that burns | Flame Vent: burns and jostles |
 | Air + Earth | Dust | — | Dust Cloud: slows (flyers too) and **blinds** walkers for 2.5 s |
 | Fire + Aether | Sunbeam | Long-range heavy beam that burns | Sunspot: burns, flyers too |
-| Fire + Earth | Sand | — | Sandstone Block: a tough block |
+| Fire + Earth | Sand | **Sand Mage Tower**: a sandstorm around it (range 95) does 3 damage per second to every minion inside, flyers too, and blinds them for 1.5 s; no shots. Add Earth for Gravel or Fire for Glass | Sandstone Block: a tough block |
 | Earth + Aether | Grass | — | Grass: +1 Summoner energy per tile |
 | Aether + Water | Water Spring | — | Water Spring: placing or infusing water elements (water and every compound made with water) within 2 tiles costs 30% less Power (a combine counts when its result is made with water, e.g. Fire added to a Water Spring tile to make a Hot Spring) |
 | Air + Aether | Mirage | — | Mirage Field: blinds walkers for 4 s, no damage |

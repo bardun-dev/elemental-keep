@@ -26,6 +26,12 @@ EL.Elements = {
     return 'Needs ' + (/^[aeiou]/i.test(list) ? 'an ' : 'a ') + list + ' Core';
   },
 
+  // v23: recipe pairs that only work for map tiles, never for towers.
+  tileOnlyPair(a, b) {
+    const k = [a, b].sort().join('+');
+    return (EL.TILE_ONLY_PAIRS || [['sand', 'water']]).some(p => p.slice().sort().join('+') === k);
+  },
+
   // What infusing `el` into `b` would produce: { target, d } or a reason string.
   plan(scene, el, b) {
     const d = this.def(el);
@@ -38,6 +44,8 @@ EL.Elements = {
         const c = EL.Tech && EL.Tech.combine ? EL.Tech.combine(have, el) : null;
         const hn = (this.def(have) || {}).name || have;
         if (!c || !this.def(c)) return 'No recipe for ' + hn + ' + ' + d.name;
+        // v23: Clay's Sand + Water recipe works on the map only; a Sand tower + Water makes nothing.
+        if (this.tileOnlyPair(have, el)) return hn + ' + ' + d.name + ' makes ' + this.def(c).name + ' on the map only';
         const cd = this.def(c);
         const al = this.allowed(scene, c);
         if (al !== true) return al;

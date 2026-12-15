@@ -372,7 +372,7 @@ EL.GameScene = class extends Phaser.Scene {
         // Infusing an already-infused tower combines the two elements (tech tree).
         const res = under.form && EL.Tech && EL.Tech.combine ? EL.Tech.combine(under.element, pick.type) : pick.type;
         const f = res && EL.MAGE_FORMS[res];
-        if (f) this.rangeRing(g, under.x, under.y, f.range, ecol);
+        if (f && !f.inert) this.rangeRing(g, under.x, under.y, f.range, ecol);   // v23: no ring for an unfinished tower
       }
       const emptyCell = !under && !(EL.Elements.terrainAt && EL.Elements.terrainAt(this, c, r));
       if (emptyCell && EL.Elements.def(pick.type).tile) {
@@ -396,6 +396,7 @@ EL.GameScene = class extends Phaser.Scene {
   }
 
   rangeRing(g, x, y, r, col) {
+    if (!(r > 0)) return;   // v23: inert (unfinished) towers have range 0
     g.fillStyle(col, 0.08); g.fillCircle(x, y, r);
     g.lineStyle(2, col, 0.6); g.strokeCircle(x, y, r);
   }

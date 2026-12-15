@@ -208,6 +208,15 @@ EL.Minions = {
     this.push(scene, e, cx, cy, td.push, td.pushDir || 'away');
   },
 
+  // Blind a minion for ms (boss multiplier applied). False if already blind or immune. Caller checks flyers.
+  blind(scene, e, ms) {
+    if (!(ms > 0) || e.dead || e.blindT > 0 || e.immuneT > 0) return false;
+    const bc = EL.BLIND || { turn: 500, immune: 1500, bossMult: 0.4 };
+    e.blindT = ms * (e.def.boss ? bc.bossMult : 1);
+    e.headT = 0;
+    return true;
+  },
+
   // Random-heading walk while blind; never into structures/blocks or out of the battlefield.
   blindWalk(scene, e, dt, mul, bc) {
     e.headT = (e.headT || 0) - dt;
@@ -346,10 +355,7 @@ EL.Minions = {
             }
             if (td.push > 0) this.tilePush(scene, e, td, EL.GRID_X + (c + 0.5) * EL.TILE, EL.GRID_Y + (r + 0.5) * EL.TILE, dt, ter);
             // blindness: applied by terrain, then a short immunity
-            if (td.blind > 0 && (!e.flying || td.blindFlyers) && !(e.blindT > 0) && !(e.immuneT > 0)) {
-              e.blindT = td.blind * (e.def.boss ? bc.bossMult : 1);
-              e.headT = 0;
-            }
+            if (td.blind > 0 && (!e.flying || td.blindFlyers)) this.blind(scene, e, td.blind);
           }
         }
       }
