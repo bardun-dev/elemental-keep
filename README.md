@@ -9,12 +9,13 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
 | | What | Paid with |
 |---|---|---|
 | **Elements** | Water, Air, Earth, Fire, Aether, plus compound elements made from two of them (Steam, Splash, Mud, Flame, Dust, Sunbeam, Sand, Grass, Water Spring, Mirage, and any you create in Dev Mode). Infused into a structure; Water, Air, Earth and Fire can also be placed as tiles. | **Elemental Power**: a budget, never a reward. You start with 100 and get more only by building/upgrading Elemental Conduits. Removing a placed element tile refunds its full cost |
-| **Structures** | Elemental Core, Mage Tower, Elemental Cistern, Elemental Conduit, Elemental Generator, Summoner's Lodge. Placed and upgraded. | **Elemental Matter**: trickles in between waves (Generators also produce it during waves), pays wave and raid rewards, capped by Core level plus Cisterns |
+| **Structures** | Elemental Core, Mage Tower, Elemental Cistern, Elemental Conduit, Elemental Generator, Summoner's Lodge. Placed and upgraded. | **Elemental Matter**: trickles in between waves only (no Matter during waves), pays wave and raid rewards, capped by Core level plus Cisterns |
 | **Minions** | The raiders. They come only when you call the wave. | — |
 
 - A **Mage Tower** does nothing until you infuse an element into it. It becomes a Water, Air,
-  Earth, Fire or Aether Mage Tower, and can then be upgraded twice with Matter. Upgrades only add HP (+50% per level):
-  how hard a tower hits, how far and how fast comes only from its elements.
+  Earth, Fire or Aether Mage Tower. Towers have a single level: they grow by combining elements, not by upgrades,
+  so how hard a tower hits, how far and how fast comes only from its elements. Selling a tower refunds all the Power
+  infused into it (and half its Matter).
 - **Structures cost Elemental Matter only**, the Core included; elements cost Elemental Power.
 - **Tiles are cheaper:** anything placed on the map costs 0.6× the listed EP price (a Water Pool 7 instead of 12; Shimmerpool 26 instead of 44). Removing a tile refunds all of it, and so does a **block that minions destroy** at home.
 - The **Core** (4x4) reaches level 2 when you pick a base element and click it: that element becomes the
@@ -24,14 +25,16 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
   Mage Towers 1 / 2 / 3, Cisterns 1 / 2 / 3, Conduits 0 / 2 / 4, Generators 1 / 2 / 4, Summoner's Lodges 0 / 1 / 2. The Core fires a weak bolt at minions near it.
 - **Core type and compounds:** base elements are always available. A compound can only be made if the Core's
   type is in its recipe (a Water Core allows Steam, Splash, Mud and Water Spring; a level 1 Core allows none).
+  **Tier 3** recipes (made from a compound) need a level 3 Core of that compound: Mist needs a Steam Core, Gravel a
+  Sand Core, Pollen a Grass or Mirage Core. The Recipe book (B) lists recipes by tier and shows what each locked one needs.
 - **Elemental Cistern** (2x2) stores extra Matter (+150 cap per level). Gust Wisps steal Matter from it (from the Core if you have no Cistern) and run
   for the map edge: kill them to get it back.
-- **Elemental Generator** (from a level 1 Core) produces a trickle of Matter, during waves too (+1.5 / 2.5 / 3.5 per second).
+- **Elemental Generator** (from a level 1 Core) produces a trickle of Matter between waves (+1.5 / 2.5 / 3.5 per second); nothing during waves.
   The Core's own trickle between waves is 4.5 / 4 / 4 Matter per second by Core level, so Generators are now the main
   way to grow your income (all Generators built at level 1: 6 / 7 / 10 per second).
 - **Elemental Conduit** gives a fixed lump of Power when built (+30) and on each upgrade (+25, +35). Selling one
   takes that Power back; minions can destroy it.
-- Every structure repairs itself between waves.
+- Every structure, and every block tile (Earth Block, Gravel Block, Shimmerpool...), repairs itself between waves.
 - **Summoner's Lodge** (2x2, from a level 2 Core). Its Summoner calls the minions of your **army**, a list you
   choose in the Lodge screen; each minion type costs energy (slime 10, wisp 12, imp 15, golem 30).
   - **Defence:** when a wave starts, the Summoner gets a little energy (20 / 30 / 40 by Lodge level) and
@@ -135,7 +138,9 @@ Your summoned defenders ignore structures and go straight for the raiders.
 A compound element's Power price is the sum of its two ingredients' prices.
 Every element has its own minion (Water: Tide Slime, Air: Gust Wisp, Fire: Cinder Imp, Earth: Rock Golem,
 Aether: Aether Shade); in Dev Mode you can edit them and give compound elements minions too.
-Each level 3 Core type unlocks one more minion for your army (Lodge and raids), only while the Core is that type:
+**Your army follows your Core:** a level 2 Core allows only its own element's minion (a Water Core: Tide Slimes);
+a level 3 Core allows its own minion plus the minions of its two elements (a Sand Core: Sand Golem, Cinder Imp and
+Rock Golem). Locked minions are greyed in the Lodge with the Cores that allow them. Each level 3 Core type's own minion:
 
 | Core | Minion | Energy | Role |
 |---|---|---|---|

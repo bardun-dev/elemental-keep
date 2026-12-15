@@ -20,6 +20,19 @@ EL.Elements = {
     const anc = EL.Tech && EL.Tech.ancestry ? EL.Tech.ancestry(el) : [];
     // v17: a level 3 Core's ancestry is two base elements; any shared base element unlocks the compound.
     const coreAnc = EL.Tech && EL.Tech.ancestry ? EL.Tech.ancestry(core.element) : [core.element];
+    // v28: tier 3+ needs a level 3 Core whose type is a direct ingredient of one of its recipes.
+    const tier = EL.Tech && EL.Tech.tier ? EL.Tech.tier(el) : 2;
+    if (tier >= 3) {
+      const pairs = [d.recipe].concat(d.alt || []).filter(p => Array.isArray(p));
+      const l3 = this.coreTypesL3(), opts = [];
+      for (const p of pairs) for (const x of p) if (l3.indexOf(x) >= 0 && opts.indexOf(x) < 0) opts.push(x);
+      const nm = (id) => (EL.ELEMENT_NAMES && EL.ELEMENT_NAMES[id]) || (this.def(id) || {}).name || id;
+      if (core.level >= 3 && opts.indexOf(core.element) >= 0) return true;
+      if (!opts.length) return 'No level 3 Core unlocks this recipe';
+      const names = opts.map(nm);
+      const list = names.length < 2 ? names[0] : names.slice(0, -1).join(', ') + ' or ' + names[names.length - 1];
+      return 'Needs a level 3 ' + list + ' Core';
+    }
     if (anc.some(x => coreAnc.indexOf(x) >= 0)) return true;
     const names = anc.map(id => (EL.ELEMENT_NAMES && EL.ELEMENT_NAMES[id]) || (this.def(id) || {}).name || id);
     const list = names.join(' or ') || 'matching';
@@ -242,6 +255,8 @@ EL.Elements = {
     const d = this.def(el);
     if (!d) return 'Unknown element';
     if (!d.tile) return d.name + ' cannot be placed on the map';
+    const al = this.allowed(scene, el);
+    if (al !== true) return al;
     if (!EL.Structures.inGrid(c, r)) return 'Outside the grid';
     if (scene.state.grid[r][c] || this.terrainAt(scene, c, r)) return 'Tile is taken';
     if (scene.state.power < this.cost(scene, el, { c, r }).power) return 'Not enough power';

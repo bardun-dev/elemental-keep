@@ -1117,7 +1117,7 @@ EL.Tech = (function () {
     tier(id, depth) {
       depth = depth || 0;
       const d = compounds[id];
-      if (!d || depth > 32) return 0;
+      if (!d || depth > 32) return 1;   // v28: base elements are tier 1 (also the cycle guard)
       return 1 + Math.max(this.tier(d.recipe[0], depth + 1), this.tier(d.recipe[1], depth + 1));
     },
 

@@ -35,19 +35,40 @@ EL.Summoner = {
   },
 
   // true | reason. Base minions always; a compound's minion only with a level 3 Core of that compound.
+  elName(el) {
+    const def = (EL.ELEMENT_DEFS && EL.ELEMENT_DEFS[el]) || (EL.ELEMENTS && EL.ELEMENTS[el]);
+    return (def && def.name) || String(el).charAt(0).toUpperCase() + String(el).slice(1);
+  },
+
+  // Elements a Core of this level/element lets the Lodge use.
+  lineage(level, el) {
+    if (!el) return [];
+    if ((level || 1) < 3) return (level || 1) >= 2 ? [el] : [];
+    const def = EL.ELEMENT_DEFS && EL.ELEMENT_DEFS[el];
+    return [el].concat((def && Array.isArray(def.recipe)) ? def.recipe : []);
+  },
+
+  // true | reason. Usable only if the minion's element is in the home Core's lineage.
   canUse(scene, type) {
     const d = EL.MINIONS && EL.MINIONS[type];
     if (!d) return 'Unknown minion';
     const el = d.element;
-    const base = (EL.ELEMENTS && EL.ELEMENTS[el]) || ['water', 'air', 'earth', 'fire', 'aether'].indexOf(el) >= 0;
-    if (base || !el) return true;
+    if (!el) return true;
     const st = (scene && scene.isRaid && scene.home && scene.home.state) || (scene && scene.state) || {};
     const core = st.core;
-    const structs = st.structures || [];
-    const c = (core && !core.dead && core) || structs.find(b => b.kind === 'core' && !b.dead);
-    if (c && !c.dead && (c.level || 1) >= 3 && c.element === el) return true;
-    const def = (EL.ELEMENT_DEFS && EL.ELEMENT_DEFS[el]) || (EL.ELEMENTS && EL.ELEMENTS[el]);
-    return 'Needs a level 3 ' + ((def && def.name) || el.charAt(0).toUpperCase() + el.slice(1)) + ' Core';
+    const c = (core && !core.dead && core) || (st.structures || []).find(b => b.kind === 'core' && !b.dead);
+    if (!c) return 'Needs a Core with an element';
+    if (!c.element) return 'Needs a Core with an element';
+    if (this.lineage(c.level || 1, c.element).indexOf(el) >= 0) return true;
+    const l3 = Array.isArray(EL.CORE_TYPES_L3) ? EL.CORE_TYPES_L3 : [];
+    const isBase = ['water', 'air', 'earth', 'fire', 'aether'].indexOf(el) >= 0;
+    const names = [];
+    if (isBase) names.push(this.elName(el));
+    for (const t of l3) if (this.lineage(3, t).indexOf(el) >= 0 && t !== el) names.push(this.elName(t));
+    if (l3.indexOf(el) >= 0 && !isBase) names.push(this.elName(el));
+    if (!names.length) return 'Needs a Core with an element';
+    const list = names.length > 1 ? names.slice(0, -1).join(', ') + ' or ' + names[names.length - 1] : names[0];
+    return (isBase ? 'Needs ' + (/^[aeiou]/i.test(list) ? 'an ' : 'a ') : 'Needs a level 3 ') + list + ' Core';
   },
 
   // Drop army types with no minion def or that canUse refuses; fall back to the default army if empty.
@@ -58,6 +79,11 @@ EL.Summoner = {
     const ok = t => EL.MINIONS && EL.MINIONS[t] && this.armyCost(t) < Infinity && this.canUse(scene, t) === true;
     let a = Array.isArray(s.army) ? s.army.filter(ok) : [];
     if (!a.length) a = (c.defaultArmy || []).filter(ok);
+    if (!a.length && EL.MINIONS) {
+      let best = null, bc = Infinity;
+      for (const t of Object.keys(EL.MINIONS)) { const v = this.armyCost(t); if (v < bc && ok(t)) { bc = v; best = t; } }
+      if (best) a = [best, best, best];
+    }
     s.army = a.slice(0, max);
     return s.army;
   },

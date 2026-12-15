@@ -90,7 +90,7 @@ window.EL = window.EL || {};
     // ---------------------------------------------------------------- tree
     redraw() {
       this.treeObjs.forEach(o => o.destroy()); this.treeObjs = [];
-      const defs = allDefs(), tier = id => (EL.Tech.tier ? EL.Tech.tier(id) : isBase(id) ? 0 : 1);
+      const defs = allDefs(), tier = id => (EL.Tech.tier ? EL.Tech.tier(id) - 1 : isBase(id) ? 0 : 1);
       const cols = [];
       defs.forEach(d => { const t = tier(d.id); (cols[t] = cols[t] || []).push(d); });
       for (let i = 0; i < cols.length; i++) cols[i] = cols[i] || [];
@@ -145,7 +145,7 @@ window.EL = window.EL || {};
       if (k === 'r') return this.doReset();
       if (k === 'p') return this.playTest();
       if (!n) return;
-      const col = id => (EL.Tech.tier ? EL.Tech.tier(id) : 0);
+      const col = id => (EL.Tech.tier ? EL.Tech.tier(id) - 1 : 0);
       const cur = this.order[this.cursor];
       let moved = false;
       if (k === 'arrowdown' || k === 'arrowup') {

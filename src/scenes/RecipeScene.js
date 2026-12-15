@@ -63,12 +63,26 @@ window.EL = window.EL || {};
     buildRows() {
       const list = (EL.Tech && EL.Tech.list ? EL.Tech.list() : []).filter(d => d && d.id && d.recipe && d.recipe.length === 2 &&
         EL.ELEMENT_DEFS && EL.ELEMENT_DEFS[d.id] && EL.ELEMENT_DEFS[d.id].compound);
-      const ok = [], no = [];
+      const byTier = {};
       list.forEach(d => {
         const r = EL.Elements.allowed(this.home, d.id);
-        (r === true ? ok : no).push({ id: d.id, recipe: d.recipe, alt: d.alt, reason: r === true ? '' : String(r) });
+        const t = this.tierOf(d.id, 0);
+        (byTier[t] = byTier[t] || []).push({ id: d.id, recipe: d.recipe, alt: d.alt, reason: r === true ? '' : String(r), tier: t });
       });
-      return ok.concat(no);
+      const out = [];
+      Object.keys(byTier).map(Number).sort((a, b) => a - b).forEach(t => {
+        const g = byTier[t];   // available first inside each section
+        out.push({ head: t === 2 ? 'Tier 2 — two base elements' : t === 3 ? 'Tier 3 — needs a level 3 Core' : 'Tier ' + t });
+        g.filter(r => !r.reason).concat(g.filter(r => r.reason)).forEach(r => out.push(r));
+      });
+      return out;
+    }
+
+    tierOf(id, depth) {
+      if (EL.Tech && EL.Tech.tier) { const v = EL.Tech.tier(id); if (v > 0) return v; }
+      const d = EL.ELEMENT_DEFS && EL.ELEMENT_DEFS[id];
+      if (!d || !d.compound || !d.recipe || depth > 8) return 1;
+      return 1 + Math.max(this.tierOf(d.recipe[0], depth + 1), this.tierOf(d.recipe[1], depth + 1));
     }
 
     coreLine() {
@@ -110,14 +124,20 @@ window.EL = window.EL || {};
     redraw() {
       this.dyn.forEach(o => o.destroy()); this.dyn = [];
       const n = this.rows.length;
-      const avail = this.rows.filter(r => !r.reason).length;
-      this.dynText(EL.W / 2, 76, this.coreLine() + '   |   ' + avail + ' of ' + n + ' recipes available   |   Power ' + Math.floor(this.home.state.power) + ' EP  |  you pay for the element you add',
+      const recs = this.rows.filter(r => !r.head);
+      const avail = recs.filter(r => !r.reason).length;
+      this.dynText(EL.W / 2, 76, this.coreLine() + '   |   ' + avail + ' of ' + recs.length + ' recipes available   |   Power ' + Math.floor(this.home.state.power) + ' EP  |  you pay for the element you add',
         14, GOLD, true);
 
       for (let k = 0; k < ROWS; k++) {
         const r = this.rows[this.top + k];
         if (!r) break;
         const y = TOP + 30 + k * RH, on = !r.reason, a = on ? 1 : 0.5;
+        if (r.head) {
+          this.dynText(40, y, r.head, 22, GOLD, true, 0);
+          const ln = this.add.graphics(); ln.fillStyle(0xffd34d, 0.5); ln.fillRect(36, y + 20, 890, 2); this.dyn.push(ln);
+          continue;
+        }
         const bg = this.add.image(468, y, on ? 'btnSel' : 'btn').setDisplaySize(900, RH - 6).setAlpha(on ? 0.9 : 0.6);
         this.dyn.push(bg);
         const A = r.recipe[0], B = r.recipe[1], C = r.id;
@@ -150,7 +170,7 @@ window.EL = window.EL || {};
         this.dynText(902, y - 14, kind, 15, on ? TEAL : GREY, true, 1);
         this.dynText(902, y + 12, costs.join('  |  '), 13, on ? GOLD : GREY, true, 1);
       }
-      if (!n) this.dynText(EL.W / 2, 300, 'No compound recipes yet. Make some in Dev Mode.', 16, GREY, false);
+      if (!recs.length) this.dynText(EL.W / 2, 300, 'No compound recipes yet. Make some in Dev Mode.', 16, GREY, false);
 
       // scroll controls
       const more = n > ROWS;

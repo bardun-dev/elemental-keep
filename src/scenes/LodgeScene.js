@@ -72,11 +72,21 @@ window.EL = window.EL || {};
       return bg;
     }
 
-    types() {
+    // all summonable minion types (not bosses)
+    allTypes() {
       const c = (EL.SUMMON && EL.SUMMON.cost) || {}, M = EL.MINIONS || {};
-      const ok = k => !(EL.Summoner && EL.Summoner.canUse) || EL.Summoner.canUse(this.home, k) === true;
-      return Object.keys(M).filter(k => !M[k].boss && (this.cost(k) > 0 || c[k] > 0) && ok(k)).slice(0, 9);   // keys 1-9
+      const only = {};   // minions that only a summonOnly tile (Illusion Pool) summons never show here
+      for (const id in (EL.ELEMENT_DEFS || {})) { const t = EL.ELEMENT_DEFS[id].tile; if (t && t.summonOnly) only[t.summonOnly] = true; }
+      return Object.keys(M).filter(k => !M[k].boss && !only[k] && (this.cost(k) > 0 || c[k] > 0));
     }
+    // refusal text from EL.Summoner.canUse, or '' when usable
+    refusal(k) {
+      if (!(EL.Summoner && EL.Summoner.canUse)) return '';
+      const r = EL.Summoner.canUse(this.home, k);
+      return r === true ? '' : String(r || 'Not available');
+    }
+    types() { return this.allTypes().filter(k => !this.refusal(k)).slice(0, 9); }   // keys 1-9
+    lockedTypes() { return this.allTypes().filter(k => this.refusal(k)); }
     cost(t) {
       if (EL.Summoner && EL.Summoner.armyCost) { const v = EL.Summoner.armyCost(t); if (v != null) return v; }
       const m = (EL.MINIONS || {})[t];
@@ -223,6 +233,14 @@ window.EL = window.EL || {};
       types.forEach((t, i) => {
         const x = 150 + (i % 2) * 244, y = ay + Math.floor(i / 2) * 34;
         this.dynBtn(x, y, 232, 30, ((EL.MINIONS && EL.MINIONS[t] && EL.MINIONS[t].name) || t) + '  ' + this.cost(t) + ' [' + (i + 1) + ']', 13, () => this.addType(t), this.army.length < max);
+      });
+      this.lockedTypes().slice(0, Math.max(0, 12 - types.length)).forEach((t, j) => {
+        const i = types.length + j;
+        const x = 150 + (i % 2) * 244, y = ay + Math.floor(i / 2) * 34;
+        const nm = (EL.MINIONS && EL.MINIONS[t] && EL.MINIONS[t].name) || t, why = this.refusal(t);
+        const bg = this.dynBtn(x, y, 232, 30, '', 13, () => this.say(nm + ': ' + why, RED), false);
+        const lt = this.dynText(x, y, nm + ' - ' + why, 11, '#ffb347', false);
+        if (lt.width > 222) lt.setFontSize(Math.max(8, Math.floor(11 * 222 / lt.width)));
       });
       {
         const core = (this.st.structures || []).find(b => b.kind === 'core' && !b.dead);

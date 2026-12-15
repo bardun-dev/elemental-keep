@@ -251,7 +251,7 @@ EL.Structures = {
       }
       return { matter: b.def.levels[b.level].matter };
     }
-    if (b.kind === 'tower' && !b.form) return { blocked: 'Infuse an element first' };
+    if (b.kind === 'tower') return { blocked: 'Towers grow through elements, not levels' };
     return { matter: b.def.upgradeMatter[b.level - 1] };
   },
   canUpgrade(b) {
@@ -292,7 +292,8 @@ EL.Structures = {
     if (b.kind === 'block' || b.kind === 'terrain') return { matter: 0, power: Math.floor(b.spentPower || 0) };   // v14: 100% EP refund
     return {
       matter: Math.floor((b.spentMatter || 0) * EL.SELL_REFUND),
-      power: Math.floor((b.spentPower || 0) * EL.SELL_REFUND)
+      // v28: towers refund 100% of their Power; other structures keep SELL_REFUND
+      power: Math.floor((b.spentPower || 0) * (b.kind === 'tower' ? 1 : EL.SELL_REFUND))
     };
   },
 
@@ -372,8 +373,8 @@ EL.Structures = {
       }
     }
     if (scene.isRaid) return;   // raids: no regen, trickle or home economy
-    // Elemental Generators: Matter trickle in both phases, capped like the Core trickle.
-    {
+    // Elemental Generators: Matter trickle in the build phase only (v28), capped like the Core trickle.
+    if (s.phase === 'build') {
       let gen = 0;
       for (const b of s.structures) {
         if (b.dead || b.kind !== 'generator') continue;
@@ -390,7 +391,7 @@ EL.Structures = {
       // Every living structure (not element tiles) repairs itself between waves.
       const frac = typeof EL.STRUCTURE_REGEN === 'number' ? EL.STRUCTURE_REGEN : 0.05;
       for (const b of s.structures) {
-        if (b.dead || b.kind === 'block' || b.kind === 'terrain' || b.hp >= b.maxHp) continue;
+        if (b.dead || b.kind === 'terrain' || b.hp >= b.maxHp) continue;
         let rate = frac * b.maxHp;
         if (b.kind === 'core') rate = Math.max(rate, typeof EL.CORE_REGEN === 'number' ? EL.CORE_REGEN : 40);
         b.hp = Math.min(b.maxHp, b.hp + rate * dt / 1000);

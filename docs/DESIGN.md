@@ -747,6 +747,32 @@ All tile-only (`tower: null`), all unlock 0.
   (balance-designer). Added to the defence energy (home) **and** to the raid attack energy (lead, RaidScene).
 - Lodge screen shows the bonus ("Energy 100 + 6 from Grass/Wheat").
 
+## v28: Core-gated tier 3, Recipe tiers, block regen, no Matter in waves, Core-typed armies, tower refunds, single-level towers (user's requests)
+1. **Tier 3 needs its Core** (base-builder, `EL.Elements.allowed`): tier = 1 for base elements, else 1 + max tier of
+   its recipe ingredients (`EL.Tech.tier(id)`, new helper; Dev Mode compounds included). Tier 2 keeps today's rule
+   (level 2+ Core whose ancestry shares a base element). **Tier 3+** is allowed only if the Core is **level 3** and its
+   type is a direct ingredient of one of the element's recipes (main or alt). Examples: Mist → Steam Core; Pollen →
+   Grass or Mirage Core; Clay → Steam or Sand Core; Cactus → Grass or Sand Core; Hot Spring → Spring or Steam.
+   Refusal text: "Needs a level 3 Steam Core" (list the options with "or"). Applies to towers, tiles and the Recipe book.
+2. **Recipe book by tier** (ui-engineer, RecipeScene): sections "Tier 2 — two base elements" and "Tier 3 — needs a
+   level 3 Core" (more if Dev Mode adds deeper tiers), each with a heading; locked recipes show the reason.
+3. **Blocks regenerate between waves** like structures (base-builder, structures.js regen loop): `kind:'block'`
+   included (same `EL.STRUCTURE_REGEN`); terrain tiles have no HP loss, so they are skipped.
+4. **No Matter during waves** (base-builder): Generators produce only in the build phase, like the Core trickle.
+   balance-designer reviews the build-phase economy (generators were the only in-wave income).
+5. **Lodge armies follow the Core type** (enemy-engineer, `EL.Summoner.canUse`): a minion is usable only if its
+   `element` is in the Core's **lineage**: level 2 Core of element E → [E]; level 3 type T → [T, ...T's recipe]
+   (Sand → sand, fire, earth: Sand Golem? (sand minion), Imp, Rock Golem). No Core element → nothing.
+   Refusal: "Needs a Water, Steam or Water Spring Core" style text from the lineages that contain it.
+   `cleanArmy` fallback: if the default army is empty after filtering, use the cheapest usable minion ×3.
+   Home defence, raids and the Lodge screen use the same rule; summonOnly tiles (Illusion Pool) ignore it.
+6. **Selling a tower refunds 100% of its Power** (base-builder, structures.js sellValue): `power: spentPower`
+   for towers (Matter stays × SELL_REFUND). Conduit grant take-back unchanged.
+7. **Towers have one level** (balance-designer: mage `upgradeMatter: []` or equivalent; base-builder: canUpgrade
+   refuses towers "Towers grow through elements, not levels"; ui-engineer: no Upgrade button/key text and no
+   "Level" line for towers). Old saves: towers above level 1 drop to level 1 (HP rescaled) and the Matter spent on
+   their upgrades is refunded once on load.
+
 ## v27: Cheaper tiles, full refund for broken blocks (user's request)
 - `EL.TILE_COST_MULT = 0.6` (balance-designer). Everything a player pays for a **tile** (placing an element on a
   cell, or adding one to an existing tile) is the stored price × this multiplier, rounded, minimum 1, before any

@@ -286,7 +286,7 @@ window.EL = window.EL || {};
       const b = s.selected;
       const isCore = !!b && b.kind === 'core';
       const isTile = !!b && b.category === 'element';
-      const showUp = !!b && !isTile, showSell = !!b && !isCore;
+      const showUp = !!b && !isTile && b.kind !== 'tower', showSell = !!b && !isCore;
       h.upBtn.bg.setVisible(showUp); h.upBtn.txt.setVisible(showUp);
       h.sellBtn.bg.setVisible(showSell); h.sellBtn.txt.setVisible(showSell);
       const locked = !!(scene.locked && scene.locked());
@@ -325,7 +325,7 @@ window.EL = window.EL || {};
       } else if (b) {
         const unattuned = b.kind === 'tower' && !b.form;
         const name = b.form ? b.form.name : unattuned ? 'Mage Tower (no element)' : b.def.name;
-        h.title.setText(name + (isCore ? '  Lv ' + b.level : '  Lv ' + b.level));
+        h.title.setText(name + (b.kind === 'tower' ? '' : '  Lv ' + b.level));
         const lines = ['HP ' + Math.ceil(b.hp) + ' / ' + b.maxHp];
         if (b.kind === 'tower') {
           if (b.form) {
@@ -406,7 +406,11 @@ window.EL = window.EL || {};
           try { sp = S.sellPreview ? S.sellPreview(scene, b) : null; } catch (e) { sp = null; }
           if (!sp) { const sv = S.sellValue(b) || {}; sp = { matter: sv.matter || 0, power: 0, capped: false }; }
           let label = 'Sell +' + (sp.matter || 0) + (sp.capped ? ' (cap)' : ' EM') + ' [X]';
-          if (sp.power < 0) {
+          if (b.kind === 'tower' && sp.power > 0) {
+            label = 'Sell +' + (sp.matter || 0) + ' EM +' + Math.round(sp.power) + ' EP [X]';
+            lines.push('Selling refunds ' + Math.round(sp.power) + ' EP (100%)' + ((sp.matter || 0) > 0 ? ' and ' + (sp.matter || 0) + ' EM' : ''));
+            h.info.setText(lines.join('\n'));
+          } else if (sp.power < 0) {
             const take = Math.round(-sp.power);
             label = 'Sell -' + take + ' EP [X]';
             if (take > s.power) label = 'Sell: owe ' + Math.ceil(take - s.power) + ' EP [X]';

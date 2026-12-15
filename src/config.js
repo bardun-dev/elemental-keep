@@ -156,7 +156,9 @@ EL.TILE_COST_MULT = 0.6;
 EL.PATHING = { window: 4, hazardCost: 3, maxSearchesPerFrame: 4, repathMs: 1500 };
 EL.START_MATTER = 120;
 // v22: Core trickle by Core level [l1,l2,l3], EM/s, build phase only (was flat 6; playtest: 3 was ~1 tower per break and golems won at wave 4).
-// Generators (limit 1/2/4, 1.5 EM/s each at level 1, both phases) make up the rest: all built = 6.0 / 7.0 / 10.0 EM/s
+// v28: Generators now also produce in the build phase only (no Matter during waves). Rates are NOT bumped: income per
+// build phase is unchanged, and the lost in-wave income is intended (waves are the spending gap; Matter piles up unspent).
+// Generators (limit 1/2/4, 1.5 EM/s each at level 1) make up the rest: all built = 6.0 / 7.0 / 10.0 EM/s
 // (old economy with Generators 0/1/2: 6.0 / 7.5 / 9.0). Without Generators 4.5 / 4 / 4: 25-33% poorer.
 EL.MATTER_RATE = [4.5, 4, 4];
 EL.MAX_LEVEL = 3;
@@ -166,7 +168,7 @@ EL.CORE_REGEN = 40;   // LEGACY (v10): replaced by EL.STRUCTURE_REGEN; kept in c
 // v10: every structure heals this fraction of its max HP per second in the build phase.
 // 0.02 = full in 50 s: Core 2400 HP -> 48 HP/s (>= old 40), Mage Tower 200 -> 4/s, Cistern 300 -> 6/s.
 EL.STRUCTURE_REGEN = 0.02;
-EL.SELL_REFUND = 0.5;       // fraction of everything spent on a structure / element
+EL.SELL_REFUND = 0.5;       // fraction of the Matter spent on a structure (v28: towers refund 100% of their Power in code; other Power still x this)
 // LEGACY / UNUSED since v14: Power is never a wave reward (waves give Matter via WAVE_LIST[*].reward.matter).
 EL.WAVE_BONUS = function (wave) { return 25 + wave * 6; };   // Elemental Power for clearing a wave
 EL.WAVE_SCORE = function (wave) { return wave * 100; };
@@ -194,7 +196,9 @@ EL.STRUCTURES = {
   },
   mage: {
     name: 'Mage Tower', category: 'structure', kind: 'tower', texture: 'tower_mage',
-    matter: 50, hp: 200, unlock: 0, upgradeMatter: [60, 110],
+    // v28: towers have ONE level (strength comes from elements). Empty upgradeMatter -> upgradeInfo returns {matter: undefined}
+    // -> canUpgrade() is false. (maxLevel() still reads EL.MAX_LEVEL, so base-builder also refuses in code.)
+    matter: 50, hp: 200, unlock: 0, upgradeMatter: [],
     desc: 'Does nothing until infused with an element'
   },
   // Cistern (v10): 2x2 building, so sturdier and bigger store (+150/level) for 60 EM. Opening 120 EM =
@@ -212,8 +216,8 @@ EL.STRUCTURES = {
     grant: [30, 25, 35],   // v14: was [25, 20, 30]; Conduit is now the only EP source after START_POWER (90 total)
     desc: '+30 Power when built, +25 on level 2, +35 on level 3'
   },
-  // Elemental Generator (v14): 1x1; v22: limit 1/2/4 by Core level (buildable from level 1). Trickle of Matter in BOTH phases (matterRate[L-1] EM/s).
-  // Build-phase Core trickle is 6/s, so even 3.5/s is a supplement; level 1 pays back its 70 EM in ~47 s.
+  // Elemental Generator (v14): 1x1; v22: limit 1/2/4 by Core level (buildable from level 1). Trickle of Matter in the BUILD phase only since v28 (matterRate[L-1] EM/s).
+  // Build-phase Core trickle is 4-4.5/s, so even 3.5/s is a supplement; level 1 pays back its 70 EM in ~47 s of build time.
   generator: {
     name: 'Elemental Generator', category: 'structure', kind: 'generator', texture: 'generator', size: 1,
     matter: 70, hp: 220, unlock: 0, upgradeMatter: [55, 90], limit: [1, 2, 4],
@@ -234,6 +238,8 @@ EL.STRUCTURE_ORDER = ['mage', 'cistern', 'conduit', 'generator', 'lodge'];
 // Lodge L1 defence 20 = two slimes; attack 100 = ten slimes' worth.
 EL.SUMMON = {
   armySlots: 6,
+  // v28: armies are filtered to minions whose element is in the Core's lineage (Water L2 -> slime only; Sand L3 -> sand, imp, golem);
+  // if this default is empty after filtering, the Summoner falls back to the cheapest usable minion x3.
   defaultArmy: ['slime', 'slime', 'imp'],
   cost: { slime: 10, wisp: 14, imp: 15, golem: 30, shade: 25 },   // LEGACY fallback: per-minion summonCost in EL.MINIONS is authoritative; there is no boss any more
   attackEnergy: [100, 150, 240],     // raid pool by Lodge level
