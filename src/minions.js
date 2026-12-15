@@ -54,7 +54,7 @@ EL.Minions = {
     const e = {
       type, def: d, element: d.element, x, y,
       hp: d.hp * hpScale, maxHp: d.hp * hpScale, speed: d.speed,
-      flying: !!d.flying, size: d.size, cd: 0, target: null,
+      flying: !!d.flying, size: d.size, cd: 0, target: null, evade: d.evade || 0,
       slowT: 0, slowAmt: 0, burnT: 0, burnDps: 0, bleedT: 0, bleedStacks: 0, bleedDps: 0, bleedMul: 1, flashT: 0,
       bob: Math.random() * 6, dead: false
     };

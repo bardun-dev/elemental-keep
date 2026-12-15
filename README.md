@@ -18,8 +18,8 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
 - **Structures cost Elemental Matter only**, the Core included; elements cost Elemental Power.
 - The **Core** (4x4) reaches level 2 when you pick a base element and click it: that element becomes the
   Core's **type** (80 Matter). For level 3 (180 Matter, no Power) click it with a second base
-  element: the two combine into its new type, as in a tower. An Earth Core + Aether becomes a Grass Core, + Fire Sand,
-  + Air Dust; Water + Aether makes Water Spring, Water + Fire Steam. Both families become available. The Core's level sets the limits:
+  element: the two combine into its new type, as in a tower. An Earth Core + Aether becomes a Grass Core, + Fire Sand;
+  Water + Aether makes Water Spring, Water + Fire Steam; Air + Aether makes Mirage. Both families become available. The Core's level sets the limits:
   Mage Towers 1 / 2 / 3, Cisterns 1 / 2 / 3, Conduits 0 / 2 / 4, Generators 1 / 2 / 4, Summoner's Lodges 0 / 1 / 2. The Core fires a weak bolt at minions near it.
 - **Core type and compounds:** base elements are always available. A compound can only be made if the Core's
   type is in its recipe (a Water Core allows Steam, Splash, Mud and Water Spring; a level 1 Core allows none).
@@ -139,7 +139,7 @@ Each level 3 Core type unlocks one more minion for your army (Lodge and raids), 
 | Water Spring | Spring Naiad | 28 | Sturdy walker that goes for the Core |
 | Sand | Sand Golem | 20 | Cheaper, faster, weaker Rock Golem that attacks towers |
 | Steam | Steam Phantom | 14 | Flyer that attacks towers, flies over walls |
-| Dust | Dust Devil | 15 | Flying thief, twice the Gust Wisp's HP, steals 30 Matter |
+| Mirage | Mirage Djinn | 22 | Flyer that attacks anything; **evades 35% of shots** aimed at it (splash, sandstorms, tiles, burning and bleeding still hit) |
 
 Ground minions find their way around walls and towers when a detour is cheaper than breaking through,
 and break the weakest point when it is not. Minions have favourites: Rock Golems go for towers, Gust Wisps fly over walls to steal Matter,

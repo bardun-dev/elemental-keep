@@ -47,7 +47,7 @@ EL.Combat = {
       for (const e of scene.state.minions) {
         if (e.dead || (p.groundOnly && e.flying)) continue;
         const d = Phaser.Math.Distance.Between(p.tx, p.ty, e.x, e.y);
-        if (d <= p.splash) { this.apply(scene, e, p); if (d < bd) { bd = d; first = e; } }
+        if (d <= p.splash) { this.apply(scene, e, p, e === p.target); if (d < bd) { bd = d; first = e; } }
       }
     } else {
       let t = p.target && !p.target.dead ? p.target : null;
@@ -59,15 +59,20 @@ EL.Combat = {
           if (d < bd) { bd = d; t = e; }
         }
       }
-      if (t) { this.apply(scene, t, p); first = t; this.burst(scene, p.tx, p.ty, color, 3); }
+      if (t) { this.apply(scene, t, p, true); first = t; this.burst(scene, p.tx, p.ty, color, 3); }
     }
     // Chain after impact (lobbed or splash shots): jump on from the nearest foe struck.
     if (p.chain && first && !first.dead) this.chain(scene, { x: first.x, y: first.y }, null, p, first);
   },
 
   // Apply one hit of element damage plus status effects to an enemy.
-  apply(scene, e, p) {
+  // `aimed` = e is the shot's target (or a chain jump): it may evade (minion field `evade`).
+  apply(scene, e, p, aimed) {
     if (!e || e.dead) return;
+    if (aimed) {
+      const ev = e.evade || (e.def && e.def.evade) || 0;
+      if (ev > 0 && Math.random() < ev) { this.miss(scene, e); return; }
+    }
     let dmg = p.damage * EL.matchup(p.element, e.element);
     if (e.flying) dmg *= p.airBonus || 1;
     if (p.slow) { e.slowT = p.slowTime || 0; e.slowAmt = Math.max(e.slowAmt || 0, p.slow); }
@@ -109,10 +114,16 @@ EL.Combat = {
       hit.add(cur);
       const cy = cur.y - (cur.flying ? 16 : 0);
       s.beams.push({ x1: from.x, y1: from.y, x2: cur.x, y2: cy, life: 180, color });
-      this.apply(scene, cur, Object.assign({}, p, { damage: p.damage * Math.pow(0.75, i) }));
+      this.apply(scene, cur, Object.assign({}, p, { damage: p.damage * Math.pow(0.75, i) }), true);
       from = { x: cur.x, y: cy };
       cur = nearest(cur);
     }
+  },
+  // Brief "miss" shimmer for an evaded hit.
+  miss(scene, e) {
+    this.floatText(scene, e.x, e.y - (e.flying ? 30 : 20), 'miss', '#cfe8ff');
+    const sp = e.sprite;
+    if (sp && sp.active) scene.tweens.add({ targets: sp, alpha: 0.35, duration: 70, yoyo: true });
   },
   burst(scene, x, y, color, n) {
     for (let i = 0; i < n; i++) {

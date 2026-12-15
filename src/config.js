@@ -120,7 +120,8 @@ EL.TECH_TILE_LIMITS = {
   bleedEvery:  { min: 250, max: 4000, step: 250, default: 1000 }  // ms between stacks while standing on the tile
 };
 // v17: compounds allowed on a level-2 Core to make it level 3 (costs levels[2].matter EM, no Power).
-EL.CORE_TYPES_L3 = ['grass', 'spring', 'sand', 'steam', 'dust'];
+// v24: dust removed (Mirage replaces it); a legacy L3 Dust Core in old saves/base codes still loads, it just can't be made.
+EL.CORE_TYPES_L3 = ['grass', 'spring', 'sand', 'steam', 'mirage'];
 // v8 Blindness: blinded minions wander in random directions.
 EL.BLIND = {
   turn: 500,     // ms between random heading changes while blind
@@ -374,5 +375,6 @@ EL.TECH_MINION_LIMITS = {
   size:       { min: 8,   max: 30,   step: 1,   default: 14 },
   score:      { min: 0,   max: 500,  step: 5,   default: 10 },
   steal:      { min: 0,   max: 60,   step: 1,   default: 0 },
+  evade:      { min: 0,   max: 0.6,  step: 0.05, default: 0 },   // v24: chance a projectile/chain jump aimed at it misses (cap 0.6 = 2.5x effective hp vs single target)
   summonCost: { min: 1,   max: 80,   step: 1,   default: 10 }
 };

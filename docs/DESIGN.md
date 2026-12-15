@@ -747,6 +747,23 @@ All tile-only (`tower: null`), all unlock 0.
   (balance-designer). Added to the defence energy (home) **and** to the raid attack energy (lead, RaidScene).
 - Lodge screen shows the bonus ("Energy 100 + 6 from Grass/Wheat").
 
+## v24: Mirage Core replaces the Dust Core (user's request)
+- `EL.CORE_TYPES_L3` = grass, spring, sand, steam, **mirage** (dust removed). A level 2 **Air** Core + Aether or a
+  level 2 **Aether** Core + Air becomes a level 3 Mirage Core. Earth + Air no longer upgrades a Core (refused with the
+  usual "no level 3 type" text); Dust stays an element for tiles (Dust tile unchanged).
+- **Dust Devil** leaves the game: `dust.minion` = null, so the Lodge never offers it. Armies that still list `dust`
+  drop it on load / when the Lodge opens (enemy-engineer: summoner sanitizes `state.army` against valid minions).
+- **Legacy:** a base code (or anything) holding a level 3 Dust Core still loads as a level 3 Dust Core (works as a
+  Core; no minion); it just can't be made any more. basecode.js accepts `dust` as a legacy L3 type.
+- **New minion — Mirage Djinn** (`mirage.minion`, id `mirage`), unlocked by the Mirage Core like the other L3 minions:
+  a flyer shrouded in illusions. New minion field **`evade`** (0–0.6): chance that a projectile or chain jump aimed at
+  it passes through harmlessly (shows a brief "miss" shimmer). Splash still hurts it (it's not the target); auras,
+  tiles, burn and bleed ticks are unaffected. Works for raiders and for the player's summoned allies.
+  Starting numbers (balance-designer decides): flying, target any, hp 70, speed 60, damage 12, rate 800, evade 0.35,
+  size 14, score 20, summonCost 20.
+- Minion tech limit `evade` {0, 0.6, 0.05, 0} in config; techtree minion field; Dev Mode field; Lodge shows
+  "Evades 35% of shots"; enemy info text likewise.
+
 ## v23: Sand recipes — Gravel, Glass, and the unfinished Sand tower
 ### Sand as a tower stepping stone (user's choice)
 - Sand gets a tower form: **Unfinished Sand Tower** — `inert: true` (new boolean tower field, default false). An inert

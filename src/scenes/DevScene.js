@@ -522,7 +522,7 @@ window.EL = window.EL || {};
     minionLimits() {
       const L = EL.TECH_MINION_LIMITS || {};
       const d = { hp: [10, 5000, 5, 60], speed: [10, 200, 1, 40], damage: [1, 300, 1, 10], rate: [200, 3000, 50, 800],
-        size: [8, 40, 1, 14], score: [0, 500, 1, 10], steal: [0, 100, 1, 0], summonCost: [1, 200, 1, 10] };
+        size: [8, 40, 1, 14], score: [0, 500, 1, 10], steal: [0, 100, 1, 0], summonCost: [1, 200, 1, 10], evade: [0, 0.6, 0.05, 0] };
       const out = {};
       Object.keys(d).forEach(k => { out[k] = Object.assign({ min: d[k][0], max: d[k][1], step: d[k][2], default: d[k][3] }, L[k] || {}); });
       return out;

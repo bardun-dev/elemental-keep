@@ -123,7 +123,7 @@ EL.Elements = {
   },
 
   coreTypesL3() {
-    const l = Array.isArray(EL.CORE_TYPES_L3) && EL.CORE_TYPES_L3.length ? EL.CORE_TYPES_L3 : ['grass', 'spring', 'sand', 'steam', 'dust'];
+    const l = Array.isArray(EL.CORE_TYPES_L3) && EL.CORE_TYPES_L3.length ? EL.CORE_TYPES_L3 : ['grass', 'spring', 'sand', 'steam', 'mirage'];
     return l.filter(id => !!this.def(id));
   },
 
@@ -149,7 +149,7 @@ EL.Elements = {
     return out;
   },
 
-  // "Aether (Grass), Fire (Sand) or Air (Dust)"
+  // "Aether (Grass), Fire (Sand) or Aether (Mirage)"
   coreUpgradeList(b) {
     const nm = (id) => (this.def(id) || {}).name || id;
     const a = this.coreUpgrades(b).map(u => nm(u.el) + ' (' + nm(u.result) + ')');

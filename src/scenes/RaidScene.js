@@ -27,6 +27,8 @@ EL.RaidScene = class extends Phaser.Scene {
     // v22: up to 2 Lodges; EL.Summoner.raidEnergy adds a share of the second one (and the tile bonus).
     const energy = EL.Summoner && EL.Summoner.raidEnergy ? EL.Summoner.raidEnergy(home)
       : EL.SUMMON.attackEnergy[Math.min(lv, EL.SUMMON.attackEnergy.length) - 1] + tileBonus;
+    // v24: drop minions the home Core can no longer summon (e.g. the removed Dust Devil).
+    if (EL.Summoner && EL.Summoner.cleanArmy) EL.Summoner.cleanArmy(home);
     const army = (home.army && home.army.length ? home.army : EL.SUMMON.defaultArmy).slice();
     const types = army.filter((t, i) => army.indexOf(t) === i);   // unique, in army order
     this.state = {

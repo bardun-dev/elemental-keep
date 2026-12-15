@@ -718,6 +718,25 @@ window.EL = window.EL || {};
       g.lineBetween(6, 6, 24, 6); g.lineBetween(8, 13, 25, 13); g.lineBetween(11, 21, 22, 21);
       g.fillStyle(0x4a3c22, 1); g.fillCircle(13, 9, 1.5); g.fillCircle(19, 9, 1.5);
     });
+    make(scene, 'enemy_mirage', 32, 34, g => {
+      // afterimage (offset ghost outline)
+      g.lineStyle(1, 0x9fe8ff, 0.4);
+      g.strokeCircle(19, 10, 7); g.strokeTriangle(11, 17, 27, 17, 21, 31);
+      g.fillStyle(0xc9b6f2, 0.18); g.fillCircle(16, 16, 15);
+      // wispy tail
+      g.fillStyle(0xb9a4ee, 0.45); g.fillTriangle(9, 17, 23, 17, 16, 33);
+      g.fillStyle(0xcfeaff, 0.4); g.fillTriangle(12, 22, 22, 22, 19, 30);
+      g.fillStyle(0xb9a4ee, 0.5); g.fillCircle(20, 29, 2); g.fillCircle(12, 31, 1.5);
+      // torso and arms
+      g.fillStyle(0xc9b6f2, 0.7); g.fillRoundedRect(8, 14, 16, 9, 4);
+      g.fillStyle(0xbfe9f5, 0.7); g.fillCircle(6, 19, 3); g.fillCircle(26, 19, 3);
+      // head with turban
+      g.fillStyle(0xe4dcfb, 0.85); g.fillCircle(16, 9, 7);
+      g.fillStyle(0x9fe8ff, 0.8); g.fillTriangle(11, 6, 21, 6, 16, 0);
+      g.fillStyle(0xffffff, 0.9); g.fillCircle(16, 3, 1.5);
+      g.fillStyle(0x4a3a7a, 1); g.fillCircle(13.5, 9, 1.3); g.fillCircle(18.5, 9, 1.3);
+      g.lineStyle(1, 0xffffff, 0.6); g.strokeCircle(16, 9, 7);
+    });
 
     // --- projectiles and effects -------------------------------------------
     const orb = (key, col, r) => make(scene, key, r * 2 + 4, r * 2 + 4, g => {
@@ -750,7 +769,7 @@ window.EL = window.EL || {};
 
   // Generic minion texture 'enemy_<id>' (never overwrites the hand-drawn built-ins).
   EL.makeMinionTexture = function (scene, id, color, size, flying) {
-    if (['slime', 'wisp', 'imp', 'golem', 'shade', 'grass', 'spring', 'sand', 'steam', 'dust'].indexOf(id) >= 0) return;
+    if (['slime', 'wisp', 'imp', 'golem', 'shade', 'grass', 'spring', 'sand', 'steam', 'dust', 'mirage'].indexOf(id) >= 0) return;
     const col = typeof color === 'string' ? parseInt(color.replace('#', ''), 16) : (color | 0);
     const mix = (c, t, a) => {
       const r = (c >> 16) & 255, gg = (c >> 8) & 255, b = c & 255;

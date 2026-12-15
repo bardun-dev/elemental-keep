@@ -18,6 +18,7 @@ window.EL = window.EL || {};
       const home = this.home;
       if (!home) { this.scene.stop(); return; }
       this.cleaned = false;
+      if (EL.Summoner && EL.Summoner.cleanArmy) { try { EL.Summoner.cleanArmy(home.state); } catch (e) {} }
       this.st = home.state;
       this.army = (this.st.army || (EL.SUMMON && EL.SUMMON.defaultArmy) || []).slice();
       this.pane = 'target';
@@ -206,6 +207,7 @@ window.EL = window.EL || {};
             const ic = this.add.image(50, y, tex); ic.setScale(Math.min(1, 24 / Math.max(ic.width, ic.height, 1))); this.dyn.push(ic);
           }
           this.dynText(74, y, (i + 1) + '. ' + ((EL.MINIONS && EL.MINIONS[t] && EL.MINIONS[t].name) || t), 16, '#ffffff', true, 0);
+          { const ev = EL.Hud && EL.Hud.evadeText ? EL.Hud.evadeText((EL.MINIONS || {})[t]) : ''; if (ev) this.dynText(300, y, ev, 12, GREY, true, 0); }
           this.dynText(500, y, this.cost(t) + ' energy', 14, VIOLET, true, 1);
         } else this.dynText(74, y, (i + 1) + '. (empty)', 14, GREY, false, 0);
       }
@@ -226,7 +228,7 @@ window.EL = window.EL || {};
         const core = (this.st.structures || []).find(b => b.kind === 'core' && !b.dead);
         const cm = core && core.level >= 3 && core.element ? (EL.MINIONS || {})[core.element] : null;
         const cd = core && core.element ? (EL.ELEMENT_DEFS || {})[core.element] : null;
-        const line = cm ? (((cd && cd.name) || core.element) + ' Core: ' + (cm.name || core.element) + ' unlocked') : 'Level 3 Cores unlock a minion';
+        const line = cm ? (((cd && cd.name) || core.element) + ' Core: ' + (cm.name || core.element) + ' unlocked' + (cm.evade > 0 ? ' (' + EL.Hud.evadeText(cm) + ')' : '')) : 'Level 3 Cores unlock a minion';
         this.dynText(272, 600, line, 12, GREY, true);
       }
       const total = this.army.reduce((n, t) => n + this.cost(t), 0), en = this.raidEnergy();

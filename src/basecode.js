@@ -45,11 +45,11 @@ EL.BaseCode = (function () {
     const maxCore = EL.STRUCTURES.core.levels.length;
     let lv = isInt(cd.level) ? Math.min(maxCore, Math.max(1, cd.level)) : 1;
     // v17: a level 3 Core's type is a compound from CORE_TYPES_L3 (old codes still carry a base type).
-    const l3 = Array.isArray(EL.CORE_TYPES_L3) ? EL.CORE_TYPES_L3 : ['grass', 'spring', 'sand', 'steam', 'dust'];
+    const l3 = Array.isArray(EL.CORE_TYPES_L3) ? EL.CORE_TYPES_L3 : ['grass', 'spring', 'sand', 'steam', 'mirage'];
     let cel = null;
     if (typeof cd.element === 'string') {
       if (baseElement(cd.element)) cel = cd.element;
-      else if (lv >= 3 && l3.indexOf(cd.element) >= 0 && own(EL.ELEMENT_DEFS, cd.element) && EL.ELEMENT_DEFS[cd.element].compound) cel = cd.element;
+      else if (lv >= 3 && (l3.indexOf(cd.element) >= 0 || cd.element === 'dust') && own(EL.ELEMENT_DEFS, cd.element) && EL.ELEMENT_DEFS[cd.element].compound) cel = cd.element;
     }
     if (lv >= 2 && !cel) lv = 1;
     if (lv < 2) cel = null;

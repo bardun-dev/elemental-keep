@@ -7,7 +7,7 @@ EL.Summoner = {
 
   init(scene) {
     const s = scene.state, c = this.cfg();
-    if (!Array.isArray(s.army)) s.army = (c.defaultArmy || []).slice();
+    this.cleanArmy(scene);
     if (!Array.isArray(s.allies)) s.allies = [];
     if (!s.summoner) s.summoner = { energy: 0, timer: 0, idx: 0 };
     return s;
@@ -50,6 +50,18 @@ EL.Summoner = {
     return 'Needs a level 3 ' + ((def && def.name) || el.charAt(0).toUpperCase() + el.slice(1)) + ' Core';
   },
 
+  // Drop army types with no minion def or that canUse refuses; fall back to the default army if empty.
+  // Accepts a scene or a state. Returns the cleaned army (state.army).
+  cleanArmy(sceneOrState) {
+    const scene = sceneOrState && sceneOrState.state ? sceneOrState : { state: sceneOrState || {} };
+    const s = scene.state, c = this.cfg(), max = c.armySlots || 4;
+    const ok = t => EL.MINIONS && EL.MINIONS[t] && this.armyCost(t) < Infinity && this.canUse(scene, t) === true;
+    let a = Array.isArray(s.army) ? s.army.filter(ok) : [];
+    if (!a.length) a = (c.defaultArmy || []).filter(ok);
+    s.army = a.slice(0, max);
+    return s.army;
+  },
+
   setArmy(scene, list) {
     const s = this.init(scene), c = this.cfg();
     s.army = (list || []).filter(t => EL.MINIONS[t] && this.armyCost(t) < Infinity && this.canUse(scene, t) === true).slice(0, c.armySlots || 4);
@@ -80,6 +92,7 @@ EL.Summoner = {
   startDefence(scene) {
     if (scene.isRaid) return;
     const s = this.init(scene), c = this.cfg();
+    this.cleanArmy(scene);
     this.clearAllies(scene);
     this.startGateways(scene);
     const ls = this.lodges(s), te = this.tileEnergy(s);
@@ -130,7 +143,7 @@ EL.Summoner = {
       type, def: d, element: d.element, ally: true, x, y,
       hp: d.hp * (c.allyHpMult || 1), maxHp: d.hp * (c.allyHpMult || 1),
       damage: d.damage * (c.allyDamageMult || 1),
-      speed: d.speed, size: d.size, flying: !!d.flying, cd: 0, bob: Math.random() * 6, dead: false, flashT: 0
+      speed: d.speed, size: d.size, flying: !!d.flying, evade: d.evade || 0, cd: 0, bob: Math.random() * 6, dead: false, flashT: 0
     };
     a.shadow = scene.add.image(x, y + d.size * 0.6, 'shadow').setScale(d.size / 14, 1).setDepth(y - 1);
     a.sprite = scene.add.image(x, y, scene.textures.exists('enemy_' + type) ? 'enemy_' + type : 'enemy_slime').setDepth(y).setTint(0xa8ffb0);

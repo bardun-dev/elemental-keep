@@ -360,21 +360,7 @@ EL.CUSTOM_ELEMENTS = [
       "thorns": 0,
       "energy": 0
     },
-    "minion": {
-      "id": "dust",
-      "name": "Dust Devil",
-      "target": "resource",
-      "flying": true,
-      "boss": false,
-      "hp": 60,
-      "speed": 70,
-      "damage": 3,
-      "rate": 600,
-      "size": 13,
-      "score": 14,
-      "steal": 30,
-      "summonCost": 15
-    }
+    "minion": null
   },
   {
     "id": "sunbeam",
@@ -1112,6 +1098,22 @@ EL.CUSTOM_ELEMENTS = [
       "area": 0,
       "thorns": 0,
       "energy": 0
+    },
+    "minion": {
+      "id": "mirage",
+      "name": "Mirage Djinn",
+      "target": "any",
+      "flying": true,
+      "boss": false,
+      "hp": 60,
+      "speed": 60,
+      "damage": 12,
+      "rate": 850,
+      "size": 14,
+      "score": 20,
+      "steal": 0,
+      "summonCost": 22,
+      "evade": 0.35
     }
   },
   {

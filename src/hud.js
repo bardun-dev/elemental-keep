@@ -662,6 +662,9 @@ window.EL = window.EL || {};
     },
 
     // 'Blinds for 2.5s (flyers too)' for anything with blind > 0, else ''
+    evadeText(m) {
+      return m && m.evade > 0 ? 'Evades ' + Math.round(m.evade * 100) + '% of shots' : '';
+    },
     bleedText(o) {
       if (!o || !(o.bleed > 0)) return '';
       const t = Math.round((o.bleedTime || 0) / 100) / 10;
