@@ -144,8 +144,9 @@ window.EL = window.EL || {};
         const pw = (el, t) => Math.round((t ? ((EL.ELEMENT_DEFS[el] || {}).tile || {}).power : (EL.ELEMENT_DEFS[el] || {}).power) || 0);
         // compound cost is derived: the sum of its recipe (the same total EL.Tech.costBreakdown shows in Dev Mode)
         const both = t => { const s = pw(A, t) + pw(B, t), own = Math.round(t ? (d.tile || {}).power : d.power) || 0; return own || s; };
+        const tp = n => EL.Elements && EL.Elements.tilePrice ? EL.Elements.tilePrice(n) : Math.max(1, Math.round(n * (EL.TILE_COST_MULT || 1)));
         if (tower) costs.push('Tower ' + both(false) + ' EP');
-        if (tile) costs.push('Map ' + both(true) + ' EP');
+        if (tile) costs.push('Map ' + tp(both(true)) + ' EP');
         this.dynText(902, y - 14, kind, 15, on ? TEAL : GREY, true, 1);
         this.dynText(902, y + 12, costs.join('  |  '), 13, on ? GOLD : GREY, true, 1);
       }

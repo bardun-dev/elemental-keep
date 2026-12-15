@@ -87,6 +87,9 @@ EL.Elements = {
     return 'Only Mage Towers and the Core can be infused';
   },
 
+  // v27: a raw tile Power price after the global tile multiplier.
+  tilePrice(n) { return Math.max(1, Math.round(n * (EL.TILE_COST_MULT || 1))); },
+
   // Best discount aura in range of `target` for element `el`.
   // target: { c, r } cell, a structure/tower (size footprint) or a tile. Returns { power, base, discount, source, sourceName }.
   // Tower/Core targets pay the element's `power`; cells and tiles pay its tile power.
@@ -95,6 +98,8 @@ EL.Elements = {
     const tileCost = !target || (target.kind !== 'tower' && target.kind !== 'core');
     let base = d ? ((tileCost && d.tile) ? d.tile.power : d.power) : 0;
     base = base || 0;
+    // v27: tile prices are scaled by EL.TILE_COST_MULT. `base` is the scaled (pre-discount) price.
+    if (tileCost && d) base = base * (EL.TILE_COST_MULT || 1);
     const out = { power: Math.max(1, Math.round(base)), base, discount: 0, source: null, sourceName: null };
     const st = scene && scene.state;
     if (!d || !target || typeof target.c !== 'number' || !st) return out;

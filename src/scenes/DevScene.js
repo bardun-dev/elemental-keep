@@ -668,6 +668,7 @@ window.EL = window.EL || {};
       tf.hp = num(nv(t.hp, LH.default), LH.min, LH.max, LH.step);
       let r = mk('div', { className: 'row' }); r.appendChild(field('Tile name', tf.name)); r.appendChild(field('Kind', tf.kind)); box.appendChild(r);
       r = mk('div', { className: 'row' }); r.appendChild(field('EP cost', tf.power)); r.appendChild(field('Description', tf.desc)); box.appendChild(r);
+      box.appendChild(mk('div', { className: 'note', text: 'Players pay \u00d7 ' + (EL.TILE_COST_MULT || 1) + ' for tiles (stored price here)' }));
       r = mk('div', { className: 'row' }); r.appendChild(field('Damage per second', tf.dps)); r.appendChild(field('Slow (0..' + LS.max + ')', tf.slow)); box.appendChild(r);
       const fl = cbox('Flyers take damage', t.dpsFlyers), sl = cbox('Flyers are slowed', t.slowFlyers);
       tf.dpsFlyers = fl.cb; tf.slowFlyers = sl.cb;

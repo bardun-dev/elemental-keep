@@ -16,6 +16,7 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
   Earth, Fire or Aether Mage Tower, and can then be upgraded twice with Matter. Upgrades only add HP (+50% per level):
   how hard a tower hits, how far and how fast comes only from its elements.
 - **Structures cost Elemental Matter only**, the Core included; elements cost Elemental Power.
+- **Tiles are cheaper:** anything placed on the map costs 0.6× the listed EP price (a Water Pool 7 instead of 12; Shimmerpool 26 instead of 44). Removing a tile refunds all of it, and so does a **block that minions destroy** at home.
 - The **Core** (4x4) reaches level 2 when you pick a base element and click it: that element becomes the
   Core's **type** (80 Matter). For level 3 (180 Matter, no Power) click it with a second base
   element: the two combine into its new type, as in a tower. An Earth Core + Aether becomes a Grass Core, + Fire Sand;

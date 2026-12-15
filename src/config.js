@@ -146,6 +146,12 @@ EL.ELEMENT_ORDER = ['water', 'air', 'earth', 'fire', 'aether'];
 // enough for a second tower's infusion (35-50) at Core 2 or a few tiles (8-18), with refunds as a safety net.
 EL.START_POWER = 100;
 
+// v27: players pay tile.power x TILE_COST_MULT for every element tile (EL.Elements.tilePrice rounds, min 1).
+// Tiles felt weak next to towers/Lodges because EP is a fixed budget (100 start + Conduits, ~460 max at Core 3).
+// 0.6 gives ~1.7x more tiles. The tile.power numbers in this file stay "list prices" (Dev Mode shows them);
+// e.g. Earth Block 8 -> 5, Water Pool 12 -> 7, Fire Patch 18 -> 11, Gateway/Illusion ~56 -> ~34.
+EL.TILE_COST_MULT = 0.6;
+
 // v13 pathing: search window (tiles), hazard tile extra cost, A* budget per frame, repath interval (ms).
 EL.PATHING = { window: 4, hazardCost: 3, maxSearchesPerFrame: 4, repathMs: 1500 };
 EL.START_MATTER = 120;
@@ -236,7 +242,8 @@ EL.SUMMON = {
   // 30 is about one defence wave's worth at Lodge 2, and under a third of a Lodge-1 raid pool: a bonus, not a rival.
   tileEnergyCap: 30,
   // v21: max living Spiritual Gateways per base (each has its own pool of tile.summon energy per home wave).
-  // 2 x 15 = 30 energy/wave = a Lodge-2 pool for ~112 EP; a third would out-pace the Lodge (40 at L3) on Power alone.
+  // 2 x 15 = 30 energy/wave = a Lodge-2 pool for ~112 list EP (~67 paid after TILE_COST_MULT 0.6); still capped by
+  // count, so the cheaper price does not change it: a third would out-pace the Lodge (40 at L3) on Power alone.
   gatewayMax: 2,
   // v25: max living Illusion-style tiles (summonOnly set) per base, counted apart from gatewayMax.
   // 2 x 16 = 32 energy/wave = 4 Shade Illusions (160 HP, 24 dps total): a cheap screen, well under one real Shade squad.

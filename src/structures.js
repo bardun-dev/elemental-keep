@@ -334,6 +334,14 @@ EL.Structures = {
     EL.Combat.burst(scene, b.x, b.y, b.element && EL.ELEMENT_COLORS && EL.ELEMENT_COLORS[b.element] !== undefined ? EL.ELEMENT_COLORS[b.element] : 0x9a948a, b.kind === 'core' ? 40 : 12);
     scene.cameras.main.shake(b.kind === 'core' ? 500 : 120, b.kind === 'core' ? 0.012 : 0.004);
     this.remove(scene, b);
+    // v27: a block destroyed by minions refunds its Power (removeTile/combine call remove(), not destroy()).
+    if (b.kind === 'block' && !scene.isRaid && b.spentPower > 0) {
+      const refund = Math.floor(b.spentPower);
+      if (refund > 0) {
+        this.gainPower(scene, refund);
+        EL.Combat.floatText(scene, b.x, b.y - 20, '+' + refund + ' EP', '#7dffb0');
+      }
+    }
     if (b.kind === 'core') {
       if (scene.isRaid) { if (scene.onEnemyCoreDestroyed) scene.onEnemyCoreDestroyed(); return; }
       scene.endGame();

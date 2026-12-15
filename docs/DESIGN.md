@@ -747,6 +747,17 @@ All tile-only (`tower: null`), all unlock 0.
   (balance-designer). Added to the defence energy (home) **and** to the raid attack energy (lead, RaidScene).
 - Lodge screen shows the bonus ("Energy 100 + 6 from Grass/Wheat").
 
+## v27: Cheaper tiles, full refund for broken blocks (user's request)
+- `EL.TILE_COST_MULT = 0.6` (balance-designer). Everything a player pays for a **tile** (placing an element on a
+  cell, or adding one to an existing tile) is the stored price × this multiplier, rounded, minimum 1, before any
+  discount aura. Towers and the Core are unchanged. Stored prices (base tile `power` in Dev Mode, derived compound
+  tile totals) are NOT changed: the multiplier is applied only where the player pays (`EL.Elements.cost`).
+- `EL.Elements.tilePrice(n)` → `Math.max(1, Math.round(n * EL.TILE_COST_MULT))`, used by every player-facing tile
+  price (build bar, info panel title, Recipe screen). Dev Mode keeps showing stored prices and adds a note
+  "Players pay × 0.6 for tiles".
+- **Broken blocks refund 100%**: when minions destroy a `kind: 'block'` structure at home, the player gets back its
+  `spentPower` (float text "+N EP"), the same as removing it. Not in raids (the base there isn't the player's).
+
 ## v26: Vertigo (Mirage + Air), Shimmerpool (Mirage + Water), Mirage tower step
 ### Mirage tower step
 - Mirage gets a tower form: **Mirage Mage Tower**, `inert: true` (no attack, no range ring), like the old Sand step.
