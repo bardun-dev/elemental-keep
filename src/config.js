@@ -158,8 +158,8 @@ EL.START_MATTER = 120;
 // v22: Core trickle by Core level [l1,l2,l3], EM/s, build phase only (was flat 6; playtest: 3 was ~1 tower per break and golems won at wave 4).
 // v28: Generators now also produce in the build phase only (no Matter during waves). Rates are NOT bumped: income per
 // build phase is unchanged, and the lost in-wave income is intended (waves are the spending gap; Matter piles up unspent).
-// Generators (limit 1/2/4, 1.5 EM/s each at level 1) make up the rest: all built = 6.0 / 7.0 / 10.0 EM/s
-// (old economy with Generators 0/1/2: 6.0 / 7.5 / 9.0). Without Generators 4.5 / 4 / 4: 25-33% poorer.
+// Generators (v29: limit 1/2/3, level cap 1/1/2) make up the rest: all built = 6.0 / 7.0 / 11.5 EM/s
+// (3 x 2.5 at Core 3 = 7.5 + Core 4). Without Generators 4.5 / 4 / 4.
 EL.MATTER_RATE = [4.5, 4, 4];
 EL.MAX_LEVEL = 3;
 // Core repair, HP per second during the build phase only (base-builder applies it in Structures.update).
@@ -205,7 +205,8 @@ EL.STRUCTURES = {
   // tower 50 + Cistern 60 (+10 spare). limit per Core level: [1, 2, 3] (there were too many before).
   cistern: {
     name: 'Elemental Cistern', category: 'structure', kind: 'cistern', texture: 'cistern', size: 2,
-    matter: 60, hp: 300, store: 150, unlock: 0, upgradeMatter: [50, 80], limit: [1, 2, 3],
+    // v29: limit [1,2,2] (was [1,2,3]); maxLevelByCore [1,1,2]: Core 3 unlocks only the level 2 Cistern.
+    matter: 60, hp: 300, store: 150, unlock: 0, upgradeMatter: [50, 80], limit: [1, 2, 2], maxLevelByCore: [1, 1, 2],
     desc: '+150 Matter storage per level. Gust Wisps steal from it'
   },
   // Conduit (v10): no income. A one-time lump of Power on build and on each upgrade: grant[L-1] for level L
@@ -217,10 +218,11 @@ EL.STRUCTURES = {
     desc: '+30 Power when built, +25 on level 2, +35 on level 3'
   },
   // Elemental Generator (v14): 1x1; v22: limit 1/2/4 by Core level (buildable from level 1). Trickle of Matter in the BUILD phase only since v28 (matterRate[L-1] EM/s).
-  // Build-phase Core trickle is 4-4.5/s, so even 3.5/s is a supplement; level 1 pays back its 70 EM in ~47 s of build time.
+  // Build-phase Core trickle is 4-4.5/s, so even 2.5/s (level 2, the v29 cap; level 3's 3.5 is locked) is a supplement; level 1 pays back its 70 EM in ~47 s of build time.
   generator: {
     name: 'Elemental Generator', category: 'structure', kind: 'generator', texture: 'generator', size: 1,
-    matter: 70, hp: 220, unlock: 0, upgradeMatter: [55, 90], limit: [1, 2, 4],
+    // v29: limit [1,2,3] (was [1,2,4]); maxLevelByCore [1,1,2]: Core 3 unlocks level 2 only (level 3 stays locked for now).
+    matter: 70, hp: 220, unlock: 0, upgradeMatter: [55, 90], limit: [1, 2, 3], maxLevelByCore: [1, 1, 2],
     matterRate: [1.5, 2.5, 3.5],
     desc: 'Produces a trickle of Elemental Matter'
   }
@@ -229,6 +231,7 @@ EL.STRUCTURES = {
 EL.STRUCTURES.lodge = {
   name: "Summoner's Lodge", category: 'structure', kind: 'lodge', texture: 'lodge', size: 2,
   matter: 90, hp: 350, unlock: 0, upgradeMatter: [70, 110], limit: [0, 1, 2],   // v22: second Lodge at Core level 3
+  maxLevelByCore: [1, 1, 1],   // v29: no Lodge upgrades for now (upgradeMatter kept for later)
   desc: 'Summons your army: defends automatically, raids other bases [L]'
 };
 EL.STRUCTURE_ORDER = ['mage', 'cistern', 'conduit', 'generator', 'lodge'];

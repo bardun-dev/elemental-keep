@@ -240,6 +240,16 @@ EL.Structures = {
     if (!b || b.dead) return { max: true };
     if (scene && scene.isRaid) return { blocked: 'Not while raiding' };
     if (b.kind === 'block') return { blocked: 'Elements cannot be upgraded' };
+    if (b.kind !== 'core' && b.kind !== 'tower' && b.def.maxLevelByCore) {
+      const by = b.def.maxLevelByCore;
+      const sc = scene || b.scene || null;
+      const cl = sc && sc.state ? this.coreLevel(sc) : 1;
+      const cap = Math.min(EL.MAX_LEVEL, by[Math.min(cl, by.length) - 1] || EL.MAX_LEVEL);
+      if (b.level >= cap) {
+        for (let i = cl; i < by.length; i++) if (by[i] > b.level) return { blocked: 'Needs a level ' + (i + 1) + ' Core' };
+        return { max: true };
+      }
+    }
     if (b.level >= this.maxLevel(b)) return { max: true };
     if (b.kind === 'core') {
       if (b.level === 1) return { element: true, matter: b.def.levels[1].matter };
@@ -254,8 +264,8 @@ EL.Structures = {
     if (b.kind === 'tower') return { blocked: 'Towers grow through elements, not levels' };
     return { matter: b.def.upgradeMatter[b.level - 1] };
   },
-  canUpgrade(b) {
-    const i = this.upgradeInfo(null, b);
+  canUpgrade(b, scene) {
+    const i = this.upgradeInfo(scene || null, b);
     return i.matter !== undefined && !i.element;
   },
 

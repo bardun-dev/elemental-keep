@@ -95,6 +95,7 @@ EL.BaseCode = (function () {
       const maxLv = EL.MAX_LEVEL || 3;
       let slv = isInt(s.lv) ? Math.min(maxLv, Math.max(1, s.lv)) : 1;
       if (d.kind === 'tower') slv = 1;   // v28: towers have one level
+      if (Array.isArray(d.maxLevelByCore) && d.maxLevelByCore.length) slv = Math.min(slv, d.maxLevelByCore[Math.min(lv, d.maxLevelByCore.length) - 1]);   // v29
       take(p.dc, p.dr, n);
       if (d.kind === 'tower') towers++; else counts[s.t] = (counts[s.t] || 0) + 1;
       out.structures.push({ t: s.t, dc: p.dc, dr: p.dr, lv: slv, el });

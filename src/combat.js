@@ -88,7 +88,7 @@ EL.Combat = {
     if (aimed && p.confuse > 0 && p.confuseTime > 0 && !e.dead && Math.random() < p.confuse && EL.Minions.confuse) {
       EL.Minions.confuse(scene, e, p.confuseTime);
     }
-    if (p.push > 0 && !e.dead && EL.Minions.push) {
+    if (aimed && p.push > 0 && !e.dead && EL.Minions.push) {
       EL.Minions.push(scene, e, p.sx, p.sy, p.push, p.pushDir || 'away');
       scene.state.rings.push({ x: e.x, y: e.y, r: 14, color: EL.ELEMENT_COLORS[p.element] || 0xffffff, life: 260 });
     }
@@ -117,7 +117,7 @@ EL.Combat = {
       hit.add(cur);
       const cy = cur.y - (cur.flying ? 16 : 0);
       s.beams.push({ x1: from.x, y1: from.y, x2: cur.x, y2: cy, life: 180, color });
-      this.apply(scene, cur, Object.assign({}, p, { damage: p.damage * Math.pow(0.75, i) }), true);
+      this.apply(scene, cur, Object.assign({}, p, { damage: p.damage * Math.pow(0.75, i), push: 0 }), true); // chain jumps never push (v29)
       from = { x: cur.x, y: cy };
       cur = nearest(cur);
     }

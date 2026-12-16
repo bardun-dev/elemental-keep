@@ -286,7 +286,9 @@ window.EL = window.EL || {};
       const b = s.selected;
       const isCore = !!b && b.kind === 'core';
       const isTile = !!b && b.category === 'element';
-      const showUp = !!b && !isTile && b.kind !== 'tower', showSell = !!b && !isCore;
+      let upMax = false;
+      if (b && !isTile && b.kind !== 'tower') { try { const ui = S.upgradeInfo(scene, b) || {}; upMax = !!ui.max; } catch (e) { upMax = false; } }
+      const showUp = !!b && !isTile && b.kind !== 'tower' && !upMax, showSell = !!b && !isCore;
       h.upBtn.bg.setVisible(showUp); h.upBtn.txt.setVisible(showUp);
       h.sellBtn.bg.setVisible(showSell); h.sellBtn.txt.setVisible(showSell);
       const locked = !!(scene.locked && scene.locked());
@@ -382,12 +384,13 @@ window.EL = window.EL || {};
             lines.push(EL.Hud.structDesc(b.type || b.def.kind, b.def));
             if (lt) lines.push(lt);
           }
+          const uiN = S.upgradeInfo(scene, b) || {}, canUp = !uiN.max && !uiN.blocked;
           const gr = b.def.grant && b.def.grant[b.level];
-          if (gr) lines.push('Upgrade: +' + gr + ' Power');
+          if (gr && canUp) lines.push('Upgrade: +' + gr + ' Power');
           const mr = b.def.matterRate;
           if (mr && b.kind === 'generator') {
             lines.push('+' + (mr[b.level - 1] || 0) + ' Matter/s (level ' + b.level + ')');
-            if (mr[b.level] != null) lines.push('Next level: +' + mr[b.level] + ' Matter/s');
+            if (mr[b.level] != null && canUp) lines.push('Next level: +' + mr[b.level] + ' Matter/s');
           }
         }
         h.info.setText(lines.join('\n'));
@@ -397,8 +400,10 @@ window.EL = window.EL || {};
         if (u.max) ut = 'Max level';
         else if (u.element && u.choices) ut = 'Add an element [U]';
         else if (u.element) ut = (u.matter != null ? u.matter + ' EM: ' : '') + 'pick type [U]';
-        else if (u.blocked) ut = u.blocked;
-        else ut = (u.matter || 0) + ' EM [U]';
+        else if (u.blocked) ut = 'Locked';
+        else ut = (u.matter != null && isFinite(u.matter) ? u.matter : 0) + ' EM [U]';
+        if (u.blocked && b.kind !== 'lodge') lines.push(u.blocked);
+        h.info.setText(lines.join('\n'));
         h.upBtn.txt.setText(ut);
         h.upBtn.txt.setColor(u.matter != null && s.matter < u.matter ? RED : '#ffffff');
         if (showSell) {

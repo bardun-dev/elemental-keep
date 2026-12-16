@@ -22,25 +22,25 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
   Core's **type** (80 Matter). For level 3 (180 Matter, no Power) click it with a second base
   element: the two combine into its new type, as in a tower. An Earth Core + Aether becomes a Grass Core, + Fire Sand;
   Water + Aether makes Water Spring, Water + Fire Steam; Air + Aether makes Mirage. Both families become available. The Core's level sets the limits:
-  Mage Towers 1 / 2 / 3, Cisterns 1 / 2 / 3, Conduits 0 / 2 / 4, Generators 1 / 2 / 4, Summoner's Lodges 0 / 1 / 2. The Core fires a weak bolt at minions near it.
+  Mage Towers 1 / 2 / 3, Cisterns 1 / 2 / 2, Conduits 0 / 2 / 4, Generators 1 / 2 / 3, Summoner's Lodges 0 / 1 / 2. The Core fires a weak bolt at minions near it.
 - **Core type and compounds:** base elements are always available. A compound can only be made if the Core's
   type is in its recipe (a Water Core allows Steam, Splash, Mud and Water Spring; a level 1 Core allows none).
   **Tier 3** recipes (made from a compound) need a level 3 Core of that compound: Mist needs a Steam Core, Gravel a
   Sand Core, Pollen a Grass or Mirage Core. The Recipe book (B) lists recipes by tier and shows what each locked one needs.
-- **Elemental Cistern** (2x2) stores extra Matter (+150 cap per level). Gust Wisps steal Matter from it (from the Core if you have no Cistern) and run
+- **Elemental Cistern** (2x2) stores extra Matter (+150 cap per level; it can reach level 2 only with a level 3 Core). Gust Wisps steal Matter from it (from the Core if you have no Cistern) and run
   for the map edge: kill them to get it back.
-- **Elemental Generator** (from a level 1 Core) produces a trickle of Matter between waves (+1.5 / 2.5 / 3.5 per second); nothing during waves.
+- **Elemental Generator** (from a level 1 Core) produces a trickle of Matter between waves (+1.5 per second, +2.5 at level 2, which needs a level 3 Core); nothing during waves.
   The Core's own trickle between waves is 4.5 / 4 / 4 Matter per second by Core level, so Generators are now the main
-  way to grow your income (all Generators built at level 1: 6 / 7 / 10 per second).
+  way to grow your income (all Generators built at level 1: 6 / 7 / 8.5 per second; 11.5 with all three at level 2).
 - **Elemental Conduit** gives a fixed lump of Power when built (+30) and on each upgrade (+25, +35). Selling one
   takes that Power back; minions can destroy it.
 - Every structure, and every block tile (Earth Block, Gravel Block, Shimmerpool...), repairs itself between waves.
 - **Summoner's Lodge** (2x2, from a level 2 Core). Its Summoner calls the minions of your **army**, a list you
   choose in the Lodge screen; each minion type costs energy (slime 10, wisp 12, imp 15, golem 30).
-  - **Defence:** when a wave starts, the Summoner gets a little energy (20 / 30 / 40 by Lodge level) and
+  - **Defence:** when a wave starts, the Summoner gets a little energy (20 per Lodge; Lodges can't be upgraded for now) and
     automatically summons allies next to the Lodge, who fight the raiders. Towers never hit them.
   - **Raids:** select the Lodge and press **L** (or "Summon / Raid") to edit the army and attack another base
-    with much more energy (100 / 150 / 240). A level 3 Core allows a second Lodge: in defence each Lodge summons
+    with much more energy (100). A level 3 Core allows a second Lodge: in defence each Lodge summons
     next to itself with its own energy; raids get the best Lodge's energy plus half of the second one's. Summon minions in the violet zone at the map edge; destroy the
     enemy Core to win. Three computer bases (Mossy Outpost, Ember Hold, Tidewall Bastion) pay a Matter reward on
     the first win. You can also export your own base as a code and import a friend's code to raid it (no reward).
@@ -66,9 +66,9 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
 | Steam + Earth, Mud + Fire, or Sand + Water | Clay | Clay shards that make minions **bleed**: 3 HP/s per stack, one stack per hit up to 5, 3 s | Clay Pit (from a Sand tile + Water): slows walkers 25%; each second on it adds a bleed stack (2 HP/s, up to 3), which lasts 3 s after they leave |
 | Sand + Earth | Gravel | A heavier Earth: lobbed splash 38, splash 72, range 210, 400 HP, ground only | Gravel Block: 280 HP, resists Water and Air, Air minions can't pass |
 | Sand + Fire | Glass | Like Clay with lighter hits and deeper cuts: 5 damage, bleed 5 HP/s per stack up to 5, 3 s | Glass Shards: each second on it adds a bleed stack (4 HP/s, up to 3), no slow |
-| Air + Water | Splash | Wide splash that slows and pushes foes away | Splash Puddle: slows and pushes away (ground only) |
+| Air + Water | Splash | Small splash that slows; nudges the target it hits | Splash Puddle: slows and pushes away (ground only) |
 | Water + Earth | Mud | Splash with a strong slow (ground only) | Mud Pit: heavy slow |
-| Air + Fire | Flame | Rapid fire that burns | Flame Vent: burns and jostles |
+| Air + Fire | Flame | Rapid fire that burns | — |
 | Air + Earth | Dust | — | Dust Cloud: slows (flyers too) and **blinds** walkers for 2.5 s |
 | Fire + Aether | Sunbeam | Long-range heavy beam that burns | Sunspot: burns, flyers too |
 | Fire + Earth | Sand | **Sand Mage Tower**: a sandstorm around it (range 95) does 3 damage per second to every minion inside, flyers too, and blinds them for 1.5 s; no shots. Add Earth for Gravel or Fire for Glass | Sandstone Block: a tough block |

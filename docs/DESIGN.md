@@ -747,6 +747,20 @@ All tile-only (`tower: null`), all unlock 0.
   (balance-designer). Added to the defence energy (home) **and** to the raid attack energy (lead, RaidScene).
 - Lodge screen shows the bonus ("Energy 100 + 6 from Grass/Wheat").
 
+## v29: Structure level caps by Core level, Splash nerf, Flame tower-only (user's requests)
+1. **Upgrade caps by Core level** (balance-designer: config; base-builder: `upgradeInfo`): new structure field
+   `maxLevelByCore: [L1, L2, L3]` = highest level that structure may reach at each Core level (missing → EL.MAX_LEVEL).
+   - Summoner's Lodge `[1,1,1]` (no upgrades for now; `upgradeMatter` can stay for later).
+   - Elemental Generator `[1,1,2]`, limit `[1,2,3]` (was [1,2,4]).
+   - Elemental Cistern `[1,1,2]`, limit `[1,2,2]` (was [1,2,3]).
+   - Conduit and Core unchanged.
+   `upgradeInfo`: at the cap → `{ max: true }` if no Core level raises it, else `{ blocked: 'Needs a level 3 Core' }`
+   (the lowest Core level whose cap is higher). Base codes / raid bases clamp structure levels to the cap for the
+   layout's Core level (base-builder, basecode.js). HUD shows the reason, never "undefined" (ui-engineer).
+2. **Splash nerf** (combat-engineer: a tower's `push` shoves only the **aimed** target — not splash victims or
+   chain jumps; balance-designer: Splash tower numbers). Pushing tiles (Gust Field etc.) unchanged.
+3. **Flame is tower-only** (base-builder, custom-elements.js: `tile: null`). The Recipe book then shows "Tower".
+
 ## v28: Core-gated tier 3, Recipe tiers, block regen, no Matter in waves, Core-typed armies, tower refunds, single-level towers (user's requests)
 1. **Tier 3 needs its Core** (base-builder, `EL.Elements.allowed`): tier = 1 for base elements, else 1 + max tier of
    its recipe ingredients (`EL.Tech.tier(id)`, new helper; Dev Mode compounds included). Tier 2 keeps today's rule

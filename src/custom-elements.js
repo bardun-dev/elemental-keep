@@ -109,14 +109,14 @@ EL.CUSTOM_ELEMENTS = [
       "earth"
     ],
     "tower": {
-      "damage": 9,
-      "range": 160,
-      "rate": 1000,
+      "damage": 6,
+      "range": 150,
+      "rate": 1100,
       "projSpeed": 440,
       "airBonus": 1,
-      "splash": 70,
+      "splash": 50,
       "slow": 0.2,
-      "slowTime": 1200,
+      "slowTime": 1000,
       "burn": 0,
       "burnTime": 500,
       "bleed": 0,
@@ -126,7 +126,7 @@ EL.CUSTOM_ELEMENTS = [
       "chainRange": 40,
       "minRange": 0,
       "hp": 220,
-      "push": 20,
+      "push": 12,
       "hitsAir": true,
       "lob": false,
       "pushDir": "away"
@@ -278,37 +278,7 @@ EL.CUSTOM_ELEMENTS = [
       "lob": false,
       "pushDir": "away"
     },
-    "tile": {
-      "name": "Flame Vent",
-      "kind": "terrain",
-      "power": 22,
-      "desc": "Burning vent that scorches and tosses",
-      "dps": 12,
-      "dpsMult": {
-        "other": 1
-      },
-      "dpsFlyers": true,
-      "slow": 0,
-      "slowMult": {
-        "other": 1
-      },
-      "slowFlyers": false,
-      "hp": 80,
-      "resist": {},
-      "passBy": [],
-      "push": 15,
-      "pushDir": "random",
-      "pushFlyers": true,
-      "blind": 0,
-      "blindFlyers": false,
-      "discount": 0,
-      "discountRadius": 0,
-      "discountFor": "water",
-      "discountTiles": false,
-      "area": 0,
-      "thorns": 0,
-      "energy": 0
-    }
+    "tile": null
   },
   {
     "id": "dust",
