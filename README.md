@@ -9,7 +9,7 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
 | | What | Paid with |
 |---|---|---|
 | **Elements** | Water, Air, Earth, Fire, Aether, plus compound elements made from two of them (Steam, Splash, Mud, Flame, Dust, Sunbeam, Sand, Grass, Water Spring, Mirage, and any you create in Dev Mode). Infused into a structure; Water, Air, Earth and Fire can also be placed as tiles. | **Elemental Power**: a budget, never a reward. You start with 100 and get more only by building/upgrading Elemental Conduits. Removing a placed element tile refunds its full cost |
-| **Structures** | Elemental Core, Mage Tower, Elemental Cistern, Elemental Conduit, Elemental Generator, Summoner's Lodge. Placed and upgraded. | **Elemental Matter**: trickles in between waves only (no Matter during waves), pays wave and raid rewards, capped by Core level plus Cisterns |
+| **Structures** | Elemental Core, Mage Tower, Elemental Cistern, Elemental Conduit, Elemental Generator, Summoner's Lodge, Wizard's Library. Placed and upgraded. | **Elemental Matter**: trickles in between waves only (no Matter during waves), pays wave and raid rewards, capped by Core level plus Cisterns |
 | **Minions** | The raiders. They come only when you call the wave. | — |
 
 - A **Mage Tower** does nothing until you infuse an element into it. It becomes a Water, Air,
@@ -23,19 +23,24 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
 - The **Core** (4x4) reaches level 2 when you pick a base element and click it: that element becomes the
   Core's **type** (80 Matter). For level 3 (180 Matter, no Power) click it with a second base
   element: the two combine into its new type, as in a tower. An Earth Core + Aether becomes a Grass Core, + Fire Sand;
-  Water + Aether makes Water Spring, Water + Fire Steam; Air + Aether makes Mirage. Both families become available. The Core's level sets the limits:
-  Mage Towers 1 / 2 / 3, Cisterns 1 / 2 / 2, Conduits 0 / 2 / 5, Generators 1 / 2 / 3, Summoner's Lodges 0 / 1 / 2. The Core fires a weak bolt at minions near it.
+  Water + Aether makes Water Spring, Water + Fire Steam; Air + Aether makes Mirage. Both families become available. For **level 4** (320 Matter) click a level 3 Core with a third base element: the type becomes a tier 3
+  compound (Steam + Water = Mist Core, Steam + Earth = Clay, Grass + Air = Pollen...). It keeps every recipe and minion its level 3 type had.
+  The Core's level (1 / 2 / 3 / 4) sets the limits:
+  Mage Towers 1 / 2 / 3 / 4, Cisterns 1 / 2 / 2 / 2, Conduits 0 / 2 / 5 / 6, Generators 1 / 2 / 3 / 4, Summoner's Lodges 0 / 1 / 2 / 2,
+  Wizard's Library 0 / 0 / 0 / 1. The Core fires a weak bolt at minions near it.
 - **Core type and compounds:** base elements are always available. A compound can only be made if the Core's
   type is in its recipe (a Water Core allows Steam, Splash, Mud and Water Spring; a level 1 Core allows none).
   **Tier 3** recipes (made from a compound) need a level 3 Core of that compound: Mist needs a Steam Core, Gravel a
-  Sand Core, Pollen a Grass or Mirage Core. The Recipe book (B) lists recipes by tier and shows what each locked one needs.
+  Sand Core, Pollen a Grass or Mirage Core (a level 4 Core of that family keeps them). The Recipe book (B) lists recipes by tier and shows what each locked one needs.
 - **Elemental Cistern** (2x2) stores extra Matter (+150 cap per level; it can reach level 2 only with a level 3 Core). Gust Wisps steal Matter from it (from the Core if you have no Cistern) and run
   for the map edge: kill them to get it back.
-- **Elemental Generator** (from a level 1 Core) produces a trickle of Matter between waves (+1.5 per second, +2.5 at level 2, which needs a level 3 Core); nothing during waves.
+- **Elemental Generator** (from a level 1 Core) produces a trickle of Matter between waves (+1.5 per second, +2.5 at level 2, which needs a level 3 Core, +3.5 at level 3, which needs a level 4 Core); nothing during waves.
   The Core's own trickle between waves is 4.5 / 4 / 4 Matter per second by Core level, so Generators are now the main
   way to grow your income (all Generators built at level 1: 6 / 7 / 8.5 per second; 11.5 with all three at level 2).
-- **Elemental Conduit** gives a fixed lump of Power when built (+30) and on each upgrade (+25, +35). Selling one
+- **Elemental Conduit** gives a fixed lump of Power when built (+30) and on its level 2 upgrade (+25), which needs a level 4 Core. Selling one
   takes that Power back; minions can destroy it.
+- **Wizard's Library** (2x2, from a level 4 Core, one per base): will research techs for your Core type. For now it is a
+  placeholder: select it and press **R** (or Research) to see what's coming. Build it with the **K** key.
 - Every structure, and every block tile (Earth Block, Gravel Block, Shimmerpool...), repairs itself between waves.
 - **Summoner's Lodge** (2x2, from a level 2 Core). Its Summoner calls the minions of your **army**, a list you
   choose in the Lodge screen; each minion type costs energy (slime 10, wisp 12, imp 15, golem 30).
@@ -58,6 +63,10 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
 | Steam Vents (easy) | Core level 3, Ember Quarry | 3 imps, 3 Steam Phantoms, 1 Sand Golem | 150 Matter |
 | Dune March (moderate) | Core level 3, Meadow Swarm and Steam Vents | 3 Sand Golems, 4 Steam Phantoms, 3 imps, 6 Grasshoppers | 190 Matter |
 | Mirage Tide (moderate) | Core level 3, Meadow Swarm and Steam Vents | 1 Spring Naiad, 2 Mirage Djinn, 1 golem, 2 Sand Golems, 6 Grasshoppers | 220 Matter |
+| Stone Procession (moderate) | Core level 4, Dune March | 3 golems, 3 Sand Golems, 3 Spring Naiads, 2 Mirage Djinn, 8 Grasshoppers | 300 Matter |
+| Phantom Gale (moderate) | Core level 4, Mirage Tide | 6 Steam Phantoms, 4 Mirage Djinn, 4 wisps, 4 imps, 3 Aether Shades | 340 Matter |
+| Titan Column (hard) | Core level 4, Stone Procession and Phantom Gale | 20 of every kind: golems, Sand Golems, Naiads, Djinn, Shades, Phantoms, imps, Grasshoppers | 420 Matter |
+| Elemental Onslaught (hard) | Core level 4, Stone Procession and Phantom Gale | 20 heavy hitters: golems, Naiads, Sand Golems, Djinn, Phantoms, Shades, imps | 480 Matter |
 - **Combining:** infuse an already-infused Mage Tower with a second element to turn it into the compound
   of that recipe. It keeps its level.
   The same works on map tiles: drop Water on a Fire Patch for a Steam Cloud, Fire on an Earth Block for a Sandstone Block.
@@ -116,7 +125,7 @@ and select things to read their info. Build, upgrade, sell and move between wave
 |---|---|---|
 | Main menu: Play / Dev Mode | Enter / D | Play / Dev Mode buttons |
 | Back to the main menu | M | Menu button (top bar) |
-| Pick a structure | 1–5 | Tap it under "Structures" |
+| Pick a structure | 1–5, K (Wizard's Library) | Tap it under "Structures" |
 | Pick an element | 6–9, 0 | Tap it under "Elements" |
 | Build / infuse / place element tile / select | Enter (move with arrows or WASD) | Tap a tile or a structure |
 | Upgrade / sell | U / X | Upgrade / Sell buttons |

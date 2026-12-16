@@ -44,7 +44,7 @@ window.EL = window.EL || {};
     if (h.zoomTxt && scene.cameras && scene.cameras.main) h.zoomTxt.setText('x' + scene.cameras.main.zoom.toFixed(1));
   }
 
-  const SW_BG = 60;
+  const SW_BG = 55;
   const structOrder = () => EL.STRUCTURE_ORDER || [];
   const elemOrder = () => EL.ELEMENT_ORDER || EL.ELEMENTS || [];
   const elDef = el => (EL.ELEMENT_DEFS && EL.ELEMENT_DEFS[el]) || {};
@@ -86,7 +86,9 @@ window.EL = window.EL || {};
       // bottom bar: two groups of slots
       const nS = structOrder().length;
       h.slots = [];
-      const SW = 63, X0 = 6, GAP = 10, Y = 729;
+      const SW = 58, X0 = 5, GAP = 8, Y = 729;
+      const keys = EL.PICK_KEYS || '1234567890-=';
+      const keyOf = (cat, type) => { const pk = scene.picks || []; const i = pk.findIndex(p => p.cat === cat && p.type === type); return i >= 0 && i < keys.length ? keys[i] : ''; };
       scene.add.text(X0 + 2, 684, 'Structures (EM)', style(11, TEAL, true)).setDepth(D);
       scene.add.text(X0 + nS * SW + GAP + 2, 684, 'Elements (EP)', style(11, GOLD, true)).setDepth(D);
       const mk = (cat, type, i, keyNo, x) => {
@@ -98,7 +100,7 @@ window.EL = window.EL || {};
         const sc = Math.min(1, (cat === 'element' ? 28 : 34) / Math.max(icon.width, icon.height, 1));
         icon.setScale(sc);
         if (cat === 'element') icon.y = Y - 15;
-        const key = scene.add.text(x - 29, Y - 29, '[' + (keyNo % 10) + ']', style(11, '#9aa3c7', true)).setDepth(D + 2);
+        const key = scene.add.text(x - 26, Y - 29, (keyOf(cat, type) ? '[' + keyOf(cat, type) + ']' : ''), style(11, '#9aa3c7', true)).setDepth(D + 2);
         const cost = scene.add.text(x, Y + 20, '', style(13, GOLD, true)).setOrigin(0.5).setDepth(D + 2);
         const lock = scene.add.image(x, Y - 5, 'lock').setDepth(D + 3).setVisible(false);
         const cost2 = scene.add.text(x + 15, Y + 20, '', style(12, GOLD, true)).setOrigin(0.5).setDepth(D + 2).setVisible(false);
@@ -124,6 +126,9 @@ window.EL = window.EL || {};
       h.lodgeBtn = button(scene, 800, 754, 'btnSmall', 'Summon / Raid [L]', 11, () => { if (scene.openLodge) scene.openLodge(); });
       h.lodgeBtn.bg.setDisplaySize(190, 22);
       h.lodgeBtn.bg.setVisible(false); h.lodgeBtn.txt.setVisible(false);
+      h.researchBtn = button(scene, 962, 709, 'btnSmall', 'Research [R]', 12, () => { if (scene.openResearch) scene.openResearch(); });
+      h.researchBtn.bg.setDisplaySize(104, 22);
+      h.researchBtn.bg.setVisible(false); h.researchBtn.txt.setVisible(false);
       h.title.setInteractive({ useHandCursor: true });
       h.title.on('pointerdown', (p, lx, ly, ev) => {
         if (ev && ev.stopPropagation) ev.stopPropagation();
@@ -251,7 +256,7 @@ window.EL = window.EL || {};
         sl.lock.setVisible(false);
         if (!isEl && EL.Hud.limitMax(scene, sl.type) === 0) {
           sl.icon.setAlpha(0.25);
-          sl.cost.setText('Core Lv 2').setColor(GREY).setX(sl.icon.x).setFontSize(11);
+          sl.cost.setText('Core Lv ' + EL.Hud.minCoreLevel(sl.type)).setColor(GREY).setX(sl.icon.x).setFontSize(11);
           sl.cost2.setVisible(false); sl.sep.setVisible(false);
           continue;
         }
@@ -306,6 +311,8 @@ window.EL = window.EL || {};
       const isLodge = !!b && b.kind === 'lodge';
       h.lodgeBtn.bg.setVisible(isLodge).setAlpha(building ? 1 : 0.45);
       h.lodgeBtn.txt.setVisible(isLodge);
+      const isLib = !!b && b.kind === 'library';
+      h.researchBtn.bg.setVisible(isLib); h.researchBtn.txt.setVisible(isLib);
 
       if (isTile) {
         const td = elDef(b.type).tile || {};
@@ -370,15 +377,19 @@ window.EL = window.EL || {};
             let cu = null;
             try { cu = EL.Elements && EL.Elements.coreUpgrades ? EL.Elements.coreUpgrades(b) : null; } catch (e) { cu = null; }
             const mt = u0.matter != null ? ' - ' + u0.matter + ' EM' : '';
-            if (cu && cu.length) lines.push('Level 3: add ' + EL.Hud.listOr(cu.map(c => elName(c.el) + ' (' + elName(c.result) + ')')) + mt);
-            else lines.push('Level 3: drop ' + EL.Hud.listOr(u0.choices.map(elName)) + ' on the Core' + (u0.matter != null ? ' (' + u0.matter + ' EM)' : ''));
+            if (cu && cu.length) lines.push('Level ' + (b.level + 1) + ': add ' + EL.Hud.listOr(cu.map(c => elName(c.el) + ' (' + elName(c.result) + ')')) + mt);
+            else lines.push('Level ' + (b.level + 1) + ': drop ' + EL.Hud.listOr(u0.choices.map(elName)) + ' on the Core' + (u0.matter != null ? ' (' + u0.matter + ' EM)' : ''));
           } else if (b.level <= 1 || u0.element) {
             lines.push('Level 2: pick an element and click the Core to set its type' + (u0.matter != null ? ' - ' + u0.matter + ' Matter' : ''));
           } else lines.push('Type: ' + (b.element ? elName(b.element) : 'none'));
           if (s.pick && s.pick.cat === 'element' && u0.matter != null) lines.push('Choosing ' + elName(s.pick.type) + ': ' + u0.matter + ' Matter');
         } else {
           const lt = EL.Hud.limitText(scene, b.type || b.def.kind);
-          if (b.kind === 'lodge') {
+          if (b.kind === 'library') {
+            const core = (s.structures || []).find(x => x.kind === 'core' && !x.dead);
+            const ct = core && core.element ? elName(core.element) : 'your';
+            lines.push('Research for ' + ct + ' Cores: coming soon');
+          } else if (b.kind === 'lodge') {
             const SM = EL.SUMMON || {}, i = Math.max(0, (b.level || 1) - 1);
             let te = 0;
             try { te = (EL.Summoner && EL.Summoner.tileEnergy && Math.round(EL.Summoner.tileEnergy(s))) || 0; } catch (e) { te = 0; }
@@ -469,7 +480,7 @@ window.EL = window.EL || {};
         }
       } else {
         h.title.setText(wi.ok ? 'Wave: ' + wi.name + ' (click: next)' : 'No wave available');
-        h.info.setText(wi.sub + '\nElements (EP) are infused into Structures (EM).\nPick 1-' + (structOrder().length + elemOrder().length) + ', then click a tile. Space calls the wave.');
+        h.info.setText(wi.sub + '\nElements (EP) are infused into Structures (EM).\nPick 1-' + (structOrder().length + elemOrder().length) + ' (' + ((EL.PICK_KEYS || '1234567890-=').slice(0, structOrder().length + elemOrder().length)) + '), then click a tile. Space calls the wave.');
       }
       const pk = s.pick && s.pick.cat === 'element' ? s.pick.type : null;
       const wn = pk && EL.Hud.allowedReason(scene, pk);
@@ -609,6 +620,14 @@ window.EL = window.EL || {};
       const out = [];
       list.forEach(t => { const l = out[out.length - 1]; if (l && l.t === t) l.n++; else out.push({ t, n: 1 }); });
       return out.map(o => o.t + (o.n > 1 ? ' x' + o.n : '')).join(', ');
+    },
+
+    // lowest Core level at which a structure type may be built (from its limit table)
+    minCoreLevel(type) {
+      const d = EL.STRUCTURES && EL.STRUCTURES[type];
+      const lim = d && Array.isArray(d.limit) ? d.limit : null;
+      if (lim) { const i = lim.findIndex(n => n > 0); if (i >= 0) return i + 1; }
+      return type === 'library' ? 4 : 2;
     },
 
     // structure limit for the current Core level (number) or null

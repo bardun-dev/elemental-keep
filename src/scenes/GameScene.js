@@ -24,9 +24,13 @@ EL.GameScene = class extends Phaser.Scene {
     this.paused = false;
     this.best = EL.Save.load().best;
 
-    // Keys 1..n pick structures, then elements.
-    this.picks = EL.STRUCTURE_ORDER.map(t => ({ cat: 'structure', type: t }))
-      .concat(EL.ELEMENT_ORDER.map(t => ({ cat: 'element', type: t })));
+    // Keys (EL.PICK_KEYS): the first five structures 1-5, the elements 6-0, then further structures
+    // (v34: Wizard's Library = K) so the element keys never move.
+    EL.PICK_KEYS = '1234567890k';   // v34: K = Wizard's Library ('-' and '=' zoom the map)
+    const st = EL.STRUCTURE_ORDER.map(t => ({ cat: 'structure', type: t }));
+    this.picks = st.slice(0, 5)
+      .concat(EL.ELEMENT_ORDER.map(t => ({ cat: 'element', type: t })))
+      .concat(st.slice(5));
 
     this.cameras.main.setBackgroundColor('#0d1020');
     EL.View.install(this);       // world camera (zoom/pan), HUD camera, ground (v12 big map)
@@ -96,7 +100,7 @@ EL.GameScene = class extends Phaser.Scene {
     if (k === 'p') { this.togglePause(); return; }
     if (k === 'm') { this.scene.start('Title'); return; } // back to the main menu (abandons the run)
     if (this.paused) return;
-    const idx = '1234567890'.slice(0, this.picks.length).indexOf(k);   // 0 = the 10th pick (v14)
+    const idx = EL.PICK_KEYS.slice(0, this.picks.length).indexOf(k);   // 0 = the 10th pick (v14), K the 11th (v34)
     if (idx >= 0 && k.length === 1) {
       if (this.locked()) return this.refuseLocked();
       const p = this.picks[idx]; s.moving = null; EL.Hud.pick(this, p.cat, p.type); return;
@@ -120,6 +124,18 @@ EL.GameScene = class extends Phaser.Scene {
     else if (k === 'u') this.tryUpgrade();
     else if (k === 'x') this.trySell();
     else if (k === 'v') this.startMove();
+    else if (k === 'r') this.openResearch();
+  }
+
+  // v34: the Wizard's Library is a placeholder; research per Core type comes later.
+  openResearch() {
+    const s = this.state;
+    const lib = s.structures.find(b => b.kind === 'library' && !b.dead);
+    if (!lib) { this.say("Build a Wizard's Library first (level 4 Core)"); return; }
+    if (lib.wrecked) { this.say('Your Library is wrecked: it repairs between waves'); return; }
+    const core = s.core, d = core && core.element && EL.ELEMENT_DEFS[core.element];
+    const nm = (d && d.name) || 'your';
+    EL.Hud.banner(this, "Wizard's Library\nResearch for " + nm + ' Cores is coming soon');
   }
 
   // Click / Enter on the cursor tile:

@@ -255,10 +255,11 @@ EL.Structures = {
     if (b.kind === 'core') {
       if (b.level === 1) return { element: true, matter: b.def.levels[1].matter };
       // v17: level 2 -> 3 is a type choice too (a compound dropped on the Core), paid in Matter only.
-      if (b.level === 2) {
+      // v34: level 3 -> 4 is the same kind of choice (a third element), paid in Matter only.
+      if (b.level === 2 || b.level === 3) {
         const choices = EL.Elements && EL.Elements.coreChoices ? EL.Elements.coreChoices(b) : [];
         const upgrades = EL.Elements && EL.Elements.coreUpgrades ? EL.Elements.coreUpgrades(b) : [];
-        return { element: true, matter: b.def.levels[2].matter, choices, upgrades };
+        return { element: true, matter: b.def.levels[b.level].matter, choices, upgrades };
       }
       return { matter: b.def.levels[b.level].matter };
     }
@@ -278,9 +279,9 @@ EL.Structures = {
     if (info.element) {
       if (b.level >= 2) {
         const l = EL.Elements && EL.Elements.coreUpgradeList ? EL.Elements.coreUpgradeList(b) : '';
-        if (l) return 'Add ' + l + ' to the Core for level 3';
+        if (l) return 'Add ' + l + ' to the Core for level ' + (b.level + 1);
         const names = (info.choices || []).map(id => (EL.ELEMENT_NAMES && EL.ELEMENT_NAMES[id]) || id).join(', ');
-        return 'Drop ' + (names || 'a compound') + ' on the Core to make it level 3';
+        return 'Drop ' + (names || 'a compound') + ' on the Core to make it level ' + (b.level + 1);
       }
       return "Pick an element to choose the Core's type";
     }

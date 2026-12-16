@@ -41,11 +41,29 @@ EL.Summoner = {
   },
 
   // Elements a Core of this level/element lets the Lodge use.
-  lineage(level, el) {
+  // Level 3: the type and its two ingredients. Level 4: the whole line plus every ingredient in it.
+  // `core` (optional) lets EL.Elements.coreLine supply the line.
+  lineage(level, el, core) {
     if (!el) return [];
-    if ((level || 1) < 3) return (level || 1) >= 2 ? [el] : [];
-    const def = EL.ELEMENT_DEFS && EL.ELEMENT_DEFS[el];
-    return [el].concat((def && Array.isArray(def.recipe)) ? def.recipe : []);
+    level = level || 1;
+    if (level < 3) return level >= 2 ? [el] : [];
+    const defs = EL.ELEMENT_DEFS || {};
+    if (level === 3) {
+      const def = defs[el];
+      return [el].concat((def && Array.isArray(def.recipe)) ? def.recipe : []);
+    }
+    const out = [];
+    const walk = t => {
+      if (!t || out.indexOf(t) >= 0) return;
+      out.push(t);
+      const d = defs[t];
+      if (d && Array.isArray(d.recipe)) d.recipe.forEach(walk);
+    };
+    walk(el);
+    if (core && EL.Elements && EL.Elements.coreLine) {
+      try { (EL.Elements.coreLine(core) || []).forEach(walk); } catch (e) { /* fall back to recipes */ }
+    }
+    return out;
   },
 
   // true | reason. Usable only if the minion's element is in the home Core's lineage.
@@ -59,15 +77,23 @@ EL.Summoner = {
     const c = (core && !core.dead && core) || (st.structures || []).find(b => b.kind === 'core' && !b.dead);
     if (!c) return 'Needs a Core with an element';
     if (!c.element) return 'Needs a Core with an element';
-    if (this.lineage(c.level || 1, c.element).indexOf(el) >= 0) return true;
+    if (this.lineage(c.level || 1, c.element, c).indexOf(el) >= 0) return true;
     const l3 = Array.isArray(EL.CORE_TYPES_L3) ? EL.CORE_TYPES_L3 : [];
+    const l4 = Array.isArray(EL.CORE_TYPES_L4) ? EL.CORE_TYPES_L4 : [];
     const isBase = ['water', 'air', 'earth', 'fire', 'aether'].indexOf(el) >= 0;
     const names = [];
     if (isBase) names.push(this.elName(el));
     for (const t of l3) if (this.lineage(3, t).indexOf(el) >= 0 && t !== el) names.push(this.elName(t));
     if (l3.indexOf(el) >= 0 && !isBase) names.push(this.elName(el));
-    if (!names.length) return 'Needs a Core with an element';
-    const list = names.length > 1 ? names.slice(0, -1).join(', ') + ' or ' + names[names.length - 1] : names[0];
+    const join = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' or ' + a[a.length - 1] : a[0];
+    if (!names.length) {
+      // only a level 4 Core opens it
+      const n4 = [];
+      for (const t of l4) if (this.lineage(4, t).indexOf(el) >= 0) n4.push(this.elName(t));
+      if (!n4.length) return 'Needs a Core with an element';
+      return 'Needs a level 4 ' + join(n4.slice(0, 4)) + ' Core';
+    }
+    const list = join(names);
     return (isBase ? 'Needs ' + (/^[aeiou]/i.test(list) ? 'an ' : 'a ') : 'Needs a level 3 ') + list + ' Core';
   },
 

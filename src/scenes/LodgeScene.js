@@ -246,7 +246,15 @@ window.EL = window.EL || {};
         const core = (this.st.structures || []).find(b => b.kind === 'core' && !b.dead);
         const cm = core && core.level >= 3 && core.element ? (EL.MINIONS || {})[core.element] : null;
         const cd = core && core.element ? (EL.ELEMENT_DEFS || {})[core.element] : null;
-        const line = cm ? (((cd && cd.name) || core.element) + ' Core: ' + (cm.name || core.element) + ' unlocked' + (cm.evade > 0 ? ' (' + EL.Hud.evadeText(cm) + ')' : '')) : 'Level 3 Cores unlock a minion';
+        let line4 = '';
+        if (core && core.level >= 4) {
+          let ln = [];
+          try { ln = (EL.Elements && EL.Elements.coreLine && EL.Elements.coreLine(core)) || core.line || []; } catch (e) { ln = core.line || []; }
+          const names = [];
+          for (const t of ln.slice(1)) { const m = (EL.MINIONS || {})[t]; if (m) names.push(m.name || t); }
+          if (names.length) line4 = ((cd && cd.name) || core.element) + ' Core: ' + names.join(' + ') + ' unlocked';
+        }
+        const line = line4 ? line4 : cm ? (((cd && cd.name) || core.element) + ' Core: ' + (cm.name || core.element) + ' unlocked' + (cm.evade > 0 ? ' (' + EL.Hud.evadeText(cm) + ')' : '')) : 'Level 3 Cores unlock a minion';
         this.dynText(272, 600, line, 12, GREY, true);
       }
       const total = this.army.reduce((n, t) => n + this.cost(t), 0), en = this.raidEnergy();

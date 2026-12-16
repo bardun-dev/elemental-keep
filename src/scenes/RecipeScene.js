@@ -72,7 +72,7 @@ window.EL = window.EL || {};
       const out = [];
       Object.keys(byTier).map(Number).sort((a, b) => a - b).forEach(t => {
         const g = byTier[t];   // available first inside each section
-        out.push({ head: t === 2 ? 'Tier 2 — two base elements' : t === 3 ? 'Tier 3 — needs a level 3 Core' : 'Tier ' + t });
+        out.push({ head: t === 2 ? 'Tier 2 — two base elements' : t === 3 ? 'Tier 3 — needs a level 3 Core' : t >= 4 ? 'Tier ' + t + ' — needs a level ' + t + ' Core' : 'Tier ' + t });
         g.filter(r => !r.reason).concat(g.filter(r => r.reason)).forEach(r => out.push(r));
       });
       return out;

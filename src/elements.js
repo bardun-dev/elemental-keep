@@ -24,14 +24,18 @@ EL.Elements = {
     const tier = EL.Tech && EL.Tech.tier ? EL.Tech.tier(el) : 2;
     if (tier >= 3) {
       const pairs = [d.recipe].concat(d.alt || []).filter(p => Array.isArray(p));
-      const l3 = this.coreTypesL3(), opts = [];
-      for (const p of pairs) for (const x of p) if (l3.indexOf(x) >= 0 && opts.indexOf(x) < 0) opts.push(x);
+      // v34: the Core must be level T+ and one ingredient must be its type at level T-1 (line[T-2]).
+      const tl = tier === 3 ? this.coreTypesL3() : tier === 4 ? this.coreTypesL4() : [], opts = [];
+      for (const p of pairs) for (const x of p) if (tl.indexOf(x) >= 0 && opts.indexOf(x) < 0) opts.push(x);
       const nm = (id) => (EL.ELEMENT_NAMES && EL.ELEMENT_NAMES[id]) || (this.def(id) || {}).name || id;
-      if (core.level >= 3 && opts.indexOf(core.element) >= 0) return true;
-      if (!opts.length) return 'No level 3 Core unlocks this recipe';
+      if (core.level >= tier) {
+        const have = this.coreLine(core)[tier - 2];
+        if (have && pairs.some(p => p.indexOf(have) >= 0)) return true;
+      }
+      if (!opts.length) return 'No level ' + tier + ' Core unlocks this recipe';
       const names = opts.map(nm);
       const list = names.length < 2 ? names[0] : names.slice(0, -1).join(', ') + ' or ' + names[names.length - 1];
-      return 'Needs a level 3 ' + list + ' Core';
+      return 'Needs a level ' + tier + ' ' + list + ' Core';
     }
     if (anc.some(x => coreAnc.indexOf(x) >= 0)) return true;
     const names = anc.map(id => (EL.ELEMENT_NAMES && EL.ELEMENT_NAMES[id]) || (this.def(id) || {}).name || id);
@@ -93,7 +97,21 @@ EL.Elements = {
         const lv = EL.STRUCTURES && EL.STRUCTURES.core && EL.STRUCTURES.core.levels;
         return { target: el, d, matter: (lv && lv[2] && lv[2].matter) || 0, level: 3 };
       }
-      if (b.level > 2) return 'Core type is already chosen';
+      if (b.level === 3) {
+        const m4 = (EL.STRUCTURES.core.levels[3] && EL.STRUCTURES.core.levels[3].matter) || 0;
+        // v34: a base element that combines with the Core's type into a level 4 type (never a map-only pair).
+        if (!d.compound) {
+          const c = EL.Tech && EL.Tech.combine && b.element ? EL.Tech.combine(b.element, el) : null;
+          if (c && !this.tileOnlyPair(b.element, el) && this.coreChoices(b).indexOf(c) >= 0) return { target: c, d: this.def(c), matter: m4, level: 4 };
+          return this.coreUpgradeHint(b);
+        }
+        const list = this.coreTypesL4();
+        const nm = (id) => (this.def(id) || {}).name || id;
+        if (list.indexOf(el) < 0) return 'Level 4 Core types: ' + list.map(nm).join(', ');
+        if (this.coreChoices(b).indexOf(el) < 0) return this.coreUpgradeHint(b);
+        return { target: el, d, matter: m4, level: 4 };
+      }
+      if (b.level > 3) return 'Core type is already chosen';
       if (d.compound) return 'The Core takes base elements only';
       return { target: el, d, matter: this.coreMatter(), level: 2 };
     }
@@ -145,22 +163,49 @@ EL.Elements = {
     return l.filter(id => !!this.def(id));
   },
 
-  // Compound ids a level-2 Core (b) may become at level 3: in the list and with the Core's type in the recipe.
+  // v34: level 4 Core types (compounds that exist).
+  coreTypesL4() {
+    const l = Array.isArray(EL.CORE_TYPES_L4) && EL.CORE_TYPES_L4.length ? EL.CORE_TYPES_L4
+      : ['pollen', 'moss', 'cactus', 'wheat', 'hotspring', 'river', 'gateway', 'gravel', 'glass', 'clay', 'electricity', 'mist', 'illusion', 'vertigo', 'shimmerpool'];
+    return l.filter(id => !!this.def(id));
+  },
+
+  // v34: the Core's types by level: [L2 base, L3 type, L4 type] (as far as its level goes). Uses the stored
+  // `core.line`, else infers it from the recipes (old saves and base codes).
+  coreLine(core) {
+    if (!core || !core.element || !(core.level >= 2)) return [];
+    const n = core.level - 1;
+    if (Array.isArray(core.line) && core.line.length >= n) return core.line.slice(0, n);
+    const pairsOf = (id) => { const d = this.def(id); return d ? [d.recipe].concat(d.alt || []).filter(p => Array.isArray(p)) : []; };
+    const pick = (id, list) => { for (const p of pairsOf(id)) for (const x of p) if (list.indexOf(x) >= 0) return x; return null; };
+    const baseOf = (id) => { const d = this.def(id); if (d && !d.compound) return id; return pick(id, Object.keys(EL.ELEMENT_DEFS).filter(k => !EL.ELEMENT_DEFS[k].compound)); };
+    const line = [core.element];
+    if (core.level >= 4) line.unshift(pick(core.element, this.coreTypesL3()) || core.element);
+    if (core.level >= 3) line.unshift(baseOf(line[0]) || line[0]);
+    return line.slice(0, n);
+  },
+
+  // Compound ids a Core (b) of level 2 or 3 may become at the next level: in the list and with the Core's type in
+  // the recipe (level 3 -> 4 also counts alt recipes).
   coreChoices(b) {
     if (!b || !b.element) return [];
-    return this.coreTypesL3().filter(id => {
+    const l4 = b.level === 3;
+    return (l4 ? this.coreTypesL4() : this.coreTypesL3()).filter(id => {
       const d = this.def(id);
-      return d && d.compound && Array.isArray(d.recipe) && d.recipe.indexOf(b.element) >= 0;
+      if (!d || !d.compound) return false;
+      const pairs = l4 ? [d.recipe].concat(d.alt || []) : [d.recipe];
+      return pairs.some(p => Array.isArray(p) && p.indexOf(b.element) >= 0);
     });
   },
 
-  // v18.1: base elements that turn a level-2 Core into a level-3 type: [{ el, result }].
+  // v18.1: base elements that turn a level 2 (or v34: 3) Core into the next level's type: [{ el, result }].
   coreUpgrades(b) {
-    if (!b || b.kind !== 'core' || b.level !== 2 || !b.element || !(EL.Tech && EL.Tech.combine)) return [];
+    if (!b || b.kind !== 'core' || (b.level !== 2 && b.level !== 3) || !b.element || !(EL.Tech && EL.Tech.combine)) return [];
     const choices = this.coreChoices(b), out = [];
     for (const id of Object.keys(EL.ELEMENT_DEFS)) {
       const d = EL.ELEMENT_DEFS[id];
       if (!d || d.compound) continue;
+      if (b.level === 3 && this.tileOnlyPair(b.element, id)) continue;
       const c = EL.Tech.combine(b.element, id);
       if (c && choices.indexOf(c) >= 0) out.push({ el: id, result: c });
     }
@@ -177,7 +222,7 @@ EL.Elements = {
   coreUpgradeHint(b) {
     const cn = (this.def(b.element) || {}).name || b.element || 'This';
     const l = this.coreUpgradeList(b);
-    return l ? cn + ' Core: add ' + l : cn + ' Core has no level 3 type';
+    return l ? cn + ' Core: add ' + l : cn + ' Core has no level ' + ((b.level || 2) + 1) + ' type';
   },
 
   coreMatter() {
@@ -210,6 +255,7 @@ EL.Elements = {
       b.spentPower = (b.spentPower || 0) + pay.power;
       if (pay.discount > 0) EL.Combat.floatText(scene, b.x, b.y - 40, '-' + Math.round(pay.discount * 100) + '% (' + pay.sourceName + ')', '#7fe3ff');
     }
+    if (b.kind === 'core') b.line = this.coreLine(b).concat([el]).slice(0, (p.level || 2) - 1);   // v34: before the type changes
     b.element = el;
     if (b.kind === 'tower') {
       const form = EL.MAGE_FORMS[el];

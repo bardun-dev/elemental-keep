@@ -606,6 +606,32 @@ window.EL = window.EL || {};
       g.fillRect(22, 48, 2, 7); g.fillRect(25, 50, 4, 2); g.fillRect(68, 48, 2, 7); g.fillRect(66, 52, 4, 2);
       g.fillStyle(0x7dffb0, 1); g.fillCircle(24, 64, 2); g.fillCircle(72, 64, 2);
     });
+    // v34: Wizard's Library (2x2): stone hall with a dome, glowing bookshelf window
+    make(scene, 'library', T * 2, T * 2, g => {
+      g.fillStyle(0x000000, 0.3); g.fillEllipse(48, 87, 86, 12);
+      g.fillStyle(0x4a4f5e, 1); g.fillRoundedRect(10, 42, 76, 44, 5);
+      g.fillStyle(0x6c7287, 1); g.fillRoundedRect(10, 42, 76, 38, 5);
+      g.fillStyle(0x4a4f5e, 1); g.fillRect(12, 58, 72, 1.5); g.fillRect(30, 44, 1.5, 14); g.fillRect(64, 44, 1.5, 14);
+      // dome
+      g.fillStyle(0x2d3a7a, 1); g.fillEllipse(48, 42, 62, 44);
+      g.fillStyle(0x4a63c4, 1); g.fillEllipse(44, 40, 46, 36);
+      g.fillStyle(0x8fa6f0, 0.7); g.fillEllipse(38, 30, 14, 8);
+      g.fillStyle(0x6c7287, 1); g.fillRect(14, 40, 68, 5);
+      g.fillStyle(0xffd966, 1); g.fillRect(47, 12, 2, 8); g.fillCircle(48, 10, 3);
+      g.fillStyle(0xfff3b0, 0.9); g.fillCircle(48, 10, 1.5);
+      // arched window with shelves and books
+      g.fillStyle(0xc9a0ff, 0.3); g.fillRoundedRect(28, 46, 40, 40, 12);
+      g.fillStyle(0x1c1530, 1); g.fillRoundedRect(32, 50, 32, 36, 10);
+      g.fillStyle(0xffe9a8, 0.9); g.fillRoundedRect(35, 53, 26, 33, 8);
+      g.fillStyle(0x5a3a22, 1); g.fillRect(35, 63, 26, 2); g.fillRect(35, 74, 26, 2);
+      [0xc0392b, 0x2e86c1, 0x27ae60, 0x8e44ad, 0xd4ac0d].forEach((c, i) => {
+        g.fillStyle(c, 1); g.fillRect(36 + i * 5, 56, 4, 7); g.fillRect(36 + (4 - i) * 5, 67, 4, 7);
+      });
+      g.fillStyle(0x8e44ad, 1); g.fillRect(36, 77, 8, 7); g.fillStyle(0x2e86c1, 1); g.fillRect(46, 78, 6, 6);
+      g.fillStyle(0xffffff, 0.8); g.fillCircle(56, 80, 1.5); g.fillCircle(40, 60, 1);
+      // side runes
+      g.fillStyle(0xc77dff, 1); g.fillRect(17, 50, 2, 8); g.fillRect(15, 53, 6, 2); g.fillRect(77, 50, 2, 8); g.fillRect(75, 53, 6, 2);
+    });
     // v9: Elemental Cistern (stores Matter)
     make(scene, 'cistern', T * 2, T * 2, g => {
       g.fillStyle(0x000000, 0.3); g.fillEllipse(48, 86, 88, 14);
@@ -957,17 +983,19 @@ window.EL = window.EL || {};
   // Level >= 3 adds a halo, rune ring, crown spires and pennants in the type colour.
   EL.makeCoreTexture = function (scene, element, level) {
     if (!element || !coreDraw) return 'core';
-    const lv = level >= 3 ? 3 : level >= 2 ? 2 : 1;
+    const lv = level >= 4 ? 4 : level >= 3 ? 3 : level >= 2 ? 2 : 1;
     const key = 'core_' + element + '_' + lv;
     if (scene.textures.exists(key)) return key;
-    const col = (EL.ELEMENT_COLORS && EL.ELEMENT_COLORS[element]) || 0xffffff;
+    let col = (EL.ELEMENT_COLORS && EL.ELEMENT_COLORS[element]) || 0xffffff;
+    if (typeof col === 'string') col = parseInt(col.replace('#', ''), 16) || 0xffffff;
     const mx = (c, t, a) => {
       const r = (c >> 16) & 255, gg = (c >> 8) & 255, b = c & 255, tr = (t >> 16) & 255, tg = (t >> 8) & 255, tb = t & 255;
       return (Math.round(r + (tr - r) * a) << 16) | (Math.round(gg + (tg - gg) * a) << 8) | Math.round(b + (tb - b) * a);
     };
     const dark = mx(col, 0x000000, 0.4), light = mx(col, 0xffffff, 0.6);
     const g = scene.make.graphics({ x: 0, y: 0, add: false });
-    if (lv === 3) { g.fillStyle(col, 0.12); g.fillCircle(96, 96, 96); g.fillStyle(col, 0.12); g.fillCircle(96, 96, 84); }
+    if (lv >= 3) { g.fillStyle(col, 0.12); g.fillCircle(96, 96, 96); g.fillStyle(col, 0.12); g.fillCircle(96, 96, 84); }
+    if (lv === 4) { g.fillStyle(col, 0.12); g.fillCircle(96, 96, 92); g.fillStyle(0xffffff, 0.06); g.fillCircle(96, 84, 70); }
     coreDraw(g);
     // crystal recoloured to the type
     g.fillStyle(col, 0.35); g.fillCircle(96, 84, 46);
@@ -981,7 +1009,7 @@ window.EL = window.EL || {};
     if (lv >= 2) {
       g.lineStyle(3, col, 0.9); g.strokeRoundedRect(18, 32, 156, 122, 14);
     }
-    if (lv === 3) {
+    if (lv >= 3) {
       g.lineStyle(2, light, 0.8); g.strokeCircle(96, 84, 62);
       for (let k = 0; k < 10; k++) {
         const a = k * Math.PI / 5;
@@ -992,6 +1020,28 @@ window.EL = window.EL || {};
         g.fillStyle(col, 1);      g.fillTriangle(p[0] + 2, p[1], p[0] + 16, p[1] + 5, p[0] + 2, p[1] + 11);
         g.fillStyle(light, 1);    g.fillCircle(p[0], p[1] - 1, 3);
       });
+    }
+    if (lv === 4) {
+      // grander: gold frame, outer rune ring, tall crystal crown and extra spires
+      g.lineStyle(3, 0xffd966, 0.95); g.strokeRoundedRect(12, 26, 168, 134, 16);
+      g.lineStyle(2, col, 0.9); g.strokeCircle(96, 84, 78);
+      for (let k = 0; k < 16; k++) {
+        const a = k * Math.PI / 8 + Math.PI / 16, rr = 78;
+        const x = 96 + Math.cos(a) * rr, y = 84 + Math.sin(a) * rr;
+        g.fillStyle(k % 2 ? light : 0xffd966, 1); g.fillTriangle(x, y - 5, x + 3.5, y, x - 3.5, y); g.fillTriangle(x, y + 5, x + 3.5, y, x - 3.5, y);
+      }
+      [[56, 8], [136, 8], [8, 30], [184, 30]].forEach(p => {
+        g.fillStyle(0x3a3e4b, 1); g.fillRect(p[0] - 2, p[1], 4, 24);
+        g.fillStyle(col, 1);      g.fillTriangle(p[0] + 2, p[1], p[0] + 15, p[1] + 5, p[0] + 2, p[1] + 11);
+        g.fillStyle(0xffd966, 1); g.fillCircle(p[0], p[1] - 1, 3.2);
+      });
+      // floating crown crystal above the main one
+      g.fillStyle(col, 0.35); g.fillCircle(96, 16, 14);
+      g.fillStyle(light, 1);  g.fillTriangle(88, 18, 104, 18, 96, 0); g.fillTriangle(88, 18, 104, 18, 96, 32);
+      g.fillStyle(col, 1);    g.fillTriangle(96, 18, 104, 18, 96, 0); g.fillTriangle(96, 18, 104, 18, 96, 32);
+      g.fillStyle(0xffd966, 1); g.fillRect(80, 40, 32, 3);
+      [82, 96, 110].forEach(x => g.fillTriangle(x - 4, 40, x + 4, 40, x, 32));
+      g.fillStyle(0xffffff, 0.9); g.fillCircle(94, 12, 2);
     }
     g.generateTexture(key, 192, 192);
     g.destroy();

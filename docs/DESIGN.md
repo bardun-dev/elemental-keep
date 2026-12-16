@@ -747,6 +747,59 @@ All tile-only (`tower: null`), all unlock 0.
   (balance-designer). Added to the defence energy (home) **and** to the raid attack energy (lead, RaidScene).
 - Lodge screen shows the bonus ("Energy 100 + 6 from Grass/Wheat").
 
+## v35: Level 4 Core waves (user's request)
+- Four waves with `core: 4` in `EL.WAVE_LIST` (balance-designer), judged with the v31 **Wave difficulty scale**:
+  - **w4a, w4b — moderate**: need towers *and* Lodges, but only what a level 4 Core can build. w4a needs w3c, w4b
+    needs w3d.
+  - **w4c, w4d — hard**: using everything a level 4 Core allows, most base layouts win. Both need w4a and w4b.
+- Raiders may be any existing minions, bosses included; use `hpScale`/`interval`. Matter rewards sized for Core 4
+  costs (cap 800). Each wave gets a one-line comment saying why it is that difficulty.
+- Lead play-tests each with simulated waves on a fresh base each time: moderate on a typical Core 4 base (4 infused
+  towers, 2 Lodges at level 2, a few tiles), checked against a base with no Lodges (should usually lose or nearly);
+  hard on the same full base (should win, with real losses).
+
+## v34: Level 4 Cores and the Wizard's Library (user's requests)
+
+### Core level 4 (combine a third element)
+- A level 3 Core + a **base element** whose `EL.Tech.combine(coreType, el)` gives a type in **`EL.CORE_TYPES_L4`**
+  becomes level 4 of that type, paid in Matter only (`core.levels[3].matter`). Map-only pairs (`tileOnlyPair`) don't
+  count. Example: Steam + Water = Mist Core, Steam + Earth = Clay, Steam + Aether = Electricity; Grass + Air = Pollen…
+- `EL.CORE_TYPES_L4` (balance-designer) = every tier 3 compound reachable that way: pollen, moss, cactus, wheat,
+  hotspring, river, gateway, gravel, glass, clay, electricity, mist, illusion, vertigo, shimmerpool (only ids that exist).
+- `core.levels[3]` = `{ hp: 4800, towers: 4, matterCap: 800, matter: 320 }` (balance-designer may tune hp/cap/cost).
+- **Core line**: the Core keeps `core.line = [L2 type, L3 type, L4 type]` (base-builder sets it on every level-up;
+  basecode exports/imports it and infers it for old codes from the recipes). Helper **`EL.Elements.coreLine(core)`**
+  returns it (inferring when missing).
+- **Recipe gate** (`Elements.allowed`): a tier T ≥ 3 recipe opens when `core.level >= T` and one of its ingredients is
+  the Core's type *at level T-1* (`line[T-2]`). So a Mist Core (line water, steam, mist) keeps Clay / Electricity / Mist
+  open exactly as the Steam Core did. Refusal texts stay as now ("Needs a level 3 Steam or Sand Core").
+- **Lodge armies** (`Summoner.lineage`): a level 4 Core allows its whole line plus every recipe ingredient in it (Mist:
+  mist, steam, water, fire). `canUse` refusal lists include level 4 types ("Needs a level 4 Mist Core").
+- `upgradeInfo` at level 3 → `{ element: true, matter, choices, upgrades }` like level 2; `coreUpgrades`/`coreUpgradeHint`
+  work for level 3 → 4 ("Steam Core: add Water (Mist), Earth (Clay) or Aether (Electricity)").
+- Core texture `core_<type>_4` looks grander than level 3 (art-director).
+
+### Structure limits and levels by Core level (balance-designer, `limit` / `maxLevelByCore`, index = Core level − 1)
+| Structure | limit | maxLevelByCore |
+|---|---|---|
+| Mage Tower | via `core.levels[].towers`: 1, 2, 3, **4** | (single level) |
+| Cistern | [1, 2, 2, **2**] | [1, 1, 2, **2**] |
+| Conduit | [0, 2, 5, **6**] | **[1, 1, 1, 2]** (user: no Conduit upgrades below Core 4; level 3 stays locked) |
+| Generator | [1, 2, 3, **4**] | [1, 1, 2, **3**] |
+| Lodge | [0, 1, 2, **2**] | [1, 1, 1, **2**] (Lodge 2 uses the existing `EL.SUMMON` level-2 energies) |
+| **Wizard's Library** | [0, 0, 0, **1**] | [1, 1, 1, 1] |
+
+### Wizard's Library (placeholder)
+- `EL.STRUCTURES.library` (balance-designer): `name "Wizard's Library"`, `kind 'library'`, `texture 'library'`, size 2,
+  matter 150, hp 450, `upgradeMatter []`, desc "Researches techs for your Core type (coming soon)". Appended to
+  `EL.STRUCTURE_ORDER`. It does nothing yet; it can be wrecked/sold/moved like any structure.
+- **Keys**: `EL.PICK_KEYS = '1234567890k'` (lead; '-' and '=' already zoom the map). `scene.picks` = the first five structures (keys 1–5), the five
+  elements (6–0), then any further structures (Library = **K**). The HUD build bar shows each pick's key from
+  `scene.picks` / `EL.PICK_KEYS` and keeps the Library in the structures group (ui-engineer).
+- Selecting the Library: info panel says "Research for <Core type> Cores: coming soon" and has a **Research [R]**
+  button → `scene.openResearch()` (lead: a banner saying research for that Core type is coming soon). Key **R**.
+- Texture `library` 2x2 (art-director): a stone tower/hall with books, a dome and an arcane glow.
+
 ## v33: Dev Mode tech tree pan and zoom (user's request)
 ui-engineer, `DevScene.js` only. The tree will grow, so it stops shrinking to fit the left panel:
 - **Layout at natural size**: fixed column spacing (~170 px per tier) and row spacing (~78 px), labels under nodes

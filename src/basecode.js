@@ -50,10 +50,20 @@ EL.BaseCode = (function () {
     if (typeof cd.element === 'string') {
       if (baseElement(cd.element)) cel = cd.element;
       else if (lv >= 3 && (l3.indexOf(cd.element) >= 0 || cd.element === 'dust') && own(EL.ELEMENT_DEFS, cd.element) && EL.ELEMENT_DEFS[cd.element].compound) cel = cd.element;
+      else if (lv >= 4 && Array.isArray(EL.CORE_TYPES_L4) && EL.CORE_TYPES_L4.indexOf(cd.element) >= 0 && own(EL.ELEMENT_DEFS, cd.element) && EL.ELEMENT_DEFS[cd.element].compound) cel = cd.element;
     }
+    // v34: a level 4 Core with a level 3 type (or none) drops to the level that type fits.
+    if (lv >= 4 && cel && !(Array.isArray(EL.CORE_TYPES_L4) && EL.CORE_TYPES_L4.indexOf(cel) >= 0)) lv = 3;
     if (lv >= 2 && !cel) lv = 1;
     if (lv < 2) cel = null;
     out.core.level = lv; out.core.element = cel;
+    // v34: the Core line [L2, L3, L4] (old codes have none: inferred from the recipes).
+    if (lv >= 2) {
+      const ok = (id) => typeof id === 'string' && own(EL.ELEMENT_DEFS, id);
+      let line = Array.isArray(cd.line) && cd.line.length >= lv - 1 && cd.line.slice(0, lv - 1).every(ok) && cd.line[lv - 2] === cel ? cd.line.slice(0, lv - 1) : null;
+      if (!line && EL.Elements && EL.Elements.coreLine) line = EL.Elements.coreLine({ level: lv, element: cel });
+      if (line && line.length) out.core.line = line;
+    }
     const cdef = EL.STRUCTURES.core.levels[lv - 1];
 
     // Positions are relative to the Core's top-left; the Core is validated at the map centre.
@@ -121,7 +131,7 @@ EL.BaseCode = (function () {
     layoutOf(state) {
       const core = state && state.core;
       const k = core && typeof core.c === 'number' ? { c: core.c, r: core.r } : coreCell();
-      const lay = { v: 2, name: 'My Base', core: { level: core ? core.level : 1, element: core ? core.element || null : null }, structures: [], tiles: [] };
+      const lay = { v: 2, name: 'My Base', core: { level: core ? core.level : 1, element: core ? core.element || null : null, line: core && core.level >= 2 && EL.Elements && EL.Elements.coreLine ? EL.Elements.coreLine(core) : undefined }, structures: [], tiles: [] };
       for (const b of (state && state.structures) || []) {
         if (b.dead || b.kind === 'core') continue;
         if (b.category === 'element') { lay.tiles.push({ el: b.type, dc: b.c - k.c, dr: b.r - k.r }); continue; }
@@ -168,6 +178,7 @@ EL.BaseCode = (function () {
       };
       core.level = L.core.level;
       core.element = L.core.element;
+      core.line = L.core.line ? L.core.line.slice() : undefined;
       core.maxHp = core.hp = core.def.levels[core.level - 1].hp;
       S.refreshCore(scene, core);
       const sm = (EL.SUMMON && EL.SUMMON.raidHpMult !== undefined) ? EL.SUMMON.raidHpMult : 1;
