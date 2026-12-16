@@ -747,6 +747,14 @@ All tile-only (`tower: null`), all unlock 0.
   (balance-designer). Added to the defence energy (home) **and** to the raid attack energy (lead, RaidScene).
 - Lodge screen shows the bonus ("Energy 100 + 6 from Grass/Wheat").
 
+## v30: Level 3 Core waves, 5th Conduit (user's requests)
+- **Four waves for a level 3 Core** (balance-designer: `EL.WAVE_LIST`, `core: 3`): two **easy** ones (need either
+  Core 2 wave cleared, like w2a/w2b need w1) and two **moderate** ones (need both easy ones). They may use compound
+  minions (Steam Phantom, Sand Golem, Grasshopper, Spring Naiad, Mirage Djinn) as raiders; Matter rewards sized for
+  Core 3 costs (first clear only, as now). enemy-engineer checks waves.js handles `core: 3`, compound minion types as
+  raiders and the wave picker.
+- **Conduits** limit `[0, 2, 5]` (was [0,2,4]) → +90 EP possible at Core 3 (balance-designer comments).
+
 ## v29: Structure level caps by Core level, Splash nerf, Flame tower-only (user's requests)
 1. **Upgrade caps by Core level** (balance-designer: config; base-builder: `upgradeInfo`): new structure field
    `maxLevelByCore: [L1, L2, L3]` = highest level that structure may reach at each Core level (missing → EL.MAX_LEVEL).

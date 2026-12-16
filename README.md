@@ -22,7 +22,7 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
   Core's **type** (80 Matter). For level 3 (180 Matter, no Power) click it with a second base
   element: the two combine into its new type, as in a tower. An Earth Core + Aether becomes a Grass Core, + Fire Sand;
   Water + Aether makes Water Spring, Water + Fire Steam; Air + Aether makes Mirage. Both families become available. The Core's level sets the limits:
-  Mage Towers 1 / 2 / 3, Cisterns 1 / 2 / 2, Conduits 0 / 2 / 4, Generators 1 / 2 / 3, Summoner's Lodges 0 / 1 / 2. The Core fires a weak bolt at minions near it.
+  Mage Towers 1 / 2 / 3, Cisterns 1 / 2 / 2, Conduits 0 / 2 / 5, Generators 1 / 2 / 3, Summoner's Lodges 0 / 1 / 2. The Core fires a weak bolt at minions near it.
 - **Core type and compounds:** base elements are always available. A compound can only be made if the Core's
   type is in its recipe (a Water Core allows Steam, Splash, Mud and Water Spring; a level 1 Core allows none).
   **Tier 3** recipes (made from a compound) need a level 3 Core of that compound: Mist needs a Steam Core, Gravel a
@@ -45,13 +45,17 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
     enemy Core to win. Three computer bases (Mossy Outpost, Ember Hold, Tidewall Bastion) pay a Matter reward on
     the first win. You can also export your own base as a code and import a friend's code to raid it (no reward).
 - **Waves** are a list unlocked by Core level and by the waves you've cleared. Pick one with N (or the
-  Next button) and call it with Space. The first clear pays its reward; replays pay none (kills still drop Power).
+  Next button) and call it with Space. The first clear pays its reward; replays pay none.
 
 | Wave | Needs | Minions | First-clear reward |
 |---|---|---|---|
-| First Stirrings | Core level 1 | 3 Tide Slimes | 10 Power |
-| Tide and Gale | Core level 2, First Stirrings | 4 slimes, 3 wisps | 20 Power |
-| Ember Quarry | Core level 2, First Stirrings | 3 imps, 1 golem, 2 slimes | 25 Power |
+| First Stirrings | Core level 1 | 3 Tide Slimes | 60 Matter |
+| Tide and Gale | Core level 2, First Stirrings | 4 slimes, 3 wisps | 90 Matter |
+| Ember Quarry | Core level 2, First Stirrings | 3 imps, 1 golem, 2 slimes | 110 Matter |
+| Meadow Swarm (easy) | Core level 3, Tide and Gale | 4 slimes, 8 Grasshoppers, 2 wisps | 130 Matter |
+| Steam Vents (easy) | Core level 3, Ember Quarry | 3 imps, 3 Steam Phantoms, 1 Sand Golem | 150 Matter |
+| Dune March (moderate) | Core level 3, Meadow Swarm and Steam Vents | 3 Sand Golems, 4 Steam Phantoms, 3 imps, 6 Grasshoppers | 190 Matter |
+| Mirage Tide (moderate) | Core level 3, Meadow Swarm and Steam Vents | 1 Spring Naiad, 2 Mirage Djinn, 1 golem, 2 Sand Golems, 6 Grasshoppers | 220 Matter |
 - **Combining:** infuse an already-infused Mage Tower with a second element to turn it into the compound
   of that recipe. It keeps its level.
   The same works on map tiles: drop Water on a Fire Patch for a Steam Cloud, Fire on an Earth Block for a Sandstone Block.

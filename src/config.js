@@ -213,7 +213,7 @@ EL.STRUCTURES = {
   // (25 + 20 + 30 = 75 total, about one wave bonus per level). Limit-gated only, open from the start.
   conduit: {
     name: 'Elemental Conduit', category: 'structure', kind: 'conduit', texture: 'conduit',
-    matter: 60, hp: 200, unlock: 0, upgradeMatter: [50, 80], limit: [0, 2, 4],   // v13: from Core level 2; Core level 3 raised 3 -> 4 on request
+    matter: 60, hp: 200, unlock: 0, upgradeMatter: [50, 80], limit: [0, 2, 5],   // v13: from Core level 2; Core level 3 raised 3 -> 4 -> 5 (v31) on request
     grant: [30, 25, 35],   // v14: was [25, 20, 30]; Conduit is now the only EP source after START_POWER (90 total)
     desc: '+30 Power when built, +25 on level 2, +35 on level 3'
   },
@@ -380,7 +380,21 @@ EL.WAVE_LIST = [
     reward: { matter: 90, score: 120 } },
   { id: 'w2b', name: 'Ember Quarry', core: 2, needs: ['w1'],
     minions: [['imp', 3], ['golem', 1], ['slime', 2]], interval: 1400, hpScale: 0.9,
-    reward: { matter: 110, score: 150 } }
+    reward: { matter: 110, score: 150 } },
+  // v31: Core 3 waves. Two easy (a fresh Core 3 base clears them), two moderate (need a sensible setup).
+  // Compound raiders (steam/sand/grass/spring/mirage) come from custom-elements.js.
+  { id: 'w3a', name: 'Meadow Swarm', core: 3, needs: ['w2a'],
+    minions: [['slime', 4], ['grass', 8], ['wisp', 2]], interval: 1100, hpScale: 0.9,
+    reward: { matter: 130, score: 200 } },   // EASY: mostly 30-hp hoppers, few real threats
+  { id: 'w3b', name: 'Steam Vents', core: 3, needs: ['w2b'],
+    minions: [['imp', 3], ['steam', 3], ['sand', 1]], interval: 1400, hpScale: 0.95,
+    reward: { matter: 150, score: 240 } },   // EASY: small, spaced out, one sturdy Sand Golem
+  { id: 'w3c', name: 'Dune March', core: 3, needs: ['w3a', 'w3b'],
+    minions: [['sand', 3], ['steam', 4], ['imp', 3], ['grass', 6]], interval: 1100, hpScale: 1.1,
+    reward: { matter: 190, score: 320 } },   // MODERATE: armoured Sand Golems plus flying Phantoms; needs air-capable towers
+  { id: 'w3d', name: 'Mirage Tide', core: 3, needs: ['w3a', 'w3b'],
+    minions: [['spring', 1], ['mirage', 2], ['golem', 1], ['sand', 2], ['grass', 6]], interval: 1100, hpScale: 1.0,   // eased twice after play-tests: was 2 spring, 3 mirage, 2 golem, hpScale 1.2 (bare base lost)
+    reward: { matter: 220, score: 380 } }    // MODERATE: evasive Djinn and tanky Naiads head for the Core
 ];
 
 // ---- Waves (LEGACY: replaced by EL.WAVE_LIST in v9; kept so nothing that reads it breaks) ----
