@@ -138,7 +138,15 @@ EL.Summoner = {
     if (!ls.length) return 0;
     let e = this.lvl(c.attackEnergy, ls[0]);
     if (ls[1]) e += (c.secondLodgeRaidShare || 0) * this.lvl(c.attackEnergy, ls[1]);
-    return Math.round(e + this.tileEnergy(state));
+    return Math.round((e + this.tileEnergy(state)) * this.energyMult({ state, isRaid: false }));
+  },
+
+  // Research multiplier on summoner energy (home scene; raids pass the home state wrapped in a scene-like object).
+  energyMult(homeScene) {
+    return EL.Research ? EL.Research.value(homeScene, 'summonEnergyMult', 1) : 1;
+  },
+  allyRegen(homeScene) {
+    return EL.Research ? EL.Research.value(homeScene, 'allyRegen', 0) : 0;
   },
 
   startDefence(scene) {
@@ -147,8 +155,8 @@ EL.Summoner = {
     this.cleanArmy(scene);
     this.clearAllies(scene);
     this.startGateways(scene);
-    const ls = this.lodges(s), te = this.tileEnergy(s);
-    ls.forEach((l, i) => { l.sumEnergy = this.lvl(c.defenceEnergy, l) + (i === 0 ? te : 0); l.sumTimer = 600; l.sumIdx = 0; });
+    const ls = this.lodges(s), te = this.tileEnergy(s), em = this.energyMult(scene);
+    ls.forEach((l, i) => { l.sumEnergy = Math.round((this.lvl(c.defenceEnergy, l) + (i === 0 ? te : 0)) * em); l.sumTimer = 600; l.sumIdx = 0; });
     for (const b of s.structures) if (b.kind === 'lodge' && !EL.Minions.up(b)) b.sumEnergy = 0;
     s.summoner.energy = ls.reduce((a, l) => a + l.sumEnergy, 0);
     s.summoner.timer = 600;
@@ -359,8 +367,12 @@ EL.Summoner = {
     const s = this.init(scene);
     if (scene.isRaid) {
       if (s.raid && s.raid.deployCd > 0) s.raid.deployCd -= dt;
+      const rg = scene.home && scene.home.state ? this.allyRegen({ state: scene.home.state }) : 0;
+      if (rg > 0) for (const m of s.minions || []) if (!m.dead && m.hp < m.maxHp) m.hp = Math.min(m.maxHp, m.hp + rg * m.maxHp * dt / 1000);
       return;
     }
+    const rg = this.allyRegen(scene);
+    if (rg > 0) for (const a of s.allies) if (!a.dead && a.hp < a.maxHp) a.hp = Math.min(a.maxHp, a.hp + rg * a.maxHp * dt / 1000);
     if (s.phase !== 'wave') { if (s.allies.length) this.clearAllies(scene); return; }
     this.updateGateways(scene, dt);
     this.healAllies(scene, dt);

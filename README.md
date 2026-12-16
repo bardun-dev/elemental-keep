@@ -39,8 +39,12 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
   way to grow your income (all Generators built at level 1: 6 / 7 / 8.5 per second; 11.5 with all three at level 2).
 - **Elemental Conduit** gives a fixed lump of Power when built (+30) and on its level 2 upgrade (+25), which needs a level 4 Core. Selling one
   takes that Power back; minions can destroy it.
-- **Wizard's Library** (2x2, from a level 4 Core, one per base): will research techs for your Core type. For now it is a
-  placeholder: select it and press **R** (or Research) to see what's coming. Build it with the **K** key.
+- **Wizard's Library** (2x2, from a level 4 Core, one per base; build it with the **K** key). Select it and press **R**
+  (or Research) to open its research screen: one-time upgrades for this game, bought with Matter between waves (keys 1–9).
+  Each Core type has its own list; so far only the **Wheat Core** has research:
+  - **Abundant food** (250 Matter): +20% energy for your Summoners (defence, raids and tile energy).
+  - **An apple a day** (250 Matter): your minions regain 2% of their health every second.
+  - **Natural materials** (300 Matter): your structures and barriers (not the Core) regain 1% of their health every second, even during waves.
 - Every structure, and every block tile (Earth Block, Gravel Block, Shimmerpool...), repairs itself between waves.
 - **Summoner's Lodge** (2x2, from a level 2 Core). Its Summoner calls the minions of your **army**, a list you
   choose in the Lodge screen; each minion type costs energy (slime 10, wisp 12, imp 15, golem 30).
@@ -97,11 +101,15 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
 | Grass + Water (or Water Spring + Earth) | Moss | — | Tiles using Water or Grass within 2 cells cost 30% less |
 | Grass + Fire (or Sand + Aether, or Sunbeam + Earth) | Cactus | — | Barrier (150 HP); minions that hit it take 8 damage |
 | Grass + Aether | Wheat | — | +3 Summoner energy per tile |
+| Wheat + Earth (tier 4, Wheat Core) | Farm | — | A stronger Wheat Field: +6 Summoner energy per tile |
+| Wheat + Fire (tier 4, Wheat Core) | Thorn Bush | — | Barrier (260 HP); minions that hit it take 16 damage |
+| Wheat + Water (tier 4, Wheat Core) | Overgrowth | — | Slows walkers 35%; each time one steps on it, 30% chance to blind it for 1.5 s |
+| Wheat + Air (tier 4, Wheat Core) | Tree | — | Barrier (900 HP) that also stops flyers: they must break it to pass |
 | Water Spring + Fire | Hot Spring | — | Heals your summoned minions within 2 cells by 4 HP/s (several don't add up) |
 | Water Spring + Water | River | — | Slows walkers 40%. Next to a Water Spring or a flowing River it flows away from it and carries walkers along (about 33 px/s); a row of Rivers starts flowing when a Spring touches it |
 | Water Spring + Aether | Spiritual Gateway | — | Summons your army next to itself during home waves: 15 energy per wave, works without a Lodge; at most 2 Gateways summon |
 
-Summoner energy from Grass and Wheat counts at home and in raids (up to +30).
+Summoner energy from Grass, Wheat and Farms counts at home and in raids (up to +30).
 
 **Blindness:** a blinded minion is disoriented. It stops chasing its target and wanders in random directions
 until it wears off, then is immune for a moment. Bosses stay blind for less time.

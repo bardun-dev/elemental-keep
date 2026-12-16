@@ -102,7 +102,7 @@ EL.TECH_TILE_LIMITS = {
   power: { min: 1,  max: 80,  step: 1,    default: 15 },   // base tiles cost 8-18 EP
   dps:   { min: 0,  max: 40,  step: 1,    default: 8 },     // base 0-10
   slow:  { min: 0,  max: 0.9, step: 0.05, default: 0.4 },   // base 0-0.4
-  hp:    { min: 10, max: 400, step: 10,   default: 80 },    // base block 80
+  hp:    { min: 10, max: 1000, step: 10,  default: 80 },    // base block 80; v36: max raised so the Tree (hp 900) is not clamped
   mult:  { min: 0,  max: 3,   step: 0.25, default: 1 },
   push:  { min: 0,  max: 80,  step: 5,    default: 0 },     // px shoved per tile pulse (base tiles: 0)
   blind: { min: 0,  max: 6000, step: 250, default: 0 },     // ms of blindness per hit (base tiles: none)
@@ -120,7 +120,21 @@ EL.TECH_TILE_LIMITS = {
   bleedEvery:  { min: 250, max: 4000, step: 250, default: 1000 }, // ms between stacks while standing on the tile
   // v26 tile fields
   confuseTime: { min: 0, max: 4000, step: 250, default: 0 },      // ms a walker is turned around on entering the tile (once per tile)
-  lure:        { min: 0, max: 4,    step: 1,   default: 0 }       // cells: walkers within this Chebyshev radius attack this block first
+  lure:        { min: 0, max: 4,    step: 1,   default: 0 },      // cells: walkers within this Chebyshev radius attack this block first
+  // v36 tile fields (blocksFlyers is a boolean, default false: no limit entry, like flow)
+  blindChance: { min: 0, max: 1,    step: 0.05, default: 0 }      // chance the tile's blind applies on entering (0 = always blinds, as before)
+};
+// v36 Wizard's Library research, by Core type. Lasts for the current game. Effects: *Mult keys multiply, others add.
+EL.RESEARCH = {
+  wheat: [
+    { id: 'abundant', name: 'Abundant food', desc: '+20% energy for your Summoners', matter: 250,
+      effect: { summonEnergyMult: 1.2 } },
+    { id: 'apple', name: 'An apple a day', desc: 'Your minions regain 2% of their health every second', matter: 250,
+      effect: { allyRegen: 0.02 } },
+    { id: 'natural', name: 'Natural materials',
+      desc: 'Your structures and barriers regain 1% of their health every second, even during waves', matter: 300,
+      effect: { structureRegen: 0.01 } }
+  ]
 };
 // v17: compounds allowed on a level-2 Core to make it level 3 (costs levels[2].matter EM, no Power).
 // v24: dust removed (Mirage replaces it); a legacy L3 Dust Core in old saves/base codes still loads, it just can't be made.

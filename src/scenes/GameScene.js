@@ -127,15 +127,22 @@ EL.GameScene = class extends Phaser.Scene {
     else if (k === 'r') this.openResearch();
   }
 
-  // v34: the Wizard's Library is a placeholder; research per Core type comes later.
+  // v36: the Wizard's Library research screen (EL.ResearchScene, docs/DESIGN.md v36). Viewing is allowed during a
+  // wave; EL.Research refuses researching then.
   openResearch() {
     const s = this.state;
+    if (s.over) return;
     const lib = s.structures.find(b => b.kind === 'library' && !b.dead);
     if (!lib) { this.say("Build a Wizard's Library first (level 4 Core)"); return; }
     if (lib.wrecked) { this.say('Your Library is wrecked: it repairs between waves'); return; }
-    const core = s.core, d = core && core.element && EL.ELEMENT_DEFS[core.element];
-    const nm = (d && d.name) || 'your';
-    EL.Hud.banner(this, "Wizard's Library\nResearch for " + nm + ' Cores is coming soon');
+    if (!EL.ResearchScene) { EL.Hud.banner(this, "Wizard's Library\nResearch is coming soon"); return; }
+    this.scene.pause();
+    this.scene.launch('Research', { home: this });
+  }
+
+  closeResearch() {
+    this.scene.stop('Research');
+    this.scene.resume();
   }
 
   // Click / Enter on the cursor tile:

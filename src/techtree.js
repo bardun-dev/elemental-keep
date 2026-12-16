@@ -74,6 +74,7 @@ EL.Tech = (function () {
     mult: { min: 0, max: 3, step: 0.05, default: 1 },
     push: { min: 0, max: 80, step: 5, default: 0 },
     blind: { min: 0, max: 6000, step: 250, default: 0 },
+    blindChance: { min: 0, max: 1, step: 0.05, default: 0 },
     discount: { min: 0, max: 0.9, step: 0.05, default: 0 },
     discountRadius: { min: 0, max: 6, step: 1, default: 0 },
     area: { min: 0, max: 3, step: 1, default: 0 },
@@ -271,6 +272,8 @@ EL.Tech = (function () {
       pushFlyers: t.pushFlyers === undefined ? true : !!t.pushFlyers,
       blind: tclamp('blind', t.blind),
       blindFlyers: !!t.blindFlyers,
+      blindChance: tclamp('blindChance', t.blindChance),
+      blocksFlyers: kind === 'block' && !!t.blocksFlyers,
       discount: tclamp('discount', t.discount),
       discountRadius: tclamp('discountRadius', t.discountRadius),
       discountFor: discountForId(t.discountFor),
@@ -413,7 +416,7 @@ EL.Tech = (function () {
       if (tl.pushDir !== undefined && pushDirs().indexOf(tl.pushDir) < 0) return 'Bad tile pushDir';
       if (tl.summonOnly !== undefined && (typeof tl.summonOnly !== 'string' || !/^[a-z0-9_]*$/.test(tl.summonOnly.trim().toLowerCase()))) return 'tile summonOnly must be a minion id';
       if (tl.discountFor !== undefined && !discountForOk(tl.discountFor, map)) return 'tile discountFor must be an element id or a list of them';
-      for (const k of ['power', 'dps', 'slow', 'hp', 'push', 'blind', 'discount', 'discountRadius', 'area', 'thorns', 'energy', 'heal', 'summon', 'bleed', 'bleedTime', 'bleedStacks', 'bleedEvery', 'confuseTime', 'lure']) {
+      for (const k of ['power', 'dps', 'slow', 'hp', 'push', 'blind', 'blindChance', 'discount', 'discountRadius', 'area', 'thorns', 'energy', 'heal', 'summon', 'bleed', 'bleedTime', 'bleedStacks', 'bleedEvery', 'confuseTime', 'lure']) {
         const v = tl[k], l = tlim(k);
         if (v === undefined) continue;
         if (typeof v !== 'number' || !isFinite(v) || v < l.min || v > l.max) return 'tile ' + k + ' must be ' + l.min + '-' + l.max;
@@ -543,9 +546,9 @@ EL.Tech = (function () {
     return JSON.stringify(v);
   }
   const same = (a, b) => stable(a) === stable(b);
-  const TILE_NUM = ['power', 'dps', 'slow', 'hp', 'push', 'blind', 'discount', 'discountRadius', 'area', 'thorns', 'energy', 'heal', 'summon', 'bleed', 'bleedTime', 'bleedStacks', 'bleedEvery', 'confuseTime', 'lure'];
+  const TILE_NUM = ['power', 'dps', 'slow', 'hp', 'push', 'blind', 'blindChance', 'discount', 'discountRadius', 'area', 'thorns', 'energy', 'heal', 'summon', 'bleed', 'bleedTime', 'bleedStacks', 'bleedEvery', 'confuseTime', 'lure'];
   const TILE_MAPS = ['dpsMult', 'slowMult', 'resist'];
-  const TILE_BOOL = ['dpsFlyers', 'slowFlyers', 'blindFlyers', 'discountTiles', 'flow'];
+  const TILE_BOOL = ['dpsFlyers', 'slowFlyers', 'blindFlyers', 'blocksFlyers', 'discountTiles', 'flow'];
 
   function takeSnapshots() {
     if (snaps) return;
@@ -822,6 +825,8 @@ EL.Tech = (function () {
       if (tile.push === undefined) tile.push = 0;
       if (tile.blind === undefined) tile.blind = 0;
       tile.blindFlyers = !!tile.blindFlyers;
+      if (tile.blindChance === undefined) tile.blindChance = 0;
+      tile.blocksFlyers = !!tile.blocksFlyers;
       if (tile.discount === undefined) tile.discount = 0;
       if (tile.discountRadius === undefined) tile.discountRadius = 0;
       tile.discountFor = discountForId(tile.discountFor);

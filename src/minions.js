@@ -433,7 +433,14 @@ EL.Minions = {
             }
             if (td.push > 0) this.tilePush(scene, e, td, EL.GRID_X + (c + 0.5) * EL.TILE, EL.GRID_Y + (r + 0.5) * EL.TILE, dt, ter);
             // blindness: applied by terrain, then a short immunity
-            if (td.blind > 0 && (!e.flying || td.blindFlyers)) this.blind(scene, e, td.blind);
+            if (td.blind > 0 && (!e.flying || td.blindFlyers)) {
+              if (td.blindChance > 0 && td.blindChance < 1) {
+                // chance roll once per entry of this tile
+                if (!e.blindNow) e.blindNow = new Set();
+                e.blindNow.add(ter);
+                if (!(e.blindSeen && e.blindSeen.has(ter)) && Math.random() < td.blindChance) this.blind(scene, e, td.blind);
+              } else this.blind(scene, e, td.blind);
+            }
             // confusion: once per tile instance, walkers only
             if (td.confuseTime > 0 && !e.flying) {
               if (!e.confTiles) e.confTiles = new Set();
@@ -443,6 +450,7 @@ EL.Minions = {
         }
       }
       if (dead || e.dead) continue;
+      e.blindSeen = e.blindNow || null; e.blindNow = null;
       if (!onBleed) e.tileBleedAcc = null;
 
       const shoved = this.stepKnock(scene, e, dt);
@@ -535,12 +543,13 @@ EL.Minions = {
           }
           const nx = e.x + ax / adist * step, ny = e.y + ay / adist * step;
           let blocked = false;
-          if (!e.flying) {
+          {
             const tile = EL.Structures.tileAt(nx, ny);
             const b = EL.Structures.at(scene, tile.c, tile.r);
             const bd = b && b.kind === 'block' ? this.tileDef(b) : null;
             const passes = !!(bd && Array.isArray(bd.passBy) && bd.passBy.includes(e.element));   // walks through
-            if (this.up(b) && b !== t && !passes) { e.brk = b; blocked = true; }   // smash through whatever is in the way
+            // smash through whatever is in the way; flyers only stop for blocks that block flyers (Tree)
+            if (this.up(b) && b !== t && !passes && (!e.flying || (bd && bd.blocksFlyers))) { e.brk = b; blocked = true; }
             if (blocked && bd) {
               this.damage(scene, e, this.blockDps(bd, e) * dt / 1000, true); if (e.dead) continue;
               this.tilePush(scene, e, bd, b.x, b.y, dt);

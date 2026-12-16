@@ -388,7 +388,13 @@ window.EL = window.EL || {};
           if (b.kind === 'library') {
             const core = (s.structures || []).find(x => x.kind === 'core' && !x.dead);
             const ct = core && core.element ? elName(core.element) : 'your';
-            lines.push('Research for ' + ct + ' Cores: coming soon');
+            const done = [];
+            try {
+              const opts = (EL.Research && EL.Research.list && EL.Research.list(scene)) || [];
+              opts.forEach(o => { if (s.research && s.research[o.id]) done.push(o.name || o.id); });
+            } catch (e) { /* ignore */ }
+            lines.push('Research for ' + ct + ' Cores [R]');
+            lines.push(done.length ? 'Researched: ' + done.join(', ') : 'No research yet');
           } else if (b.kind === 'lodge') {
             const SM = EL.SUMMON || {}, i = Math.max(0, (b.level || 1) - 1);
             let te = 0;

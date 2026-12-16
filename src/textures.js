@@ -1369,6 +1369,81 @@ window.EL = window.EL || {};
       });
       return;
     }
+    if (id === 'farm') {
+      redo(tkey, T, T, g => {
+        g.fillStyle(0x4a3418, 1); g.fillRoundedRect(1, 2, 46, 44, 12);
+        g.fillStyle(0x7a5430, 1); g.fillRoundedRect(3, 4, 42, 40, 10);
+        for (let r = 0; r < 4; r++) {
+          const y = 9 + r * 9;
+          g.fillStyle(0x5a3c20, 1); g.fillRoundedRect(6, y + 4, 36, 3, 1.5);   // furrow
+          g.fillStyle(0x9a7040, 1); g.fillRoundedRect(6, y, 36, 3, 1.5);       // ridge
+          for (let k = 0; k < 6; k++) {
+            const x = 9 + k * 6;
+            g.fillStyle(0x6cae3a, 1); g.fillTriangle(x - 2, y + 3, x + 2, y + 3, x, y - 4);
+            g.fillStyle(k % 2 ? 0xf0c648 : 0xffdc6a, 1); g.fillEllipse(x, y - 3, 3, 5);
+          }
+        }
+        g.fillStyle(0xfff0b0, 0.5); g.fillRect(8, 6, 10, 1.5);
+      });
+      return;
+    }
+    if (id === 'thornbush') {
+      redo(tkey, T, T, g => {
+        g.fillStyle(0x000000, 0.3); g.fillEllipse(24, 42, 38, 8);
+        g.fillStyle(0x3a2a14, 1); g.fillRoundedRect(8, 35, 32, 7, 3);
+        [[14, 28, 10], [24, 22, 12], [34, 28, 10], [19, 33, 8], [30, 34, 8]].forEach(b => {
+          g.fillStyle(0x3d5a14, 1); g.fillCircle(b[0], b[1] + 1, b[2]);
+          g.fillStyle(0x6b8e23, 1); g.fillCircle(b[0], b[1], b[2] - 1.5);
+        });
+        g.fillStyle(0x9ab83a, 0.8); g.fillCircle(21, 18, 3); g.fillCircle(31, 25, 2);
+        g.lineStyle(1.5, 0x3a2a14, 1);
+        g.lineBetween(10, 36, 22, 20); g.lineBetween(38, 36, 28, 18); g.lineBetween(24, 36, 24, 14);
+        g.fillStyle(0xf0e6c8, 1);
+        [[10, 22, -1], [6, 30, -1], [38, 22, 1], [42, 30, 1], [24, 10, 0], [16, 14, -1], [32, 14, 1], [24, 36, 0], [14, 36, -1], [34, 37, 1]].forEach(p => {
+          g.fillTriangle(p[0] - 2, p[1] + 2, p[0] + 2, p[1] + 2, p[0] + p[2] * 4, p[1] - 4);
+        });
+        g.fillStyle(0xd0334a, 1); g.fillCircle(18, 26, 1.8); g.fillCircle(30, 20, 1.8); g.fillCircle(26, 31, 1.6);
+      });
+      return;
+    }
+    if (id === 'overgrowth') {
+      redo(tkey, T, T, g => {
+        g.fillStyle(0x1c4a30, 1); g.fillRoundedRect(1, 2, 46, 44, 14);
+        g.fillStyle(0x2e8b57, 1); g.fillRoundedRect(3, 4, 42, 40, 12);
+        g.fillStyle(0x3fa86a, 1); g.fillRoundedRect(5, 6, 38, 34, 11);
+        g.lineStyle(2.5, 0x1c5a34, 1);
+        g.beginPath(); g.arc(14, 16, 9, 0.3, 4.4); g.strokePath();
+        g.beginPath(); g.arc(34, 28, 10, 3.2, 7.2); g.strokePath();
+        g.beginPath(); g.arc(24, 38, 8, 3.6, 6.0); g.strokePath();
+        g.lineStyle(1.5, 0x6fd08a, 1);
+        g.beginPath(); g.arc(30, 14, 7, 1.0, 5.2); g.strokePath();
+        g.beginPath(); g.arc(14, 32, 7, 5.0, 9.2); g.strokePath();
+        [[10, 20], [22, 12], [38, 22], [28, 30], [16, 38], [36, 36], [24, 22]].forEach((p, i) => {
+          g.fillStyle(i % 2 ? 0x1f7a44 : 0x58c47a, 1);
+          g.fillEllipse(p[0], p[1], 8, 5); g.fillTriangle(p[0] - 4, p[1], p[0], p[1] - 4, p[0] + 4, p[1]);
+        });
+        g.fillStyle(0xfff0f8, 1); g.fillCircle(32, 17, 1.6); g.fillCircle(14, 28, 1.6);
+        g.fillStyle(0xffe35a, 1); g.fillCircle(32, 17, 0.7); g.fillCircle(14, 28, 0.7);
+      });
+      return;
+    }
+    if (id === 'tree') {
+      redo(tkey, T, T, g => {
+        g.fillStyle(0x000000, 0.3); g.fillEllipse(24, 44, 30, 6);
+        g.fillStyle(0x4a3018, 1); g.fillRoundedRect(19, 22, 10, 22, 2);        // trunk
+        g.fillStyle(0x6e4a28, 1); g.fillRect(21, 24, 4, 19);
+        g.fillStyle(0x4a3018, 1); g.fillTriangle(16, 44, 22, 38, 22, 44); g.fillTriangle(32, 44, 26, 38, 26, 44);
+        [[24, 11, 11], [14, 18, 9], [34, 18, 9], [24, 22, 10], [17, 26, 6], [31, 26, 6]].forEach(b => {
+          g.fillStyle(0x25552a, 1); g.fillCircle(b[0], b[1] + 1.5, b[2]);
+        });
+        [[24, 11, 11], [14, 18, 9], [34, 18, 9], [24, 22, 10], [17, 26, 6], [31, 26, 6]].forEach(b => {
+          g.fillStyle(0x3f7d3a, 1); g.fillCircle(b[0], b[1], b[2] - 1);
+        });
+        g.fillStyle(0x6cb85a, 0.9); g.fillCircle(20, 8, 4); g.fillCircle(11, 15, 3); g.fillCircle(30, 15, 3);
+        g.fillStyle(0xd0334a, 1); g.fillCircle(18, 20, 1.5); g.fillCircle(32, 22, 1.5); g.fillCircle(26, 14, 1.5);
+      });
+      return;
+    }
     if (id === 'mist') { redo(tkey, T, T, drawMist); return; }
     if (id === 'hotspring') { redo(tkey, T, T, drawHotspring); return; }
     if (id === 'river') { redo(tkey, T, T, drawRiver); return; }

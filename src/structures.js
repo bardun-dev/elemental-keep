@@ -393,6 +393,15 @@ EL.Structures = {
       }
     }
     if (scene.isRaid) return;   // raids: no regen, trickle or home economy
+    // v36 research "structureRegen": living, non-wrecked structures and blocks (not the Core) regain a share of
+    // their max HP per second, also during waves.
+    const sr = EL.Research && EL.Research.value ? EL.Research.value(scene, 'structureRegen', 0) : 0;
+    if (sr > 0) {
+      for (const b of s.structures) {
+        if (b.dead || b.wrecked || b.kind === 'core' || b.kind === 'terrain' || !(b.hp > 0) || b.hp >= b.maxHp) continue;
+        b.hp = Math.min(b.maxHp, b.hp + sr * b.maxHp * dt / 1000);
+      }
+    }
     // Elemental Generators: Matter trickle in the build phase only (v28), capped like the Core trickle.
     if (s.phase === 'build') {
       let gen = 0;

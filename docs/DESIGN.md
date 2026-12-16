@@ -747,6 +747,48 @@ All tile-only (`tower: null`), all unlock 0.
   (balance-designer). Added to the defence energy (home) **and** to the raid attack energy (lead, RaidScene).
 - Lodge screen shows the bonus ("Energy 100 + 6 from Grass/Wheat").
 
+## v36: Wheat Core, Wheat recipes, first research (user's requests)
+- **Wheat Core**: already a level 4 type (Grass Core + Aether). Nothing new except what follows.
+
+### Four tier 4 recipes (base-builder: `custom-elements.js` data; tiles only, no tower form, no minion)
+Gate (existing rule): tier 4 needs a level 4 Core whose type is an ingredient → a **Wheat Core**.
+| id | Recipe | Tile | Numbers (balance-checked by base-builder, keep in data) |
+|---|---|---|---|
+| `farm` Farm | Wheat + Earth | terrain "Farm", +6 Summoner energy per tile | colour #d9b54a, tile power 20 |
+| `thornbush` Thorn Bush | Wheat + Fire | block, hp 260, thorns 16 | colour #6b8e23, tile power 18 |
+| `overgrowth` Overgrowth | Wheat + Water | terrain, slow 0.35, `blindChance` 0.3 with blind 1500 ms | colour #2e8b57, tile power 18 |
+| `tree` Tree | Wheat + Air | block, hp 900, **`blocksFlyers: true`** | colour #3f7d3a, tile power 30 |
+Element `power` is derived from the recipe as usual. Each gets a short desc in the user's words.
+- **New tile fields** (limits in `EL.TILE_LIMITS` or the tile-limits table config.js already uses — balance-designer;
+  techtree/Dev Mode must keep them — base-builder `techtree.js`, ui-engineer `DevScene` fields):
+  - `blindChance` 0–1 (step 0.05, default 0): if > 0, the tile's `blind` is applied only with this chance, rolled once
+    each time a walker enters the tile (enemy-engineer). 0 keeps today's behaviour (always blinds).
+  - `blocksFlyers` bool (default false): flyers can't fly over this block; they treat it like a wall for walkers
+    (attack it to get through, or path around it if their movement allows) (enemy-engineer).
+
+### Research (Wizard's Library)
+- `EL.RESEARCH` (balance-designer): `{ <coreType>: [ { id, name, desc, matter, effect: {...} } ] }`. Wheat:
+  - `abundant` **Abundant food**: "+20% energy for your Summoners" — `effect.summonEnergyMult 1.2`, 250 EM.
+  - `apple` **An apple a day**: "Your minions regain 2% of their health every second" — `effect.allyRegen 0.02`, 250 EM.
+  - `natural` **Natural materials**: "Your structures and barriers regain 1% of their health every second, even
+    during waves" — `effect.structureRegen 0.01`, 300 EM (not the Core, not wrecks).
+- **`EL.Research`** (base-builder, new file `src/research.js`, loaded after techtree): `list(scene)` (options for the
+  home Core's type, `[]` if none), `status(scene, id)` → `true` (done) / `'ready'` / reason ("Build a Wizard's Library",
+  "Repair the Library first", "Not during a wave", "Needs 250 Matter", "Needs a level 4 Wheat Core"),
+  `research(scene, id)` (pays Matter, sets `state.research[id] = true`, float text), `value(scene, key, dflt)` → combined
+  effect value (multiplies `*Mult` keys, adds others). Research lasts for the current game (state only, not saved).
+  In a raid, `scene.home.state` is used.
+- Effects: `summonEnergyMult` on defence energy, raid energy and tile energy (enemy-engineer, `summoner.js`);
+  `allyRegen` on summoned allies at home and in raids (enemy-engineer); `structureRegen` in `Structures.update`
+  every frame for living, non-wrecked, non-Core structures and blocks (base-builder).
+- **Research screen** (ui-engineer, new `src/scenes/ResearchScene.js`, key `'Research'`, overlay like Lodge/Recipes):
+  title "Wizard's Library — <type> Core research", one row per option (name, desc, cost, Researched / Research
+  button / reason), keys **1–9** research, **R** or the Close button closes. Never Escape. Empty list: "No research for
+  <type> Cores yet". Library info panel lists completed research.
+- Lead: `index.html` script tags, `main.js` scene list, `GameScene.openResearch()` launches the screen (pausing like the
+  Lodge), RaidScene untouched unless needed.
+- art-director: tile art `tile_farm`, `tile_thornbush`, `tile_overgrowth`, `tile_tree` (Tree visibly tall).
+
 ## v35: Level 4 Core waves (user's request)
 - Four waves with `core: 4` in `EL.WAVE_LIST` (balance-designer), judged with the v31 **Wave difficulty scale**:
   - **w4a, w4b — moderate**: need towers *and* Lodges, but only what a level 4 Core can build. w4a needs w3c, w4b
