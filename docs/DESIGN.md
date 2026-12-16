@@ -747,6 +747,23 @@ All tile-only (`tower: null`), all unlock 0.
   (balance-designer). Added to the defence energy (home) **and** to the raid attack energy (lead, RaidScene).
 - Lodge screen shows the bonus ("Energy 100 + 6 from Grass/Wheat").
 
+## v33: Dev Mode tech tree pan and zoom (user's request)
+ui-engineer, `DevScene.js` only. The tree will grow, so it stops shrinking to fit the left panel:
+- **Layout at natural size**: fixed column spacing (~170 px per tier) and row spacing (~78 px), labels under nodes
+  (or to the right), no squeezing. The tree may be larger than the panel.
+- **Tree camera**: a second camera whose viewport is the tree panel between the header and the preview strip
+  (about x 0..TREE_W-2, y 70..700). Tree graphics, labels and hit zones live only in that camera (main camera ignores
+  them); the title, help text, preview, zoom buttons stay in the main camera (tree camera ignores them). Hit zones keep
+  working through the camera.
+- **Pan**: drag with mouse/finger on the tree (a press that moves < 6 px is still a click on a node); keyboard: the
+  arrow keys keep moving the node cursor and the camera follows it (scrolls just enough to keep it in view);
+  **W A S D** also pan the view freely.
+- **Zoom**: mouse wheel zooms toward the pointer; on-screen buttons **+**, **−**, **Fit** in the tree panel's corner
+  (taps); keys **+/=** in, **−** out, **F** fit. Zoom range 0.4–2; Fit shows the whole tree centred (capped at 1).
+  Two-finger pinch is a nice-to-have.
+- Keep the view (scroll + zoom) when the tree redraws (select, save, new); open Dev Mode on Fit. Update the help line.
+  No new key may collide with existing ones (B N S G E I R P Delete, arrows, Enter, Space); never bind Escape.
+
 ## v32: Area markers, cheaper Aether, tougher Cactus (user's requests)
 - **Area markers** (lead, `GameScene` drawing): every placed tile whose def has an effect area (`tile.area`, in
   cells, Chebyshev: Pollen 1, Hot Spring 2, Mist 2) shows a faint square in its element colour over the

@@ -5,6 +5,9 @@ window.EL = window.EL || {};
 
 (function () {
   const TREE_W = 560;                 // width of the tree area on the canvas
+  const VX = 0, VY = 70, VW = TREE_W - 2, VH = 566;   // tree camera viewport (between header and preview strip)
+  const COL_W = 170, ROW_H = 78, X0 = 70;             // natural-size layout
+  const ZMIN = 0.4, ZMAX = 2;
   const FALLBACK_STATS = {
     damage: [1, 999, 1, 10], range: [30, 600, 5, 160], rate: [0.1, 10, 0.05, 1], projSpeed: [100, 1200, 10, 400],
     airBonus: [0, 5, 0.1, 0], splash: [0, 200, 1, 0], slow: [0, 0.9, 0.05, 0], slowTime: [0, 10, 0.1, 0],
@@ -51,20 +54,40 @@ window.EL = window.EL || {};
       this.cameras.main.setBackgroundColor('#0d1020');
       this.sel = null; this.isNew = false; this.cursor = 0; this.resetArmed = false;
       this.treeObjs = []; this.nodePos = {}; this.order = [];
+      this.held = {}; this.shift = false; this.drag = null; this.dragMoved = false; this.pinch = null;
+      this.bounds = { x0: 0, x1: 400, y0: -200, y1: 200 };
 
-      const bg = this.add.graphics();
+      // Two cameras: main (title, help, buttons, preview) and treeCam (graph, labels, zones only).
+      // Each camera ignores the other's objects, so zoom/scroll of the tree never moves the UI.
+      this.treeCam = this.cameras.add(VX, VY, VW, VH);
+      const M = o => { this.treeCam.ignore(o); return o; };      // main-camera-only object
+      const bg = M(this.add.graphics());
       bg.fillStyle(0x12152a, 1); bg.fillRect(0, 0, TREE_W, EL.H);
       bg.fillStyle(0x2a3050, 1); bg.fillRect(TREE_W - 2, 0, 2, EL.H);
-      this.add.text(16, 12, 'DEV MODE - Tech tree', { fontFamily: EL.FONT, fontSize: '22px', color: '#ffd34d', fontStyle: 'bold' });
-      this.add.text(16, 42, 'Click a node, or arrows + Enter. N: new   B: back to menu', {
-        fontFamily: EL.FONT, fontSize: '13px', color: '#9aa3c7', wordWrap: { width: TREE_W - 30 } });
+      bg.fillStyle(0x0d1020, 1); bg.fillRect(0, VY + VH, TREE_W - 2, EL.H - VY - VH);   // preview strip band
+      bg.fillStyle(0x2a3050, 1); bg.fillRect(0, VY + VH, TREE_W - 2, 2);
+      M(this.add.text(16, 12, 'DEV MODE - Tech tree', { fontFamily: EL.FONT, fontSize: '22px', color: '#ffd34d', fontStyle: 'bold' }));
+      M(this.add.text(16, 42, 'Click a node or arrows + Enter. Drag / W A D / Shift+arrows pan, wheel or +/- zoom, F fit. N new, B back', {
+        fontFamily: EL.FONT, fontSize: '12px', color: '#9aa3c7', wordWrap: { width: TREE_W - 30 } }));
       this.graph = this.add.graphics();
-      this.previewLabel = this.add.text(16, 712, '', { fontFamily: EL.FONT, fontSize: '13px', color: '#c9d0ee' });
+      this.cameras.main.ignore(this.graph);
+      this.previewLabel = M(this.add.text(16, 712, '', { fontFamily: EL.FONT, fontSize: '13px', color: '#c9d0ee' }));
       this.preview = null;
+
+      // zoom buttons (header, outside the tree viewport so they never fight the tree's hit zones)
+      let bx = TREE_W - 10;
+      [['Fit [F]', () => this.fitView()], ['+ [+]', () => this.zoomBy(1.25)], ['- [-]', () => this.zoomBy(0.8)]].forEach(b => {
+        const t = M(this.add.text(bx, 10, b[0], { fontFamily: EL.FONT, fontSize: '14px', color: '#ffffff', backgroundColor: '#2b3354',
+          padding: { x: 7, y: 4 } }).setOrigin(1, 0).setInteractive({ useHandCursor: true }));
+        t.on('pointerdown', (p, lx, ly, ev) => { if (ev && ev.stopPropagation) ev.stopPropagation(); b[1](); });
+        bx -= t.width + 6;
+      });
 
       // keyboard: not while typing in the form
       this.input.keyboard.disableGlobalCapture();
       this.input.keyboard.on('keydown', ev => this.onKey(ev));
+      this.input.keyboard.on('keyup', ev => { this.shift = !!ev.shiftKey; delete this.held[(ev.key || '').toLowerCase()]; });
+      this.setupPointer();
 
       this.buildDom();
       this.onResize = () => this.placeDom();
@@ -74,14 +97,111 @@ window.EL = window.EL || {};
       this.events.once('destroy', () => this.cleanup());
 
       this.redraw();
+      this.fitView();
       const first = allDefs().find(d => !isBase(d.id));
       if (first) this.select(first.id); else this.newDef();
       this.time.delayedCall(50, () => this.placeDom());
     }
 
+    // ---------------------------------------------------------------- tree camera
+    inTree(p) { return p.x >= VX && p.x <= VX + VW && p.y >= VY && p.y <= VY + VH; }
+
+    s2w(sx, sy) {
+      const c = this.treeCam, z = c.zoom;
+      return { x: c.scrollX + VW / 2 + (sx - VX - VW / 2) / z, y: c.scrollY + VH / 2 + (sy - VY - VH / 2) / z };
+    }
+
+    clampView() {
+      const c = this.treeCam, b = this.bounds, m = 120;
+      const cx = Math.min(b.x1 + m, Math.max(b.x0 - m, c.scrollX + VW / 2));
+      const cy = Math.min(b.y1 + m, Math.max(b.y0 - m, c.scrollY + VH / 2));
+      c.setScroll(cx - VW / 2, cy - VH / 2);
+    }
+
+    zoomAt(z, sx, sy) {
+      const c = this.treeCam, w = this.s2w(sx, sy);
+      z = Math.min(ZMAX, Math.max(ZMIN, z));
+      c.setZoom(z);
+      c.setScroll(w.x - VW / 2 - (sx - VX - VW / 2) / z, w.y - VH / 2 - (sy - VY - VH / 2) / z);
+      this.clampView();
+    }
+    zoomBy(f) { this.zoomAt(this.treeCam.zoom * f, VX + VW / 2, VY + VH / 2); }
+
+    fitView() {
+      const c = this.treeCam, b = this.bounds;
+      const z = Math.min(ZMAX, Math.max(ZMIN, Math.min(1, VW / (b.x1 - b.x0), VH / (b.y1 - b.y0))));
+      c.setZoom(z);
+      c.setScroll((b.x0 + b.x1) / 2 - VW / 2, (b.y0 + b.y1) / 2 - VH / 2);
+    }
+
+    // scroll just enough to keep the keyboard cursor node in view
+    ensureVisible() {
+      const id = this.order[this.cursor], p = id && this.nodePos[id];
+      if (!p) return;
+      const c = this.treeCam, z = c.zoom, hw = VW / (2 * z), hh = VH / (2 * z);
+      const mx = 70, my = 60;                      // margin in world px (node + label)
+      let cx = c.scrollX + VW / 2, cy = c.scrollY + VH / 2;
+      if (p.x - mx < cx - hw) cx = p.x - mx + hw; else if (p.x + mx > cx + hw) cx = p.x + mx - hw;
+      if (p.y - my < cy - hh) cy = p.y - my + hh; else if (p.y + my > cy + hh) cy = p.y + my - hh;
+      c.setScroll(cx - VW / 2, cy - VH / 2);
+      this.clampView();
+    }
+
+    setupPointer() {
+      const inp = this.input;
+      if (!inp.pointer2) inp.addPointer(1);
+      inp.on('pointerdown', p => {
+        this.dragMoved = false;
+        if (!this.inTree(p)) return;
+        this.drag = { x: p.x, y: p.y, sx: this.treeCam.scrollX, sy: this.treeCam.scrollY, moved: false, id: p.id };
+      });
+      inp.on('pointermove', p => {
+        const a = inp.pointer1, b = inp.pointer2;
+        if (a && b && a.isDown && b.isDown && this.inTree(a) && this.inTree(b)) {      // two-finger pinch
+          const d = Math.hypot(a.x - b.x, a.y - b.y) || 1;
+          if (!this.pinch) this.pinch = { d, z: this.treeCam.zoom };
+          this.dragMoved = true; this.drag = null;
+          this.zoomAt(this.pinch.z * d / this.pinch.d, (a.x + b.x) / 2, (a.y + b.y) / 2);
+          return;
+        }
+        this.pinch = null;
+        const g = this.drag;
+        if (!g || !p.isDown || p.id !== g.id) return;
+        if (!g.moved && Math.hypot(p.x - g.x, p.y - g.y) < 6) return;
+        g.moved = true; this.dragMoved = true;
+        const z = this.treeCam.zoom;
+        this.treeCam.setScroll(g.sx - (p.x - g.x) / z, g.sy - (p.y - g.y) / z);
+        this.clampView();
+      });
+      const up = p => { if (this.drag && this.drag.id === p.id) this.drag = null; this.pinch = null; };
+      inp.on('pointerup', up);
+      inp.on('pointerupoutside', up);
+      inp.on('wheel', (p, objs, dx, dy) => {
+        if (!this.inTree(p)) return;
+        this.zoomAt(this.treeCam.zoom * (dy < 0 ? 1.15 : 1 / 1.15), p.x, p.y);
+      });
+      this.onBlur = () => { this.held = {}; };
+      window.addEventListener('blur', this.onBlur);
+    }
+
+    update(time, delta) {
+      if (!this.treeCam) return;
+      if (isInput()) { this.held = {}; return; }
+      const h = this.held; let dx = 0, dy = 0;
+      if (h.a || (this.shift && h.arrowleft)) dx -= 1;
+      if (h.d || (this.shift && h.arrowright)) dx += 1;
+      if (h.w || (this.shift && h.arrowup)) dy -= 1;
+      if (this.shift && h.arrowdown) dy += 1;
+      if (!dx && !dy) return;
+      const v = 600 * (delta / 1000) / this.treeCam.zoom;
+      this.treeCam.setScroll(this.treeCam.scrollX + dx * v, this.treeCam.scrollY + dy * v);
+      this.clampView();
+    }
+
     cleanup() {
       if (this.cleaned) return; this.cleaned = true;
       window.removeEventListener('resize', this.onResize);
+      if (this.onBlur) window.removeEventListener('blur', this.onBlur);
       if (this.scale) this.scale.off('resize', this.onResize);
       if (this.root && this.root.parentNode) this.root.parentNode.removeChild(this.root);
       if (this.input && this.input.keyboard) this.input.keyboard.enableGlobalCapture();
@@ -95,17 +215,17 @@ window.EL = window.EL || {};
       defs.forEach(d => { const t = tier(d.id); (cols[t] = cols[t] || []).push(d); });
       for (let i = 0; i < cols.length; i++) cols[i] = cols[i] || [];
       const T = cols.length, pos = {}; this.order = [];
-      const side = c => Math.min(78, 560 / Math.max(1, c.length)) < 72;   // crowded: label to the right
-      const anyCrowded = cols.some(side);
-      const xMax = anyCrowded ? TREE_W - 112 : TREE_W - 56;
-      cols.forEach((col, t) => {
-        const x = T === 1 ? TREE_W / 2 : 40 + t * ((xMax - 40) / (T - 1));
-        const gap = Math.min(78, 560 / Math.max(1, col.length));
+      let maxRows = 1;
+      cols.forEach((col, t) => {                   // natural size: fixed column and row spacing
+        const x = X0 + t * COL_W;
+        maxRows = Math.max(maxRows, col.length);
         col.forEach((d, i) => {
-          const y = 390 + (i - (col.length - 1) / 2) * gap;
+          const y = (i - (col.length - 1) / 2) * ROW_H;
           pos[d.id] = { x, y, d }; this.order.push(d.id);
         });
       });
+      const hy = (maxRows - 1) / 2 * ROW_H;
+      this.bounds = { x0: X0 - 90, x1: X0 + Math.max(0, T - 1) * COL_W + 90, y0: -hy - 50, y1: hy + 65 };
       this.nodePos = pos;
       const g = this.graph; g.clear();
       // edges
@@ -119,14 +239,17 @@ window.EL = window.EL || {};
         if (idx === this.cursor && !isInput()) { g.lineStyle(2, 0xffd34d, 1); g.strokeCircle(p.x, p.y, 29); }
         g.fillStyle(c, 1); g.fillCircle(p.x, p.y, 19);
         g.lineStyle(2, 0x0b0d16, 1); g.strokeCircle(p.x, p.y, 19);
-        const crowded = anyCrowded && side(cols[tier(id)] || []);
-        const t = this.add.text(crowded ? p.x + 33 : p.x, crowded ? p.y : p.y + 30, (p.d.name || id) + (p.d.modified ? ' *' : ''), {
-          fontFamily: EL.FONT, fontSize: '12px', color: selected ? '#ffffff' : '#c9d0ee',
-          fontStyle: selected ? 'bold' : 'normal', stroke: '#0b0d16', strokeThickness: 3
-        }).setOrigin(crowded ? 0 : 0.5, crowded ? 0.5 : 0);
-        const z = crowded ? this.add.zone(p.x + 34, p.y, 90, 44).setInteractive({ useHandCursor: true })
-          : this.add.zone(p.x, p.y + 6, 80, 62).setInteractive({ useHandCursor: true });
-        z.on('pointerdown', () => { this.cursor = idx; this.select(id); });
+        const t = this.add.text(p.x, p.y + 30, (p.d.name || id) + (p.d.modified ? ' *' : ''), {
+          fontFamily: EL.FONT, fontSize: '12px', color: selected ? '#ffffff' : '#c9d0ee', align: 'center',
+          fontStyle: selected ? 'bold' : 'normal', stroke: '#0b0d16', strokeThickness: 3, wordWrap: { width: COL_W - 20 }
+        }).setOrigin(0.5, 0);
+        // zone covers the circle and the whole label, stopping before the next row (top at p.y + 54)
+        const zb = Math.min(p.y + 54, p.y + 30 + t.height + 4), zt = p.y - 24;
+        const zw = Math.min(COL_W - 10, Math.max(110, t.width + 10));
+        const z = this.add.zone(p.x, (zt + zb) / 2, zw, zb - zt).setInteractive({ useHandCursor: true });
+        // select on release, and only if the press was not a drag
+        z.on('pointerup', () => { if (this.dragMoved) return; this.cursor = idx; this.select(id); });
+        this.cameras.main.ignore([t, z]);
         this.treeObjs.push(t, z);
       });
     }
@@ -135,6 +258,12 @@ window.EL = window.EL || {};
       if (isInput()) return;
       const k = (ev.key || '').toLowerCase();
       const n = this.order.length;
+      this.shift = !!ev.shiftKey; this.held[k] = true;
+      if (k === '+' || k === '=') return this.zoomBy(1.25);
+      if (k === '-' || k === '_') return this.zoomBy(0.8);
+      if (k === 'f') return this.fitView();
+      if (k === 'w' || k === 'a' || k === 'd') return;           // held: panned in update()
+      if (ev.shiftKey && k.indexOf('arrow') === 0) return;       // Shift+arrows pan the view
       if (k === 'b') return this.back();
       if (k === 'n') return this.newDef();
       if (k === 's') return this.doSave();
@@ -163,7 +292,7 @@ window.EL = window.EL || {};
       } else if (k === 'enter' || k === ' ') {
         return this.select(cur);
       }
-      if (moved) this.redraw();
+      if (moved) { this.ensureVisible(); this.redraw(); }
     }
 
     // ---------------------------------------------------------------- DOM
@@ -1010,10 +1139,11 @@ window.EL = window.EL || {};
         }
       }
       if (!hasT && !hasTile && !mkey) { this.previewLabel.setText(''); return; }
+      const keep = o => this.treeCam.ignore(o);
       let x = 60; const names = [];
-      if (hasT) { this.preview = this.add.image(x, 680, 'tower_' + id).setScale(2); x += 70; names.push('tower_' + id); }
-      if (hasTile) { this.preview2 = this.add.image(x, 680, 'tile_' + id).setScale(1.5); x += 50; names.push('tile_' + id); }
-      if (mkey) { this.preview3 = this.add.image(x, 680, mkey).setScale(1.5); x += 50; names.push(mkey); }
+      if (hasT) { this.preview = this.add.image(x, 680, 'tower_' + id).setScale(2); keep(this.preview); x += 70; names.push('tower_' + id); }
+      if (hasTile) { this.preview2 = this.add.image(x, 680, 'tile_' + id).setScale(1.5); keep(this.preview2); x += 50; names.push('tile_' + id); }
+      if (mkey) { this.preview3 = this.add.image(x, 680, mkey).setScale(1.5); keep(this.preview3); x += 50; names.push(mkey); }
       this.previewLabel.setPosition(x, 672).setText('Preview: ' + names.join(' + '));
     }
   };

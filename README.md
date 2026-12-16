@@ -163,7 +163,9 @@ Aether Shades head for the Core, and Cinder Imps attack whatever is closest.
 ## Dev Mode: create new elements without agents
 
 Main menu → **Dev Mode**. The left side shows the tech tree (base elements, then compounds by tier,
-with lines from each ingredient). The right side is the editor:
+with lines from each ingredient). The tree opens fitted to its panel; **drag** it (or W / A / D, Shift+arrows) to move
+around, zoom with the **mouse wheel**, two-finger pinch, **+ / −** keys or buttons, and **F** / **Fit** to see it all again.
+The arrow keys move between nodes and the view follows. The right side is the editor:
 
 1. **New**, then fill in id, name, colour, the two ingredients (any base or compound element),
    EP cost, description, strong vs / weak vs. Then switch on **Usable in a Mage Tower**
