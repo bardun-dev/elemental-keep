@@ -16,6 +16,7 @@ EL.Towers = {
       bleed: d.bleed || 0,
       confuse: d.confuse || 0,
       confuseTime: d.confuseTime || 0,
+      beam: d.inert ? 0 : (d.beam || 0),
       aura: d.inert ? 0 : (d.aura || 0),
       auraBlind: d.inert ? 0 : (d.auraBlind || 0)
     };
@@ -59,16 +60,70 @@ EL.Towers = {
     if (isImg) r.rotation += 0.0006 * dt;
   },
 
-  // Remove aura rings whose tower is gone.
+  isUp(b) {
+    return EL.Structures && EL.Structures.isUp ? EL.Structures.isUp(b) : !!(b && !b.dead && !b.wrecked);
+  },
+
+  // Laser: lock one minion, constant damage, line drawn to it.
+  beamTick(scene, b, st, dt) {
+    const f = b.form;
+    let t = b.beamTarget;
+    if (t) {
+      const d = t.dead ? Infinity : Phaser.Math.Distance.Between(b.x, b.y, t.x, t.y);
+      if (d > st.range || d < (f.minRange || 0) || (t.flying && !f.hitsAir)) t = null;
+    }
+    if (!t) t = this.findTarget(scene, b, st.range);
+    b.beamTarget = t;
+    if (!t) { this.beamLine(scene, b, null); return; }
+    const m = EL.matchup ? EL.matchup(f.element, t.element) : 1;
+    EL.Minions.damage(scene, t, st.beam * dt / 1000 * m * (t.flying ? (f.airBonus || 1) : 1), true);
+    this.beamLine(scene, b, t);
+  },
+
+  beamLine(scene, b, t) {
+    let g = b.beamFx;
+    if (g && !g.active) g = b.beamFx = null;
+    if (!t) { if (g) g.setVisible(false); return; }
+    if (!g) {
+      g = scene.add.graphics();
+      g.setDepth(((b.sprite && b.sprite.depth != null) ? b.sprite.depth : 5) + 3);
+      b.beamFx = g;
+      (this._beams = this._beams || []).push(b);
+    }
+    const color = (EL.ELEMENT_COLORS && EL.ELEMENT_COLORS[b.form.element]) || b.form.color || 0xffffff;
+    const fl = 0.85 + Math.random() * 0.15;
+    const x1 = b.x, y1 = b.y - 22, x2 = t.x, y2 = t.y - (t.flying ? 18 : 8);
+    g.setVisible(true).clear();
+    g.lineStyle(9, color, 0.25 * fl); g.lineBetween(x1, y1, x2, y2);
+    g.lineStyle(4, color, 0.5 * fl); g.lineBetween(x1, y1, x2, y2);
+    g.lineStyle(2, 0xffffff, 0.9 * fl); g.lineBetween(x1, y1, x2, y2);
+    g.fillStyle(color, 0.6 * fl); g.fillCircle(x2, y2, 5);
+  },
+
+  beamHide(b) {
+    b.beamTarget = null;
+    if (b.beamFx) b.beamFx.setVisible(false);
+  },
+
+  // Remove aura rings and beam lines whose tower is gone.
   auraCleanup(scene) {
-    if (!this._auras || !this._auras.length) return;
     const alive = new Set(scene.state.structures);
-    this._auras = this._auras.filter(b => {
-      if (alive.has(b) && b.auraFx && b.auraFx.active) return true;
-      if (b.auraFx && b.auraFx.destroy) b.auraFx.destroy();
-      b.auraFx = null;
-      return false;
-    });
+    if (this._auras && this._auras.length) {
+      this._auras = this._auras.filter(b => {
+        if (alive.has(b) && b.auraFx && b.auraFx.active) return true;
+        if (b.auraFx && b.auraFx.destroy) b.auraFx.destroy();
+        b.auraFx = null;
+        return false;
+      });
+    }
+    if (this._beams && this._beams.length) {
+      this._beams = this._beams.filter(b => {
+        if (alive.has(b) && !b.dead && b.beamFx && b.beamFx.active) return true;
+        if (b.beamFx && b.beamFx.destroy) b.beamFx.destroy();
+        b.beamFx = null;
+        return false;
+      });
+    }
   },
 
   // The Core's weak built-in arcane bolt (works at every level, infused or not).
@@ -100,11 +155,18 @@ EL.Towers = {
     this.coreFire(scene, dt);
     this.auraCleanup(scene);
     for (const b of scene.state.structures) {
-      if (b.kind !== 'tower' || !b.form || b.form.inert) {
+      if (b.kind !== 'tower' || !b.form || b.form.inert || !this.isUp(b)) {
         if (b.auraFx) b.auraFx.setVisible(false);
+        if (b.beamFx || b.beamTarget) this.beamHide(b);
         continue;
       }
       const st0 = this.stats(b);
+      if (st0 && st0.beam > 0) {
+        if (b.auraFx) b.auraFx.setVisible(false);
+        this.beamTick(scene, b, st0, dt);
+        continue;
+      }
+      if (b.beamFx || b.beamTarget) this.beamHide(b);
       if (st0 && st0.aura > 0) { this.auraTick(scene, b, st0, dt); continue; }
       if (b.auraFx) b.auraFx.setVisible(false);
       b.cd -= dt;

@@ -35,6 +35,7 @@ EL.Tech = (function () {
     minRange: { min: 0, max: 200, step: 5, default: 0 },
     hp: { min: 50, max: 1000, step: 10, default: 220 },
     push: { min: 0, max: 120, step: 5, default: 0 },
+    beam: { min: 0, max: 200, step: 1, default: 0 },
     confuse: { min: 0, max: 1, step: 0.05, default: 0 },
     confuseTime: { min: 0, max: 4000, step: 250, default: 0 }
   };

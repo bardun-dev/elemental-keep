@@ -9,7 +9,7 @@ window.EL = window.EL || {};
     damage: [1, 999, 1, 10], range: [30, 600, 5, 160], rate: [0.1, 10, 0.05, 1], projSpeed: [100, 1200, 10, 400],
     airBonus: [0, 5, 0.1, 0], splash: [0, 200, 1, 0], slow: [0, 0.9, 0.05, 0], slowTime: [0, 10, 0.1, 0],
     burn: [0, 100, 1, 0], burnTime: [0, 10, 0.1, 0], chain: [0, 10, 1, 0], chainRange: [0, 300, 5, 0],
-    aura: [0, 20, 1, 0], auraBlind: [0, 6000, 250, 0],
+    aura: [0, 20, 1, 0], auraBlind: [0, 6000, 250, 0], beam: [0, 200, 1, 0],
     bleed: [0, 20, 1, 0], bleedTime: [0, 8000, 250, 0], bleedStacks: [1, 10, 1, 1],
     confuse: [0, 1, 0.05, 0], confuseTime: [0, 4000, 250, 0],
     minRange: [0, 300, 5, 0], hp: [10, 2000, 5, 100]
@@ -25,7 +25,7 @@ window.EL = window.EL || {};
     const L = EL.TECH_LIMITS;
     if (L) {
       for (const k of Object.keys(L)) out[k] = L[k];
-      ['bleed', 'bleedTime', 'bleedStacks', 'aura', 'auraBlind', 'confuse', 'confuseTime'].forEach(k => {
+      ['bleed', 'bleedTime', 'bleedStacks', 'aura', 'auraBlind', 'confuse', 'confuseTime', 'beam'].forEach(k => {
         if (!out[k]) { const f = FALLBACK_STATS[k]; out[k] = { min: f[0], max: f[1], step: f[2], default: f[3] }; }
       });
     } else for (const k of Object.keys(FALLBACK_STATS)) {
@@ -475,7 +475,7 @@ window.EL = window.EL || {};
         const L = lim[k];
         const inp = num(t[k] != null ? t[k] : L.default, L.min, L.max, L.step);
         f.stats[k] = inp;
-        grid.appendChild(field(k + ' (' + L.min + '..' + L.max + ')', inp));
+        grid.appendChild(field((k === 'beam' ? 'Beam damage per second (0 = shoots)' : k) + ' (' + L.min + '..' + L.max + ')', inp));
       });
       towerBox.appendChild(grid);
       f.tpush = this.pushControls(towerBox, t, 'tower', EL.TECH_LIMITS && EL.TECH_LIMITS.push, field, num, false);

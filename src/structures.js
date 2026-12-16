@@ -239,6 +239,7 @@ EL.Structures = {
   upgradeInfo(scene, b) {
     if (!b || b.dead) return { max: true };
     if (scene && scene.isRaid) return { blocked: 'Not while raiding' };
+    if (b.wrecked) return { blocked: 'Repair it first' };
     if (b.kind === 'block') return { blocked: 'Elements cannot be upgraded' };
     if (b.kind !== 'core' && b.kind !== 'tower' && b.def.maxLevelByCore) {
       const by = b.def.maxLevelByCore;
@@ -334,25 +335,32 @@ EL.Structures = {
     if (txt) EL.Combat.floatText(scene, b.x, b.y - 20, txt.trim(), '#7dffb0');
     return true;
   },
+  // v31: a structure that stands and works (not removed, not wrecked).
+  isUp(b) { return !!b && !b.dead && !b.wrecked; },
+
   damage(scene, b, amount) {
-    if (b.dead) return;
+    if (b.dead || b.wrecked) return;
     b.hp -= amount;
     b.flashT = 90;
-    if (b.hp <= 0) this.destroy(scene, b);
+    if (b.hp <= 0) {
+      if (!scene.isRaid && b.kind !== 'core') this.wreck(scene, b); else this.destroy(scene, b);
+    }
+  },
+
+  // v31: at home a building drops to 0 HP and stays as a grey wreck that repairs between waves.
+  wreck(scene, b) {
+    b.hp = 0;
+    b.wrecked = true;
+    b.flashT = 0;
+    EL.Combat.burst(scene, b.x, b.y, b.element && EL.ELEMENT_COLORS && EL.ELEMENT_COLORS[b.element] !== undefined ? EL.ELEMENT_COLORS[b.element] : 0x9a948a, 12);
+    scene.cameras.main.shake(120, 0.004);
+    if (b.sprite) { b.sprite.setTint(0x555555); b.sprite.setAlpha(0.6); }
   },
 
   destroy(scene, b) {
     EL.Combat.burst(scene, b.x, b.y, b.element && EL.ELEMENT_COLORS && EL.ELEMENT_COLORS[b.element] !== undefined ? EL.ELEMENT_COLORS[b.element] : 0x9a948a, b.kind === 'core' ? 40 : 12);
     scene.cameras.main.shake(b.kind === 'core' ? 500 : 120, b.kind === 'core' ? 0.012 : 0.004);
     this.remove(scene, b);
-    // v27: a block destroyed by minions refunds its Power (removeTile/combine call remove(), not destroy()).
-    if (b.kind === 'block' && !scene.isRaid && b.spentPower > 0) {
-      const refund = Math.floor(b.spentPower);
-      if (refund > 0) {
-        this.gainPower(scene, refund);
-        EL.Combat.floatText(scene, b.x, b.y - 20, '+' + refund + ' EP', '#7dffb0');
-      }
-    }
     if (b.kind === 'core') {
       if (scene.isRaid) { if (scene.onEnemyCoreDestroyed) scene.onEnemyCoreDestroyed(); return; }
       scene.endGame();
@@ -379,7 +387,8 @@ EL.Structures = {
     for (const b of s.structures) {
       if (b.flashT > 0) {
         b.flashT -= dt;
-        if (b.flashT > 0) b.sprite.setTint(0xff9a9a); else b.sprite.clearTint();
+        if (b.wrecked) b.sprite.setTint(0x555555);
+        else if (b.flashT > 0) b.sprite.setTint(0xff9a9a); else b.sprite.clearTint();
       }
     }
     if (scene.isRaid) return;   // raids: no regen, trickle or home economy
@@ -387,7 +396,7 @@ EL.Structures = {
     if (s.phase === 'build') {
       let gen = 0;
       for (const b of s.structures) {
-        if (b.dead || b.kind !== 'generator') continue;
+        if (!this.isUp(b) || b.kind !== 'generator') continue;
         const mr = b.def.matterRate;
         gen += Array.isArray(mr) ? (mr[Math.min(b.level, mr.length) - 1] || 0) : (mr || 0);
       }
@@ -401,7 +410,13 @@ EL.Structures = {
       // Every living structure (not element tiles) repairs itself between waves.
       const frac = typeof EL.STRUCTURE_REGEN === 'number' ? EL.STRUCTURE_REGEN : 0.05;
       for (const b of s.structures) {
-        if (b.dead || b.kind === 'terrain' || b.hp >= b.maxHp) continue;
+        if (b.dead || b.kind === 'terrain' || (!b.wrecked && b.hp >= b.maxHp)) continue;
+        if (b.wrecked) {
+          const wf = typeof EL.WRECK_REGEN === 'number' ? EL.WRECK_REGEN : 0.1;
+          b.hp = Math.min(b.maxHp, b.hp + wf * b.maxHp * dt / 1000);
+          if (b.hp >= b.maxHp) { b.wrecked = false; b.sprite.clearTint(); b.sprite.setAlpha(1); }
+          continue;
+        }
         let rate = frac * b.maxHp;
         if (b.kind === 'core') rate = Math.max(rate, typeof EL.CORE_REGEN === 'number' ? EL.CORE_REGEN : 40);
         b.hp = Math.min(b.maxHp, b.hp + rate * dt / 1000);

@@ -196,11 +196,16 @@ EL.GameScene = class extends Phaser.Scene {
   }
 
   // ---- Summoner's Lodge and raids (docs/DESIGN.md v11 "Scene wiring") ----
-  livingLodge() { return this.state.structures.find(b => b.kind === 'lodge' && !b.dead) || null; }
+  // v31: a wrecked Lodge (0 HP, repairing) doesn't count until it is repaired.
+  livingLodge() { return this.state.structures.find(b => b.kind === 'lodge' && !b.dead && !b.wrecked) || null; }
 
   openLodge() {
     const s = this.state;
-    if (!this.livingLodge()) { this.say("Build a Summoner's Lodge first"); return; }
+    if (!this.livingLodge()) {
+      const wrecked = s.structures.some(b => b.kind === 'lodge' && !b.dead && b.wrecked);
+      this.say(wrecked ? 'Your Lodge is wrecked: it repairs between waves' : "Build a Summoner's Lodge first");
+      return;
+    }
     if (this.locked()) return this.refuseLocked();
     this.scene.pause();
     this.scene.launch('Lodge', { home: this });

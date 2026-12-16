@@ -121,7 +121,7 @@ EL.Elements = {
     if (resultId && resultId !== el && EL.Tech && EL.Tech.lineage) lin = lin.concat(EL.Tech.lineage(resultId));
     const n = target.size || 1;
     const scan = (a) => {
-      if (!a || a.dead || a === target || a.category !== 'element') return;
+      if (!a || a.dead || a.wrecked || a === target || a.category !== 'element') return;
       const ad = this.def(a.type), td = ad && ad.tile;
       if (!td || !(td.discount > 0)) return;
       if (td.discountTiles && !tileCost) return;   // v17: tile-only aura (Moss)

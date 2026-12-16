@@ -747,6 +747,45 @@ All tile-only (`tower: null`), all unlock 0.
   (balance-designer). Added to the defence energy (home) **and** to the raid attack energy (lead, RaidScene).
 - Lodge screen shows the bonus ("Energy 100 + 6 from Grass/Wheat").
 
+## v31: Sunbeam is a laser, wrecked buildings (user's requests)
+
+### Wave difficulty scale (use these words when balancing any wave)
+- **Very easy**: the Core alone beats the wave without taking much damage.
+- **Easy**: the Core alone beats the wave but is heavily damaged.
+- **Moderate**: towers and Lodges are needed, but nothing beyond the towers and Lodges the current Core can build.
+- **Hard**: using every available resource, most base layouts beat the wave.
+- **Very hard**: only very precise placement of the available resources beats the wave.
+
+### 1. Beam towers (Sunbeam)
+- New tower field **`beam`** = damage per second (0 = off). Limits `EL.TOWER_LIMITS.beam = { min 0, max 200, step 1,
+  default 0 }` (balance-designer). Dev Mode tower editor gets a "Beam damage per second (0 = shoots)" field next to
+  Aura (ui-engineer, same pattern as `aura`).
+- combat-engineer (`towers.js`): a tower with `beam > 0` fires no projectiles. It **locks onto one minion** (picked
+  with `findTarget`) and keeps it until that minion dies or leaves range (or `minRange`); then it picks again. Every
+  frame it deals `beam * dt/1000 * matchup(element, minion.element)` (times `airBonus` on flyers), and draws a
+  straight line from the tower top (`b.x, b.y - 22`) to the target in the element's colour (a thick soft line under a
+  thin bright core, flickering slightly); hide it when there is no target. damage/rate/projSpeed/burn/slow/bleed/
+  chain/splash/push are ignored for beam towers. Clean the line up when the tower is sold or wrecked (like `auraFx`).
+  `EL.Towers.stats(b)` reports `beam`.
+- **Sunbeam** (base-builder, `custom-elements.js` data): tower `beam: 30`, `burn: 0`; every other field kept.
+
+### 2. Wrecked buildings
+- At home (not in raids), a structure whose HP reaches 0 is **wrecked**, not deleted: `b.hp = 0`, `b.wrecked = true`,
+  burst + small shake as now, sprite tinted `0x555555` at alpha 0.6. It stays in `state.structures` and the grid,
+  keeps its level, element, spent Matter/Power, Conduit grant and Cistern capacity. **Blocks no longer refund Power
+  when broken** (they come back instead). The **Core** is unchanged (0 HP = game over). In **raids** nothing changes
+  (enemy buildings are removed as now).
+- New helper **`EL.Structures.isUp(b)`** = `b && !b.dead && !b.wrecked`. Every module uses it wherever a structure
+  must *work* or *be a target*.
+- A wreck does nothing: towers don't fire/aura/beam, Lodges don't summon, Generators give no Matter, tiles/blocks have
+  no effect (no lure, confuse, slow, damage, illusion summons). Minions **never target** a wreck and **walk through** its
+  cells (pathing treats them as empty); projectiles/splash don't hurt it.
+- **Repair**: in the build phase wrecks heal at `EL.WRECK_REGEN` (fraction of max HP per second, **0.1** = 10 s from 0;
+  balance-designer) instead of `STRUCTURE_REGEN`. When HP reaches max, `wrecked = false`, tint and alpha clear.
+- Wrecks can be sold (normal refund) and moved if moving is allowed; **upgrading** one is refused: "Repair it first".
+- HUD info panel (ui-engineer): a wreck shows "Wrecked: repairs between waves (NN%)" and its HP bar; the build bar
+  counts are unchanged (a wreck still counts against limits).
+
 ## v30: Level 3 Core waves, 5th Conduit (user's requests)
 - **Four waves for a level 3 Core** (balance-designer: `EL.WAVE_LIST`, `core: 3`): two **easy** ones (need either
   Core 2 wave cleared, like w2a/w2b need w1) and two **moderate** ones (need both easy ones). They may use compound

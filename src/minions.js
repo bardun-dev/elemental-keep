@@ -4,6 +4,9 @@
 window.EL = window.EL || {};
 
 EL.Minions = {
+  // v31: structure that works / can be targeted (not dead, not a wreck).
+  up(b) { return !!b && (EL.Structures && EL.Structures.isUp ? EL.Structures.isUp(b) : (!b.dead && !b.wrecked)); },
+
   spawn(scene, type, hpScale) {
     const d = EL.MINIONS[type];
     const R = this.ring(scene);
@@ -18,7 +21,7 @@ EL.Minions = {
       }
       const tl = EL.Structures.tileAt(x, y);
       const b = tl && EL.Structures.at(scene, tl.c, tl.r);
-      if (!b || b.dead) break;   // never spawn inside a structure or block
+      if (!this.up(b)) break;   // never spawn inside a structure or block
     }
     return this.spawnAt(scene, type, x, y, hpScale);
   },
@@ -73,7 +76,7 @@ EL.Minions = {
     const lure = this.findLure(scene, e);
     if (lure) return lure;
     // earth blocks are obstacles only, never a primary target
-    const all = scene.state.structures.filter(b => !b.dead && b.kind !== 'block');
+    const all = scene.state.structures.filter(b => this.up(b) && b.kind !== 'block');
     const want = { defense: 'tower', resource: ['cistern', 'conduit', 'generator'], core: 'core', hall: 'core' }[e.def.target];
     const wants = Array.isArray(want) ? want : [want];
     let cands = [];
@@ -106,7 +109,7 @@ EL.Minions = {
     if (!me) return null;
     let best = null, bestD = Infinity;
     for (const b of scene.state.structures) {
-      if (b.dead || b.kind !== 'block') continue;
+      if (!this.up(b) || b.kind !== 'block') continue;
       const td = this.tileDef(b);
       if (!td || !(td.lure > 0)) continue;
       const n = b.size || 1;
@@ -148,7 +151,7 @@ EL.Minions = {
       const cur = EL.Structures.tileAt(e.x, e.y), tl = EL.Structures.tileAt(nx, ny);
       if (tl && (!cur || tl.c !== cur.c || tl.r !== cur.r)) {
         const b = EL.Structures.at(scene, tl.c, tl.r);
-        if (b && !b.dead) {
+        if (this.up(b)) {
           const bd = b.kind === 'block' ? this.tileDef(b) : null;
           if (!(bd && Array.isArray(bd.passBy) && bd.passBy.includes(e.element))) { e.path = null; return; }
         }
@@ -253,7 +256,7 @@ EL.Minions = {
     const cur = EL.Structures.tileAt(e.x, e.y), nt = EL.Structures.tileAt(nx, ny);
     if (nt && (!cur || nt.c !== cur.c || nt.r !== cur.r)) {
       const b = EL.Structures.at(scene, nt.c, nt.r);
-      if (b && !b.dead) {
+      if (this.up(b)) {
         const bd = b.kind === 'block' ? this.tileDef(b) : null;
         const passes = !!(bd && Array.isArray(bd.passBy) && bd.passBy.includes(e.element));
         if (b.kind === 'core' || (!e.flying && !passes)) { stop = true; e.x = e.x; }
@@ -308,7 +311,7 @@ EL.Minions = {
       const cur = EL.Structures.tileAt(e.x, e.y), tl = EL.Structures.tileAt(nx, ny);
       if (tl && (!cur || tl.c !== cur.c || tl.r !== cur.r)) {
         const b = EL.Structures.at(scene, tl.c, tl.r);
-        if (b && !b.dead) {
+        if (this.up(b)) {
           const bd = b.kind === 'block' ? this.tileDef(b) : null;
           const passes = !!(bd && Array.isArray(bd.passBy) && bd.passBy.includes(e.element));
           if (b.kind === 'core' || (!e.flying && !passes)) bad = true;
@@ -338,7 +341,7 @@ EL.Minions = {
   // Searches are limited per frame (EL.PATHING.maxSearchesPerFrame); the rest walk straight meanwhile.
   nextWaypoint(scene, e, dt) {
     const P = EL.Pathing, t = e.target;
-    if (!P || !t || t.dead) return null;
+    if (!P || !t || t.dead || t.wrecked) return null;
     const cfg = P.cfg(), T = EL.TILE, lv = P.version(scene);
     // stuck check: no real progress over a repath interval -> drop the path
     e.chkT = (e.chkT == null ? cfg.repathMs : e.chkT) - dt;
@@ -400,7 +403,7 @@ EL.Minions = {
           for (let c = tcell.c - M; c <= tcell.c + M; c++) {
             if (!EL.Structures.inGrid(c, r)) continue;
             const ter = EL.Elements.terrainAt(scene, c, r);
-            if (!ter || ter.dead) continue;
+            if (!this.up(ter)) continue;
             const td = this.tileDef(ter);
             if (!td) continue;
             if (Math.max(Math.abs(c - tcell.c), Math.abs(r - tcell.r)) > (td.area || 0)) continue;
@@ -467,13 +470,13 @@ EL.Minions = {
       }
       if (shoved || blind) { e.path = null; e.brk = null; }
       if (!shoved && !blind && !confused && !fleeing) {
-        if (!e.target || e.target.dead) e.target = this.findTarget(scene, e);
+        if (!e.target || !this.up(e.target)) e.target = this.findTarget(scene, e);
         else if (!e.flying && !(e.carry > 0) && !(this.tileDef(e.target) || {}).lure) {
           e.lureT = (e.lureT || 0) - dt;   // a lure placed later still catches walkers
           if (e.lureT <= 0) { e.lureT = 500; const l = this.findLure(scene, e); if (l) { e.target = l; e.brk = null; e.path = null; } }
         }
       }
-      if (e.brk && e.brk.dead) e.brk = null;
+      if (e.brk && !this.up(e.brk)) e.brk = null;
       const t = (shoved || blind || confused || fleeing) ? null : (e.brk || e.target);
       const al = (!shoved && !blind && !confused && !fleeing && !scene.isRaid) ? this.touchingAlly(scene, e) : null;
       if (al) {
@@ -507,7 +510,7 @@ EL.Minions = {
               const bt = this.tileDef(t);
               dmg *= this.mult(bt && bt.resist, e.element);
             }
-            if (e.def.steal > 0 && !scene.isRaid && (t.kind === 'cistern' || (t.kind === 'core' && !s.structures.some(b => !b.dead && b.kind === 'cistern'))) && !(e.carry > 0)) {
+            if (e.def.steal > 0 && !scene.isRaid && (t.kind === 'cistern' || (t.kind === 'core' && !s.structures.some(b => this.up(b) && b.kind === 'cistern'))) && !(e.carry > 0)) {
               const take = Math.floor(Math.min(e.def.steal, s.matter));
               if (take > 0) { e.carry = take; s.matter -= take; e.target = null; }
             }
@@ -537,7 +540,7 @@ EL.Minions = {
             const b = EL.Structures.at(scene, tile.c, tile.r);
             const bd = b && b.kind === 'block' ? this.tileDef(b) : null;
             const passes = !!(bd && Array.isArray(bd.passBy) && bd.passBy.includes(e.element));   // walks through
-            if (b && !b.dead && b !== t && !passes) { e.brk = b; blocked = true; }   // smash through whatever is in the way
+            if (this.up(b) && b !== t && !passes) { e.brk = b; blocked = true; }   // smash through whatever is in the way
             if (blocked && bd) {
               this.damage(scene, e, this.blockDps(bd, e) * dt / 1000, true); if (e.dead) continue;
               this.tilePush(scene, e, bd, b.x, b.y, dt);
@@ -592,7 +595,7 @@ EL.Minions = {
       const cur = EL.Structures.tileAt(e.x, e.y);
       if (!tl || (cur && tl.c === cur.c && tl.r === cur.r)) return false;
       const b = EL.Structures.at(scene, tl.c, tl.r);
-      if (!b || b.dead) return false;
+      if (!this.up(b)) return false;
       const bd = b.kind === 'block' ? this.tileDef(b) : null;
       return !(bd && Array.isArray(bd.passBy) && bd.passBy.includes(e.element));
     };

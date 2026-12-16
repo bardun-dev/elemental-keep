@@ -17,7 +17,8 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
   so how hard a tower hits, how far and how fast comes only from its elements. Selling a tower refunds all the Power
   infused into it (and half its Matter).
 - **Structures cost Elemental Matter only**, the Core included; elements cost Elemental Power.
-- **Tiles are cheaper:** anything placed on the map costs 0.6× the listed EP price (a Water Pool 7 instead of 12; Shimmerpool 26 instead of 44). Removing a tile refunds all of it, and so does a **block that minions destroy** at home.
+- **Tiles are cheaper:** anything placed on the map costs 0.6× the listed EP price (a Water Pool 7 instead of 12; Shimmerpool 26 instead of 44). Removing a tile refunds all of it.
+- **Wrecked, not lost:** at home, a building or block that reaches 0 HP becomes a grey **wreck**: it does nothing, minions ignore it and walk through it, and between waves it repairs itself in about 10 s (then works again). Only the Core's fall ends the game.
 - The **Core** (4x4) reaches level 2 when you pick a base element and click it: that element becomes the
   Core's **type** (80 Matter). For level 3 (180 Matter, no Power) click it with a second base
   element: the two combine into its new type, as in a tower. An Earth Core + Aether becomes a Grass Core, + Fire Sand;
@@ -74,7 +75,7 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
 | Water + Earth | Mud | Splash with a strong slow (ground only) | Mud Pit: heavy slow |
 | Air + Fire | Flame | Rapid fire that burns | — |
 | Air + Earth | Dust | — | Dust Cloud: slows (flyers too) and **blinds** walkers for 2.5 s |
-| Fire + Aether | Sunbeam | Long-range heavy beam that burns | Sunspot: burns, flyers too |
+| Fire + Aether | Sunbeam | Long-range laser: locks onto one minion and burns it for 30 damage per second | Sunspot: burns, flyers too |
 | Fire + Earth | Sand | **Sand Mage Tower**: a sandstorm around it (range 95) does 3 damage per second to every minion inside, flyers too, and blinds them for 1.5 s; no shots. Add Earth for Gravel or Fire for Glass | Sandstone Block: a tough block |
 | Earth + Aether | Grass | — | Grass: +1 Summoner energy per tile |
 | Aether + Water | Water Spring | — | Water Spring: placing or infusing water elements (water and every compound made with water) within 2 tiles costs 30% less Power (a combine counts when its result is made with water, e.g. Fire added to a Water Spring tile to make a Hot Spring) |

@@ -351,6 +351,7 @@ EL.CUSTOM_ELEMENTS = [
       "water"
     ],
     "tower": {
+      "beam": 30,
       "damage": 40,
       "range": 260,
       "rate": 1600,
@@ -359,7 +360,7 @@ EL.CUSTOM_ELEMENTS = [
       "splash": 0,
       "slow": 0,
       "slowTime": 200,
-      "burn": 5,
+      "burn": 0,
       "burnTime": 2000,
       "bleed": 0,
       "bleedTime": 0,

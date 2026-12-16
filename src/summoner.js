@@ -17,7 +17,7 @@ EL.Summoner = {
   tileEnergy(state) {
     let sum = 0;
     const add = o => {
-      if (!o || o.dead) return;
+      if (!EL.Minions.up(o)) return;
       const d = EL.ELEMENT_DEFS && EL.ELEMENT_DEFS[o.type];
       if (d && d.tile && d.tile.energy > 0) sum += d.tile.energy;
     };
@@ -95,12 +95,12 @@ EL.Summoner = {
   },
 
   lodge(scene) {
-    return scene.state.structures.find(b => b.kind === 'lodge' && !b.dead) || null;
+    return scene.state.structures.find(b => b.kind === 'lodge' && EL.Minions.up(b)) || null;
   },
 
   // Living Lodges, best level first.
   lodges(state) {
-    return ((state && state.structures) || []).filter(b => b.kind === 'lodge' && !b.dead)
+    return ((state && state.structures) || []).filter(b => b.kind === 'lodge' && EL.Minions.up(b))
       .sort((a, b) => (b.level || 1) - (a.level || 1));
   },
 
@@ -123,7 +123,7 @@ EL.Summoner = {
     this.startGateways(scene);
     const ls = this.lodges(s), te = this.tileEnergy(s);
     ls.forEach((l, i) => { l.sumEnergy = this.lvl(c.defenceEnergy, l) + (i === 0 ? te : 0); l.sumTimer = 600; l.sumIdx = 0; });
-    for (const b of s.structures) if (b.kind === 'lodge' && b.dead) b.sumEnergy = 0;
+    for (const b of s.structures) if (b.kind === 'lodge' && !EL.Minions.up(b)) b.sumEnergy = 0;
     s.summoner.energy = ls.reduce((a, l) => a + l.sumEnergy, 0);
     s.summoner.timer = 600;
     s.summoner.idx = 0;
@@ -234,7 +234,7 @@ EL.Summoner = {
   _summonTiles(state, only) {
     const out = [];
     for (const t of (state && state.tiles) || []) {
-      if (!t || t.dead) continue;
+      if (!EL.Minions.up(t)) continue;
       const d = EL.ELEMENT_DEFS && EL.ELEMENT_DEFS[t.type];
       if (d && d.tile && d.tile.summon > 0 && !!d.tile.summonOnly === only) out.push(t);
     }
@@ -298,7 +298,7 @@ EL.Summoner = {
   healAt(state, c, r) {
     let best = 0;
     const chk = o => {
-      if (!o || o.dead) return;
+      if (!EL.Minions.up(o)) return;
       const d = EL.ELEMENT_DEFS && EL.ELEMENT_DEFS[o.type];
       const td = d && d.tile;
       if (!td || !(td.heal > 0)) return;

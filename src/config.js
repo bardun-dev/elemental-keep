@@ -168,7 +168,9 @@ EL.CORE_REGEN = 40;   // LEGACY (v10): replaced by EL.STRUCTURE_REGEN; kept in c
 // v10: every structure heals this fraction of its max HP per second in the build phase.
 // 0.02 = full in 50 s: Core 2400 HP -> 48 HP/s (>= old 40), Mage Tower 200 -> 4/s, Cistern 300 -> 6/s.
 EL.STRUCTURE_REGEN = 0.02;
-EL.SELL_REFUND = 0.5;       // fraction of the Matter spent on a structure (v28: towers refund 100% of their Power in code; other Power still x this)
+// v31: wrecked (0 HP) buildings heal this fraction of max HP per second during the build phase; back in action at full HP.
+EL.WRECK_REGEN = 0.1;
+EL.SELL_REFUND = 0.5;     // fraction of the Matter spent on a structure (v28: towers refund 100% of their Power in code; other Power still x this)
 // LEGACY / UNUSED since v14: Power is never a wave reward (waves give Matter via WAVE_LIST[*].reward.matter).
 EL.WAVE_BONUS = function (wave) { return 25 + wave * 6; };   // Elemental Power for clearing a wave
 EL.WAVE_SCORE = function (wave) { return wave * 100; };
@@ -333,6 +335,7 @@ EL.TECH_LIMITS = {
   bleedStacks:{ min: 1,   max: 10,   step: 1,   default: 1 },
   aura:       { min: 0,   max: 20,   step: 1,   default: 0 },     // v23.1: dps to every minion in range (tower fires no projectiles)
   auraBlind:  { min: 0,   max: 6000, step: 250, default: 0 },     // v23.1: ms of blindness the aura applies
+  beam:       { min: 0,   max: 200,  step: 1,   default: 0 },     // v31: dps of a laser beam on one locked minion (tower fires no projectiles)
   chain:      { min: 0,   max: 6,    step: 1,   default: 0 },
   chainRange: { min: 40,  max: 220,  step: 5,   default: 110 },
   minRange:   { min: 0,   max: 120,  step: 5,   default: 0 },

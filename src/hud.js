@@ -329,6 +329,7 @@ window.EL = window.EL || {};
         const name = b.form ? b.form.name : unattuned ? 'Mage Tower (no element)' : b.def.name;
         h.title.setText(name + (b.kind === 'tower' ? '' : '  Lv ' + b.level));
         const lines = ['HP ' + Math.ceil(b.hp) + ' / ' + b.maxHp];
+        if (b.wrecked) lines.push('Wrecked: repairs between waves (' + Math.floor(Math.max(0, b.hp) / Math.max(1, b.maxHp) * 100) + '%)');
         if (b.kind === 'tower') {
           if (b.form) {
             let st = null;
@@ -337,6 +338,10 @@ window.EL = window.EL || {};
             if (b.form.inert) {
               lines.push('Unfinished — does not attack');
               const nx = EL.Hud.inertNext(fe);
+              if (nx) lines.push('Can become: ' + nx);
+            } else if (st && st.beam > 0) {
+              lines.push('Beam ' + Math.round(st.beam) + '/s  Range ' + Math.round(st.range));
+              const nx = fd.compound ? '' : EL.Hud.inertNext(fe);
               if (nx) lines.push('Can become: ' + nx);
             } else if (st && st.aura > 0) {
               lines.push('Sandstorm: ' + st.aura + ' dmg/s to all foes within ' + Math.round(st.range));
@@ -397,7 +402,8 @@ window.EL = window.EL || {};
 
         const u = S.upgradeInfo(scene, b) || {};
         let ut;
-        if (u.max) ut = 'Max level';
+        if (b.wrecked) ut = 'Repair it first';
+        else if (u.max) ut = 'Max level';
         else if (u.element && u.choices) ut = 'Add an element [U]';
         else if (u.element) ut = (u.matter != null ? u.matter + ' EM: ' : '') + 'pick type [U]';
         else if (u.blocked) ut = 'Locked';
