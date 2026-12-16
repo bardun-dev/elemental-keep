@@ -94,7 +94,7 @@ EL.ELEMENT_DEFS = {
       dps: 12, dpsMult: { water: 0.5, air: 1.5, other: 1 }, dpsFlyers: true,
       slow: 0, slowMult: { other: 1 }, slowFlyers: false,
       hp: 0, resist: { other: 1 }, passBy: [] } },
-  aether: { name: 'Aether', category: 'element', power: 22, unlock: 0, desc: 'Arcs through 3 foes' }   // user-set 22 (Dev Mode, 2026-12-13)
+  aether: { name: 'Aether', category: 'element', power: 16, unlock: 0, desc: 'Arcs through 3 foes' }   // v32: user asked to lower it on 2026-12-16 (Aether compounds felt too expensive); was 22 (Dev Mode, 2026-12-13)
 };
 
 // Dev Mode limits for tile numbers (about 0 to 2.5x the base tiles; defaults = a mid Fire Patch / Water Pool).

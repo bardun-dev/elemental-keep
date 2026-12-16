@@ -17,7 +17,8 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
   so how hard a tower hits, how far and how fast comes only from its elements. Selling a tower refunds all the Power
   infused into it (and half its Matter).
 - **Structures cost Elemental Matter only**, the Core included; elements cost Elemental Power.
-- **Tiles are cheaper:** anything placed on the map costs 0.6× the listed EP price (a Water Pool 7 instead of 12; Shimmerpool 26 instead of 44). Removing a tile refunds all of it.
+- **Tiles are cheaper:** anything placed on the map costs 0.6× the listed EP price (a Water Pool 7 instead of 12; Shimmerpool 26 instead of 44). Removing a tile refunds all of it. Tiles that reach past their own cell (Pollen 1 cell, Hot Spring and Mist 2) show a faint square over the area they affect, and a brighter one while you place them.
+- **Aether costs 16 EP** (was 22), so every compound made with it is cheaper too (Sunbeam 27, Wheat 44).
 - **Wrecked, not lost:** at home, a building or block that reaches 0 HP becomes a grey **wreck**: it does nothing, minions ignore it and walk through it, and between waves it repairs itself in about 10 s (then works again). Only the Core's fall ends the game.
 - The **Core** (4x4) reaches level 2 when you pick a base element and click it: that element becomes the
   Core's **type** (80 Matter). For level 3 (180 Matter, no Power) click it with a second base
@@ -85,7 +86,7 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
 | Mirage + Water | Shimmerpool | — | Shimmerpool (block, 300 HP): a decoy; walkers within 2 cells attack it instead of their target |
 | Grass + Air (or Dust + Aether, or Mirage + Earth) | Pollen | — | Like Dust, but reaches 1 cell around the tile (3x3) |
 | Grass + Water (or Water Spring + Earth) | Moss | — | Tiles using Water or Grass within 2 cells cost 30% less |
-| Grass + Fire (or Sand + Aether, or Sunbeam + Earth) | Cactus | — | Weak barrier; minions that hit it take 8 damage |
+| Grass + Fire (or Sand + Aether, or Sunbeam + Earth) | Cactus | — | Barrier (150 HP); minions that hit it take 8 damage |
 | Grass + Aether | Wheat | — | +3 Summoner energy per tile |
 | Water Spring + Fire | Hot Spring | — | Heals your summoned minions within 2 cells by 4 HP/s (several don't add up) |
 | Water Spring + Water | River | — | Slows walkers 40%. Next to a Water Spring or a flowing River it flows away from it and carries walkers along (about 33 px/s); a row of Rivers starts flowing when a Spring touches it |

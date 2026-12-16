@@ -724,7 +724,7 @@ EL.CUSTOM_ELEMENTS = [
         "other": 1
       },
       "slowFlyers": false,
-      "hp": 50,
+      "hp": 150,
       "resist": {
         "fire": 1.5
       },

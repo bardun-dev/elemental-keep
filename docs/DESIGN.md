@@ -747,6 +747,16 @@ All tile-only (`tower: null`), all unlock 0.
   (balance-designer). Added to the defence energy (home) **and** to the raid attack energy (lead, RaidScene).
 - Lodge screen shows the bonus ("Energy 100 + 6 from Grass/Wheat").
 
+## v32: Area markers, cheaper Aether, tougher Cactus (user's requests)
+- **Area markers** (lead, `GameScene` drawing): every placed tile whose def has an effect area (`tile.area`, in
+  cells, Chebyshev: Pollen 1, Hot Spring 2, Mist 2) shows a faint square in its element colour over the
+  `(2·area+1)²` cells it affects (fill alpha ~0.08, outline ~0.35). Tiles with area 0 (Dust, Vertigo Field, …) affect
+  only their own cell: selecting one, or hovering a cell with an element picked to place, outlines exactly the cells it
+  would affect (its own cell for area 0). Wrecked tiles show no marker.
+- **Aether** base price 22 → **16** EP (balance-designer, `EL.ELEMENT_DEFS.aether.power`). Compound prices derive from
+  their recipe, so every Aether compound drops by 6 per Aether in its family tree (Sunbeam 33 → 27, Wheat 56 → 44).
+- **Cactus** tile HP 50 → **150** (base-builder, `custom-elements.js` data), still below Sand (160) and Gravel (280).
+
 ## v31: Sunbeam is a laser, wrecked buildings (user's requests)
 
 ### Wave difficulty scale (use these words when balancing any wave)

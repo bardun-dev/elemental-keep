@@ -34,6 +34,7 @@ EL.GameScene = class extends Phaser.Scene {
     this.fx = this.add.graphics().setDepth(5000);
     this.bars = this.add.graphics().setDepth(6000);
     this.cursorG = this.add.graphics().setDepth(4000);
+    this.areaG = this.add.graphics().setDepth(-4);   // v32: tile effect areas, just above ground tiles (depth -5)
     this.ghost = this.add.image(0, 0, 'tower_mage').setAlpha(0.6).setDepth(4001).setVisible(false);
 
     // Centre the Core on the grid, whatever its size.
@@ -279,6 +280,7 @@ EL.GameScene = class extends Phaser.Scene {
     this.fx.clear();
     EL.Combat.drawFx(this, dt);
     this.drawBars();
+    this.drawAreas();
     this.drawCursor();
     EL.Hud.update(this);
   }
@@ -298,6 +300,49 @@ EL.GameScene = class extends Phaser.Scene {
     }
     for (const e of s.minions) {
       if (e.hp < e.maxHp) bar(e.x, e.y - e.size - (e.flying ? 30 : 12), e.def.boss ? 48 : 26, e.hp / e.maxHp, EL.ELEMENT_COLORS[e.element]);
+    }
+  }
+
+  // v32: how many cells around itself a tile of element `el` affects (Chebyshev), or 0.
+  tileArea(el) {
+    const d = el && EL.Elements.def(el);
+    const a = d && d.tile && d.tile.area;
+    return a > 0 ? a : 0;
+  }
+
+  // v32: square of cells a tile affects, clipped to the map. strong = selected / placement preview.
+  areaSquare(g, c, r, area, col, strong) {
+    const T = EL.TILE;
+    const c0 = Math.max(0, c - area), r0 = Math.max(0, r - area);
+    const c1 = Math.min(EL.COLS - 1, c + area), r1 = Math.min(EL.ROWS - 1, r + area);
+    const x = EL.GRID_X + c0 * T, y = EL.GRID_Y + r0 * T, w = (c1 - c0 + 1) * T, h = (r1 - r0 + 1) * T;
+    g.fillStyle(col, strong ? 0.16 : 0.08); g.fillRect(x, y, w, h);
+    g.lineStyle(strong ? 2 : 1.5, col, strong ? 0.8 : 0.35); g.strokeRect(x + 1, y + 1, w - 2, h - 2);
+  }
+
+  // v32: a faint square over the cells every area tile (Pollen, Hot Spring, Mist…) affects.
+  drawAreas() {
+    const s = this.state, g = this.areaG;
+    g.clear();
+    const mark = (t, strong) => {
+      if (!t || t.dead || t.wrecked) return;
+      const area = this.tileArea(t.type || t.element);
+      if (!area) return;
+      const col = EL.ELEMENT_COLORS[t.type || t.element];
+      this.areaSquare(g, t.c, t.r, area, col !== undefined ? col : 0xffffff, strong);
+    };
+    if (s.terrain) for (const row of s.terrain) for (const t of row) if (t) mark(t, s.selected === t);
+    for (const b of s.structures) if (b.kind === 'block') mark(b, s.selected === b);
+    // Placement preview: the area a tile of the picked element would cover at the cursor.
+    const pick = s.pick;
+    if (pick && pick.cat === 'element' && !s.moving) {
+      const { c, r } = s.cursor;
+      const free = !EL.Structures.at(this, c, r) && !(EL.Elements.terrainAt && EL.Elements.terrainAt(this, c, r));
+      const area = this.tileArea(pick.type);
+      if (free && area && EL.Elements.def(pick.type).tile) {
+        const col = EL.ELEMENT_COLORS[pick.type];
+        this.areaSquare(g, c, r, area, col !== undefined ? col : 0xffffff, true);
+      }
     }
   }
 
