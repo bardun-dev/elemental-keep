@@ -40,7 +40,8 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
 - **Elemental Conduit** gives a fixed lump of Power when built (+30) and on its level 2 upgrade (+25), which needs a level 4 Core. Selling one
   takes that Power back; minions can destroy it.
 - **Wizard's Library** (2x2, from a level 4 Core, one per base; build it with the **K** key). Select it and press **R**
-  (or Research) to open its research screen: one-time upgrades for this game, bought with Matter between waves (keys 1–9).
+  (or Research) to open its research screen: one-time upgrades for this game, bought with Matter between waves (keys 1–9). Research you
+  have done stays for the rest of the game, even if the Library is sold or wrecked.
   Each Core type has its own list; so far only the **Wheat Core** has research:
   - **Abundant food** (250 Matter): +20% energy for your Summoners (defence, raids and tile energy).
   - **An apple a day** (250 Matter): your minions regain 2% of their health every second.
@@ -109,7 +110,7 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
 | Water Spring + Water | River | — | Slows walkers 40%. Next to a Water Spring or a flowing River it flows away from it and carries walkers along (about 33 px/s); a row of Rivers starts flowing when a Spring touches it |
 | Water Spring + Aether | Spiritual Gateway | — | Summons your army next to itself during home waves: 15 energy per wave, works without a Lodge; at most 2 Gateways summon |
 
-Summoner energy from Grass, Wheat and Farms counts at home and in raids (up to +30).
+Summoner energy from Grass, Wheat and Farms counts at home and in raids (up to +90).
 
 **Blindness:** a blinded minion is disoriented. It stops chasing its target and wanders in random directions
 until it wears off, then is immune for a moment. Bosses stay blind for less time.
@@ -140,7 +141,7 @@ and select things to read their info. Build, upgrade, sell and move between wave
 | Move the selected structure or tile | V, then tap the new spot (Q cancels) | Move button, then tap |
 | Recipe book | B | Recipes button (top left) |
 | Lodge screen: army, raid targets, base codes | L (Lodge built) | Summon / Raid button |
-| Raid: pick a minion / summon / retreat | 1–n / Enter / R | Army buttons / tap the violet zone / Retreat |
+| Raid: pick a minion / summon / retreat | 1–n / Enter / R twice | Army buttons / tap the violet zone / Retreat twice |
 | Choose a wave | N | Next button, or tap the wave name |
 | Call the chosen wave | Space | Call button |
 | Zoom in / out | + / - | Mouse wheel, pinch, or the + / - buttons (top right) |

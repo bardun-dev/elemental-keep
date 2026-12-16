@@ -747,6 +747,27 @@ All tile-only (`tower: null`), all unlock 0.
   (balance-designer). Added to the defence energy (home) **and** to the raid attack energy (lead, RaidScene).
 - Lodge screen shows the bonus ("Energy 100 + 6 from Grass/Wheat").
 
+## v37: adversary-test fixes (user's decisions, 2026-12-16)
+- **Tile energy cap** `EL.SUMMON.tileEnergyCap` 30 → **90** (user: raise or remove; 90 lets Farms matter:
+  15 Farms or 30 Wheat Fields). Balance-designer.
+- **Research is permanent for the game**: selling (or losing) the Library affects only the structure; completed
+  research keeps working. Needing a living Library applies only to *buying* research. (Already so; keep it.)
+- **Same-ingredient recipes (Water + Water) are intended**: keep allowing them.
+- base-builder fixes:
+  1. `EL.Tech.tier` / `ancestry` memoised (cache cleared whenever the defs change), so deep or doubled chains load fast.
+  3. Removing, combining or moving a terrain tile re-runs the River flow for its neighbours (a River stops flowing
+     when its Spring/flowing neighbour is gone).
+  4. A wrecked Mage Tower can't be infused and a wrecked block can't be combined: "Repair it first".
+  5. Base code import: a tile is kept only if its element is allowed for the imported Core (same tier/type rules as
+     `Elements.allowed`, judged against the imported Core's level and line); a Core line is kept only if each step
+     is a real recipe step (line[i] made from line[i-1] + a base element), else it is inferred.
+  7. A stored base-stat value that is not a valid number falls back to that element's built-in value, not the
+     generic default.
+  8. `EL.Research`: own-property lookups only; research refuses if Matter is not a finite number ≥ cost.
+- ui-engineer 9: at most 10 imported bases; importing the same layout again selects the existing entry.
+- lead 10: in a raid, R (or the Retreat button) asks first: "Press R again to retreat"; a second press within 3 s
+  retreats.
+
 ## v36: Wheat Core, Wheat recipes, first research (user's requests)
 - **Wheat Core**: already a level 4 type (Grass Core + Aether). Nothing new except what follows.
 

@@ -103,7 +103,10 @@ EL.Structures = {
       obj.sprite.setPosition(obj.x, obj.y - yoff);
       if (obj.kind !== 'terrain') obj.sprite.setDepth(obj.y);
     }
-    if (obj.kind === 'terrain' && EL.Elements && EL.Elements.flowChanged) EL.Elements.flowChanged(scene, obj);   // v21: River flowDir
+    if (obj.kind === 'terrain' && EL.Elements) {   // v21/v37: River flowDir, also where the tile left
+      if (EL.Elements.reflowAll) EL.Elements.reflowAll(scene);
+      if (EL.Elements.flowChanged) EL.Elements.flowChanged(scene, obj);
+    }
     // hp bars, orbs, badges, auras are drawn each frame from obj.x/obj.y, so nothing else is stored.
     this.bumpLayout(s);   // pathing caches + base bounds; aura/discount lookups scan live positions
     if (EL.Combat && EL.Combat.burst) EL.Combat.burst(scene, obj.x, obj.y, 0xffffff, 6);

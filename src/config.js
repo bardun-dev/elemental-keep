@@ -278,7 +278,8 @@ EL.SUMMON = {
   defenceEnergy: [20, 30, 40],       // per defence wave by Lodge level
   // v17: max Summoner energy from tiles (Grass +1, Wheat +3 per tile), added at home and in raids.
   // 30 is about one defence wave's worth at Lodge 2, and under a third of a Lodge-1 raid pool: a bonus, not a rival.
-  tileEnergyCap: 30,
+  // v37: cap raised 30 -> 90 (user request) so Wheat/Farm tiles keep paying off past ~10 Wheat tiles.
+  tileEnergyCap: 90,
   // v21: max living Spiritual Gateways per base (each has its own pool of tile.summon energy per home wave).
   // 2 x 15 = 30 energy/wave = a Lodge-2 pool for ~112 list EP (~67 paid after TILE_COST_MULT 0.6); still capped by
   // count, so the cheaper price does not change it: a third would out-pace the Lodge (40 at L3) on Power alone.

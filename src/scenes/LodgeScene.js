@@ -383,12 +383,25 @@ window.EL = window.EL || {};
       let res;
       try { res = EL.BaseCode.decode(str); } catch (e) { res = 'Could not read that code.'; }
       if (typeof res === 'string' || !res) { this.domSay(typeof res === 'string' ? res : 'Could not read that code.', '#ff7a6a'); return; }
+      const key = JSON.stringify(res);
+      const dup = this.home.importedBases.find(b => { try { return JSON.stringify(b.layout) === key; } catch (e) { return false; } });
+      if (dup) {
+        this.targets = this.buildTargets();
+        const di = this.targets.indexOf(dup);
+        if (di >= 0) this.tSel = di;
+        this.pane = 'target'; this.importArea.value = '';
+        this.domSay('Already loaded: ' + dup.name, '#ffd36a');
+        this.importArea.blur(); this.redraw();
+        return;
+      }
       const t = { id: null, name: res.name || 'Imported base', reward: null, layout: res, imported: true };
+      let dropped = null;
+      while (this.home.importedBases.length >= 10) dropped = this.home.importedBases.shift();
       this.home.importedBases.push(t);
       this.targets = this.buildTargets();
       this.tSel = this.targets.length - 1; this.pane = 'target';
       this.importArea.value = '';
-      this.domSay('Loaded: ' + t.name + ' (no reward)', '#7dffb0');
+      this.domSay('Loaded: ' + t.name + ' (no reward)' + (dropped ? '. Oldest import dropped (max 10).' : ''), '#7dffb0');
       this.importArea.blur();
       this.redraw();
     }

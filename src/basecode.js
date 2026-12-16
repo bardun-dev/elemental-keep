@@ -60,11 +60,15 @@ EL.BaseCode = (function () {
     // v34: the Core line [L2, L3, L4] (old codes have none: inferred from the recipes).
     if (lv >= 2) {
       const ok = (id) => typeof id === 'string' && own(EL.ELEMENT_DEFS, id);
-      let line = Array.isArray(cd.line) && cd.line.length >= lv - 1 && cd.line.slice(0, lv - 1).every(ok) && cd.line[lv - 2] === cel ? cd.line.slice(0, lv - 1) : null;
+      // v37: each step must be a real recipe: line[0] a base element, line[i] = line[i-1] + some base element.
+      const bases = Object.keys(EL.ELEMENT_DEFS).filter(k => !EL.ELEMENT_DEFS[k].compound);
+      const steps = (a) => baseElement(a[0]) && a.every((x, i) => i === 0 || (EL.Tech && EL.Tech.combine && bases.some(b => EL.Tech.combine(a[i - 1], b) === x)));
+      let line = Array.isArray(cd.line) && cd.line.length >= lv - 1 && cd.line.slice(0, lv - 1).every(ok) && cd.line[lv - 2] === cel && steps(cd.line.slice(0, lv - 1)) ? cd.line.slice(0, lv - 1) : null;
       if (!line && EL.Elements && EL.Elements.coreLine) line = EL.Elements.coreLine({ level: lv, element: cel });
       if (line && line.length) out.core.line = line;
     }
     const cdef = EL.STRUCTURES.core.levels[lv - 1];
+    const coreLike = { level: lv, element: cel, line: out.core.line, dead: false };
 
     // Positions are relative to the Core's top-left; the Core is validated at the map centre.
     const hs = coreSize(), cc = coreCell();
@@ -117,6 +121,7 @@ EL.BaseCode = (function () {
       if (!p) continue;
       const d = own(EL.ELEMENT_DEFS, t.el) ? EL.ELEMENT_DEFS[t.el] : null;
       if (!d || !d.tile || !free(p.dc, p.dr, 1)) continue;
+      if (EL.Elements && EL.Elements.allowedFor && EL.Elements.allowedFor(coreLike, t.el) !== true) continue;
       take(p.dc, p.dr, 1);
       out.tiles.push({ el: t.el, dc: p.dc, dr: p.dr });
     }

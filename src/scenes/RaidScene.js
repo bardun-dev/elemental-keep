@@ -17,6 +17,7 @@ EL.RaidScene = class extends Phaser.Scene {
     this.isRaid = true;
     this.left = false;          // the scene object is reused between raids
     this.paused = false;
+    this.retreatAsk = 0;        // v37: retreat confirmation
     const grid = [], terrain = [];
     for (let r = 0; r < EL.ROWS; r++) { grid.push(new Array(EL.COLS).fill(null)); terrain.push(new Array(EL.COLS).fill(null)); }
     const home = this.home.state;
@@ -137,7 +138,14 @@ EL.RaidScene = class extends Phaser.Scene {
   // Defensive: if any module still calls endGame in a raid, treat it as the enemy Core falling.
   endGame() { this.finish(true); }
 
-  retreat() { if (!this.state.raid.over) this.finish(false); }
+  // v37: R / the Retreat button asks first; a second press within 3 s retreats.
+  retreat() {
+    if (this.state.raid.over) return;
+    const now = this.time.now;
+    if (this.retreatAsk && now - this.retreatAsk < 3000) { this.retreatAsk = 0; this.finish(false); return; }
+    this.retreatAsk = now;
+    this.say('Press R (or Retreat) again to retreat');
+  }
 
   finish(won) {
     const raid = this.state.raid;

@@ -3,6 +3,8 @@
 // (state.research only, not saved). In a raid the home scene's state is used.
 window.EL = window.EL || {};
 
+const has = (m, k) => !!m && typeof k === 'string' && Object.prototype.hasOwnProperty.call(m, k);
+
 EL.Research = {
   // The state that holds research: the home state, also from a raid scene or a { state } wrapper.
   st(scene) {
@@ -18,23 +20,23 @@ EL.Research = {
   list(scene) {
     const c = this.coreOf(scene), all = EL.RESEARCH || {};
     if (!c || !c.element || c.level < 4) return [];
-    return Array.isArray(all[c.element]) ? all[c.element] : [];
+    return typeof c.element === 'string' && has(all, c.element) && Array.isArray(all[c.element]) ? all[c.element] : [];
   },
   find(scene, id) { return this.list(scene).find(o => o.id === id) || null; },
   // true (done) / 'ready' / a short reason.
   status(scene, id) {
-    const s = this.st(scene), o = this.find(scene, id);
+    const s = this.st(scene), o = typeof id === 'string' ? this.find(scene, id) : null;
     if (!s) return 'Not available';
-    if (s.research && s.research[id]) return true;
+    if (s.research && has(s.research, id) && s.research[id]) return true;
     if (!o) {
       const c = this.coreOf(scene);
-      return 'Needs a level 4 ' + ((c && c.element && EL.ELEMENT_DEFS && EL.ELEMENT_DEFS[c.element] && EL.ELEMENT_DEFS[c.element].name) || 'Wheat') + ' Core';
+      return 'Needs a level 4 ' + ((c && has(EL.ELEMENT_DEFS, c.element) && EL.ELEMENT_DEFS[c.element].name) || 'Wheat') + ' Core';
     }
     const lib = s.structures.find(b => b.kind === 'library' && !b.dead);
     if (!lib) return "Build a Wizard's Library";
     if (lib.wrecked) return 'Repair the Library first';
     if (s.phase !== 'build') return 'Not during a wave';
-    if (s.matter < o.matter) return 'Needs ' + o.matter + ' Matter';
+    if (!Number.isFinite(s.matter) || !(s.matter >= o.matter)) return 'Needs ' + o.matter + ' Matter';
     return 'ready';
   },
   // Pays Matter and records the research. Returns true or a reason string.
@@ -61,7 +63,7 @@ EL.Research = {
     let v = mult ? 1 : 0, any = false;
     const all = EL.RESEARCH || {};
     for (const type in all) for (const o of all[type]) {
-      if (!done[o.id] || !o.effect || typeof o.effect[key] !== 'number') continue;
+      if (!has(done, o.id) || !done[o.id] || !o.effect || typeof o.effect[key] !== 'number') continue;
       any = true;
       if (mult) v *= o.effect[key]; else v += o.effect[key];
     }

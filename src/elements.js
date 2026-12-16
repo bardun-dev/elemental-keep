@@ -11,11 +11,13 @@ EL.Elements = {
   },
 
   // true, or a reason: base elements always; compounds need a level 2+ Core whose type is in the recipe ancestry.
-  allowed(scene, el) {
+  allowed(scene, el) { return this.allowedFor(scene && scene.state && scene.state.core, el); },
+
+  // v37: the same rules judged against any Core-like { level, element, line, dead } (base code import uses it).
+  allowedFor(core, el) {
     const d = this.def(el);
     if (!d) return 'Unknown element';
     if (!d.compound) return true;
-    const core = scene.state && scene.state.core;
     if (!core || core.dead || core.level < 2 || !core.element) return 'Needs a level 2 Core';
     const anc = EL.Tech && EL.Tech.ancestry ? EL.Tech.ancestry(el) : [];
     // v17: a level 3 Core's ancestry is two base elements; any shared base element unlocks the compound.
@@ -231,6 +233,7 @@ EL.Elements = {
   },
 
   canInfuse(scene, el, b) {
+    if (b && b.wrecked) return 'Repair it first';
     const p = this.plan(scene, el, b);
     if (typeof p === 'string') return p;
     if (b.kind === 'core') return scene.state.matter < p.matter ? 'Not enough matter' : true;
@@ -405,6 +408,35 @@ EL.Elements = {
   },
 
 
+  // v37: after a terrain tile was removed or moved away, drop the flow of Rivers that no longer have a Spring behind
+  // them (following the chain), then let still Rivers beside a Spring or flowing River pick a direction again.
+  reflowAll(scene) {
+    const s = scene.state, tiles = (s && s.tiles) || [];
+    const rivers = tiles.filter(t => this.isRiver(t));
+    if (!rivers.length) return;
+    const reached = new Set(), q = tiles.filter(t => this.isSpringTile(t));
+    q.forEach(t => reached.add(t));
+    while (q.length) {
+      const t = q.shift();
+      for (const n of rivers) {
+        if (reached.has(n) || !n.flowDir) continue;
+        if (n.c - n.flowDir.dx === t.c && n.r - n.flowDir.dy === t.r) { reached.add(n); q.push(n); }
+      }
+    }
+    for (const n of rivers) if (n.flowDir && !reached.has(n)) this.setFlow(scene, n, null);
+    const D = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+    const q2 = Array.from(reached);
+    while (q2.length) {
+      const t = q2.shift();
+      for (const [dx, dy] of D) {
+        const n = this.terrainAt(scene, t.c + dx, t.r + dy);
+        if (!this.isRiver(n) || n.flowDir) continue;
+        this.setFlow(scene, n, this.decideFlow(scene, n));
+        if (n.flowDir) q2.push(n);
+      }
+    }
+  },
+
   // What combining element `el` into tile `tile` would make: { target, d } or a reason string.
   planTile(scene, el, tile) {
     const d = this.def(el);
@@ -426,6 +458,7 @@ EL.Elements = {
 
   // true, or a short reason string.
   canCombineTile(scene, el, tile) {
+    if (tile && tile.wrecked) return 'Repair it first';
     const p = this.planTile(scene, el, tile);
     if (typeof p === 'string') return p;
     if (scene.state.power < this.cost(scene, el, tile, p.target).power) return 'Not enough power';
@@ -450,6 +483,7 @@ EL.Elements = {
       if (s.terrain && s.terrain[r] && s.terrain[r][c] === tile) s.terrain[r][c] = null;
       this.dropTile(s, tile);
       if (tile.sprite) tile.sprite.destroy();
+      this.reflowAll(scene);
     }
     const nt = this.makeTile(scene, p.target, c, r, spent);
     if (wasSelected) s.selected = nt;
@@ -473,6 +507,7 @@ EL.Elements = {
       this.dropTile(s, tile);
       if (tile.sprite) tile.sprite.destroy();
       if (s.selected === tile) s.selected = null;
+      this.reflowAll(scene);
     }
     if (refund) EL.Combat.floatText(scene, tile.x, tile.y - 20, '+' + refund + ' EP', this.colorHex(tile.type).hex);
     return true;

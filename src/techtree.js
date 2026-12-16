@@ -50,6 +50,10 @@ EL.Tech = (function () {
   const NUM_KEYS = Object.keys(FALLBACK);
   const TOWER_KEYS = NUM_KEYS.filter(k => k !== 'power' && k !== 'unlock');
 
+  // v37: memo of tier / ancestry / derived costs (doubled recipes make the plain recursion exponential).
+  // Cleared whenever definitions or base values change (registerAll, init, save, remove, import, reset).
+  let memo = { tier: dict(), anc: dict(), tc: dict(), lc: dict() };
+  function clearMemo() { memo = { tier: dict(), anc: dict(), tc: dict(), lc: dict() }; }
   let compounds = dict();        // id -> normalized def (current, valid)
   let builtIn = [];          // snapshot of EL.CUSTOM_ELEMENTS
   let registered = dict();       // id -> colour string used for textures
@@ -595,6 +599,8 @@ EL.Tech = (function () {
     if (k === 'name' || k === 'desc') return '';
     return 0;
   }
+  // v37: a stored number that is not a valid number is ignored (the element keeps its built-in value).
+  const numOk = (v) => isFinite(typeof v === 'number' ? v : parseFloat(v));
   // Turn a def (shape of get()) into a minimal override against the snapshot, or a failure string.
   function sanitizeBase(id, raw) {
     const s = snaps && snaps[id];
@@ -602,7 +608,7 @@ EL.Tech = (function () {
     if (!raw || typeof raw !== 'object') return 'Not a definition';
     const ov = {};
     for (const k of ['power', 'unlock']) {
-      if (raw[k] === undefined || same(raw[k], s[k])) continue;
+      if (raw[k] === undefined || !numOk(raw[k]) || same(raw[k], s[k])) continue;
       const v = clampNum(k, raw[k]);
       if (v !== s[k]) ov[k] = v;
     }
@@ -615,7 +621,7 @@ EL.Tech = (function () {
       const t = raw.tower, out = {};
       if (t.pushDir !== undefined && pushDirs().indexOf(t.pushDir) < 0) return 'Bad tower pushDir';
       for (const k of TOWER_KEYS) {
-        if (t[k] === undefined || same(t[k], snapTower(s, k))) continue;
+        if (t[k] === undefined || !numOk(t[k]) || same(t[k], snapTower(s, k))) continue;
         const v = clampNum(k, t[k]);
         if (v !== snapTower(s, k)) out[k] = v;
       }
@@ -639,7 +645,7 @@ EL.Tech = (function () {
         if (v !== snapTile(s, 'desc')) out.desc = v;
       }
       for (const k of TILE_NUM) {
-        if (t[k] === undefined || same(t[k], snapTile(s, k))) continue;
+        if (t[k] === undefined || !numOk(t[k]) || same(t[k], snapTile(s, k))) continue;
         if (k === 'slow' && s.tile.kind === 'block') continue;
         const v = tclamp(k, t[k]);
         if (v !== snapTile(s, k)) out[k] = v;
@@ -677,7 +683,7 @@ EL.Tech = (function () {
         if (v !== s.minion.name) out.name = v;
       }
       for (const k of MINION_NUM) {
-        if (t[k] === undefined || same(t[k], s.minion[k])) continue;
+        if (t[k] === undefined || !numOk(t[k]) || same(t[k], s.minion[k])) continue;
         const v = mclamp(k, t[k]);
         if (v !== s.minion[k]) out[k] = v;
       }
@@ -866,7 +872,12 @@ EL.Tech = (function () {
   // ---- Derived compound costs (v15) ----
   function towerCost(id, depth) {
     const c = compounds[id];
-    if (c && (depth || 0) < 32) return c.recipe.reduce((a, r) => a + towerCost(r, (depth || 0) + 1), 0);
+    if (c && (depth || 0) < 32) {
+      if (own(memo.tc, id)) return memo.tc[id];
+      const v = c.recipe.reduce((a, r) => a + towerCost(r, (depth || 0) + 1), 0);
+      memo.tc[id] = v;
+      return v;
+    }
     const d = EL.ELEMENT_DEFS && EL.ELEMENT_DEFS[id];
     return (d && d.power) || 0;
   }
@@ -874,7 +885,10 @@ EL.Tech = (function () {
     const c = compounds[id];
     if (c && (depth || 0) < 32) {
       if (!c.tile) return towerCost(id, 0);
-      return c.recipe.reduce((a, r) => a + tileCost(r, (depth || 0) + 1), 0);
+      if (own(memo.lc, id)) return memo.lc[id];
+      const v = c.recipe.reduce((a, r) => a + tileCost(r, (depth || 0) + 1), 0);
+      memo.lc[id] = v;
+      return v;
     }
     const d = EL.ELEMENT_DEFS && EL.ELEMENT_DEFS[id];
     if (!d) return 0;
@@ -947,6 +961,7 @@ EL.Tech = (function () {
         if (!map[id] && !userDeleted[id]) console.warn('[techtree] built-in compound "' + id + '" failed validation and is unavailable');
       }
       compounds = map;
+      clearMemo();
       if (dropped) writeStore();
       baseStored = readBase();
       this.registerAll();
@@ -954,6 +969,7 @@ EL.Tech = (function () {
     },
 
     registerAll(scene) {
+      clearMemo();
       if (scene) lastScene = scene;
       const sc = scene || null;
       EL.ELEMENT_DEFS = EL.ELEMENT_DEFS || {};
@@ -1109,22 +1125,27 @@ EL.Tech = (function () {
 
     // Base element ids found in the recipe tree of `id` (base id -> [id]).
     ancestry(id) {
-      const out = [];
-      const walk = (x, depth) => {
-        if (depth > 32 || !x) return;
-        const d = compounds[x];
-        if (!d) { if (out.indexOf(x) < 0) out.push(x); return; }
-        for (const r of d.recipe) walk(r, depth + 1);
+      const go = (x, depth) => {
+        if (!x || typeof x !== 'string') return [];
+        const d = own(compounds, x) ? compounds[x] : null;
+        if (!d || depth > 32) return [x];
+        if (own(memo.anc, x)) return memo.anc[x];
+        const out = [];
+        for (const r of d.recipe) for (const y of go(r, depth + 1)) if (out.indexOf(y) < 0) out.push(y);
+        memo.anc[x] = out;
+        return out;
       };
-      walk(id, 0);
-      return out;
+      return go(id, 0).slice();
     },
 
     tier(id, depth) {
       depth = depth || 0;
-      const d = compounds[id];
+      const d = own(compounds, id) ? compounds[id] : null;
       if (!d || depth > 32) return 1;   // v28: base elements are tier 1 (also the cycle guard)
-      return 1 + Math.max(this.tier(d.recipe[0], depth + 1), this.tier(d.recipe[1], depth + 1));
+      if (own(memo.tier, id)) return memo.tier[id];
+      const v = 1 + Math.max(this.tier(d.recipe[0], depth + 1), this.tier(d.recipe[1], depth + 1));
+      memo.tier[id] = v;
+      return v;
     },
 
     // true | reason. Numbers outside limits are rejected (save() clamps first).
@@ -1139,6 +1160,7 @@ EL.Tech = (function () {
       const r = this.validate(n);
       if (r !== true) return r;
       compounds[n.id] = n;
+      clearMemo();
       delete userDeleted[n.id];
       writeStore();
       this.registerAll(lastScene);
@@ -1151,6 +1173,7 @@ EL.Tech = (function () {
         if (oid !== id && allPairs(compounds[oid]).some(p => p.indexOf(id) >= 0)) return compounds[oid].name + ' uses it as an ingredient';
       }
       delete compounds[id];
+      clearMemo();
       if (loadBuiltIns()[id]) userDeleted[id] = true;
       for (const oid in compounds) {
         compounds[oid].strongVs = compounds[oid].strongVs.filter(v => v !== id);
@@ -1244,11 +1267,12 @@ EL.Tech = (function () {
       let newBase = null;
       if (baseObj) {
         compounds = map;   // base maps may mention the imported compounds
+        clearMemo();
         newBase = {};
         for (const id in baseObj) {
-          if (!snaps || !snaps[id]) { compounds = oldCompounds; return 'Base overrides: "' + id + '" is not a base element'; }
+          if (!snaps || !snaps[id]) { compounds = oldCompounds; clearMemo(); return 'Base overrides: "' + id + '" is not a base element'; }
           const r = sanitizeBase(id, baseObj[id]);
-          if (typeof r === 'string') { compounds = oldCompounds; return id + ': ' + r; }
+          if (typeof r === 'string') { compounds = oldCompounds; clearMemo(); return id + ': ' + r; }
           if (Object.keys(r).length) newBase[id] = r;
         }
         // Imported file is the whole truth: shipped overrides it omits are switched off.
@@ -1262,6 +1286,7 @@ EL.Tech = (function () {
         if (!Object.keys(newBase).length) newBase = null;
       }
       compounds = map;
+      clearMemo();
       userDeleted = dict();
       { const bi = loadBuiltIns(); for (const id in bi) if (!map[id]) userDeleted[id] = true; }
       writeStore();
@@ -1277,7 +1302,9 @@ EL.Tech = (function () {
       baseStored = null;
       writeBase();
       compounds = loadBuiltIns();
+      clearMemo();
       settle(compounds);
+      clearMemo();
       this.registerAll(lastScene);
       applyBase();
     }
