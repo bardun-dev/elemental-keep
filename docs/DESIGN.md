@@ -747,6 +747,61 @@ All tile-only (`tower: null`), all unlock 0.
   (balance-designer). Added to the defence energy (home) **and** to the raid attack energy (lead, RaidScene).
 - Lodge screen shows the bonus ("Energy 100 + 6 from Grass/Wheat").
 
+## v39: Field Mice, the Wheat minion (user's request, 2026-12-17)
+- Air Cores and their Gust Wisp stay as they are (user), even though a level 2 Air Core can't win raids.
+- **Wheat gets a minion**: `wheat.minion` = **Field Mice** (id `mice`), ground, target 'any', no steal (stealing
+  only matters for enemy thieves). Available to Wheat Cores through the existing level 4 lineage rule
+  (`EL.Summoner.lineage` already lists the whole line, so `wheat` is in it).
+  Stats per mouse: hp 14, speed 85, damage 4, rate 500, size 9, score 4, **`group: 3`**, `summonCost` 15 for the
+  whole group (an Imp costs 15: 52 HP, ~20 dps; three Mice: 42 HP spread over three bodies, ~24 dps, weak to splash).
+- **New minion field `group`** (1–5, default 1): how many minions one summon creates, for one `summonCost`, placed
+  in a small cluster around the summon point (spread ~10 px, never outside the grid).
+  - Limits `EL.TECH_MINION_LIMITS.group { min 1, max 5, step 1, default 1 }` (balance-designer).
+  - Summoning (enemy-engineer, `summoner.js`): raid deploys, home-defence Lodge summons, and Gateway/Illusion
+    summons all create `group` minions per summon. Enemy waves keep spawning one per count (a wave entry
+    `['mice', 6]` = 6 mice).
+  - Dev Mode / techtree keep the field (base-builder `techtree.js`; ui-engineer `DevScene` minion editor field
+    "Group (minions per summon)").
+  - Lodge army rows and buttons show "Field Mice ×3" (ui-engineer).
+  - Art: `enemy_mice` (art-director): a small brown mouse with a wheat-ear tail tuft, readable at size 9.
+
+## v38: new raid bases with locks, Cactus Mage Tower (user's requests, 2026-12-17)
+
+### Raid base difficulty scale (use these words when balancing any base the player attacks)
+- **Easy**: the player can fully destroy it with as few as 70% of their available minions, placed fully at random,
+  with no upgrades.
+- **Moderate**: destroyable with nearly any placement and no upgrades, but only by using all available minions.
+- **Hard**: needs well-thought placement of minions, even if no upgrades are needed.
+- **Very Hard**: needs fully upgraded minions and well-thought placement.
+"Available minions" = the raid energy pool from the Lodges the Core level allows (Core 2: one Lodge level 1 = 100;
+Core 3: two Lodges level 1 = 150), without tile energy or research. "No upgrades" = level 1 Lodges, base minions.
+
+### Raid bases (replace all of `EL.RAID_BASES`; balance-designer)
+- Every base gets **`core`** (minimum home Core level) and **`needs`** (raid base ids that must be **won** first),
+  like waves. Locked bases are listed greyed with the reason and can't be raided.
+  | id | Name | core | needs | Difficulty | Enemy Core | Reward |
+  |---|---|---|---|---|---|---|
+  | `r2a` Sprout Hamlet | 2 | — | Easy | level 1 | 90 Matter |
+  | `r3a` Cinder Farmstead | 3 | r2a | Easy | level 2 | 140 Matter |
+  | `r3b` Brook Watch | 3 | r2a | Easy | level 2 | 150 Matter |
+  **Final (lead sims, 2026-12-17):** each base has one *un-infused* Mage Tower (el null) plus its tiles. Any infused
+  tower failed Easy for some home Core types (each Core allows only its own minions). Wins at 70% random:
+  r2a 20/20, r3a 24/25, r3b 25/25 over every home Core type that has a fighting minion. A level 2 Air Core (Gust
+  Wisps only: 2 damage, Cistern thieves) can't win any raid; that is a minion-roster issue, not a base issue.
+  Layouts use only what the enemy Core's level allows (tower count, limits, compound tiers). Easy bases: 1–2 Mage
+  Towers, a few tiles, no traps that need placement skill. Remove mossy/ember/tidewall. No other bases for now.
+- **`EL.Summoner.raidLockReason(state, id)`** → '' or reason ("Needs Core level 3", "Win Sprout Hamlet first"), plus
+  `raidUnlocked(state, id)` (enemy-engineer, summoner.js). Won bases are `state.raidsWon[id]` (lead already records it).
+- LodgeScene (ui-engineer): locked targets shown grey with the reason instead of the reward, skipped by Raid! with the
+  reason in the flash text; imported bases are never locked. GameScene.startRaid (lead) refuses a locked base.
+
+### Cactus Mage Tower (base-builder data in custom-elements.js; art-director texture)
+- Cactus (Grass + Fire, tier 3) gets a tower form: damages minions and makes them **bleed** (existing tower bleed
+  fields). Strength: **slightly below the average tier 3 tower** (compare damage per second incl. burn/bleed with the
+  other tier 3 towers; aim ~90% of their average). Hits ground; flyers like its parents' usual rule.
+- Texture `tower_cactus` (art-director): a Mage Tower with a cactus crown and spines.
+- Tier gate unchanged (existing `allowed` rule): needs a level 3+ Core whose level 3 type is Grass.
+
 ## v37: adversary-test fixes (user's decisions, 2026-12-16)
 - **Tile energy cap** `EL.SUMMON.tileEnergyCap` 30 → **90** (user: raise or remove; 90 lets Farms matter:
   15 Farms or 30 Wheat Fields). Balance-designer.

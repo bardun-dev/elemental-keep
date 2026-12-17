@@ -824,7 +824,7 @@ window.EL = window.EL || {};
         const icon = scene.add.image(x - 34, Y + 6, scene.textures.exists(tex) ? tex : 'spark').setDepth(D + 1);
         icon.setScale(Math.min(1, 34 / Math.max(icon.width, icon.height, 1)));
         const key = scene.add.text(x - W / 2 + 4, Y - 18, '[' + (i + 1) + ']', style(11, '#9aa3c7', true)).setDepth(D + 2);
-        const label = scene.add.text(x + 14, Y + 6, ((EL.MINIONS && EL.MINIONS[type] && EL.MINIONS[type].name) || type) + '\n' + unitCost(type), style(12, '#ffffff', true)).setOrigin(0.5).setAlign('center').setDepth(D + 2);
+        const label = scene.add.text(x + 14, Y + 6, (((EL.MINIONS && EL.MINIONS[type] && EL.MINIONS[type].name) || type) + (EL.MINIONS && EL.MINIONS[type] && EL.MINIONS[type].group > 1 ? ' ×' + EL.MINIONS[type].group : '')) + '\n' + unitCost(type), style(12, '#ffffff', true)).setOrigin(0.5).setAlign('center').setDepth(D + 2);
         if (label.width > 72) label.setFontSize(Math.max(8, Math.floor(12 * 72 / label.width)));
         h.units.push({ bg, icon, key, label, type, i });
       });

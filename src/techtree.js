@@ -121,7 +121,8 @@ EL.Tech = (function () {
     score: { min: 0, max: 500, step: 5, default: 10 },
     steal: { min: 0, max: 60, step: 1, default: 0 },
     summonCost: { min: 1, max: 80, step: 1, default: 10 },
-    evade: { min: 0, max: 0.6, step: 0.05, default: 0 }
+    evade: { min: 0, max: 0.6, step: 0.05, default: 0 },
+    group: { min: 1, max: 5, step: 1, default: 1 }
   };
   const MINION_NUM = Object.keys(MINION_FALLBACK);
   const MINION_TARGETS = ['any', 'defense', 'resource', 'core'];

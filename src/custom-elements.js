@@ -708,7 +708,35 @@ EL.CUSTOM_ELEMENTS = [
     "weakVs": [
       "fire"
     ],
-    "tower": null,
+    "tower": {
+      "name": "Cactus Mage Tower",
+      "desc": "Fires thorns that hurt and make minions bleed; ground only",
+      "damage": 8,
+      "range": 140,
+      "rate": 800,
+      "projSpeed": 450,
+      "airBonus": 1,
+      "splash": 0,
+      "slow": 0,
+      "slowTime": 200,
+      "burn": 0,
+      "burnTime": 500,
+      "bleed": 3,
+      "bleedTime": 3200,
+      "bleedStacks": 4,
+      "aura": 0,
+      "auraBlind": 0,
+      "chain": 0,
+      "chainRange": 40,
+      "minRange": 0,
+      "hp": 300,
+      "push": 0,
+      "hitsAir": false,
+      "lob": false,
+      "inert": false,
+      "pushDir": "away",
+      "texture": "tower_cactus"
+    },
     "tile": {
       "name": "Cactus",
       "kind": "block",
@@ -788,6 +816,23 @@ EL.CUSTOM_ELEMENTS = [
       "area": 0,
       "thorns": 0,
       "energy": 3
+    },
+    "minion": {
+      "id": "mice",
+      "name": "Field Mice",
+      "target": "any",
+      "flying": false,
+      "boss": false,
+      "hp": 14,
+      "speed": 85,
+      "damage": 4,
+      "rate": 500,
+      "size": 9,
+      "score": 4,
+      "steal": 0,
+      "summonCost": 15,
+      "evade": 0,
+      "group": 3
     }
   },
   {

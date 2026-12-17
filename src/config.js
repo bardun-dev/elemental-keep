@@ -308,29 +308,27 @@ EL.SUMMON = {
 // The Core is 4x4 (dc 0..3, dr 0..3, implicit). Pieces overlap neither the Core nor each other.
 // Beatable with the Lodge level that unlocks them: L1 100 energy, L2 140, L3 180.
 EL.RAID_BASES = [
-  { id: 'mossy', name: 'Mossy Outpost', reward: { matter: 80 },
-    layout: { v: 2, name: 'Mossy Outpost',
+  // v38: three EASY bases (see DESIGN.md "Raid base difficulty scale"), locked by home Core level (core) and won bases (needs).
+  // Sprout Hamlet: a lone un-infused tower and two tiles; enemy Core level 1 (1 tower, base elements only). Easy (lead sim 2026-12-17, every Core type, 70% random): un-infused watchtower; theme comes from tiles and the Core's element.
+  { id: 'r2a', name: 'Sprout Hamlet', core: 2, needs: [], reward: { matter: 90 },
+    layout: { v: 2, name: 'Sprout Hamlet',
       core: { level: 1, element: null },
-      structures: [ { t: 'mage', dc: -3, dr: 1, lv: 1, el: 'water' } ],
+      structures: [ { t: 'mage', dc: -3, dr: 1, lv: 1, el: null } ],
       tiles: [ { el: 'water', dc: -2, dr: -1 }, { el: 'earth', dc: 5, dr: 4 } ] } },
-  { id: 'ember', name: 'Ember Hold', reward: { matter: 170 },
-    layout: { v: 2, name: 'Ember Hold',
-      core: { level: 2, element: 'fire' },
+  // Cinder Farmstead: fire theme; enemy Core level 2 (fire), one tower. Easy (lead sim 2026-12-17, every Core type, 70% random): un-infused watchtower; theme comes from tiles and the Core's element.
+  { id: 'r3a', name: 'Cinder Farmstead', core: 3, needs: ['r2a'], reward: { matter: 140 },
+    layout: { v: 2, name: 'Cinder Farmstead',
+      core: { level: 2, element: 'fire', line: ['fire'] },
       structures: [
-        { t: 'mage', dc: -2, dr: -1, lv: 2, el: 'fire' },
-        { t: 'mage', dc: 5, dr: 4, lv: 1, el: 'steam' },
-        { t: 'cistern', dc: -4, dr: 3, lv: 1, el: null } ],
-      tiles: [ { el: 'fire', dc: -1, dr: 5 }, { el: 'fire', dc: 4, dr: -1 }, { el: 'fire', dc: 6, dr: 2 }, { el: 'fire', dc: -3, dr: 1 } ] } },
-  { id: 'tidewall', name: 'Tidewall Bastion', reward: { matter: 270 },
-    layout: { v: 2, name: 'Tidewall Bastion',
-      core: { level: 3, element: 'water' },
+        { t: 'mage', dc: -3, dr: 0, lv: 1, el: null } ],
+      tiles: [ { el: 'fire', dc: -1, dr: 5 }, { el: 'fire', dc: 5, dr: -1 }, { el: 'earth', dc: 6, dr: 2 } ] } },
+  // Brook Watch: water theme; enemy Core level 2 (water), one tower. Easy (lead sim 2026-12-17, every Core type, 70% random): un-infused watchtower; theme comes from tiles and the Core's element.
+  { id: 'r3b', name: 'Brook Watch', core: 3, needs: ['r2a'], reward: { matter: 150 },
+    layout: { v: 2, name: 'Brook Watch',
+      core: { level: 2, element: 'water', line: ['water'] },
       structures: [
-        { t: 'mage', dc: -3, dr: -1, lv: 1, el: 'splash' },
-        { t: 'mage', dc: 6, dr: -1, lv: 1, el: 'mud' },
-        { t: 'mage', dc: 6, dr: 5, lv: 1, el: 'splash' },
-        { t: 'conduit', dc: -5, dr: 2, lv: 1, el: null },
-        { t: 'cistern', dc: 7, dr: 2, lv: 1, el: null } ],
-      tiles: [ { el: 'mud', dc: 4, dr: 5 }, { el: 'mud', dc: -2, dr: 2 }, { el: 'water', dc: 2, dr: 5 } ] } }
+        { t: 'mage', dc: -3, dr: 0, lv: 1, el: null } ],
+      tiles: [ { el: 'water', dc: -1, dr: 5 }, { el: 'water', dc: 5, dr: -1 }, { el: 'air', dc: 6, dr: 2 } ] } }
 ];
 
 // Mage Tower forms, one per infused element (old per-element tower stats).
@@ -464,5 +462,6 @@ EL.TECH_MINION_LIMITS = {
   score:      { min: 0,   max: 500,  step: 5,   default: 10 },
   steal:      { min: 0,   max: 60,   step: 1,   default: 0 },
   evade:      { min: 0,   max: 0.6,  step: 0.05, default: 0 },   // v24: chance a projectile/chain jump aimed at it misses (cap 0.6 = 2.5x effective hp vs single target)
-  summonCost: { min: 1,   max: 80,   step: 1,   default: 10 }
+  summonCost: { min: 1,   max: 80,   step: 1,   default: 10 },
+  group:      { min: 1,   max: 5,    step: 1,   default: 1 }       // v39: minions created per summon, for one summonCost
 };

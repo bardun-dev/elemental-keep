@@ -652,7 +652,7 @@ window.EL = window.EL || {};
     minionLimits() {
       const L = EL.TECH_MINION_LIMITS || {};
       const d = { hp: [10, 5000, 5, 60], speed: [10, 200, 1, 40], damage: [1, 300, 1, 10], rate: [200, 3000, 50, 800],
-        size: [8, 40, 1, 14], score: [0, 500, 1, 10], steal: [0, 100, 1, 0], summonCost: [1, 200, 1, 10], evade: [0, 0.6, 0.05, 0] };
+        size: [8, 40, 1, 14], score: [0, 500, 1, 10], steal: [0, 100, 1, 0], summonCost: [1, 200, 1, 10], evade: [0, 0.6, 0.05, 0], group: [1, 5, 1, 1] };
       const out = {};
       Object.keys(d).forEach(k => { out[k] = Object.assign({ min: d[k][0], max: d[k][1], step: d[k][2], default: d[k][3] }, L[k] || {}); });
       return out;
@@ -689,7 +689,7 @@ window.EL = window.EL || {};
       Object.keys(L).forEach(k => {
         const inp = num(m[k] != null ? m[k] : L[k].default, L[k].min, L[k].max, L[k].step);
         inp._orig = m[k] != null ? m[k] : undefined;
-        mf.nums[k] = inp; grid.appendChild(field(k + ' (' + L[k].min + '..' + L[k].max + ')', inp));
+        mf.nums[k] = inp; grid.appendChild(field((k === 'group' ? 'Group (minions per summon)' : k) + ' ('+ L[k].min + '..' + L[k].max + ')', inp));
       });
       inner.appendChild(grid);
       mf.target = mk('select');

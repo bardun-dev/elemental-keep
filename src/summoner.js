@@ -26,6 +26,28 @@ EL.Summoner = {
     return Math.min(sum, (EL.SUMMON && EL.SUMMON.tileEnergyCap) || 30);
   },
 
+  // '' when the raid base is unlocked, else the reason. Ids not in EL.RAID_BASES (imported bases) are never locked.
+  raidLockReason(state, id) {
+    const has = (o, k) => !!o && Object.prototype.hasOwnProperty.call(o, k);
+    const bases = EL.RAID_BASES || [];
+    const base = bases.find(b => b && b.id === id);
+    if (!base || id == null) return '';
+    const c = state && state.core;
+    const lv = c && !c.dead ? (c.level || 1) : 1;
+    if (has(base, 'core') && lv < (base.core || 0)) return 'Needs Core level ' + base.core;
+    const needs = has(base, 'needs') ? base.needs : null;
+    const list = Array.isArray(needs) ? needs : (needs ? [needs] : []);
+    const won = (state && state.raidsWon) || {};
+    for (const n of list) {
+      if (!has(won, n) || !won[n]) {
+        const nb = bases.find(b => b && b.id === n);
+        return 'Win ' + (nb && nb.name ? nb.name : n) + ' first';
+      }
+    }
+    return '';
+  },
+  raidUnlocked(state, id) { return this.raidLockReason(state, id) === ''; },
+
   armyCost(type) {
     const d = EL.MINIONS && EL.MINIONS[type];
     if (!d || d.boss) return Infinity;
@@ -192,7 +214,38 @@ EL.Summoner = {
     const ang = Math.random() * Math.PI * 2, r = l.size * EL.TILE / 2 + 18;
     const x = Phaser.Math.Clamp(l.x + Math.cos(ang) * r, EL.GRID_X + 8, EL.GRID_X + EL.COLS * EL.TILE - 8);
     const y = Phaser.Math.Clamp(l.y + Math.sin(ang) * r, EL.GRID_Y + 8, EL.GRID_Y + EL.ROWS * EL.TILE - 8);
-    this.spawnAlly(scene, type, x, y);
+    this.spawnAllies(scene, type, x, y);
+  },
+
+  // Minions created by one summon (def.group, 1-5, default 1).
+  groupOf(type) {
+    const d = EL.MINIONS && EL.MINIONS[type];
+    return Math.max(1, Math.min(5, Math.round((d && d.group) || 1)));
+  },
+
+  // Position of minion i of n in a cluster (~10 px spread) around x,y, kept inside the grid.
+  clusterOffset(i, n, x, y) {
+    let px = x, py = y;
+    if (n > 1) {
+      const a = Math.random() * Math.PI * 2 + i * (Math.PI * 2 / n), r = 4 + Math.random() * 6;
+      px += Math.cos(a) * r; py += Math.sin(a) * r;
+    }
+    return {
+      x: Math.max(EL.GRID_X + 4, Math.min(EL.GRID_X + EL.COLS * EL.TILE - 4, px)),
+      y: Math.max(EL.GRID_Y + 4, Math.min(EL.GRID_Y + EL.ROWS * EL.TILE - 4, py))
+    };
+  },
+
+  // Home-defence summon: `group` allies clustered around x,y. Returns the first.
+  spawnAllies(scene, type, x, y) {
+    const n = this.groupOf(type);
+    let first = null;
+    for (let i = 0; i < n; i++) {
+      const o = this.clusterOffset(i, n, x, y);
+      const a = this.spawnAlly(scene, type, o.x, o.y);
+      if (!first) first = a;
+    }
+    return first;
   },
 
   spawnAlly(scene, type, x, y) {
@@ -324,7 +377,7 @@ EL.Summoner = {
       const ang = Math.random() * Math.PI * 2, r = EL.TILE * 0.6;
       const x = Phaser.Math.Clamp(px + Math.cos(ang) * r, EL.GRID_X + 8, EL.GRID_X + EL.COLS * EL.TILE - 8);
       const y = Phaser.Math.Clamp(py + Math.sin(ang) * r, EL.GRID_Y + 8, EL.GRID_Y + EL.ROWS * EL.TILE - 8);
-      this.spawnAlly(scene, type, x, y);
+      this.spawnAllies(scene, type, x, y);
     }
   },
 
@@ -435,8 +488,14 @@ EL.Summoner = {
     raid.energy -= this.armyCost(type);
     raid.deployCd = this.cfg().deployInterval || 0;
     const cx = EL.GRID_X + (tl.c + 0.5) * EL.TILE, cy = EL.GRID_Y + (tl.r + 0.5) * EL.TILE;
-    const m = EL.Minions.spawnAt(scene, type, cx, cy, 1);
-    if (m && scene.textures.exists('fx_summon')) {
+    const n = this.groupOf(type);
+    let m = null;
+    for (let i = 0; i < n; i++) {
+      const o = this.clusterOffset(i, n, cx, cy);
+      const mi = EL.Minions.spawnAt(scene, type, o.x, o.y, 1);
+      if (!m) m = mi;
+    }
+    if (m &&scene.textures.exists('fx_summon')) {
       const ring = scene.add.image(cx, cy, 'fx_summon').setDepth(cy + 3000).setAlpha(0.9);
       scene.tweens.add({ targets: ring, alpha: 0, scale: 1.8, duration: 450, onComplete: () => ring.destroy() });
     }

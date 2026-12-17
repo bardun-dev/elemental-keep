@@ -87,6 +87,10 @@ window.EL = window.EL || {};
     }
     types() { return this.allTypes().filter(k => !this.refusal(k)).slice(0, 9); }   // keys 1-9
     lockedTypes() { return this.allTypes().filter(k => this.refusal(k)); }
+    mname(t) {
+      const m = (EL.MINIONS || {})[t];
+      return ((m && m.name) || t) + (m && m.group > 1 ? ' ×' + m.group : '');
+    }
     cost(t) {
       if (EL.Summoner && EL.Summoner.armyCost) { const v = EL.Summoner.armyCost(t); if (v != null) return v; }
       const m = (EL.MINIONS || {})[t];
@@ -154,9 +158,16 @@ window.EL = window.EL || {};
     }
 
     // ------------------------------------------------------------ actions
+    lockOf(t) {
+      if (!t || t.imported || !t.id) return '';
+      try { return (EL.Summoner && EL.Summoner.raidLockReason ? EL.Summoner.raidLockReason(this.st, t.id) : '') || ''; } catch (e) { return ''; }
+    }
+
     raid() {
       const t = this.targets[this.tSel];
       if (!t) { this.say('Pick a target first', RED); return; }
+      const why = this.lockOf(t);
+      if (why) { this.say(t.name + ': ' + why, RED); return; }
       if (!this.army.length) { this.say('Add at least one minion to your army', RED); this.pane = 'army'; this.redraw(); return; }
       const home = this.home;
       this.saveArmy();
@@ -216,7 +227,7 @@ window.EL = window.EL || {};
           if (this.textures.exists(tex)) {
             const ic = this.add.image(50, y, tex); ic.setScale(Math.min(1, 24 / Math.max(ic.width, ic.height, 1))); this.dyn.push(ic);
           }
-          this.dynText(74, y, (i + 1) + '. ' + ((EL.MINIONS && EL.MINIONS[t] && EL.MINIONS[t].name) || t), 16, '#ffffff', true, 0);
+          this.dynText(74, y, (i + 1) + '. ' + this.mname(t), 16, '#ffffff', true, 0);
           { const ev = EL.Hud && EL.Hud.evadeText ? EL.Hud.evadeText((EL.MINIONS || {})[t]) : ''; if (ev) this.dynText(300, y, ev, 12, GREY, true, 0); }
           this.dynText(500, y, this.cost(t) + ' energy', 14, VIOLET, true, 1);
         } else this.dynText(74, y, (i + 1) + '. (empty)', 14, GREY, false, 0);
@@ -232,29 +243,31 @@ window.EL = window.EL || {};
       const ay = rowsEnd + 50;
       types.forEach((t, i) => {
         const x = 150 + (i % 2) * 244, y = ay + Math.floor(i / 2) * 34;
-        this.dynBtn(x, y, 232, 30, ((EL.MINIONS && EL.MINIONS[t] && EL.MINIONS[t].name) || t) + '  ' + this.cost(t) + ' [' + (i + 1) + ']', 13, () => this.addType(t), this.army.length < max);
+        this.dynBtn(x, y, 232, 30, this.mname(t) + '  ' + this.cost(t) + ' [' + (i + 1) + ']', 13, () => this.addType(t), this.army.length < max);
       });
       this.lockedTypes().slice(0, Math.max(0, 12 - types.length)).forEach((t, j) => {
         const i = types.length + j;
         const x = 150 + (i % 2) * 244, y = ay + Math.floor(i / 2) * 34;
-        const nm = (EL.MINIONS && EL.MINIONS[t] && EL.MINIONS[t].name) || t, why = this.refusal(t);
+        const nm = this.mname(t), why = this.refusal(t);
         const bg = this.dynBtn(x, y, 232, 30, '', 13, () => this.say(nm + ': ' + why, RED), false);
         const lt = this.dynText(x, y, nm + ' - ' + why, 11, '#ffb347', false);
         if (lt.width > 222) lt.setFontSize(Math.max(8, Math.floor(11 * 222 / lt.width)));
       });
       {
         const core = (this.st.structures || []).find(b => b.kind === 'core' && !b.dead);
-        const cm = core && core.level >= 3 && core.element ? (EL.MINIONS || {})[core.element] : null;
+        const byEl = e => { const M = EL.MINIONS || {}; for (const k of Object.keys(M)) if (M[k].element === e) return k; return M[e] ? e : null; };
+        const cmId = core && core.level >= 3 && core.element ? byEl(core.element) : null;
+        const cm = cmId ? EL.MINIONS[cmId] : null;
         const cd = core && core.element ? (EL.ELEMENT_DEFS || {})[core.element] : null;
         let line4 = '';
         if (core && core.level >= 4) {
           let ln = [];
           try { ln = (EL.Elements && EL.Elements.coreLine && EL.Elements.coreLine(core)) || core.line || []; } catch (e) { ln = core.line || []; }
           const names = [];
-          for (const t of ln.slice(1)) { const m = (EL.MINIONS || {})[t]; if (m) names.push(m.name || t); }
+          for (const t of ln.slice(1)) { const id = byEl(t); if (id) names.push(this.mname(id)); }
           if (names.length) line4 = ((cd && cd.name) || core.element) + ' Core: ' + names.join(' + ') + ' unlocked';
         }
-        const line = line4 ? line4 : cm ? (((cd && cd.name) || core.element) + ' Core: ' + (cm.name || core.element) + ' unlocked' + (cm.evade > 0 ? ' (' + EL.Hud.evadeText(cm) + ')' : '')) : 'Level 3 Cores unlock a minion';
+        const line = line4 ? line4 : cm ? (((cd && cd.name) || core.element) + ' Core: ' + this.mname(cmId) + ' unlocked' + (cm.evade > 0 ? ' (' + EL.Hud.evadeText(cm) + ')' : '')) : 'Level 3 Cores unlock a minion';
         this.dynText(272, 600, line, 12, GREY, true);
       }
       const total = this.army.reduce((n, t) => n + this.cost(t), 0), en = this.raidEnergy();
@@ -292,11 +305,14 @@ window.EL = window.EL || {};
         bg.on('pointerdown', (p, lx, ly, ev) => { if (ev && ev.stopPropagation) ev.stopPropagation(); this.pane = 'target'; this.tSel = i; this.redraw(); });
         this.dyn.push(bg);
         const lv = (t.layout && t.layout.core && t.layout.core.level) || 1;
-        this.dynText(556, y - 7, t.name, 15, '#ffffff', true, 0);
+        const won = !t.imported && this.st.raidsWon && this.st.raidsWon[t.id];
+        const lock = won ? '' : this.lockOf(t);
+        this.dynText(556, y - 7, t.name, 15, lock ? '#8a8a8a' : '#ffffff', true, 0);
         this.dynText(556, y + 9, 'Core Lv ' + lv + (t.imported ? '  (imported)' : ''), 11, GREY, false, 0);
         let rw, rc = GOLD;
-        if (t.imported) { rw = 'no reward'; rc = GREY; }
-        else if (this.st.raidsWon && this.st.raidsWon[t.id]) { rw = 'won'; rc = GREEN; }
+        if (lock) { rw = lock; rc = '#8a8a8a'; }
+        else if (t.imported) { rw = 'no reward'; rc = GREY; }
+        else if (won) { rw = 'won'; rc = GREEN; }
         else if (t.reward) rw = '+' + (t.reward.matter || 0) + ' Matter';
         else { rw = 'no reward'; rc = GREY; }
         this.dynText(988, y, rw, 13, rc, true, 1);
@@ -308,7 +324,7 @@ window.EL = window.EL || {};
       // footer
       this.flashTxt = this.dynText(EL.W / 2, 666, this.flash.text, 15, this.flash.color, true);
       this.dynBtn(200, 724, 260, 48, 'Back [B]', 22, () => this.back(), true, 'btnWave');
-      this.dynBtn(740, 724, 340, 48, 'Raid! [Enter]', 24, () => this.raid(), this.army.length > 0 && n > 0, 'btnWave');
+      this.dynBtn(740, 724, 340, 48, 'Raid! [Enter]', 24, () => this.raid(), this.army.length > 0 && n > 0 && !this.lockOf(this.targets[this.tSel]), 'btnWave');
       this.dynText(EL.W / 2, 696, 'W/S pick   A/D switch Army and Targets   1-' + Math.max(1, types.length) + ' add a minion   Y copy my base   I import', 11, GREY, false);
     }
 

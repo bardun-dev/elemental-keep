@@ -54,8 +54,9 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
   - **Raids:** select the Lodge and press **L** (or "Summon / Raid") to edit the army and attack another base
     with much more energy (100). A level 3 Core allows a second Lodge: in defence each Lodge summons
     next to itself with its own energy; raids get the best Lodge's energy plus half of the second one's. Summon minions in the violet zone at the map edge; destroy the
-    enemy Core to win. Three computer bases (Mossy Outpost, Ember Hold, Tidewall Bastion) pay a Matter reward on
-    the first win. You can also export your own base as a code and import a friend's code to raid it (no reward).
+    enemy Core to win. Computer bases unlock like waves, by Core level and by the bases you've beaten:
+    Sprout Hamlet (Core 2), then Cinder Farmstead and Brook Watch (Core 3, after Sprout Hamlet). All three are
+    easy, and each pays a Matter reward on the first win. Locked bases show what they need in the Lodge. You can also export your own base as a code and import a friend's code to raid it (no reward).
 - **Waves** are a list unlocked by Core level and by the waves you've cleared. Pick one with N (or the
   Next button) and call it with Space. The first clear pays its reward; replays pay none.
 
@@ -100,8 +101,8 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
 | Mirage + Water | Shimmerpool | — | Shimmerpool (block, 300 HP): a decoy; walkers within 2 cells attack it instead of their target |
 | Grass + Air (or Dust + Aether, or Mirage + Earth) | Pollen | — | Like Dust, but reaches 1 cell around the tile (3x3) |
 | Grass + Water (or Water Spring + Earth) | Moss | — | Tiles using Water or Grass within 2 cells cost 30% less |
-| Grass + Fire (or Sand + Aether, or Sunbeam + Earth) | Cactus | — | Barrier (150 HP); minions that hit it take 8 damage |
-| Grass + Aether | Wheat | — | +3 Summoner energy per tile |
+| Grass + Fire (or Sand + Aether, or Sunbeam + Earth) | Cactus | Cactus Mage Tower: thorns (8 damage, 0.8 s, range 140, ground only); each hit adds a bleed stack (3 HP/s per stack, up to 4, 3.2 s) | Barrier (150 HP); minions that hit it take 8 damage |
+| Grass + Aether | Wheat | — | +3 Summoner energy per tile. A level 4 Wheat Core unlocks **Field Mice** for the Lodge: one summon (15 energy) brings 3 fast, fragile mice (14 HP, 4 damage each) |
 | Wheat + Earth (tier 4, Wheat Core) | Farm | — | A stronger Wheat Field: +6 Summoner energy per tile |
 | Wheat + Fire (tier 4, Wheat Core) | Thorn Bush | — | Barrier (260 HP); minions that hit it take 16 damage |
 | Wheat + Water (tier 4, Wheat Core) | Overgrowth | — | Slows walkers 35%; each time one steps on it, 30% chance to blind it for 1.5 s |

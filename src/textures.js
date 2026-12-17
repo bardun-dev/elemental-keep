@@ -897,6 +897,24 @@ window.EL = window.EL || {};
       g.lineStyle(1, 0xffffff, 0.6); g.strokeCircle(16, 9, 7);
     });
 
+    // v39 Field Mice (Wheat minion), small, faces right
+    make(scene, 'enemy_mice', 26, 18, g => {
+      g.fillStyle(0x000000, 0.2); g.fillEllipse(13, 16, 16, 3);
+      g.lineStyle(2, 0xf0a0b0, 1); g.lineBetween(6, 11, 2, 8); g.lineBetween(2, 8, 1, 4);   // pink tail
+      g.fillStyle(0xe8b830, 1); g.fillEllipse(1.5, 3, 2.5, 5);                               // wheat tuft
+      g.fillStyle(0xf2cf4a, 1); g.fillCircle(1, 1, 1.2); g.fillCircle(3, 2, 1.2);
+      g.fillStyle(0x8a5a30, 1); g.fillEllipse(12, 11, 15, 9);                                // body
+      g.fillStyle(0xb98550, 1); g.fillEllipse(12, 13, 11, 4);                                // belly
+      g.fillStyle(0x8a5a30, 1); g.fillCircle(19, 10, 4.5);                                   // head
+      g.fillStyle(0x8a5a30, 1); g.fillTriangle(21, 9, 23, 10, 25, 11);                       // snout
+      g.fillStyle(0xf0a0b0, 1); g.fillCircle(25, 11, 1);                                     // nose
+      g.fillStyle(0x6a4020, 1); g.fillCircle(17, 5.5, 3.2);                                  // ear
+      g.fillStyle(0xf0a0b0, 1); g.fillCircle(17, 5.5, 1.8);
+      g.fillStyle(0xffffff, 1); g.fillCircle(21, 8.5, 1.6);
+      g.fillStyle(0x1a0a0a, 1); g.fillCircle(21.5, 8.7, 0.9);
+      g.fillStyle(0x6a4020, 1); g.fillRect(9, 14, 2, 3); g.fillRect(16, 14, 2, 3);           // feet
+    });
+
     // --- projectiles and effects -------------------------------------------
     const orb = (key, col, r) => make(scene, key, r * 2 + 4, r * 2 + 4, g => {
       g.fillStyle(col, 0.35); g.fillCircle(r + 2, r + 2, r + 2);
@@ -928,7 +946,7 @@ window.EL = window.EL || {};
 
   // Generic minion texture 'enemy_<id>' (never overwrites the hand-drawn built-ins).
   EL.makeMinionTexture = function (scene, id, color, size, flying) {
-    if (['slime', 'wisp', 'imp', 'golem', 'shade', 'grass', 'spring', 'sand', 'steam', 'dust', 'mirage', 'illusion'].indexOf(id) >= 0) return;
+    if (['slime', 'wisp', 'imp', 'golem', 'shade', 'grass', 'spring', 'sand', 'steam', 'dust', 'mirage', 'illusion', 'mice'].indexOf(id) >= 0) return;
     const col = typeof color === 'string' ? parseInt(color.replace('#', ''), 16) : (color | 0);
     const mix = (c, t, a) => {
       const r = (c >> 16) & 255, gg = (c >> 8) & 255, b = c & 255;
@@ -1218,7 +1236,23 @@ window.EL = window.EL || {};
 
     if (id === 'mirage') redo('tower_mirage', T, T, g => drawMirageTower(g, col));
     if (id === 'vertigo') redo('tower_vertigo', T, T, g => drawVertigoTower(g, col));
-    if (id !== 'sand' && id !== 'mirage' && id !== 'vertigo') redo('tower_' + id, T, T, g => {
+    if (id === 'cactus') redo('tower_cactus', T, T, g => {
+      plinth(g, col);
+      g.fillStyle(0x6d7284, 1); g.fillRoundedRect(14, 20, 20, 8, 3);
+      g.fillStyle(0x1f6a3a, 1); g.fillRoundedRect(17, 3, 14, 26, 7);           // main cactus crown
+      g.fillStyle(0x3a9a4c, 1); g.fillRoundedRect(18, 4, 12, 24, 6);
+      g.fillStyle(0x6cc86a, 1); g.fillRect(20, 8, 2, 16);
+      g.fillStyle(0x1f6a3a, 1); g.fillRoundedRect(7, 11, 7, 14, 3.5); g.fillRoundedRect(34, 13, 7, 12, 3.5);   // arms
+      g.fillStyle(0x3a9a4c, 1); g.fillRoundedRect(8, 12, 5, 12, 2.5); g.fillRoundedRect(35, 14, 5, 10, 2.5);
+      g.fillStyle(0x3a9a4c, 1); g.fillRect(13, 22, 6, 4); g.fillRect(29, 22, 6, 4);
+      g.fillStyle(0xfff6d0, 1);                                                // spines
+      [[24, 10], [20, 16], [28, 15], [24, 22], [10, 14], [38, 16], [10, 20], [38, 21], [21, 26], [27, 26]]
+        .forEach(p => { g.fillTriangle(p[0] - 1, p[1], p[0] + 1, p[1], p[0], p[1] - 3.4); });
+      g.fillStyle(0xff6aa0, 1); g.fillCircle(24, 3, 3);                        // pink flower
+      g.fillStyle(0xffa6c6, 1); g.fillCircle(22.5, 2, 1.2);
+      g.fillStyle(0xffe35a, 1); g.fillCircle(24, 3, 1.2);
+    });
+    if (id !== 'sand' && id !== 'mirage' && id !== 'vertigo' && id !== 'cactus') redo('tower_' + id, T, T, g => {
       plinth(g, col);
       g.fillStyle(0x6d7284, 1); g.fillRoundedRect(14, 12, 20, 16, 3);
       g.fillStyle(0x8a90a3, 1); g.fillRect(16, 12, 6, 16);
@@ -1237,6 +1271,13 @@ window.EL = window.EL || {};
 
     redo('proj_' + id, 14, 14, g => {
       if (id === 'vertigo') { drawVertigoProj(g); return; }
+      if (id === 'cactus') {                                                   // thorn needle
+        g.fillStyle(0x3a9a4c, 0.3); g.fillCircle(7, 7, 7);
+        g.fillStyle(0x1f6a3a, 1); g.fillTriangle(1, 13, 5, 7, 7, 9); g.fillTriangle(5, 7, 13, 1, 7, 9);
+        g.fillStyle(0xfff6d0, 1); g.fillTriangle(3.5, 10, 6, 7.5, 7, 9); g.fillTriangle(6, 7.5, 12.5, 1.5, 7.2, 8.8);
+        g.fillStyle(0x6cc86a, 1); g.fillCircle(3, 11, 1.4);
+        return;
+      }
       g.fillStyle(col, 0.35); g.fillCircle(7, 7, 7);
       g.fillStyle(col, 1); g.fillCircle(7, 7, 5);
       g.fillStyle(light, 1); g.fillCircle(8, 8, 2.2);

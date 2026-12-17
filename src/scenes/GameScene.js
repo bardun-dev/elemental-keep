@@ -253,6 +253,10 @@ EL.GameScene = class extends Phaser.Scene {
   }
 
   startRaid(target) {
+    // v38: built-in bases are locked by Core level and won bases (EL.Summoner.raidLockReason).
+    const why = target && target.id && !target.imported && EL.Summoner && EL.Summoner.raidLockReason
+      ? EL.Summoner.raidLockReason(this.state, target.id) : '';
+    if (why) { this.say(why); return; }
     this.scene.stop('Lodge');
     this.scene.resume();
     this.scene.sleep();
