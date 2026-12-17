@@ -65,6 +65,14 @@ EL.Combat = {
     if (p.chain && first && !first.dead) this.chain(scene, { x: first.x, y: first.y }, null, p, first);
   },
 
+  // Armour-stripping filter status (v40). Uses Minions.filter when present, else sets fields directly.
+  filter(scene, e, amt, time) {
+    if (!e || e.dead || !(amt > 0)) return;
+    if (typeof EL.Minions.filter === 'function') { EL.Minions.filter(scene, e, amt, time); return; }
+    e.filterAmt = Math.max(e.filterAmt || 0, amt);
+    e.filterT = time || 0;
+  },
+
   // Apply one hit of element damage plus status effects to an enemy.
   // `aimed` = e is the shot's target (or a chain jump): it may evade (minion field `evade`).
   apply(scene, e, p, aimed) {
@@ -84,6 +92,7 @@ EL.Combat = {
       e.bleedT = p.bleedTime || 0;
       e.bleedMul = EL.matchup(p.element, e.element);
     }
+    this.filter(scene, e, p.filter, p.filterTime);
     EL.Minions.damage(scene, e, dmg);
     if (aimed && p.confuse > 0 && p.confuseTime > 0 && !e.dead && Math.random() < p.confuse && EL.Minions.confuse) {
       EL.Minions.confuse(scene, e, p.confuseTime);

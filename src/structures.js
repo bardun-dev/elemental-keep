@@ -103,6 +103,7 @@ EL.Structures = {
       obj.sprite.setPosition(obj.x, obj.y - yoff);
       if (obj.kind !== 'terrain') obj.sprite.setDepth(obj.y);
     }
+    if (obj.kind !== 'terrain') this.refreshShields(scene);
     if (obj.kind === 'terrain' && EL.Elements) {   // v21/v37: River flowDir, also where the tile left
       if (EL.Elements.reflowAll) EL.Elements.reflowAll(scene);
       if (EL.Elements.flowChanged) EL.Elements.flowChanged(scene, obj);
@@ -181,11 +182,81 @@ EL.Structures = {
   },
   maxLevel(b) { return b.kind === 'core' ? b.def.levels.length : EL.MAX_LEVEL; },
 
-  // Max HP of a structure at its current level / form.
-  hpFor(b) {
-    if (b.kind === 'core') return b.def.levels[b.level - 1].hp;
+  // v40: research "structureHpMult" (home only, never an enemy base in a raid).
+  hpMult(scene) {
+    if (!scene || scene.isRaid || !EL.Research || !EL.Research.value) return 1;
+    const m = EL.Research.value(scene, 'structureHpMult', 1);
+    return typeof m === 'number' && isFinite(m) && m > 0 ? m : 1;
+  },
+  // Max HP before research.
+  baseMaxHp(b) {
+    if (b.kind === 'core') return b.def.levels[Math.min(b.level, b.def.levels.length) - 1].hp;
+    if (b.kind === 'block') return (b.def && b.def.tile && b.def.tile.hp) || 80;
     const base = b.form ? b.form.hp : b.def.hp;
     return Math.round(base * (1 + 0.5 * (b.level - 1)));
+  },
+  // Max HP of a structure at its current level / form (with research).
+  hpFor(b, scene) {
+    return Math.round(this.baseMaxHp(b) * this.hpMult(scene || b.scene));
+  },
+  // v40: after researching structureHpMult, existing structures and blocks gain the extra max HP (and the same HP).
+  applyHpResearch(scene) {
+    const s = scene && scene.state;
+    if (!s) return;
+    for (const b of s.structures) {
+      if (b.dead) continue;
+      const nm = this.hpFor(b, scene), delta = nm - b.maxHp;
+      if (!delta) continue;
+      b.maxHp = nm;
+      if (!b.wrecked) b.hp = Math.max(1, Math.min(nm, b.hp + delta));
+    }
+    this.bumpLayout(s);
+  },
+
+  // ---- v40: shields from Stone blocks ------------------------------------------------
+  // Every living Stone gives its `tile.shield` to each structure (not blocks/terrain) touching it edge to edge.
+  // Increases fill in the build phase at home; elsewhere only the gained amount is added; drops clip.
+  refreshShields(scene, fill) {
+    const s = scene && scene.state;
+    if (!s || !s.grid) return;
+    const sum = new Map();
+    for (const st of s.structures) {
+      if (st.dead || st.wrecked || st.kind !== 'block') continue;
+      const sh = st.def && st.def.tile && st.def.tile.shield;
+      if (!(sh > 0)) continue;
+      const seen = new Set();
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const o = this.at(scene, st.c + dx, st.r + dy);
+        if (!o || o.dead || o.kind === 'block' || o.kind === 'terrain' || seen.has(o)) continue;
+        seen.add(o);
+        sum.set(o, (sum.get(o) || 0) + sh);
+      }
+    }
+    const homeBuild = !scene.isRaid && s.phase === 'build';
+    for (const b of s.structures) {
+      if (b.dead) continue;
+      const prev = b.maxShield || 0, now = sum.get(b) || 0;
+      b.maxShield = now;
+      if (fill || homeBuild) b.shield = now;
+      else {
+        b.shield = (b.shield || 0) + Math.max(0, now - prev);
+        if (b.shield > now) b.shield = now;
+      }
+    }
+  },
+  refillShields(scene) { this.refreshShields(scene, true); },
+
+  // Takes shield first (home research may soften it), returns what is left for HP.
+  absorbShield(scene, b, amount) {
+    if (!(b.shield > 0)) return amount;
+    let m = 1;
+    if (!scene.isRaid && EL.Research && EL.Research.value) m = EL.Research.value(scene, 'shieldDamageMult', 1);
+    if (!(m > 0)) return 0;
+    const take = amount * m;
+    if (b.shield >= take) { b.shield -= take; return 0; }
+    const left = amount - b.shield / m;
+    b.shield = 0;
+    return left;
   },
 
   // Returns the new structure, or a short string saying why it could not be built.
@@ -206,18 +277,20 @@ EL.Structures = {
 
     const n = d.size || 1, T = EL.TILE;
     const x = EL.GRID_X + (c + n / 2) * T, y = EL.GRID_Y + (r + n / 2) * T;
-    const hp = d.kind === 'core' ? d.levels[0].hp : d.hp;
+    const hp = Math.round((d.kind === 'core' ? d.levels[0].hp : d.hp) * this.hpMult(scene));
     const b = {
       type, def: d, category: 'structure', kind: d.kind,
       c, r, size: n, x, y, hp, maxHp: hp, level: 1, cd: 0,
-      element: null, form: null,
+      element: null, form: null, shield: 0, maxShield: 0,
       spentMatter: free ? 0 : cost, spentPower: 0, dead: false, flashT: 0
     };
+    Object.defineProperty(b, 'scene', { value: scene, enumerable: false, writable: true, configurable: true });
     b.sprite = scene.add.image(x, y - (n === 1 ? 4 : 6), d.texture).setDepth(y);
     for (let dr = 0; dr < n; dr++) for (let dc = 0; dc < n; dc++) s.grid[r + dr][c + dc] = b;
     s.structures.push(b);
     this.bumpLayout(s);
     if (d.kind === 'core') this.refreshCore(scene, b);
+    this.refreshShields(scene);
 
     b.sprite.setScale(0.5);
     scene.tweens.add({ targets: b.sprite, scale: 1, duration: 220, ease: 'Back.Out' });
@@ -344,8 +417,10 @@ EL.Structures = {
 
   damage(scene, b, amount) {
     if (b.dead || b.wrecked) return;
-    b.hp -= amount;
     b.flashT = 90;
+    amount = this.absorbShield(scene, b, amount);
+    if (!(amount > 0)) return;
+    b.hp -= amount;
     if (b.hp <= 0) {
       if (!scene.isRaid && b.kind !== 'core') this.wreck(scene, b); else this.destroy(scene, b);
     }
@@ -359,6 +434,7 @@ EL.Structures = {
     EL.Combat.burst(scene, b.x, b.y, b.element && EL.ELEMENT_COLORS && EL.ELEMENT_COLORS[b.element] !== undefined ? EL.ELEMENT_COLORS[b.element] : 0x9a948a, 12);
     scene.cameras.main.shake(120, 0.004);
     if (b.sprite) { b.sprite.setTint(0x555555); b.sprite.setAlpha(0.6); }
+    this.refreshShields(scene);   // a wrecked Stone stops shielding
   },
 
   destroy(scene, b) {
@@ -382,6 +458,7 @@ EL.Structures = {
     this.bumpLayout(s);
     b.sprite.destroy();
     if (s.selected === b) s.selected = null;
+    this.refreshShields(scene);
     // Losing a Cistern shrinks the cap, but Matter you already have is never deleted (v16).
     if (b.kind === 'conduit') this.takeBackGrant(scene, b);
   },
@@ -396,6 +473,17 @@ EL.Structures = {
       }
     }
     if (scene.isRaid) return;   // raids: no regen, trickle or home economy
+    // v40: shields refill when the build phase starts (the phase flips in waves.js; detected here).
+    if (s._shieldPhase !== s.phase) {
+      const wasWave = s._shieldPhase !== undefined;
+      s._shieldPhase = s.phase;
+      if (s.phase === 'build' && wasWave) this.refillShields(scene);
+    }
+    s._wreckN = s._wreckN || 0;
+    let wn = 0;
+    for (const b of s.structures) if (b.wrecked) wn++;
+    if (wn < s._wreckN) this.refreshShields(scene);   // something was repaired (a Stone may shield again)
+    s._wreckN = wn;
     // v36 research "structureRegen": living, non-wrecked structures and blocks (not the Core) regain a share of
     // their max HP per second, also during waves.
     const sr = EL.Research && EL.Research.value ? EL.Research.value(scene, 'structureRegen', 0) : 0;

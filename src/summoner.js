@@ -252,9 +252,11 @@ EL.Summoner = {
     const s = scene.state, raw = EL.MINIONS[type], c = this.cfg();
     if (!raw) return null;
     const d = Object.assign({ flying: false, steal: 0, target: 'any', size: 14, speed: 40, hp: 10, damage: 1, rate: 1000, element: 'water' }, raw);
+    const hs = scene.isRaid && scene.home && scene.home.state ? { state: scene.home.state } : scene;
+    const hpMult = (c.allyHpMult || 1) * (EL.Research ? EL.Research.value(hs, 'allyHpMult', 1) : 1);
     const a = {
       type, def: d, element: d.element, ally: true, x, y,
-      hp: d.hp * (c.allyHpMult || 1), maxHp: d.hp * (c.allyHpMult || 1),
+      hp: d.hp * hpMult, maxHp: d.hp * hpMult,
       damage: d.damage * (c.allyDamageMult || 1),
       speed: d.speed, size: d.size, flying: !!d.flying, evade: d.evade || 0, cd: 0, bob: Math.random() * 6, dead: false, flashT: 0
     };
@@ -493,6 +495,11 @@ EL.Summoner = {
     for (let i = 0; i < n; i++) {
       const o = this.clusterOffset(i, n, cx, cy);
       const mi = EL.Minions.spawnAt(scene, type, o.x, o.y, 1);
+      if (mi) {
+        const hs = scene.home && scene.home.state ? { state: scene.home.state } : scene;
+        const k = EL.Research ? EL.Research.value(hs, 'allyHpMult', 1) : 1;
+        if (k !== 1) { mi.maxHp *= k; mi.hp = mi.maxHp; }
+      }
       if (!m) m = mi;
     }
     if (m &&scene.textures.exists('fx_summon')) {

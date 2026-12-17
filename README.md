@@ -42,10 +42,14 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
 - **Wizard's Library** (2x2, from a level 4 Core, one per base; build it with the **K** key). Select it and press **R**
   (or Research) to open its research screen: one-time upgrades for this game, bought with Matter between waves (keys 1–9). Research you
   have done stays for the rest of the game, even if the Library is sold or wrecked.
-  Each Core type has its own list; so far only the **Wheat Core** has research:
+  Each Core type has its own list; so far the **Wheat** and **Gravel** Cores have research. Wheat:
   - **Abundant food** (250 Matter): +20% energy for your Summoners (defence, raids and tile energy).
   - **An apple a day** (250 Matter): your minions regain 2% of their health every second.
   - **Natural materials** (300 Matter): your structures and barriers (not the Core) regain 1% of their health every second, even during waves.
+  Gravel:
+  - **Strong materials** (300 Matter): +20% health for your structures and barriers, the Core included.
+  - **Sturdy defenses** (250 Matter): shields take 30% less damage.
+  - **Robust minions** (250 Matter): +20% health for your minions, at home and in raids.
 - Every structure, and every block tile (Earth Block, Gravel Block, Shimmerpool...), repairs itself between waves.
 - **Summoner's Lodge** (2x2, from a level 2 Core). Its Summoner calls the minions of your **army**, a list you
   choose in the Lodge screen; each minion type costs energy (slime 10, wisp 12, imp 15, golem 30).
@@ -86,6 +90,10 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
 | Steam + Aether | Electricity | 18 damage every 0.5 s (the highest damage per second), hits flyers, but short range (115) | — |
 | Steam + Earth, Mud + Fire, or Sand + Water | Clay | Clay shards that make minions **bleed**: 3 HP/s per stack, one stack per hit up to 5, 3 s | Clay Pit (from a Sand tile + Water): slows walkers 25%; each second on it adds a bleed stack (2 HP/s, up to 3), which lasts 3 s after they leave |
 | Sand + Earth | Gravel | A heavier Earth: lobbed splash 38, splash 72, range 210, 400 HP, ground only | Gravel Block: 280 HP, resists Water and Air, Air minions can't pass |
+| Gravel + Fire (tier 4, Gravel Core) | Coal | Coal Mage Tower: 16 damage every 0.7 s, range 160, hits flyers; sets minions burning (5 HP/s for 2 s) | — (tower only) |
+| Gravel + Earth (tier 4, Gravel Core) | Stone | Stone Mage Tower: slow heavy hits (70 damage every 2.4 s, range 170, ground only) | Stone Block (350 HP): every structure it touches, the Core included, gets a 60 shield that soaks damage before health and refills between waves |
+| Gravel + Aether (tier 4, Gravel Core) | Regolith | Regolith Mage Tower: a permanent dust cloud (range 150) that does 6 damage per second to every minion inside, flyers too | Regolith: when a walker steps on it, a dust burst hits every walker within 1 cell for 4 damage and makes them bleed (4 HP/s for 3 s); recharges in 1.2 s |
+| Gravel + Water (tier 4, Gravel Core) | Water Purifier | Purifier Mage Tower: weak shots (6 damage, 0.7 s, range 160, hits flyers) that **filter** the minion: it takes 25% more damage from everything for 3 s | Water Purifier: walkers crossing it are filtered for 4 s |
 | Sand + Fire | Glass | Like Clay with lighter hits and deeper cuts: 5 damage, bleed 5 HP/s per stack up to 5, 3 s | Glass Shards: each second on it adds a bleed stack (4 HP/s, up to 3), no slow |
 | Air + Water | Splash | Small splash that slows; nudges the target it hits | Splash Puddle: slows and pushes away (ground only) |
 | Water + Earth | Mud | Splash with a strong slow (ground only) | Mud Pit: heavy slow |
@@ -110,6 +118,8 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
 | Water Spring + Fire | Hot Spring | — | Heals your summoned minions within 2 cells by 4 HP/s (several don't add up) |
 | Water Spring + Water | River | — | Slows walkers 40%. Next to a Water Spring or a flowing River it flows away from it and carries walkers along (about 33 px/s); a row of Rivers starts flowing when a Spring touches it |
 | Water Spring + Aether | Spiritual Gateway | — | Summons your army next to itself during home waves: 15 energy per wave, works without a Lodge; at most 2 Gateways summon |
+
+A level 4 Gravel Core unlocks the **Pebble Swarm** for the Lodge: one summon (20 energy) brings 4 slow, sturdy pebbles (24 HP, 6 damage each) that go for towers first.
 
 Summoner energy from Grass, Wheat and Farms counts at home and in raids (up to +90).
 

@@ -319,6 +319,8 @@ window.EL = window.EL || {};
         h.title.setText(td.name || elName(b.type));
         const lines = [];
         if (b.kind === 'block') lines.push('HP ' + Math.ceil(b.hp) + ' / ' + b.maxHp);
+        if (td.filter > 0) lines.push('Filters walkers: +' + Math.round(td.filter * 100) + '% damage for ' + Math.round((td.filterTime || 0) / 100) / 10 + ' s');
+        if (td.shield > 0) lines.push('Shields touching structures: +' + Math.round(td.shield));
         lines.push(td.desc || '');
         const sm = EL.Hud.tileSummary(td);
         if (elDef(b.type).compound && sm) lines.push(sm);
@@ -336,6 +338,7 @@ window.EL = window.EL || {};
         const name = b.form ? b.form.name : unattuned ? 'Mage Tower (no element)' : b.def.name;
         h.title.setText(name + (b.kind === 'tower' ? '' : '  Lv ' + b.level));
         const lines = ['HP ' + Math.ceil(b.hp) + ' / ' + b.maxHp];
+        if (b.maxShield > 0) lines.push('Shield ' + Math.round(b.shield || 0) + '/' + Math.round(b.maxShield));
         if (b.wrecked) lines.push('Wrecked: repairs between waves (' + Math.floor(Math.max(0, b.hp) / Math.max(1, b.maxHp) * 100) + '%)');
         if (b.kind === 'tower') {
           if (b.form) {
@@ -365,6 +368,7 @@ window.EL = window.EL || {};
             { const cf = (st && st.confuse != null) ? st.confuse : b.form.confuse, ct = (st && st.confuseTime != null) ? st.confuseTime : b.form.confuseTime; if (cf > 0) lines.push('Turns foes around: ' + Math.round(cf * 100) + '% per hit, ' + ((ct || 0) / 1000) + ' s'); }
             lines.push(EL.Hud.matchText(fe));
             const bl = EL.Hud.bleedText(st && st.bleed > 0 ? Object.assign({}, b.form, { bleed: st.bleed, bleedTime: st.bleedTime != null ? st.bleedTime : b.form.bleedTime, bleedStacks: st.bleedStacks != null ? st.bleedStacks : b.form.bleedStacks }) : b.form); if (bl) lines.push(bl);
+            { const fl = (st && st.filter != null ? st.filter : b.form.filter) || 0, ft = (st && st.filterTime != null ? st.filterTime : b.form.filterTime) || 0; if (fl > 0) lines.push('Filters +' + Math.round(fl * 100) + '% for ' + Math.round(ft / 100) / 10 + ' s'); }
             const pt = EL.Hud.pushText(b.form); if (pt) lines.push(pt);
             if (fd.tile) lines.push('Also placeable on the map');
             if (s.pick && s.pick.cat === 'element') { lines.push(EL.Hud.towerCombineText(scene, fe, s.pick.type, b)); combineWarn = EL.Hud.lastCombineWarn; }

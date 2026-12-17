@@ -266,11 +266,12 @@ EL.Elements = {
       const ratio = b.maxHp > 0 ? Math.min(1, b.hp / b.maxHp) : 1;
       b.form = form;
       b.sprite.setTexture(form.texture);
-      b.maxHp = form.hp;
-      b.hp = combining ? Math.max(1, Math.round(form.hp * ratio)) : form.hp;
+      const fhp = Math.round(form.hp * EL.Structures.hpMult(scene));
+      b.maxHp = fhp;
+      b.hp = combining ? Math.max(1, Math.round(fhp * ratio)) : fhp;
     } else {
       b.level = p.level || 2;
-      b.maxHp = b.hp = b.def.levels[b.level - 1].hp;
+      b.maxHp = b.hp = EL.Structures.hpFor(b, scene);
       EL.Structures.refreshCore(scene, b);
       scene.tweens.add({ targets: b.sprite, scale: 1.04, duration: 200, ease: 'Back.Out' });
     }
@@ -333,17 +334,19 @@ EL.Elements = {
     const tex = 'tile_' + el;
     let tile;
     if (d.tile.kind === 'block') {
-      const hp = d.tile.hp || 80;
+      const hp = Math.round((d.tile.hp || 80) * EL.Structures.hpMult(scene));
       tile = {
         type: el, category: 'element', kind: 'block', def: d, c, r, size: 1, x, y,
-        hp, maxHp: hp, level: 1, element: el, form: null,
+        hp, maxHp: hp, level: 1, element: el, form: null, shield: 0, maxShield: 0,
         spentMatter: 0, spentPower, dead: false, flashT: 0, cd: 0
       };
+      Object.defineProperty(tile, 'scene', { value: scene, enumerable: false, writable: true, configurable: true });
       tile.sprite = scene.add.image(x, y, tex).setDepth(y);
       s.grid[r][c] = tile;
       s.structures.push(tile);
       tile.sprite.setScale(0.5);
       scene.tweens.add({ targets: tile.sprite, scale: 1, duration: 220, ease: 'Back.Out' });
+      EL.Structures.refreshShields(scene);   // v40: a Stone shields its neighbours (full in the build phase)
     } else {
       if (!s.terrain) s.terrain = Array.from({ length: EL.ROWS }, () => new Array(EL.COLS).fill(null));
       tile = { type: el, category: 'element', kind: 'terrain', c, r, x, y, size: 1, spentPower, dead: false };

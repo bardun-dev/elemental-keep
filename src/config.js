@@ -122,7 +122,17 @@ EL.TECH_TILE_LIMITS = {
   confuseTime: { min: 0, max: 4000, step: 250, default: 0 },      // ms a walker is turned around on entering the tile (once per tile)
   lure:        { min: 0, max: 4,    step: 1,   default: 0 },      // cells: walkers within this Chebyshev radius attack this block first
   // v36 tile fields (blocksFlyers is a boolean, default false: no limit entry, like flow)
-  blindChance: { min: 0, max: 1,    step: 0.05, default: 0 }      // chance the tile's blind applies on entering (0 = always blinds, as before)
+  blindChance: { min: 0, max: 1,    step: 0.05, default: 0 },     // chance the tile's blind applies on entering (0 = always blinds, as before)
+  // v40 tile fields: Stone shield, Regolith dust burst
+  shield:        { min: 0,   max: 300,  step: 5,   default: 0 },    // shield each touching structure gets from this block
+  burst:         { min: 0,   max: 3,    step: 1,   default: 0 },    // cells: radius of the dust burst when a walker steps on the tile (0 = off)
+  burstDamage:   { min: 0,   max: 50,   step: 1,   default: 0 },
+  burstBleed:    { min: 0,   max: 20,   step: 1,   default: 0 },    // HP/s
+  burstBleedTime:{ min: 0,   max: 8000, step: 250, default: 0 },    // ms
+  burstCooldown: { min: 250, max: 5000, step: 250, default: 1000 }, // ms per tile between bursts
+  // v40: filter = extra damage a walker takes from everything for filterTime ms after entering the tile
+  filter:        { min: 0,   max: 1,    step: 0.05, default: 0 },
+  filterTime:    { min: 0,   max: 8000, step: 250, default: 0 }
 };
 // v36 Wizard's Library research, by Core type. Lasts for the current game. Effects: *Mult keys multiply, others add.
 EL.RESEARCH = {
@@ -134,6 +144,15 @@ EL.RESEARCH = {
     { id: 'natural', name: 'Natural materials',
       desc: 'Your structures and barriers regain 1% of their health every second, even during waves', matter: 300,
       effect: { structureRegen: 0.01 } }
+  ],
+  // v40 Gravel Core research
+  gravel: [
+    { id: 'strong', name: 'Strong materials', desc: '+20% health for your structures and barriers', matter: 300,
+      effect: { structureHpMult: 1.2 } },
+    { id: 'sturdy', name: 'Sturdy defenses', desc: 'Shields take 30% less damage', matter: 250,
+      effect: { shieldDamageMult: 0.7 } },
+    { id: 'robust', name: 'Robust minions', desc: '+20% health for your minions', matter: 250,
+      effect: { allyHpMult: 1.2 } }
   ]
 };
 // v17: compounds allowed on a level-2 Core to make it level 3 (costs levels[2].matter EM, no Power).
@@ -368,7 +387,10 @@ EL.TECH_LIMITS = {
   hp:         { min: 80,  max: 600,  step: 10,  default: 250 },
   push:       { min: 0,   max: 120,  step: 5,   default: 0 },     // px shoved per tower hit (base towers: 0); 120 px = 2.5 tiles
   confuse:     { min: 0, max: 1,    step: 0.05, default: 0 },     // v26: chance per landed hit to turn a walker around
-  confuseTime: { min: 0, max: 4000, step: 250,  default: 0 }      // v26: ms the confusion lasts
+  confuseTime: { min: 0, max: 4000, step: 250,  default: 0 },     // v26: ms the confusion lasts
+  // v40: filter = extra damage a hit minion takes from everything (0.25 = +25%) for filterTime ms
+  filter:      { min: 0, max: 1,    step: 0.05, default: 0 },
+  filterTime:  { min: 0, max: 8000, step: 250,  default: 0 }
 };
 
 // Push (knockback), v6. Base elements keep push 0; only compound elements set it.

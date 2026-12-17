@@ -15,6 +15,7 @@ window.EL = window.EL || {};
     aura: [0, 20, 1, 0], auraBlind: [0, 6000, 250, 0], beam: [0, 200, 1, 0],
     bleed: [0, 20, 1, 0], bleedTime: [0, 8000, 250, 0], bleedStacks: [1, 10, 1, 1],
     confuse: [0, 1, 0.05, 0], confuseTime: [0, 4000, 250, 0],
+    filter: [0, 1, 0.05, 0], filterTime: [0, 8000, 250, 0],
     minRange: [0, 300, 5, 0], hp: [10, 2000, 5, 100]
   };
   const toHex = n => '#' + ('000000' + (n >>> 0).toString(16)).slice(-6);
@@ -28,7 +29,7 @@ window.EL = window.EL || {};
     const L = EL.TECH_LIMITS;
     if (L) {
       for (const k of Object.keys(L)) out[k] = L[k];
-      ['bleed', 'bleedTime', 'bleedStacks', 'aura', 'auraBlind', 'confuse', 'confuseTime', 'beam'].forEach(k => {
+      ['bleed', 'bleedTime', 'bleedStacks', 'aura', 'auraBlind', 'confuse', 'confuseTime', 'beam', 'filter', 'filterTime'].forEach(k => {
         if (!out[k]) { const f = FALLBACK_STATS[k]; out[k] = { min: f[0], max: f[1], step: f[2], default: f[3] }; }
       });
     } else for (const k of Object.keys(FALLBACK_STATS)) {
@@ -813,6 +814,28 @@ window.EL = window.EL || {};
       r = mk('div', { className: 'row' }); r.appendChild(field('Bleed HP/s per stack', tf.bleed)); r.appendChild(field('Bleed lasts (ms)', tf.bleedTime)); box.appendChild(r);
       r = mk('div', { className: 'row' }); r.appendChild(field('Bleed max stacks', tf.bleedStacks)); r.appendChild(field('New stack every (ms)', tf.bleedEvery)); box.appendChild(r);
 
+      const LSH = lm('shield', { min: 0, max: 300, step: 5, default: 0 });
+      const LBU = lm('burst', { min: 0, max: 3, step: 1, default: 0 });
+      const LBD = lm('burstDamage', { min: 0, max: 50, step: 1, default: 0 });
+      const LBB = lm('burstBleed', { min: 0, max: 20, step: 1, default: 0 });
+      const LBBT = lm('burstBleedTime', { min: 0, max: 8000, step: 250, default: 0 });
+      const LBCD = lm('burstCooldown', { min: 250, max: 5000, step: 250, default: 1200 });
+      tf.shield = num(nv(t.shield, LSH.default), LSH.min, LSH.max, LSH.step);
+      tf.burst = num(nv(t.burst, LBU.default), LBU.min, LBU.max, LBU.step);
+      tf.burstDamage = num(nv(t.burstDamage, LBD.default), LBD.min, LBD.max, LBD.step);
+      tf.burstBleed = num(nv(t.burstBleed, LBB.default), LBB.min, LBB.max, LBB.step);
+      tf.burstBleedTime = num(nv(t.burstBleedTime, LBBT.default), LBBT.min, LBBT.max, LBBT.step);
+      tf.burstCooldown = num(nv(t.burstCooldown, LBCD.default), LBCD.min, LBCD.max, LBCD.step);
+      r = mk('div', { className: 'row' }); r.appendChild(field('Shield granted to touching structures', tf.shield)); r.appendChild(field('Dust burst radius (cells, 0 = off)', tf.burst)); box.appendChild(r);
+      r = mk('div', { className: 'row' }); r.appendChild(field('Burst damage', tf.burstDamage)); r.appendChild(field('Burst bleed HP/s', tf.burstBleed)); box.appendChild(r);
+      r = mk('div', { className: 'row' }); r.appendChild(field('Burst bleed lasts (ms)', tf.burstBleedTime)); r.appendChild(field('Burst cooldown (ms)', tf.burstCooldown)); box.appendChild(r);
+
+      const LFI = lm('filter', { min: 0, max: 1, step: 0.05, default: 0 });
+      const LFT = lm('filterTime', { min: 0, max: 8000, step: 250, default: 0 });
+      tf.filter = num(nv(t.filter, LFI.default), LFI.min, LFI.max, LFI.step);
+      tf.filterTime = num(nv(t.filterTime, LFT.default), LFT.min, LFT.max, LFT.step);
+      r = mk('div', { className: 'row' }); r.appendChild(field('Filter: extra damage taken (0..1)', tf.filter)); r.appendChild(field('Filter lasts (ms)', tf.filterTime)); box.appendChild(r);
+
       const blockOnly = mk('div');
       blockOnly.appendChild(field('Block HP', tf.hp));
       tf.pass = {};
@@ -965,6 +988,14 @@ window.EL = window.EL || {};
       tile.bleedTime = clamp(tf.bleedTime, Object.assign({ min: 0, max: 8000 }, L.bleedTime || {}), 3000);
       tile.bleedStacks = clamp(tf.bleedStacks, Object.assign({ min: 1, max: 10 }, L.bleedStacks || {}), 3);
       tile.bleedEvery = clamp(tf.bleedEvery, Object.assign({ min: 250, max: 4000 }, L.bleedEvery || {}), 1000);
+      tile.shield = clamp(tf.shield, Object.assign({ min: 0, max: 300 }, L.shield || {}), 0);
+      tile.burst = Math.round(clamp(tf.burst, Object.assign({ min: 0, max: 3 }, L.burst || {}), 0));
+      tile.burstDamage = clamp(tf.burstDamage, Object.assign({ min: 0, max: 50 }, L.burstDamage || {}), 0);
+      tile.burstBleed = clamp(tf.burstBleed, Object.assign({ min: 0, max: 20 }, L.burstBleed || {}), 0);
+      tile.burstBleedTime = clamp(tf.burstBleedTime, Object.assign({ min: 0, max: 8000 }, L.burstBleedTime || {}), 0);
+      tile.burstCooldown = clamp(tf.burstCooldown, Object.assign({ min: 250, max: 5000 }, L.burstCooldown || {}), 1200);
+      tile.filter = clamp(tf.filter, Object.assign({ min: 0, max: 1 }, L.filter || {}), 0);
+      tile.filterTime = clamp(tf.filterTime, Object.assign({ min: 0, max: 8000 }, L.filterTime || {}), 0);
       tile.confuseTime = clamp(tf.confuseTime, Object.assign({ min: 0, max: 4000 }, L.confuseTime || {}), 0);
       tile.lure = Math.round(clamp(tf.lure, Object.assign({ min: 0, max: 4 }, L.lure || {}), 0));
       tile.blind = clamp(tf.blind, LB, 0); tile.blindFlyers = tf.blindFlyers.checked;

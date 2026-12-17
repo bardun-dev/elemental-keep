@@ -200,6 +200,7 @@ EL.RaidScene = class extends Phaser.Scene {
     for (const b of s.structures) {
       const top = b.y - b.size * EL.TILE / 2;
       if (b.hp < b.maxHp) bar(b.x, top - 2, b.kind === 'core' ? 80 : 36, b.hp / b.maxHp, 0xff6a5a);
+      if (b.maxShield > 0 && !b.dead) bar(b.x, top - 9, b.kind === 'core' ? 80 : 36, (b.shield || 0) / b.maxShield, 0x8fd8ff);   // v40 shields
     }
     for (const e of s.minions) {
       if (e.hp < e.maxHp) bar(e.x, e.y - e.size - (e.flying ? 30 : 12), 26, e.hp / e.maxHp, 0x5fe08a);

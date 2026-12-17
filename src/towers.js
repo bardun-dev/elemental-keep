@@ -14,6 +14,8 @@ EL.Towers = {
       rate: Math.max(50, d.rate || 1000),
       burn: d.burn || 0,
       bleed: d.bleed || 0,
+      filter: d.filter || 0,
+      filterTime: d.filterTime || 0,
       confuse: d.confuse || 0,
       confuseTime: d.confuseTime || 0,
       beam: d.inert ? 0 : (d.beam || 0),
@@ -31,6 +33,7 @@ EL.Towers = {
       if (Phaser.Math.Distance.Between(b.x, b.y, e.x, e.y) > st.range) continue;
       any = true;
       const m = EL.matchup ? EL.matchup(b.form.element, e.element) : 1;
+      if (st.filter > 0) EL.Combat.filter(scene, e, st.filter, st.filterTime);
       EL.Minions.damage(scene, e, st.aura * dt / 1000 * m, true);
       if (st.auraBlind > 0 && EL.Minions.blind) EL.Minions.blind(scene, e, st.auraBlind);
     }
@@ -76,6 +79,7 @@ EL.Towers = {
     b.beamTarget = t;
     if (!t) { this.beamLine(scene, b, null); return; }
     const m = EL.matchup ? EL.matchup(f.element, t.element) : 1;
+    if (st.filter > 0) EL.Combat.filter(scene, t, st.filter, st.filterTime);
     EL.Minions.damage(scene, t, st.beam * dt / 1000 * m * (t.flying ? (f.airBonus || 1) : 1), true);
     this.beamLine(scene, b, t);
   },
@@ -210,6 +214,7 @@ EL.Towers = {
       slow: d.slow || 0, slowTime: d.slowTime || 0,
       burn: st.burn || 0, burnTime: d.burnTime || 0,
       bleed: st.bleed || 0, bleedTime: d.bleedTime || 0, bleedStacks: d.bleedStacks || 1,
+      filter: st.filter || 0, filterTime: st.filterTime || 0,
       chain: d.chain || 0, chainRange: d.chainRange || 0,
       confuse: st.confuse || 0, confuseTime: st.confuseTime || 0,
       push: d.push || 0, pushDir: d.pushDir || 'away', sx: b.x, sy: b.y

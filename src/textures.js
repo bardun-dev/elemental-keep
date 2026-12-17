@@ -915,6 +915,27 @@ window.EL = window.EL || {};
       g.fillStyle(0x6a4020, 1); g.fillRect(9, 14, 2, 3); g.fillRect(16, 14, 2, 3);           // feet
     });
 
+    // v40 Pebble Swarm (Gravel minion): one pebble, the swarm is 4 of them
+    make(scene, 'enemy_pebbles', 14, 14, g => {
+      g.fillStyle(0x000000, 0.2); g.fillEllipse(7, 12.5, 10, 2.4);
+      g.fillStyle(0x4a4038, 1); g.fillCircle(7, 7, 6);
+      g.fillStyle(0x8a7a6a, 1); g.fillCircle(7, 6.6, 5);
+      g.fillStyle(0xb0a090, 1); g.fillCircle(5, 4.6, 1.8);
+      g.fillStyle(0xffffff, 1); g.fillCircle(8.6, 6.4, 1.9);
+      g.fillStyle(0x1a1410, 1); g.fillCircle(9, 6.6, 1);
+      g.lineStyle(1, 0x4a4038, 1); g.lineBetween(6, 10, 9, 10);
+    });
+    // v40 Regolith dust puff, about 3 cells wide at scale 1
+    make(scene, 'fx_dust', 144, 144, g => {
+      g.fillStyle(0x9a8cb4, 0.22); g.fillCircle(72, 72, 70);
+      g.fillStyle(0xb8a8d8, 0.3); g.fillCircle(72, 72, 52);
+      [[50, 62, 24], [92, 60, 26], [62, 94, 24], [96, 92, 22], [72, 74, 28]].forEach(p => {
+        g.fillStyle(0xcfc4e4, 0.35); g.fillCircle(p[0], p[1], p[2]);
+      });
+      g.fillStyle(0xe8e0f4, 0.5);
+      [[40, 48], [102, 44], [112, 86], [34, 94], [72, 28], [74, 118]].forEach(p => g.fillCircle(p[0], p[1], 5));
+    });
+
     // --- projectiles and effects -------------------------------------------
     const orb = (key, col, r) => make(scene, key, r * 2 + 4, r * 2 + 4, g => {
       g.fillStyle(col, 0.35); g.fillCircle(r + 2, r + 2, r + 2);
@@ -1252,7 +1273,61 @@ window.EL = window.EL || {};
       g.fillStyle(0xffa6c6, 1); g.fillCircle(22.5, 2, 1.2);
       g.fillStyle(0xffe35a, 1); g.fillCircle(24, 3, 1.2);
     });
-    if (id !== 'sand' && id !== 'mirage' && id !== 'vertigo' && id !== 'cactus') redo('tower_' + id, T, T, g => {
+    if (id === 'coal') redo('tower_coal', T, T, g => {
+      plinth(g, col);
+      g.fillStyle(0x2a2220, 1); g.fillRoundedRect(13, 13, 22, 16, 3);          // charred body
+      g.fillStyle(0x3d2f2a, 1); g.fillRect(15, 13, 6, 16);
+      g.fillStyle(0xff7a1a, 1); g.fillRect(17, 25, 14, 2);                     // glowing seam
+      g.fillStyle(0xff7a1a, 0.35); g.fillCircle(24, 8, 11);                    // ember glow
+      g.fillStyle(0x15110f, 1); g.fillTriangle(10, 16, 38, 16, 24, 0);         // coal crown
+      g.fillStyle(0x2f2724, 1); g.fillCircle(17, 8, 5); g.fillCircle(31, 9, 5); g.fillCircle(24, 5, 6);
+      g.fillStyle(0x15110f, 1); g.fillCircle(24, 10, 5);
+      g.fillStyle(0xff5a10, 1); g.fillCircle(21, 6, 1.6); g.fillCircle(28, 9, 1.8); g.fillCircle(17, 10, 1.3); g.fillCircle(25, 12, 1.4);
+      g.fillStyle(0xffc04a, 1); g.fillCircle(21, 6, 0.8); g.fillCircle(28, 9, 0.9);
+      g.fillStyle(0xffa030, 1); g.fillRect(8, 3, 1.5, 1.5); g.fillRect(39, 6, 1.5, 1.5); g.fillRect(13, 0, 1.5, 1.5);   // embers
+      g.fillStyle(0x15110f, 1); g.fillCircle(24, 21, 5);
+      g.fillStyle(0xff7a1a, 1); g.fillCircle(24, 21, 3); g.fillStyle(0xffd070, 1); g.fillCircle(23.5, 20.5, 1.3);
+    });
+    if (id === 'stone') redo('tower_stone', T, T, g => {
+      plinth(g, col);
+      g.fillStyle(0x3c3f48, 1); g.fillRoundedRect(9, 11, 30, 19, 2);           // massive carved blocks
+      g.fillStyle(0x8c909c, 1); g.fillRect(10, 12, 28, 8); g.fillStyle(0x777b87, 1); g.fillRect(10, 21, 28, 8);
+      g.fillStyle(0x3c3f48, 1); g.fillRect(10, 20, 28, 1.5); g.fillRect(22, 12, 1.5, 8); g.fillRect(16, 21, 1.5, 8); g.fillRect(30, 21, 1.5, 8);
+      g.fillStyle(0xb4b8c4, 1); g.fillRect(11, 12, 10, 1.5); g.fillRect(24, 12, 13, 1.5);
+      g.fillStyle(0x3c3f48, 1); g.fillRect(8, 5, 32, 7);                       // heavy capstone
+      g.fillStyle(0xa2a6b2, 1); g.fillRect(9, 6, 30, 4);
+      g.fillStyle(0x3c3f48, 1); g.fillRect(9, 1, 8, 5); g.fillRect(20, 1, 8, 5); g.fillRect(31, 1, 8, 5);   // crenels
+      g.fillStyle(0x8c909c, 1); g.fillRect(10, 2, 6, 3); g.fillRect(21, 2, 6, 3); g.fillRect(32, 2, 6, 3);
+      g.fillStyle(0x23252b, 1); g.fillRoundedRect(20, 14, 8, 8, 2);            // rune slot
+      g.fillStyle(0x8ac8f0, 0.9); g.fillRect(23.2, 15, 1.6, 6); g.fillRect(21.5, 17.2, 5, 1.6);
+    });
+    if (id === 'regolith') redo('tower_regolith', T, T, g => {
+      plinth(g, col);
+      g.fillStyle(0x4a4658, 1); g.fillRoundedRect(14, 16, 20, 12, 3);
+      g.fillStyle(0x6a6578, 1); g.fillRect(16, 16, 6, 12);
+      g.fillStyle(0xb8a8d8, 0.2); g.fillCircle(24, 10, 15);                    // dust haze
+      for (let r = 0; r < 3; r++) {
+        const rad = 4 + r * 3.5;
+        g.lineStyle(2 - r * 0.3, r === 1 ? 0xcfc4e4 : 0x9a8cb4, 0.9 - r * 0.15);
+        g.beginPath(); g.arc(24, 10, rad, r * 1.1, r * 1.1 + 4.2); g.strokePath();
+        g.fillStyle(0xd8cee8, 0.9); g.fillCircle(24 + Math.cos(r * 1.1 + 4.4) * rad, 10 + Math.sin(r * 1.1 + 4.4) * rad, 1.5);
+      }
+      g.fillStyle(0x7a6e94, 1); g.fillCircle(24, 10, 3); g.fillStyle(0xe8e0f4, 1); g.fillCircle(23, 9, 1.2);
+      g.fillStyle(0x9a8cb4, 0.8); g.fillCircle(11, 22, 2); g.fillCircle(38, 24, 2.4); g.fillCircle(8, 12, 1.4);
+    });
+    if (id === 'purifier') redo('tower_purifier', T, T, g => {
+      plinth(g, col);
+      g.fillStyle(0x6d717c, 1); g.fillRoundedRect(12, 20, 24, 9, 2);           // gravel bed
+      g.fillStyle(0x9a9ea9, 1); [[15, 25], [20, 26], [25, 25], [30, 26], [33, 24]].forEach(p => g.fillCircle(p[0], p[1], 2.4));
+      g.fillStyle(0x4a6a80, 1); g.fillRoundedRect(14, 5, 20, 17, 4);           // filter tank
+      g.fillStyle(0xbfeaff, 0.9); g.fillRoundedRect(16, 7, 16, 13, 3);
+      g.fillStyle(0x3fa9f5, 1); g.fillRoundedRect(16, 11, 16, 9, 3);
+      g.fillStyle(0xffffff, 0.8); g.fillRect(18, 8, 3, 10); g.fillCircle(27, 14, 1.2); g.fillCircle(24, 17, 1);
+      g.fillStyle(0x4a6a80, 1); g.fillRect(21, 1, 6, 5);                       // spout
+      g.fillStyle(0x7ad4ff, 1); g.fillTriangle(24, 28, 21.5, 33, 26.5, 33); g.fillCircle(24, 33, 2.5);   // drip
+      g.fillStyle(0xffffff, 0.9); g.fillCircle(23, 32.5, 0.8);
+    });
+    if (id !== 'sand' && id !== 'mirage' && id !== 'vertigo' && id !== 'cactus' && id !== 'purifier' && id !== 'coal' && id !== 'stone' && id !== 'regolith') redo('tower_' + id, T, T, g => {
       plinth(g, col);
       g.fillStyle(0x6d7284, 1); g.fillRoundedRect(14, 12, 20, 16, 3);
       g.fillStyle(0x8a90a3, 1); g.fillRect(16, 12, 6, 16);
@@ -1276,6 +1351,35 @@ window.EL = window.EL || {};
         g.fillStyle(0x1f6a3a, 1); g.fillTriangle(1, 13, 5, 7, 7, 9); g.fillTriangle(5, 7, 13, 1, 7, 9);
         g.fillStyle(0xfff6d0, 1); g.fillTriangle(3.5, 10, 6, 7.5, 7, 9); g.fillTriangle(6, 7.5, 12.5, 1.5, 7.2, 8.8);
         g.fillStyle(0x6cc86a, 1); g.fillCircle(3, 11, 1.4);
+        return;
+      }
+      if (id === 'coal') {                                                     // burning lump
+        g.fillStyle(0xff7a1a, 0.35); g.fillCircle(7, 7, 7);
+        g.fillStyle(0x15110f, 1); g.fillTriangle(2, 8, 6, 1.5, 12, 6); g.fillTriangle(2, 8, 12, 6, 8, 12.5); g.fillCircle(7, 7, 4.5);
+        g.fillStyle(0x3d2f2a, 1); g.fillCircle(5.5, 5.5, 2);
+        g.fillStyle(0xff5a10, 1); g.fillCircle(8.5, 8, 2); g.fillCircle(4.5, 9, 1.2);
+        g.fillStyle(0xffd070, 1); g.fillCircle(8.5, 8, 0.9);
+        return;
+      }
+      if (id === 'stone') {                                                    // boulder
+        g.fillStyle(0x8c909c, 0.3); g.fillCircle(7, 7, 7);
+        g.fillStyle(0x2e3036, 1); g.fillTriangle(1, 8, 4, 2, 10, 1); g.fillTriangle(10, 1, 13.5, 7, 9, 13); g.fillTriangle(1, 8, 9, 13, 4, 12.5); g.fillCircle(7, 7, 6);
+        g.fillStyle(0x8c909c, 1); g.fillCircle(7, 7, 5);
+        g.fillStyle(0xb4b8c4, 1); g.fillCircle(5.5, 5.5, 2.2);
+        g.lineStyle(1, 0x4a4d55, 1); g.lineBetween(8, 4, 9.5, 9);
+        return;
+      }
+      if (id === 'purifier') {                                                 // clean droplet
+        g.fillStyle(0x7ad4ff, 0.3); g.fillCircle(7, 7, 7);
+        g.fillStyle(0x3fa9f5, 1); g.fillCircle(7, 8.5, 4.2); g.fillTriangle(3, 7.5, 11, 7.5, 7, 1);
+        g.fillStyle(0xbfeaff, 1); g.fillCircle(7, 8.5, 2.8);
+        g.fillStyle(0xffffff, 1); g.fillCircle(5.8, 7.5, 1.1);
+        g.lineStyle(1, 0xffffff, 0.9); g.strokeCircle(7, 8, 5.8);
+        return;
+      }
+      if (id === 'regolith') {                                                 // tiny dust mote
+        g.fillStyle(0xb8a8d8, 0.3); g.fillCircle(7, 7, 4);
+        g.fillStyle(0xd8cee8, 0.9); g.fillCircle(7, 7, 1.6);
         return;
       }
       g.fillStyle(col, 0.35); g.fillCircle(7, 7, 7);
@@ -1407,6 +1511,51 @@ window.EL = window.EL || {};
           .forEach(p => { g.fillTriangle(p[0] - 1, p[1], p[0] + 1, p[1], p[0], p[1] - 3.2); });
         g.fillStyle(0xff6aa0, 1); g.fillCircle(24, 9, 2.6);                    // flower
         g.fillStyle(0xffe35a, 1); g.fillCircle(24, 9, 1.1);
+      });
+      return;
+    }
+    if (id === 'stone') {
+      redo(tkey, T, T, g => {
+        g.fillStyle(0x23252b, 1); g.fillRoundedRect(0, 1, 48, 46, 5);
+        g.fillStyle(0x5a5e6a, 1); g.fillRoundedRect(2, 3, 44, 42, 4);
+        g.fillStyle(0x9a9eaa, 1); g.fillRoundedRect(4, 5, 40, 17, 3);             // upper course
+        g.fillStyle(0x82868f, 1); g.fillRoundedRect(4, 25, 19, 18, 3); g.fillRoundedRect(25, 25, 19, 18, 3);
+        g.fillStyle(0xc4c8d4, 0.8); g.fillRect(6, 6, 36, 2); g.fillRect(6, 26, 15, 2); g.fillRect(27, 26, 15, 2);
+        g.lineStyle(1, 0x3a3d45, 0.8); g.lineBetween(14, 10, 18, 17); g.lineBetween(33, 31, 36, 38);
+        g.lineStyle(2, 0x8ac8f0, 0.45); g.strokeRoundedRect(3, 4, 42, 40, 5);     // faint shield glint
+        g.fillStyle(0xd8f0ff, 0.8); g.fillRect(37, 8, 1.4, 6); g.fillRect(34.8, 10.2, 5.8, 1.4);
+      });
+      return;
+    }
+    if (id === 'purifier') {
+      redo(tkey, T, T, g => {
+        g.fillStyle(0x33353b, 1); g.fillRoundedRect(1, 2, 46, 44, 10);
+        g.fillStyle(0x6d717c, 1); g.fillRoundedRect(3, 4, 42, 40, 8);
+        [[9, 10], [18, 8], [30, 9], [40, 12], [8, 36], [20, 40], [32, 38], [40, 34]].forEach((p, i) => {
+          g.fillStyle(i % 2 ? 0xa7abb6 : 0x8f939e, 1); g.fillCircle(p[0], p[1], 4.5);
+        });
+        g.fillStyle(0x2f8fd8, 1); g.fillRoundedRect(4, 17, 40, 14, 6);          // clean water channel
+        g.fillStyle(0x62c8f2, 1); g.fillRoundedRect(5, 18, 38, 10, 5);
+        g.lineStyle(1.5, 0xbfeaff, 0.9);
+        g.beginPath(); g.moveTo(6, 22); g.lineTo(12, 20); g.lineTo(18, 22); g.lineTo(24, 20); g.lineTo(30, 22); g.lineTo(36, 20); g.lineTo(42, 22); g.strokePath();
+        g.fillStyle(0xffffff, 0.9); g.fillCircle(14, 25, 1.6); g.fillCircle(27, 24, 1.3); g.fillCircle(36, 26, 1.7); g.fillCircle(21, 26, 1);
+      });
+      return;
+    }
+    if (id === 'regolith') {
+      redo(tkey, T, T, g => {
+        g.fillStyle(0x4a4658, 1); g.fillRoundedRect(1, 2, 46, 44, 12);
+        g.fillStyle(0x6a6578, 1); g.fillRoundedRect(3, 4, 42, 40, 10);
+        g.fillStyle(0x8a8498, 1); g.fillRoundedRect(5, 6, 38, 34, 9);
+        [[14, 15, 6], [32, 12, 4.5], [34, 30, 7], [16, 33, 5], [24, 24, 3]].forEach(c => {
+          g.fillStyle(0x3e3a4c, 1); g.fillCircle(c[0], c[1], c[2]);               // craters
+          g.fillStyle(0x6a6578, 1); g.fillCircle(c[0] + 0.8, c[1] + 0.8, c[2] - 1.3);
+          g.lineStyle(1, 0xb8b0cc, 0.8); g.beginPath(); g.arc(c[0], c[1], c[2], 3.4, 5.6); g.strokePath();
+        });
+        for (let i = 0; i < 26; i++) {
+          g.fillStyle(i % 3 ? 0xb8b0cc : 0x6a6080, 0.85);
+          g.fillRect(7 + (i * 13) % 35, 8 + (i * 17) % 31, 1.4, 1.4);             // fine grains
+        }
       });
       return;
     }

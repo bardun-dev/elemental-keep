@@ -369,8 +369,35 @@ EL.Minions = {
     return null;   // path finished: close in straight on the target
   },
 
+  // Filtered: takes +amt extra damage for ms; refreshes the timer, keeps the higher amount.
+  filter(scene, e, amt, ms) {
+    if (!e || e.dead || !(amt > 0) || !(ms > 0)) return;
+    e.filterAmt = e.filterT > 0 ? Math.max(e.filterAmt || 0, amt) : amt;
+    e.filterT = Math.max(e.filterT || 0, ms);
+  },
+
+  dustBurst(scene, td, tc) {
+    const cx = EL.GRID_X + (tc.c + 0.5) * EL.TILE, cy = EL.GRID_Y + (tc.r + 0.5) * EL.TILE;
+    const reach = (td.burst + 0.5) * EL.TILE;
+    for (const m of scene.state.minions.slice()) {
+      if (m.dead || m.flying || Math.hypot(m.x - cx, m.y - cy) > reach) continue;
+      if (td.burstDamage > 0) this.damage(scene, m, td.burstDamage, true);
+      if (m.dead || !(td.burstBleed > 0)) continue;
+      m.bleedCap = Math.max(m.bleedT > 0 ? (m.bleedCap || 0) : 0, 1);
+      m.bleedStacks = 1;
+      m.bleedDps = Math.max(m.bleedT > 0 ? m.bleedDps || 0 : 0, td.burstBleed);
+      m.bleedT = td.burstBleedTime || 3000;
+      m.bleedMul = 1;
+    }
+    if (scene.textures && scene.textures.exists('fx_dust')) {
+      const p = scene.add.image(cx, cy, 'fx_dust').setDepth(cy + 3000).setAlpha(0.8).setScale(0.6);
+      scene.tweens.add({ targets: p, alpha: 0, scale: 0.6 + td.burst * 0.9, duration: 500, onComplete: () => p.destroy() });
+    }
+  },
+
   update(scene, dt) {
     const s = scene.state;
+    if (s.burstCd) for (const k in s.burstCd) if ((s.burstCd[k] -= dt) <= 0) delete s.burstCd[k];
     this._budget = (EL.PATHING && EL.PATHING.maxSearchesPerFrame) || 4;
     for (const e of s.minions) {
       if (e.dead) continue;
@@ -449,6 +476,36 @@ EL.Minions = {
           }
         }
       }
+      // dust burst: a walker stepping onto a burst tile (off cooldown) hits every walker nearby
+      let burstKey = null;
+      if (tcell && !e.flying && !dead && !e.dead && EL.Elements && EL.Elements.terrainAt) {
+        const ter = EL.Elements.terrainAt(scene, tcell.c, tcell.r);
+        const td = ter && this.up(ter) ? this.tileDef(ter) : null;
+        if (td && td.burst > 0) {
+          burstKey = tcell.c + ',' + tcell.r;
+          if (e.burstOn !== burstKey) {
+            if (!s.burstCd) s.burstCd = {};
+            if (!(s.burstCd[burstKey] > 0)) {
+              s.burstCd[burstKey] = td.burstCooldown || 1000;
+              this.dustBurst(scene, td, tcell);
+              if (e.dead) continue;
+            }
+          }
+        }
+      }
+      e.burstOn = burstKey;
+      // filter tiles: applied when a walker enters the tile
+      let filtKey = null;
+      if (tcell && !e.flying && !e.dead && EL.Elements && EL.Elements.terrainAt) {
+        const ter = EL.Elements.terrainAt(scene, tcell.c, tcell.r);
+        const td = ter && this.up(ter) ? this.tileDef(ter) : null;
+        if (td && td.filter > 0) {
+          filtKey = tcell.c + ',' + tcell.r;
+          if (e.filterOn !== filtKey) this.filter(scene, e, td.filter, td.filterTime || 3000);
+        }
+      }
+      e.filterOn = filtKey;
+      if (e.filterT > 0) { e.filterT -= dt; if (e.filterT <= 0) { e.filterT = 0; e.filterAmt = 0; } }
       if (dead || e.dead) continue;
       e.blindSeen = e.blindNow || null; e.blindNow = null;
       if (!onBleed) e.tileBleedAcc = null;
@@ -576,6 +633,7 @@ EL.Minions = {
       else if (e.slowT > 0) e.sprite.setTint(0x8fd0ff);
       else if (e.bleedT > 0) e.sprite.setTint(0xc0392b);
       else if (e.burnT > 0 || onFire) e.sprite.setTint(0xffb27a);
+      else if (e.filterT > 0) e.sprite.setTint(0xbff4ff);
       else e.sprite.clearTint();
     }
     s.minions = s.minions.filter(e => !e.dead);
@@ -583,6 +641,7 @@ EL.Minions = {
 
   damage(scene, e, amount, quiet) {
     if (e.dead) return;
+    if (e.filterT > 0) amount *= 1 + (e.filterAmt || 0);
     e.hp -= amount;
     if (!quiet) e.flashT = 70;
     if (e.hp <= 0) this.kill(scene, e);

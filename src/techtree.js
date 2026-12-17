@@ -37,7 +37,9 @@ EL.Tech = (function () {
     push: { min: 0, max: 120, step: 5, default: 0 },
     beam: { min: 0, max: 200, step: 1, default: 0 },
     confuse: { min: 0, max: 1, step: 0.05, default: 0 },
-    confuseTime: { min: 0, max: 4000, step: 250, default: 0 }
+    confuseTime: { min: 0, max: 4000, step: 250, default: 0 },
+    filter: { min: 0, max: 1, step: 0.05, default: 0 },
+    filterTime: { min: 0, max: 8000, step: 250, default: 0 }
   };
   const RETIRED = ['magma', 'storm', 'stream'];   // built-ins that no longer exist; stale saved copies are dropped
   const BASE_STORAGE_KEY ='elemental-keep-basestats-v1';
@@ -91,7 +93,15 @@ EL.Tech = (function () {
     bleedStacks: { min: 1, max: 10, step: 1, default: 1 },
     bleedEvery: { min: 250, max: 4000, step: 250, default: 1000 },
     confuseTime: { min: 0, max: 4000, step: 250, default: 0 },
-    lure: { min: 0, max: 4, step: 1, default: 0 }
+    lure: { min: 0, max: 4, step: 1, default: 0 },
+    shield: { min: 0, max: 300, step: 5, default: 0 },
+    burst: { min: 0, max: 3, step: 1, default: 0 },
+    burstDamage: { min: 0, max: 50, step: 1, default: 0 },
+    burstBleed: { min: 0, max: 20, step: 1, default: 0 },
+    burstBleedTime: { min: 0, max: 8000, step: 250, default: 0 },
+    burstCooldown: { min: 250, max: 5000, step: 250, default: 1000 },
+    filter: { min: 0, max: 1, step: 0.05, default: 0 },
+    filterTime: { min: 0, max: 8000, step: 250, default: 0 }
   };
   function tlim(k) {
     const L = EL.TECH_TILE_LIMITS && EL.TECH_TILE_LIMITS[k];
@@ -295,6 +305,14 @@ EL.Tech = (function () {
       bleedEvery: tclamp('bleedEvery', t.bleedEvery),
       confuseTime: tclamp('confuseTime', t.confuseTime),
       lure: tclamp('lure', t.lure),
+      shield: kind === 'block' ? tclamp('shield', t.shield) : 0,
+      burst: kind === 'terrain' ? tclamp('burst', t.burst) : 0,
+      burstDamage: tclamp('burstDamage', t.burstDamage),
+      burstBleed: tclamp('burstBleed', t.burstBleed),
+      burstBleedTime: tclamp('burstBleedTime', t.burstBleedTime),
+      burstCooldown: tclamp('burstCooldown', t.burstCooldown),
+      filter: tclamp('filter', t.filter),
+      filterTime: tclamp('filterTime', t.filterTime),
       flow: !!t.flow
     };
     return out;
@@ -421,7 +439,7 @@ EL.Tech = (function () {
       if (tl.pushDir !== undefined && pushDirs().indexOf(tl.pushDir) < 0) return 'Bad tile pushDir';
       if (tl.summonOnly !== undefined && (typeof tl.summonOnly !== 'string' || !/^[a-z0-9_]*$/.test(tl.summonOnly.trim().toLowerCase()))) return 'tile summonOnly must be a minion id';
       if (tl.discountFor !== undefined && !discountForOk(tl.discountFor, map)) return 'tile discountFor must be an element id or a list of them';
-      for (const k of ['power', 'dps', 'slow', 'hp', 'push', 'blind', 'blindChance', 'discount', 'discountRadius', 'area', 'thorns', 'energy', 'heal', 'summon', 'bleed', 'bleedTime', 'bleedStacks', 'bleedEvery', 'confuseTime', 'lure']) {
+      for (const k of ['power', 'dps', 'slow', 'hp', 'push', 'blind', 'blindChance', 'discount', 'discountRadius', 'area', 'thorns', 'energy', 'heal', 'summon', 'bleed', 'bleedTime', 'bleedStacks', 'bleedEvery', 'confuseTime', 'lure', 'shield', 'burst', 'burstDamage', 'burstBleed', 'burstBleedTime', 'burstCooldown', 'filter', 'filterTime']) {
         const v = tl[k], l = tlim(k);
         if (v === undefined) continue;
         if (typeof v !== 'number' || !isFinite(v) || v < l.min || v > l.max) return 'tile ' + k + ' must be ' + l.min + '-' + l.max;
@@ -551,7 +569,7 @@ EL.Tech = (function () {
     return JSON.stringify(v);
   }
   const same = (a, b) => stable(a) === stable(b);
-  const TILE_NUM = ['power', 'dps', 'slow', 'hp', 'push', 'blind', 'blindChance', 'discount', 'discountRadius', 'area', 'thorns', 'energy', 'heal', 'summon', 'bleed', 'bleedTime', 'bleedStacks', 'bleedEvery', 'confuseTime', 'lure'];
+  const TILE_NUM = ['power', 'dps', 'slow', 'hp', 'push', 'blind', 'blindChance', 'discount', 'discountRadius', 'area', 'thorns', 'energy', 'heal', 'summon', 'bleed', 'bleedTime', 'bleedStacks', 'bleedEvery', 'confuseTime', 'lure', 'shield', 'burst', 'burstDamage', 'burstBleed', 'burstBleedTime', 'burstCooldown', 'filter', 'filterTime'];
   const TILE_MAPS = ['dpsMult', 'slowMult', 'resist'];
   const TILE_BOOL = ['dpsFlyers', 'slowFlyers', 'blindFlyers', 'blocksFlyers', 'discountTiles', 'flow'];
 
@@ -592,6 +610,7 @@ EL.Tech = (function () {
     if (t[k] !== undefined) return t[k];
     if (k === 'pushDir') return 'away';
     if (k === 'summonOnly') return '';
+    if (k === 'burstCooldown') return 1000;
     if (k === 'pushFlyers') return true;
     if (k === 'discountFor') return 'water';
     if (k === 'passBy') return [];
@@ -838,7 +857,8 @@ EL.Tech = (function () {
       if (tile.discountRadius === undefined) tile.discountRadius = 0;
       tile.discountFor = discountForId(tile.discountFor);
       tile.discountTiles = !!tile.discountTiles;
-      for (const k of ['area', 'thorns', 'energy', 'heal', 'summon', 'bleed', 'bleedTime', 'confuseTime', 'lure']) if (tile[k] === undefined) tile[k] = 0;
+      for (const k of ['area', 'thorns', 'energy', 'heal', 'summon', 'bleed', 'bleedTime', 'confuseTime', 'lure', 'shield', 'burst', 'burstDamage', 'burstBleed', 'burstBleedTime', 'filter', 'filterTime']) if (tile[k] === undefined) tile[k] = 0;
+      if (tile.burstCooldown === undefined) tile.burstCooldown = 1000;
       if (tile.bleedStacks === undefined) tile.bleedStacks = 1;
       if (tile.bleedEvery === undefined) tile.bleedEvery = 1000;
       tile.flow = !!tile.flow;

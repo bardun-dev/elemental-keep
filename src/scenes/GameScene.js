@@ -322,6 +322,8 @@ EL.GameScene = class extends Phaser.Scene {
     for (const b of s.structures) {
       const top = b.y - b.size * EL.TILE / 2;
       if (b.hp < b.maxHp && b.kind !== 'core') bar(b.x, top - 2, 36, b.hp / b.maxHp, 0x5fe08a);
+      // v40: Stone shields - light-blue bar above the HP bar (the Core included).
+      if (b.maxShield > 0 && !b.dead) bar(b.x, top - 9, b.kind === 'core' ? 80 : 36, (b.shield || 0) / b.maxShield, 0x8fd8ff);
       const py = b.y + b.size * EL.TILE / 2 - 6;
       for (let i = 1; i < b.level; i++) { g.fillStyle(0xffd34d, 1); g.fillCircle(b.x - 4 * b.level + i * 8, py, 3); }
     }

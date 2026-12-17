@@ -747,6 +747,66 @@ All tile-only (`tower: null`), all unlock 0.
   (balance-designer). Added to the defence energy (home) **and** to the raid attack energy (lead, RaidScene).
 - Lodge screen shows the bonus ("Energy 100 + 6 from Grass/Wheat").
 
+## v40: Gravel Core, Gravel recipes, Pebble Swarm, Gravel research (user's requests, 2026-12-17)
+- **Gravel Core**: already a level 4 type (Sand Core + Earth; Gravel = Sand + Earth). Tier 4 recipes below need it.
+
+### Recipes (base-builder data in custom-elements.js; numbers below, base-builder may tune within ±15% after
+comparing with the other tier 4 towers/tiles — say so)
+| id | Recipe | Tower | Tile |
+|---|---|---|---|
+| `coal` Coal | Gravel + Fire | ~average tier 4 tower: solid hits + a **small** burn (burn ≈ 20–25% of its damage per second), ground + air | none (tower only) |
+| `stone` Stone | Gravel + Earth | heavy: damage ~70, rate ~2400 ms, range ~170, ground only | block, hp 350, **`shield` 60** |
+| `regolith` Regolith | Gravel + Aether | a permanent dust cloud: `aura` ~6 dps, range ~150 (wider than Sand's 95), hits ground and air, tiny/no projectile | terrain, **dust burst** (see below) |
+| `purifier` Water Purifier | Gravel + Water | weak water shots (damage ~6, rate ~700, range ~160, hits air) that **filter** the target: `filter` 0.25, `filterTime` 3000 | terrain "Water Purifier": walkers crossing it are **filtered** (`filter` 0.25, `filterTime` 4000), tile power ~18 |
+
+### Filtered minions (user chose "Filter that strips armour", 2026-12-17)
+- A filtered minion takes **+`filter`** extra damage from everything (towers, burn, bleed, auras, beams, tiles,
+  thorns, bursts) while `filterT > 0`: `EL.Minions.damage` multiplies the amount by `1 + e.filterAmt`
+  (enemy-engineer). New applications refresh the timer and keep the higher amount. Filtered minions get a light
+  cyan tint while it lasts (enemy-engineer).
+- Tile fields `filter` (0–1, step 0.05) and `filterTime` (ms): applied to walkers each time they enter the tile
+  (enemy-engineer). Tower fields `filter`, `filterTime`: applied on every hit, chain/splash targets included
+  (combat-engineer, `combat.js`). Limits in `EL.TECH_TILE_LIMITS` and `EL.TECH_LIMITS` (balance-designer:
+  filter 0–1 step 0.05 default 0; filterTime 0–8000 step 250 default 0). Dev Mode fields (ui-engineer), techtree
+  keeps them (base-builder). HUD tower stats show "Filters +25% for 3 s" (ui-engineer).
+- Art (art-director): `tower_purifier`, `proj_purifier`, `tile_purifier`.
+
+### Shields (new; base-builder `structures.js`; lead draws the bar)
+- Tile field **`shield`** (block tiles): every living Stone grants `shield` to each **structure** whose footprint
+  touches it edge-to-edge (4-neighbour), the Core included; blocks and terrain don't get shields.
+  A structure's `maxShield` = sum over its touching Stones; recomputed when tiles/structures are placed, moved,
+  removed, wrecked or destroyed (`EL.Structures.refreshShields(scene)`). Works at home and in raid bases.
+- `EL.Structures.damage(scene, b, amount)`: if `b.shield > 0`, the shield takes the hit first
+  (× `EL.Research.value(scene,'shieldDamageMult',1)`), the rest goes to HP.
+- Shields refill to `maxShield` at the start of every build phase and when a Stone is placed in the build phase.
+  `shield` is clipped when `maxShield` drops.
+- Bars: a light-blue shield bar above the HP bar when `maxShield > 0` (lead, GameScene/RaidScene drawBars).
+  Info panel shows "Shield 60/60" (ui-engineer).
+
+### Regolith dust burst (new tile fields; enemy-engineer `minions.js`)
+- `burst` (radius in cells, 0 = off), `burstDamage`, `burstBleed` (HP/s), `burstBleedTime` (ms),
+  `burstCooldown` (ms, per tile). When a walker steps onto the tile and the tile is off cooldown, every walker
+  (enemy minion) within `burst` cells of the tile takes `burstDamage` and bleeds (`burstBleed` for
+  `burstBleedTime`, one stack, refreshed). Flyers are not hit. A small dust puff fx (art-director `fx_dust`).
+- Regolith tile: terrain, burst 1, burstDamage 4, burstBleed 4, burstBleedTime 3000, burstCooldown 1200,
+  tile power ~18.
+- Limits in `EL.TECH_TILE_LIMITS` (balance-designer): shield 0–300 step 5; burst 0–3; burstDamage 0–50;
+  burstBleed 0–20; burstBleedTime 0–8000 step 250; burstCooldown 250–5000 step 250. Dev Mode fields (ui-engineer),
+  techtree keeps them (base-builder).
+
+### Pebble Swarm (Gravel's minion; base-builder data, art-director `enemy_pebbles`)
+- `gravel.minion` = id `pebbles`, name "Pebble Swarm", ground, target 'defense', **group 4**, per pebble: hp 24,
+  speed 34, damage 6, rate 800, size 9, score 5; summonCost 20 for the group. Available to Gravel Cores
+  (level 4 lineage). Sturdy and slow: the opposite of Field Mice.
+
+### Gravel research (`EL.RESEARCH.gravel`, balance-designer; effects as below)
+- `strong` **Strong materials** (300 EM): "+20% health for your structures and barriers" — `structureHpMult 1.2`.
+  base-builder: `hpFor` and block tiles' maxHp use it; on research, existing structures and blocks gain the extra
+  max HP and the same amount of current HP. Includes the Core (it is a structure).
+- `sturdy` **Sturdy defenses** (250 EM): "Shields take 30% less damage" — `shieldDamageMult 0.7`.
+- `robust` **Robust minions** (250 EM): "+20% health for your minions" — `allyHpMult 1.2` (enemy-engineer:
+  summoned allies at home and the player's raid minions spawn with ×1.2 max HP).
+
 ## v39: Field Mice, the Wheat minion (user's request, 2026-12-17)
 - Air Cores and their Gust Wisp stay as they are (user), even though a level 2 Air Core can't win raids.
 - **Wheat gets a minion**: `wheat.minion` = **Field Mice** (id `mice`), ground, target 'any', no steal (stealing
