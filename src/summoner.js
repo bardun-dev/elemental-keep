@@ -258,7 +258,7 @@ EL.Summoner = {
       type, def: d, element: d.element, ally: true, x, y,
       hp: d.hp * hpMult, maxHp: d.hp * hpMult,
       damage: d.damage * (c.allyDamageMult || 1),
-      speed: d.speed, size: d.size, flying: !!d.flying, evade: d.evade || 0, cd: 0, bob: Math.random() * 6, dead: false, flashT: 0
+      speed: d.speed * (EL.Research ? EL.Research.value(hs, 'allySpeedMult', 1) : 1), size: d.size, flying: !!d.flying, evade: d.evade || 0, cd: 0, bob: Math.random() * 6, dead: false, flashT: 0
     };
     a.shadow = scene.add.image(x, y + d.size * 0.6, 'shadow').setScale(d.size / 14, 1).setDepth(y - 1);
     a.sprite = scene.add.image(x, y, scene.textures.exists('enemy_' + type) ? 'enemy_' + type : 'enemy_slime').setDepth(y).setTint(0xa8ffb0);
@@ -271,6 +271,9 @@ EL.Summoner = {
     s.allies.push(a);
     return a;
   },
+
+  // v43: true when the ally dodges an attack (def.dodge).
+  dodged(scene, a) { return EL.Minions.dodgeRoll(scene, a); },
 
   damageAlly(scene, a, amount) {
     if (a.dead) return;
@@ -298,7 +301,7 @@ EL.Summoner = {
           a.cd -= dt;
           if (a.cd <= 0) {
             a.cd = a.def.rate;
-            EL.Minions.damage(scene, t, a.damage);
+            if (!EL.Minions.dodgeRoll(scene, t)) EL.Minions.damage(scene, t, a.damage);
             scene.tweens.add({ targets: a.sprite, scale: 1.2, duration: 80, yoyo: true });
           }
         } else {
@@ -499,6 +502,8 @@ EL.Summoner = {
         const hs = scene.home && scene.home.state ? { state: scene.home.state } : scene;
         const k = EL.Research ? EL.Research.value(hs, 'allyHpMult', 1) : 1;
         if (k !== 1) { mi.maxHp *= k; mi.hp = mi.maxHp; }
+        const ks = EL.Research ? EL.Research.value(hs, 'allySpeedMult', 1) : 1;
+        if (ks !== 1) mi.speed *= ks;
       }
       if (!m) m = mi;
     }

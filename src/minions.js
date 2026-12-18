@@ -402,9 +402,75 @@ EL.Minions = {
     }
   },
 
+  // v43: poison status. Refreshes the timer, keeps the higher dps and miss chance.
+  poison(scene, e, dps, ms, miss) {
+    if (!e || e.dead || !(ms > 0)) return;
+    const on = e.poisonT > 0;
+    e.poisonDps = on ? Math.max(e.poisonDps || 0, dps || 0) : (dps || 0);
+    e.poisonMiss = on ? Math.max(e.poisonMiss || 0, miss || 0) : (miss || 0);
+    e.poisonT = Math.max(e.poisonT || 0, ms);
+  },
+
+  // v43: true when a poisoned attacker's swing misses (small throttled "miss" text).
+  attackMissed(scene, e) {
+    if (!(e.poisonT > 0) || !(e.poisonMiss > 0) || Math.random() >= e.poisonMiss) return false;
+    if (!(e.missTxtT > 0) && EL.Combat && EL.Combat.floatText) { e.missTxtT = 600; EL.Combat.floatText(scene, e.x, e.y - 14, 'miss', '#9be86a'); }
+    return true;
+  },
+
+  // v43: dodge roll for a minion (def.dodge) being hit by another minion; throttled "dodge" text.
+  dodgeRoll(scene, m) {
+    const d = m && m.def && m.def.dodge;
+    if (!(d > 0) || Math.random() >= d) return false;
+    if (!(m.dodgeTxtT > Date.now()) && EL.Combat && EL.Combat.floatText) { m.dodgeTxtT = Date.now() + 600; EL.Combat.floatText(scene, m.x, m.y - 14, 'dodge', '#bfe9ff'); }
+    return true;
+  },
+
+  // v43: terrain tiles with trapDamage (Geyser) erupt when an enemy comes near; spent until the next wave.
+  trapTiles(scene) {
+    const s = scene.state, v = s.layoutVersion || 0;
+    if (s._trapTiles && s._trapV === v) return s._trapTiles;
+    const out = [];
+    for (const t of (s.tiles || [])) { const td = this.tileDef(t); if (td && td.trapDamage > 0) out.push(t); }
+    s._trapTiles = out; s._trapV = v;
+    return out;
+  },
+
+  updateTraps(scene) {
+    const s = scene.state;
+    const list = this.trapTiles(scene);
+    if (!s.trapUsed) s.trapUsed = {};
+    for (const t of list) {
+      const key = t.c + ',' + t.r, used = !!s.trapUsed[key];
+      if (t.sprite && t._spentShown !== used) { t._spentShown = used; t.sprite.setAlpha(used ? 0.45 : 1); }
+      if (used || !this.up(t) || !s.minions.length) continue;
+      const td = this.tileDef(t), rng = td.trapRange || 72;
+      let hit = false;
+      for (const e of s.minions) if (!e.dead && Math.hypot(e.x - t.x, e.y - t.y) <= rng) { hit = true; break; }
+      if (!hit) continue;
+      s.trapUsed[key] = true;
+      const rad = td.trapRadius || 96;
+      for (const e of s.minions.slice()) {
+        if (!e.dead && Math.hypot(e.x - t.x, e.y - t.y) <= rad) this.damage(scene, e, td.trapDamage);
+      }
+      if (scene.textures && scene.textures.exists('fx_geyser')) {
+        const p = scene.add.image(t.x, t.y, 'fx_geyser').setDepth(t.y + 3000).setAlpha(0.9).setScale(0.5);
+        scene.tweens.add({ targets: p, alpha: 0, scale: Math.max(1, rad / 40), duration: 600, onComplete: () => p.destroy() });
+      }
+    }
+  },
+
+  // v43: new wave or raid: every trap is armed again.
+  resetTraps(scene) {
+    const s = scene.state;
+    s.trapUsed = {};
+    for (const t of (s._trapTiles || [])) if (t.sprite && t._spentShown) { t._spentShown = false; t.sprite.setAlpha(1); }
+  },
+
   update(scene, dt) {
     const s = scene.state;
     if (s.burstCd) for (const k in s.burstCd) if ((s.burstCd[k] -= dt) <= 0) delete s.burstCd[k];
+    this.updateTraps(scene);
     this._budget = (EL.PATHING && EL.PATHING.maxSearchesPerFrame) || 4;
     for (const e of s.minions) {
       if (e.dead) continue;
@@ -421,6 +487,13 @@ EL.Minions = {
         if (e.dead) continue;
         if (e.bleedT <= 0) { e.bleedStacks = 0; e.bleedDps = 0; }
       }
+      if (e.poisonT > 0) {
+        e.poisonT -= dt;
+        this.damage(scene, e, (e.poisonDps || 0) * dt / 1000, true);
+        if (e.dead) continue;
+        if (e.poisonT <= 0) { e.poisonT = 0; e.poisonDps = 0; e.poisonMiss = 0; }
+      }
+      if (e.missTxtT > 0) e.missTxtT -= dt;
       let mul = 1;
       if (e.slowT > 0) { e.slowT -= dt; mul = 1 - e.slowAmt; } else e.slowAmt = 0;
 
@@ -433,6 +506,7 @@ EL.Minions = {
       const tcell = scene.state.terrain && EL.Elements && EL.Elements.terrainAt ? EL.Structures.tileAt(e.x, e.y) : null;
       if (tcell) {
         const M = this.maxArea();
+        let areaBest = 0, poisonBest = null;
         for (let r = tcell.r - M; r <= tcell.r + M && !dead; r++) {
           for (let c = tcell.c - M; c <= tcell.c + M; c++) {
             if (!EL.Structures.inGrid(c, r)) continue;
@@ -440,10 +514,17 @@ EL.Minions = {
             if (!this.up(ter)) continue;
             const td = this.tileDef(ter);
             if (!td) continue;
-            if (Math.max(Math.abs(c - tcell.c), Math.abs(r - tcell.r)) > (td.area || 0)) continue;
+            const cheb = Math.max(Math.abs(c - tcell.c), Math.abs(r - tcell.r));
+            if (cheb > (td.area || 0)) continue;
+            const hasArea = td.areaDps > 0;
+            if (!e.flying) {   // v44: poison tiles (strongest source wins)
+              if (cheb === 0 && td.poison > 0) { if (!poisonBest || td.poison > poisonBest.dps) poisonBest = { dps: td.poison, ms: td.poisonTime || 3000, miss: td.poisonMiss || 0 }; }
+              else if (cheb > 0 && td.areaPoison > 0) { if (!poisonBest || td.areaPoison > poisonBest.dps) poisonBest = { dps: td.areaPoison, ms: td.poisonTime || 3000, miss: td.poisonMiss || 0 }; }
+            }
+            if (hasArea && !e.flying && !(cheb === 0 && td.dps > 0)) areaBest = Math.max(areaBest, td.areaDps);   // v43: strongest area source
             const sl = (td.slow || 0) * this.mult(td.slowMult, e.element);
             if (sl > 0 && (!e.flying || td.slowFlyers)) mul = Math.min(mul, 1 - Math.min(sl, 0.95));   // stronger slow wins
-            const dps = (td.dps || 0) * this.mult(td.dpsMult, e.element);
+            const dps = (hasArea && cheb > 0) ? 0 : (td.dps || 0) * this.mult(td.dpsMult, e.element);   // v43: with areaDps, dps is only for the tile itself
             if (dps > 0 && (!e.flying || td.dpsFlyers)) {
               this.damage(scene, e, dps * dt / 1000, true);
               if (e.dead) { dead = true; break; }
@@ -481,6 +562,11 @@ EL.Minions = {
               if (!e.confTiles.has(ter)) { e.confTiles.add(ter); this.confuse(scene, e, td.confuseTime); }
             }
           }
+        }
+        if (poisonBest && !dead && !e.dead) this.poison(scene, e, poisonBest.dps, poisonBest.ms, poisonBest.miss);
+        if (areaBest > 0 && !dead) {
+          this.damage(scene, e, areaBest * dt / 1000, true);
+          if (e.dead) dead = true; else onFire = true;
         }
       }
       // dust burst: a walker stepping onto a burst tile (off cooldown) hits every walker nearby
@@ -555,7 +641,7 @@ EL.Minions = {
         e.cd -= dt;
         if (e.cd <= 0) {
           e.cd = e.def.rate;
-          EL.Summoner.damageAlly(scene, al, e.def.damage);
+          if (!this.attackMissed(scene, e) && !EL.Summoner.dodged(scene, al)) EL.Summoner.damageAlly(scene, al, e.def.damage);
           scene.tweens.add({ targets: e.sprite, scale: 1.2, duration: 80, yoyo: true });
         }
         if (Math.abs(al.x - e.x) > 2) e.sprite.setFlipX(al.x < e.x);
@@ -586,8 +672,9 @@ EL.Minions = {
               const take = Math.floor(Math.min(e.def.steal, s.matter));
               if (take > 0) { e.carry = take; s.matter -= take; e.target = null; }
             }
-            EL.Structures.damage(scene, t, dmg);
-            if (t.kind === 'block') {
+            const missed = this.attackMissed(scene, e);   // v44: a miss only skips the hit
+            if (!missed) EL.Structures.damage(scene, t, dmg);
+            if (!missed && t.kind === 'block') {
               const bt = this.tileDef(t);
               if (bt && bt.thorns > 0) {
                 this.damage(scene, e, bt.thorns);
@@ -641,6 +728,7 @@ EL.Minions = {
       else if (e.bleedT > 0) e.sprite.setTint(0xc0392b);
       else if (e.burnT > 0 || onFire) e.sprite.setTint(0xffb27a);
       else if (e.filterT > 0) e.sprite.setTint(0xbff4ff);
+      else if (e.poisonT > 0) e.sprite.setTint(0x9be86a);
       else e.sprite.clearTint();
     }
     s.minions = s.minions.filter(e => !e.dead);

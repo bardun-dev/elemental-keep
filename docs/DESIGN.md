@@ -747,6 +747,65 @@ All tile-only (`tower: null`), all unlock 0.
   (balance-designer). Added to the defence energy (home) **and** to the raid attack energy (lead, RaidScene).
 - Lodge screen shows the bonus ("Energy 100 + 6 from Grass/Wheat").
 
+## v44: Sulfur Lake poisons, more Hot Spring alternate recipes
+- **Sulfur Lake** (user, 2026-12-18): no constant damage any more (`dps` 0, `areaDps` 0). Instead it **poisons**:
+  walkers on the tile get tile `poison` 12 HP/s for `poisonTime` 3000 ms with `poisonMiss` 0.25; walkers within `area`
+  1 cell around it (not on it) get `areaPoison` 4 HP/s (same time and miss). Not flyers. Re-applied every frame while
+  inside (refreshes the timer, keeps the higher dps, as `EL.Minions.poison`), so the poison lingers 3 s after leaving.
+  New tile fields `poison`, `poisonTime`, `poisonMiss`, `areaPoison` (enemy-engineer applies them; base-builder data +
+  techtree; balance-designer `EL.TECH_TILE_LIMITS`: poison 0–30/0.5, poisonTime 0–10000/250, poisonMiss 0–0.9/0.05,
+  areaPoison 0–30/0.5; ui-engineer Dev fields + HUD "Poisons walkers on it: X HP/s for T s, M% miss; within N cell(s): Y HP/s").
+- **Alternate recipes** (base-builder `alt`): Boiling River + **River + Fire**; Sulfur + **Moss + Fire** (besides Clay +
+  Aether); Geyser + **Shimmerpool + Fire**. Not added: Cactus + Water, Mist + Aether (user). Note: Moss is map-only and
+  Sulfur tower-only, so Moss + Fire produces nothing until one of them changes (added on request; lead told the user).
+
+## v43: Hot Spring Core recipes, flowing River discount, Steam Naiad, Hot Spring research
+A level 4 **Hot Spring Core** (Spring + Fire, or Steam + Aether) gets four tier 4 recipes (base-builder data in
+`custom-elements.js`, art by art-director, limits by balance-designer, Dev Mode fields + HUD lines by ui-engineer):
+
+| id | Recipe | Tower | Tile |
+|---|---|---|---|
+| `sulfurlake` Sulfur Lake | Hot Spring + Fire | none (tile only) | terrain: `dps` ~30 to walkers **on** it; `areaDps` ~6 to walkers within `area` 1 cell around it (not flyers); power ~20 |
+| `boilingriver` Boiling River | Hot Spring + Water | none (tile only) | a River (`flow: true`, slow 0.4, push 30 flow, same flow rules as River: it flows when fed by a Spring or a flowing River/Boiling River) plus `dps` ~10 to walkers on it; power ~18 |
+| `sulfur` Sulfur | Hot Spring + Earth | dmg ~16, rate ~800, range ~160, hits air; **poison**: `poison` 4 dps, `poisonTime` 4000, `poisonMiss` 0.25 | none (tower only) |
+| `geyser` Geyser | Hot Spring + Air | none (tile only) | terrain **trap** (walkable, doesn't block paths): when an enemy minion (flyers too) comes within `trapRange` ~72 px it erupts once: `trapDamage` ~120 to every enemy within `trapRadius` ~96 px, flyers included; then it's spent (dimmed) until the next wave starts; power ~22 |
+
+Sulfur alternate recipe: Clay + Aether (user, 2026-12-18), so Sulfur towers can be built: a Clay tower + Aether.
+
+### New mechanics
+- **Tile `areaDps` / `area`** (enemy-engineer): terrain with `areaDps > 0` damages non-flying enemies within `area`
+  cells (Chebyshev) of it, per second, besides its own `dps` on the tile itself. Several tiles don't stack per minion per
+  frame beyond the strongest one (keep it simple: strongest source).
+- **Geyser trap** (enemy-engineer): `state.trapUsed["c,r"]` marks a spent Geyser; cleared when a wave starts
+  (`waves.js`) and in raids when the raid starts. Burst puff `fx_geyser` (art). Works at home (vs waves) and in raids
+  (raid base geysers hit the player's minions).
+- **Poison** (status on minions, enemy-engineer): `EL.Minions.poison(scene, e, dps, ms, miss)`: refreshes the timer,
+  keeps the higher dps and miss. While poisoned the minion takes `dps` damage over time (through `damage()`), and each
+  of its attacks (on structures, blocks, allies) misses with chance `miss` (a miss does nothing; small "miss" float text).
+  Green tint while poisoned (after the other tints, like filtered). Tower hits apply it (combat-engineer, like filter).
+- **Dodge** (minion field `dodge` 0–0.9): Steam Naiad dodges tower hits (projectile, splash, chain, beam ticks are
+  skipped per hit with that chance; DoTs and auras still work) — combat-engineer in `Combat.apply`; and dodges attacks
+  from other minions (home allies vs waves) — enemy-engineer. A dodge shows "dodge" float text (throttled).
+- **Flowing River discount** (base-builder, `elements.js` cost): River and Boiling River tiles give water elements
+  (towers and tiles, `discountFor: 'water'`, `discountTiles: false`) placed or infused within `discountRadius` 1 a
+  `discount` of 0.15, **only while the River is flowing** (new tile flag `discountNeedsFlow: true`). Best single discount
+  wins as today (a Water Spring's 30% beats it).
+
+### Steam Naiad (Hot Spring minion, base-builder data)
+`hotspring.minion`: id `steamnaiad`, name "Steam Naiad", target core, hp ~150, speed ~48, damage ~14, rate ~900,
+size 15, score 30, summonCost 30, group 1, **`dodge` 0.3**. Texture `enemy_steamnaiad` (art-director). Lodge use follows
+the lineage rules (Hot Spring L4 Cores). Limits: `EL.TECH_MINION_LIMITS.dodge` 0–0.9 step 0.05 (balance-designer).
+
+### Hot Spring research (balance-designer `EL.RESEARCH.hotspring`)
+- `life` **Abundant Life** (250 EM): `summonEnergyMult` 1.2 (existing effect).
+- `healing` **Healing Springs** (250 EM): `allyRegen` 0.02 (existing effect: 2% max HP per second while alive).
+- `renewed` **Renewed energies** (250 EM): **`allySpeedMult` 1.2** — new: summoner.js `spawnAlly` and raid `deploy`
+  multiply the minion's speed (enemy-engineer), like `allyHpMult`.
+
+### Alternate recipes (same Tier 1 sum; report only, not added unless the user asks)
+Hot Spring = Water + Aether + Fire. Sulfur Lake (+Fire): none. Boiling River (+Water): **River + Fire**, **Mist + Aether**.
+Sulfur (+Earth): **Clay + Aether**, **Moss + Fire**, **Cactus + Water**. Geyser (+Air): **Shimmerpool + Fire**.
+
 ## v42: Hot Spring alternate recipe, Electricity has no recipe
 - **Hot Spring** (`hotspring`): recipe Spring + Fire (unchanged); alternate recipe **Steam + Aether** (was Steam + Fire).
 - **Electricity** (`electricity`): its recipe (Steam + Aether) is removed (user, 2026-12-18). The element stays defined, so

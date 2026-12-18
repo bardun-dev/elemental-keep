@@ -89,6 +89,7 @@ EL.Waves = {
     s.spawnTimer = 0;
     s.wellTimer = 0;
     s.conduitTimer = 0;
+    if (EL.Minions && EL.Minions.resetTraps) EL.Minions.resetTraps(scene);
     let msg = w.name + ' — ' + s.spawnQueue.length + ' minions';
     if (s.curReplay) msg += '\nReplay — no reward';
     EL.Hud.banner(scene, msg);

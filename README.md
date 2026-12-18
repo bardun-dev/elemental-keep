@@ -42,7 +42,7 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
 - **Wizard's Library** (2x2, from a level 4 Core, one per base; build it with the **K** key). Select it and press **R**
   (or Research) to open its research screen: one-time upgrades for this game, bought with Matter between waves (keys 1–9). Research you
   have done stays for the rest of the game, even if the Library is sold or wrecked.
-  Each Core type has its own list; so far the **Wheat** and **Gravel** Cores have research. Wheat:
+  Each Core type has its own list; so far the **Wheat**, **Gravel** and **Hot Spring** Cores have research. Wheat:
   - **Abundant food** (250 Matter): +20% energy for your Summoners (defence, raids and tile energy).
   - **An apple a day** (250 Matter): your minions regain 2% of their health every second.
   - **Natural materials** (300 Matter): your structures and barriers (not the Core) regain 1% of their health every second, even during waves.
@@ -50,6 +50,10 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
   - **Strong materials** (300 Matter): +20% health for your structures and barriers, the Core included.
   - **Sturdy defenses** (250 Matter): shields take 30% less damage.
   - **Robust minions** (250 Matter): +20% health for your minions, at home and in raids.
+  Hot Spring:
+  - **Abundant Life** (250 Matter): +20% energy for your Summoners.
+  - **Healing Springs** (250 Matter): your minions regain 2% of their health every second.
+  - **Renewed energies** (250 Matter): +20% speed for your minions, at home and in raids.
 - Every structure, and every block tile (Earth Block, Gravel Block, Shimmerpool...), repairs itself between waves.
 - **Summoner's Lodge** (2x2, from a level 2 Core). Its Summoner calls the minions of your **army**, a list you
   choose in the Lodge screen; each minion type costs energy (slime 10, wisp 12, imp 15, golem 30).
@@ -116,8 +120,14 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
 | Wheat + Water (tier 4, Wheat Core) | Overgrowth | — | Slows walkers 35%; each time one steps on it, 30% chance to blind it for 1.5 s |
 | Wheat + Air (tier 4, Wheat Core) | Tree | — | Barrier (900 HP) that also stops flyers: they must break it to pass |
 | Water Spring + Fire | Hot Spring | — | Heals your summoned minions within 2 cells by 4 HP/s (several don't add up) |
-| Water Spring + Water | River | — | Slows walkers 40%. Next to a Water Spring or a flowing River it flows away from it and carries walkers along (about 33 px/s); a row of Rivers starts flowing when a Spring touches it |
+| Water Spring + Water | River | — | Slows walkers 40%. Next to a Water Spring or a flowing River it flows away from it and carries walkers along (about 33 px/s); a row of Rivers starts flowing when a Spring touches it. While it flows, water elements placed or infused within 1 cell cost 15% less |
+| Hot Spring + Fire (tier 4, Hot Spring Core) | Sulfur Lake | — | Poisons walkers on it (12 HP/s, they miss 25% of attacks) and within 1 cell around it (4 HP/s); the poison lasts 3 s after they leave; not flyers |
+| Hot Spring + Water, or River + Fire (tier 4, Hot Spring or River Core) | Boiling River | — | A River (flows, slows, carries walkers, gives the flowing discount) that also burns walkers on it for 10 HP/s |
+| Hot Spring + Earth, Clay + Aether, or Moss + Fire (tier 4, Hot Spring, Clay or Moss Core) | Sulfur | Sulfur Mage Tower: 16 damage every 0.8 s, range 160, hits flyers; **poisons**: 4 HP/s for 4 s, and a poisoned minion misses 25% of its attacks. Build it as Fire → Steam → Clay → Aether (needs a Hot Spring Core that came from a Steam Core, or a Clay Core). Moss + Fire is listed but makes nothing yet: Moss is map-only and Sulfur is a tower | — (tower only) |
+| Hot Spring + Air, or Shimmerpool + Fire (tier 4, Hot Spring or Shimmerpool Core) | Geyser | — | A trap: when a minion (flyers too) comes within about 1.5 cells it erupts once for 120 damage to every minion within 2 cells, flyers included; then it's spent until the next wave |
 | Water Spring + Aether | Spiritual Gateway | — | Summons your army next to itself during home waves: 15 energy per wave, works without a Lodge; at most 2 Gateways summon |
+
+A level 4 Hot Spring Core unlocks the **Steam Naiad** (30 energy): 150 HP, quick, heads for the Core, and dodges 30% of tower hits and minion attacks (burning, bleeding, poison and clouds still hurt it).
 
 A level 4 Gravel Core unlocks the **Pebble Swarm** for the Lodge: one summon (20 energy) brings 4 slow, sturdy pebbles (24 HP, 6 damage each) that go for towers first.
 

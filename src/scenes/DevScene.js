@@ -16,6 +16,7 @@ window.EL = window.EL || {};
     bleed: [0, 20, 1, 0], bleedTime: [0, 8000, 250, 0], bleedStacks: [1, 10, 1, 1],
     confuse: [0, 1, 0.05, 0], confuseTime: [0, 4000, 250, 0],
     filter: [0, 1, 0.05, 0], filterTime: [0, 8000, 250, 0],
+    poison: [0, 20, 0.5, 0], poisonTime: [0, 10000, 250, 0], poisonMiss: [0, 0.9, 0.05, 0],
     minRange: [0, 300, 5, 0], hp: [10, 2000, 5, 100]
   };
   const toHex = n => '#' + ('000000' + (n >>> 0).toString(16)).slice(-6);
@@ -29,7 +30,7 @@ window.EL = window.EL || {};
     const L = EL.TECH_LIMITS;
     if (L) {
       for (const k of Object.keys(L)) out[k] = L[k];
-      ['bleed', 'bleedTime', 'bleedStacks', 'aura', 'auraBlind', 'confuse', 'confuseTime', 'beam', 'filter', 'filterTime'].forEach(k => {
+      ['bleed', 'bleedTime', 'bleedStacks', 'aura', 'auraBlind', 'confuse', 'confuseTime', 'beam', 'filter', 'filterTime', 'poison', 'poisonTime', 'poisonMiss'].forEach(k => {
         if (!out[k]) { const f = FALLBACK_STATS[k]; out[k] = { min: f[0], max: f[1], step: f[2], default: f[3] }; }
       });
     } else for (const k of Object.keys(FALLBACK_STATS)) {
@@ -656,7 +657,7 @@ window.EL = window.EL || {};
     minionLimits() {
       const L = EL.TECH_MINION_LIMITS || {};
       const d = { hp: [10, 5000, 5, 60], speed: [10, 200, 1, 40], damage: [1, 300, 1, 10], rate: [200, 3000, 50, 800],
-        size: [8, 40, 1, 14], score: [0, 500, 1, 10], steal: [0, 100, 1, 0], summonCost: [1, 200, 1, 10], evade: [0, 0.6, 0.05, 0], group: [1, 5, 1, 1] };
+        size: [8, 40, 1, 14], score: [0, 500, 1, 10], steal: [0, 100, 1, 0], summonCost: [1, 200, 1, 10], evade: [0, 0.6, 0.05, 0], dodge: [0, 0.9, 0.05, 0], group: [1, 5, 1, 1] };
       const out = {};
       Object.keys(d).forEach(k => { out[k] = Object.assign({ min: d[k][0], max: d[k][1], step: d[k][2], default: d[k][3] }, L[k] || {}); });
       return out;
@@ -839,6 +840,33 @@ window.EL = window.EL || {};
       tf.filterTime = num(nv(t.filterTime, LFT.default), LFT.min, LFT.max, LFT.step);
       r = mk('div', { className: 'row' }); r.appendChild(field('Filter: extra damage taken (0..1)', tf.filter)); r.appendChild(field('Filter lasts (ms)', tf.filterTime)); box.appendChild(r);
 
+      const LAD = lm('areaDps', { min: 0, max: 60, step: 1, default: 0 });
+      const LTR = lm('trapRange', { min: 0, max: 200, step: 4, default: 0 });
+      const LTD = lm('trapDamage', { min: 0, max: 400, step: 5, default: 0 });
+      const LTRD = lm('trapRadius', { min: 0, max: 200, step: 4, default: 0 });
+      tf.areaDps = num(nv(t.areaDps, LAD.default), LAD.min, LAD.max, LAD.step);
+      tf.trapRange = num(nv(t.trapRange, LTR.default), LTR.min, LTR.max, LTR.step);
+      tf.trapDamage = num(nv(t.trapDamage, LTD.default), LTD.min, LTD.max, LTD.step);
+      tf.trapRadius = num(nv(t.trapRadius, LTRD.default), LTRD.min, LTRD.max, LTRD.step);
+      tf.v43 = { areaDps: t.areaDps, trapRange: t.trapRange, trapDamage: t.trapDamage, trapRadius: t.trapRadius };
+      tf.v43lim = { areaDps: LAD, trapRange: LTR, trapDamage: LTD, trapRadius: LTRD };
+      r = mk('div', { className: 'row' }); r.appendChild(field('Area damage HP/s (uses Area, not flyers)', tf.areaDps)); r.appendChild(field('Trap range (px, 0 = no trap)', tf.trapRange)); box.appendChild(r);
+      r = mk('div', { className: 'row' }); r.appendChild(field('Trap damage (once per wave)', tf.trapDamage)); r.appendChild(field('Trap radius (px)', tf.trapRadius)); box.appendChild(r);
+      const LPO = lm('poison', { min: 0, max: 30, step: 0.5, default: 0 });
+      const LPT = lm('poisonTime', { min: 0, max: 10000, step: 250, default: 0 });
+      const LPM = lm('poisonMiss', { min: 0, max: 0.9, step: 0.05, default: 0 });
+      const LAP = lm('areaPoison', { min: 0, max: 30, step: 0.5, default: 0 });
+      tf.poison = num(nv(t.poison, LPO.default), LPO.min, LPO.max, LPO.step);
+      tf.poisonTime = num(nv(t.poisonTime, LPT.default), LPT.min, LPT.max, LPT.step);
+      tf.poisonMiss = num(nv(t.poisonMiss, LPM.default), LPM.min, LPM.max, LPM.step);
+      tf.areaPoison = num(nv(t.areaPoison, LAP.default), LAP.min, LAP.max, LAP.step);
+      tf.v44 = { poison: t.poison, poisonTime: t.poisonTime, poisonMiss: t.poisonMiss, areaPoison: t.areaPoison };
+      tf.v44lim = { poison: LPO, poisonTime: LPT, poisonMiss: LPM, areaPoison: LAP };
+      r = mk('div', { className: 'row' }); r.appendChild(field('Poison on tile HP/s (walkers)', tf.poison)); r.appendChild(field('Poison lasts (ms)', tf.poisonTime)); box.appendChild(r);
+      r = mk('div', { className: 'row' }); r.appendChild(field('Poison miss chance (0..0.9)', tf.poisonMiss)); r.appendChild(field('Area poison HP/s (uses Area)', tf.areaPoison)); box.appendChild(r);
+      const dnf = cbox('Discount only while flowing (River)', t.discountNeedsFlow); tf.discountNeedsFlow = dnf.cb; tf.discountNeedsFlowOrig = t.discountNeedsFlow;
+      box.appendChild(dnf.l);
+
       const blockOnly = mk('div');
       blockOnly.appendChild(field('Block HP', tf.hp));
       tf.pass = {};
@@ -1016,6 +1044,20 @@ window.EL = window.EL || {};
       else if (tile.discount > 0) tile.discountFor = 'water';
       if (tf.discountTiles.checked) tile.discountTiles = true;
       else if (tf.discountTilesOrig !== undefined) tile.discountTiles = false;
+      ['areaDps', 'trapRange', 'trapDamage', 'trapRadius'].forEach(k => {
+        const inp = tf[k], o = tf.v43[k], lm2 = tf.v43lim[k];
+        if (o !== undefined && inp.value === inp._init) { tile[k] = o; return; }
+        const v = cl(inp, lm2.min, lm2.max);
+        if (v > 0 || o !== undefined) tile[k] = v;
+      });
+      ['poison', 'poisonTime', 'poisonMiss', 'areaPoison'].forEach(k => {
+        const inp = tf[k], o = tf.v44[k], lm2 = tf.v44lim[k];
+        if (o !== undefined && inp.value === inp._init) { tile[k] = o; return; }
+        const v = cl(inp, lm2.min, lm2.max);
+        if (v > 0 || o !== undefined) tile[k] = v;
+      });
+      if (tf.discountNeedsFlow.checked) tile.discountNeedsFlow = true;
+      else if (tf.discountNeedsFlowOrig !== undefined) tile.discountNeedsFlow = false;
       if (tf.flow.checked) tile.flow = true;
       else if (tf.flowOrig !== undefined) tile.flow = false;
       ['area', 'thorns', 'energy', 'heal', 'summon'].forEach(k => {

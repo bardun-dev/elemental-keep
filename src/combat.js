@@ -73,10 +73,32 @@ EL.Combat = {
     e.filterT = time || 0;
   },
 
+  // Poison status (v43). Uses Minions.poison when present, else sets fields with max semantics.
+  poison(scene, e, dps, time, miss) {
+    if (!e || e.dead || !(dps > 0)) return;
+    if (typeof EL.Minions.poison === 'function') { EL.Minions.poison(scene, e, dps, time, miss); return; }
+    e.poisonDps = Math.max(e.poisonDps || 0, dps);
+    e.poisonT = Math.max(e.poisonT || 0, time || 0);
+    e.poisonMiss = Math.max(e.poisonMiss || 0, miss || 0);
+  },
+
+  // Dodge roll (v43): minion def.dodge chance; true = hit skipped. Shows throttled "dodge" text.
+  dodges(scene, e) {
+    const dg = (e.def && e.def.dodge) || e.dodge || 0;
+    if (!(dg > 0) || Math.random() >= dg) return false;
+    const now = scene.time ? scene.time.now : Date.now();
+    if (!(e._dodgeTxt > now - 600)) {
+      e._dodgeTxt = now;
+      this.floatText(scene, e.x, e.y - (e.flying ? 30 : 20), 'dodge', '#bfeaff');
+    }
+    return true;
+  },
+
   // Apply one hit of element damage plus status effects to an enemy.
   // `aimed` = e is the shot's target (or a chain jump): it may evade (minion field `evade`).
   apply(scene, e, p, aimed) {
     if (!e || e.dead) return;
+    if (this.dodges(scene, e)) return;
     if (aimed) {
       const ev = e.evade || (e.def && e.def.evade) || 0;
       if (ev > 0 && Math.random() < ev) { this.miss(scene, e); return; }
@@ -93,6 +115,7 @@ EL.Combat = {
       e.bleedMul = EL.matchup(p.element, e.element);
     }
     this.filter(scene, e, p.filter, p.filterTime);
+    this.poison(scene, e, p.poison, p.poisonTime, p.poisonMiss);
     EL.Minions.damage(scene, e, dmg);
     if (aimed && p.confuse > 0 && p.confuseTime > 0 && !e.dead && Math.random() < p.confuse && EL.Minions.confuse) {
       EL.Minions.confuse(scene, e, p.confuseTime);

@@ -61,6 +61,94 @@ window.EL = window.EL || {};
     g.strokeEllipse(14, 18, 5, 2.5); g.strokeEllipse(34, 31, 7, 3.5);
     g.fillStyle(0xffffff, 0.85); g.fillCircle(26, 14, 1.2); g.fillCircle(8, 33, 1); g.fillCircle(40, 20, 1);
   }
+  // --- v43 Hot Spring Core art ------------------------------------------------
+  function drawSulfurLake(g) {
+    g.fillStyle(0x5a5a14, 1); g.fillRoundedRect(1, 2, 46, 44, 12);              // crusty rim
+    g.fillStyle(0xd8c83a, 1); g.fillRoundedRect(3, 4, 42, 40, 11);
+    [[6, 10], [40, 8], [43, 30], [8, 38], [30, 42], [14, 5]].forEach(p => { g.fillStyle(0xf2e660, 1); g.fillCircle(p[0], p[1], 3); });
+    g.fillStyle(0x7a8a1c, 1); g.fillEllipse(24, 24, 36, 32);                    // pool
+    g.fillStyle(0xa8c42a, 1); g.fillEllipse(24, 24, 32, 28);
+    g.fillStyle(0xd4e85a, 0.7); g.fillEllipse(21, 19, 18, 8);
+    [[16, 26, 3], [30, 20, 2.5], [26, 31, 2], [20, 17, 1.6], [33, 29, 1.8]].forEach(b => {
+      g.lineStyle(1, 0xf4ffb0, 0.9); g.strokeCircle(b[0], b[1], b[2]);
+      g.fillStyle(0xffffff, 0.5); g.fillCircle(b[0] - b[2] * 0.3, b[1] - b[2] * 0.3, 0.8);
+    });
+    g.lineStyle(1.5, 0xffffff, 0.45);
+    [[14, 12], [34, 14]].forEach(p => { g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(p[0] - 2, p[1] - 3); g.lineTo(p[0] + 1, p[1] - 6); g.strokePath(); });
+  }
+  function boilingBase(g) {
+    g.fillStyle(0x8a3a14, 1); g.fillRect(0, 0, T, T);
+    g.fillStyle(0xd8601e, 1); g.fillRect(0, 4, T, T - 8);
+    g.fillStyle(0xff8c3a, 1); g.fillRect(0, 7, T, T - 14);
+    g.fillStyle(0xffc27a, 0.5); g.fillRect(0, 9, T, 5);
+    g.fillStyle(0x5a2208, 0.6); g.fillRect(0, 0, T, 2); g.fillRect(0, T - 2, T, 2);
+  }
+  function boilingBubbles(g) {
+    [[10, 20, 2.2], [31, 30, 2.6], [41, 16, 1.6], [20, 34, 1.5]].forEach(b => {
+      g.lineStyle(1, 0xfff0d0, 0.9); g.strokeCircle(b[0], b[1], b[2]);
+    });
+    g.fillStyle(0xffffff, 0.45); g.fillCircle(24, 17, 4); g.fillCircle(6, 31, 3); g.fillCircle(38, 38, 3);
+  }
+  function drawBoilingRiver(g) {
+    boilingBase(g);
+    g.lineStyle(1.5, 0xffe6c4, 0.8);
+    [[15, 0], [33, 12]].forEach(r => {
+      for (let x = r[1]; x < T; x += 24) { g.beginPath(); g.moveTo(x + 1, r[0]); g.lineTo(x + 11, r[0]); g.strokePath(); }
+    });
+    g.lineStyle(3, 0xffffff, 0.95);
+    [[12, 24], [36, 24]].forEach(c => {
+      g.beginPath(); g.moveTo(c[0] - 4, c[1] - 7); g.lineTo(c[0] + 3, c[1]); g.lineTo(c[0] - 4, c[1] + 7); g.strokePath();
+    });
+    g.lineStyle(1.5, 0xffd2a0, 0.9);
+    [[24, 13], [24, 35]].forEach(c => {
+      g.beginPath(); g.moveTo(c[0] - 3, c[1] - 4); g.lineTo(c[0] + 2, c[1]); g.lineTo(c[0] - 3, c[1] + 4); g.strokePath();
+    });
+    boilingBubbles(g);
+  }
+  function drawBoilingRiverStill(g) {
+    boilingBase(g);
+    g.lineStyle(1.5, 0xffe6c4, 0.75);
+    g.strokeEllipse(14, 18, 12, 6); g.strokeEllipse(34, 31, 14, 7);
+    boilingBubbles(g);
+  }
+  function drawGeyser(g) {
+    g.fillStyle(0x000000, 0.25); g.fillEllipse(24, 41, 42, 8);
+    g.fillStyle(0x4a4f5e, 1); g.fillCircle(24, 25, 21);                         // stone vent ring
+    g.fillStyle(0x7d8498, 1); g.fillCircle(24, 24, 20);
+    [0, 1, 2, 3, 4, 5, 6, 7].forEach(i => {
+      const a = i * Math.PI / 4 + 0.2; g.fillStyle(i % 2 ? 0x9aa1b4 : 0x646b7e, 1);
+      g.fillCircle(24 + Math.cos(a) * 15.5, 24 + Math.sin(a) * 15.5, 4.5);
+    });
+    g.fillStyle(0xc9b04a, 0.8); g.fillCircle(24, 24, 11);                       // mineral crust
+    g.fillStyle(0x15151c, 1); g.fillCircle(24, 24, 8);                          // dark hole
+    g.fillStyle(0x2c2c3a, 1); g.fillEllipse(23, 22, 9, 5);
+    g.fillStyle(0xe8f6ff, 0.7); g.fillCircle(20, 14, 4); g.fillCircle(27, 9, 3.2); g.fillCircle(23, 4, 2.4);
+    g.fillStyle(0xffffff, 0.5); g.fillCircle(30, 15, 2.6);
+  }
+  function drawSulfurTower(g, col) {
+    plinth(g, col);
+    g.fillStyle(0x6a6a30, 1); g.fillRoundedRect(14, 14, 20, 14, 2);
+    g.fillStyle(0x8e8e44, 1); g.fillRect(14, 14, 20, 3);
+    g.fillStyle(0x3a3a18, 1); g.fillRoundedRect(21, 22, 6, 6, 2);
+    const cr = (x, y, w, h, l) => {
+      g.fillStyle(0x8a7a10, 1); g.fillTriangle(x - w, y, x + w, y, x + l, y - h);
+      g.fillStyle(0xf2e23a, 1); g.fillTriangle(x - w + 1, y, x, y, x + l, y - h + 1);
+      g.fillStyle(0xfff9a0, 0.8); g.fillTriangle(x, y, x + w - 1, y, x + l, y - h + 1);
+    };
+    cr(17, 15, 3, 9, -1); cr(31, 15, 3, 10, 1); cr(24, 15, 4, 14, 0);
+    g.fillStyle(0x7ae04a, 0.35); g.fillCircle(24, 6, 8);                        // green vapour
+    g.fillStyle(0x9af06a, 0.5); g.fillCircle(21, 4, 4); g.fillCircle(28, 3, 3); g.fillCircle(25, 8, 3);
+  }
+  function drawSteamNaiad(g) {
+    g.fillStyle(0xe8fbff, 0.22); g.fillCircle(17, 20, 17);
+    g.fillStyle(0xdff6ff, 0.35); g.fillCircle(6, 30, 6); g.fillCircle(28, 30, 6); g.fillCircle(17, 37, 5);
+    g.fillStyle(0x9fd8e6, 0.8); g.fillTriangle(5, 38, 29, 38, 17, 14); g.fillEllipse(17, 36, 26, 8);
+    g.fillStyle(0xcff4ff, 0.85); g.fillTriangle(8, 35, 26, 35, 17, 12); g.fillCircle(17, 13, 8);
+    g.fillStyle(0xf2fdff, 0.9); g.fillTriangle(9, 7, 14, 5, 12, 0); g.fillTriangle(25, 7, 20, 5, 22, 0);
+    g.fillStyle(0xffffff, 0.6); g.fillEllipse(13, 28, 4, 8); g.fillCircle(21, 24, 2);
+    g.fillStyle(0xffffff, 0.45); g.fillCircle(8, 12, 4); g.fillCircle(27, 8, 3.5); g.fillCircle(30, 22, 3);
+    g.fillStyle(0x2a6c80, 1); g.fillCircle(14, 13, 1.8); g.fillCircle(20, 13, 1.8);
+  }
   function drawHotspring(g) {
     g.fillStyle(0xff6a3a, 0.22); g.fillCircle(24, 25, 23);                    // warm glow
     g.fillStyle(0x6b3a30, 1);    g.fillCircle(24, 26, 20);                    // scorched stone rim
@@ -312,6 +400,29 @@ window.EL = window.EL || {};
     make(scene, 'tile_glass', T, T, drawGglass);
     make(scene, 'tile_river', T, T, drawRiver);
     make(scene, 'tile_river_still', T, T, drawRiverStill);
+    make(scene, 'tile_sulfurlake', T, T, drawSulfurLake);
+    make(scene, 'tile_boilingriver', T, T, drawBoilingRiver);
+    make(scene, 'tile_boilingriver_still', T, T, drawBoilingRiverStill);
+    make(scene, 'tile_geyser', T, T, drawGeyser);
+    make(scene, 'tower_sulfur', T, T, g => drawSulfurTower(g, 0xd8c83a));
+    make(scene, 'proj_sulfur', 16, 16, g => {
+      g.fillStyle(0xa8c42a, 0.35); g.fillCircle(8, 8, 8);
+      g.fillStyle(0x7a8a1c, 1); g.fillCircle(8, 8, 6);
+      g.fillStyle(0xd4e83a, 1); g.fillCircle(8, 8, 4.8);
+      g.fillStyle(0xf8ffa0, 1); g.fillCircle(6.5, 6.5, 1.6);
+    });
+    make(scene, 'fx_geyser', 144, 144, g => {
+      g.fillStyle(0xcfeaff, 0.18); g.fillCircle(72, 72, 70);
+      g.fillStyle(0xe8f6ff, 0.3); g.fillEllipse(72, 100, 100, 40);
+      g.fillStyle(0xbfe0ff, 0.55); g.fillTriangle(60, 112, 84, 112, 72, 8);       // water column
+      g.fillStyle(0xffffff, 0.75); g.fillTriangle(65, 112, 79, 112, 72, 18);
+      [[72, 20, 15], [58, 34, 13], [88, 36, 13], [50, 62, 17], [96, 60, 17], [72, 48, 16], [40, 92, 14], [104, 90, 14]].forEach(p => {
+        g.fillStyle(0xf4fbff, 0.5); g.fillCircle(p[0], p[1], p[2]);
+      });
+      g.fillStyle(0xffffff, 0.8);
+      [[44, 44], [102, 40], [30, 72], [114, 74], [60, 10], [86, 14]].forEach(p => g.fillCircle(p[0], p[1], 3));
+    });
+    make(scene, 'enemy_steamnaiad', 34, 40, drawSteamNaiad);
     make(scene, 'tile_gateway', T, T, drawGateway);
     make(scene, 'tile_illusion', T, T, drawIllusionTile);
 
@@ -1637,6 +1748,10 @@ window.EL = window.EL || {};
     if (id === 'mist') { redo(tkey, T, T, drawMist); return; }
     if (id === 'hotspring') { redo(tkey, T, T, drawHotspring); return; }
     if (id === 'river') { redo(tkey, T, T, drawRiver); return; }
+    if (id === 'boilingriver') { redo(tkey, T, T, drawBoilingRiver); return; }
+    if (id === 'sulfurlake') { redo(tkey, T, T, drawSulfurLake); return; }
+    if (id === 'geyser') { redo(tkey, T, T, drawGeyser); return; }
+    if (id === 'sulfur') { redo('tower_sulfur', T, T, g => drawSulfurTower(g, col)); return; }
     if (id === 'gateway') { redo(tkey, T, T, drawGateway); return; }
     if (id === 'illusion') { redo(tkey, T, T, drawIllusionTile); return; }
     if (id === 'vertigo') { redo(tkey, T, T, drawVertigoTile); return; }

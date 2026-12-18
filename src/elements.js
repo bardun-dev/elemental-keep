@@ -145,6 +145,7 @@ EL.Elements = {
       const ad = this.def(a.type), td = ad && ad.tile;
       if (!td || !(td.discount > 0)) return;
       if (td.discountTiles && !tileCost) return;   // v17: tile-only aura (Moss)
+      if (td.discountNeedsFlow && !(a.flowDir && (a.flowDir.dx || a.flowDir.dy))) return;   // v43: only a flowing River
       const df = td.discountFor === undefined || td.discountFor === null || td.discountFor === '' ? ['water']
         : (Array.isArray(td.discountFor) ? td.discountFor : [td.discountFor]);
       if (!df.some(x => lin.indexOf(x) >= 0)) return;
@@ -389,8 +390,11 @@ EL.Elements = {
     const sp = tile.sprite;
     if (!sp || !sp.scene) return;
     const has = (k) => !scene.textures || scene.textures.exists(k);
-    if (dir) { if (has('tile_river')) sp.setTexture('tile_river'); sp.setRotation(Math.atan2(dir.dy, dir.dx)); }
-    else { if (has('tile_river_still')) sp.setTexture('tile_river_still'); sp.setRotation(0); }
+    // v43: other flowing tiles (Boiling River) use their own tile_<id> art, else the River art.
+    const own = tile.type && tile.type !== 'river' && has('tile_' + tile.type) ? 'tile_' + tile.type : 'tile_river';
+    const ownStill = tile.type && tile.type !== 'river' && has('tile_' + tile.type + '_still') ? 'tile_' + tile.type + '_still' : 'tile_river_still';
+    if (dir) { if (has(own)) sp.setTexture(own); sp.setRotation(Math.atan2(dir.dy, dir.dx)); }
+    else { if (has(ownStill)) sp.setTexture(ownStill); sp.setRotation(0); }
   },
 
   // Call when a tile was made or moved to its cell. Decides a new River, then re-decides still Rivers

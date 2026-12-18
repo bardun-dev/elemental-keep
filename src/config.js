@@ -121,6 +121,11 @@ EL.TECH_TILE_LIMITS = {
   // v26 tile fields
   confuseTime: { min: 0, max: 4000, step: 250, default: 0 },      // ms a walker is turned around on entering the tile (once per tile)
   lure:        { min: 0, max: 4,    step: 1,   default: 0 },      // cells: walkers within this Chebyshev radius attack this block first
+  // v44 tile poison (Sulfur Lake): dps on the tile, ms lasting, chance an enemy's attack misses, dps for walkers in `area`
+  poison:      { min: 0, max: 30,    step: 0.5,  default: 0 },
+  poisonTime:  { min: 0, max: 10000, step: 250,  default: 0 },
+  poisonMiss:  { min: 0, max: 0.9,   step: 0.05, default: 0 },
+  areaPoison:  { min: 0, max: 30,    step: 0.5,  default: 0 },
   // v36 tile fields (blocksFlyers is a boolean, default false: no limit entry, like flow)
   blindChance: { min: 0, max: 1,    step: 0.05, default: 0 },     // chance the tile's blind applies on entering (0 = always blinds, as before)
   // v40 tile fields: Stone shield, Regolith dust burst
@@ -132,7 +137,12 @@ EL.TECH_TILE_LIMITS = {
   burstCooldown: { min: 250, max: 5000, step: 250, default: 1000 }, // ms per tile between bursts
   // v40: filter = extra damage a walker takes from everything for filterTime ms after entering the tile
   filter:        { min: 0,   max: 1,    step: 0.05, default: 0 },
-  filterTime:    { min: 0,   max: 8000, step: 250, default: 0 }
+  filterTime:    { min: 0,   max: 8000, step: 250, default: 0 },
+  // v43 tile fields: Sulfur Lake area damage, Geyser trap
+  areaDps:       { min: 0,   max: 60,   step: 1,   default: 0 },    // dps to walkers within `area` cells (not flyers)
+  trapRange:     { min: 0,   max: 200,  step: 4,   default: 0 },    // px: an enemy this close sets the trap off
+  trapDamage:    { min: 0,   max: 400,  step: 5,   default: 0 },
+  trapRadius:    { min: 0,   max: 200,  step: 4,   default: 0 }     // px
 };
 // v36 Wizard's Library research, by Core type. Lasts for the current game. Effects: *Mult keys multiply, others add.
 EL.RESEARCH = {
@@ -153,6 +163,15 @@ EL.RESEARCH = {
       effect: { shieldDamageMult: 0.7 } },
     { id: 'robust', name: 'Robust minions', desc: '+20% health for your minions', matter: 250,
       effect: { allyHpMult: 1.2 } }
+  ],
+  // v43 Hot Spring Core research (ids unique across all Core types)
+  hotspring: [
+    { id: 'life', name: 'Abundant Life', desc: '+20% energy for your Summoners', matter: 250,
+      effect: { summonEnergyMult: 1.2 } },
+    { id: 'healing', name: 'Healing Springs', desc: 'Your minions regain 2% of their health every second', matter: 250,
+      effect: { allyRegen: 0.02 } },
+    { id: 'renewed', name: 'Renewed energies', desc: '+20% speed for your minions', matter: 250,
+      effect: { allySpeedMult: 1.2 } }
   ]
 };
 // v17: compounds allowed on a level-2 Core to make it level 3 (costs levels[2].matter EM, no Power).
@@ -394,7 +413,11 @@ EL.TECH_LIMITS = {
   confuseTime: { min: 0, max: 4000, step: 250,  default: 0 },     // v26: ms the confusion lasts
   // v40: filter = extra damage a hit minion takes from everything (0.25 = +25%) for filterTime ms
   filter:      { min: 0, max: 1,    step: 0.05, default: 0 },
-  filterTime:  { min: 0, max: 8000, step: 250,  default: 0 }
+  filterTime:  { min: 0, max: 8000, step: 250,  default: 0 },
+  // v43: poison (Sulfur): dps, duration, chance the poisoned minion's attacks miss
+  poison:      { min: 0, max: 20,    step: 0.5,  default: 0 },
+  poisonTime:  { min: 0, max: 10000, step: 250,  default: 0 },
+  poisonMiss:  { min: 0, max: 0.9,   step: 0.05, default: 0 }
 };
 
 // Push (knockback), v6. Base elements keep push 0; only compound elements set it.
@@ -489,5 +512,6 @@ EL.TECH_MINION_LIMITS = {
   steal:      { min: 0,   max: 60,   step: 1,   default: 0 },
   evade:      { min: 0,   max: 0.6,  step: 0.05, default: 0 },   // v24: chance a projectile/chain jump aimed at it misses (cap 0.6 = 2.5x effective hp vs single target)
   summonCost: { min: 1,   max: 80,   step: 1,   default: 10 },
+  dodge:      { min: 0,   max: 0.9,  step: 0.05, default: 0 },   // v43: chance to dodge a tower hit or minion attack (Steam Naiad)
   group:      { min: 1,   max: 5,    step: 1,   default: 1 }       // v39: minions created per summon, for one summonCost
 };

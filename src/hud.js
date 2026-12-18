@@ -320,6 +320,16 @@ window.EL = window.EL || {};
         const lines = [];
         if (b.kind === 'block') lines.push('HP ' + Math.ceil(b.hp) + ' / ' + b.maxHp);
         if (td.filter > 0) lines.push('Filters walkers: +' + Math.round(td.filter * 100) + '% damage for ' + Math.round((td.filterTime || 0) / 100) / 10 + ' s');
+        if (td.areaDps > 0) { const ar = Math.max(1, Math.round(td.area || 1)); lines.push('Burns walkers within ' + ar + ' cell' + (ar === 1 ? '' : 's') + ': ' + Math.round(td.areaDps * 10) / 10 + ' HP/s'); }
+        if (td.poison > 0) {
+          lines.push('Poisons walkers on it: ' + Math.round(td.poison * 10) / 10 + ' HP/s for ' + Math.round((td.poisonTime || 0) / 100) / 10 + ' s, ' + Math.round((td.poisonMiss || 0) * 100) + '% miss');
+          if (td.areaPoison > 0) { const ap = Math.max(1, Math.round(td.area || 1)); lines.push('Within ' + ap + ' cell' + (ap === 1 ? '' : 's') + ': ' + Math.round(td.areaPoison * 10) / 10 + ' HP/s'); }
+        }
+        if (td.trapDamage > 0) {
+          const spent = s.trapUsed && s.trapUsed[b.c + ',' + b.r];
+          lines.push('Erupts once per wave: ' + Math.round(td.trapDamage) + ' damage within ' + Math.round(td.trapRadius || 0) + ' px, flyers too' + (spent ? ' (spent until next wave)' : ''));
+        }
+        if (td.discountNeedsFlow && td.discount > 0) lines.push('While flowing: water elements within ' + (td.discountRadius || 1) + ' cell' + ((td.discountRadius || 1) === 1 ? '' : 's') + ' cost ' + Math.round(td.discount * 100) + '% less');
         if (td.shield > 0) lines.push('Shields touching structures: +' + Math.round(td.shield));
         lines.push(td.desc || '');
         const sm = EL.Hud.tileSummary(td);
@@ -369,6 +379,11 @@ window.EL = window.EL || {};
             lines.push(EL.Hud.matchText(fe));
             const bl = EL.Hud.bleedText(st && st.bleed > 0 ? Object.assign({}, b.form, { bleed: st.bleed, bleedTime: st.bleedTime != null ? st.bleedTime : b.form.bleedTime, bleedStacks: st.bleedStacks != null ? st.bleedStacks : b.form.bleedStacks }) : b.form); if (bl) lines.push(bl);
             { const fl = (st && st.filter != null ? st.filter : b.form.filter) || 0, ft = (st && st.filterTime != null ? st.filterTime : b.form.filterTime) || 0; if (fl > 0) lines.push('Filters +' + Math.round(fl * 100) + '% for ' + Math.round(ft / 100) / 10 + ' s'); }
+            { const pz = (st && st.poison != null ? st.poison : b.form.poison) || 0;
+              if (pz > 0) {
+                const pm = (st && st.poisonMiss != null ? st.poisonMiss : b.form.poisonMiss) || 0, pTm = (st && st.poisonTime != null ? st.poisonTime : b.form.poisonTime) || 0;
+                lines.push('Poisons: ' + Math.round(pz * 10) / 10 + ' HP/s for ' + Math.round(pTm / 100) / 10 + ' s, ' + Math.round(pm * 100) + '% miss');
+              } }
             const pt = EL.Hud.pushText(b.form); if (pt) lines.push(pt);
             if (fd.tile) lines.push('Also placeable on the map');
             if (s.pick && s.pick.cat === 'element') { lines.push(EL.Hud.towerCombineText(scene, fe, s.pick.type, b)); combineWarn = EL.Hud.lastCombineWarn; }
@@ -406,6 +421,11 @@ window.EL = window.EL || {};
             lines.push('Defence energy ' + ((SM.defenceEnergy && SM.defenceEnergy[i]) || 0) + (te > 0 ? ' + ' + te + ' (tiles)' : '') +
               '  Raid energy ' + ((SM.attackEnergy && SM.attackEnergy[i]) || 0));
             lines.push('Army: ' + EL.Hud.armyText(s.army || SM.defaultArmy || []));
+            { const seen = {}; (s.army || SM.defaultArmy || []).forEach(t => {
+              if (seen[t]) return; seen[t] = 1;
+              const dt = EL.Hud.dodgeText(EL.Hud.minionDef(t));
+              if (dt) lines.push(((EL.Hud.minionDef(t) || {}).name || t) + ': ' + dt);
+            }); }
           } else {
             lines.push(EL.Hud.structDesc(b.type || b.def.kind, b.def));
             if (lt) lines.push(lt);
@@ -709,6 +729,14 @@ window.EL = window.EL || {};
     // 'Blinds for 2.5s (flyers too)' for anything with blind > 0, else ''
     evadeText(m) {
       return m && m.evade > 0 ? 'Evades ' + Math.round(m.evade * 100) + '% of shots' : '';
+    },
+    dodgeText(m) {
+      return m && m.dodge > 0 ? 'Dodges ' + Math.round(m.dodge * 100) + '% of hits' : '';
+    },
+    minionDef(id) {
+      if (EL.MINIONS && EL.MINIONS[id]) return EL.MINIONS[id];
+      for (const k in (EL.ELEMENT_DEFS || {})) { const m = EL.ELEMENT_DEFS[k].minion; if (m && m.id === id) return m; }
+      return null;
     },
     bleedText(o) {
       if (!o || !(o.bleed > 0)) return '';
