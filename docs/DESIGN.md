@@ -747,6 +747,18 @@ All tile-only (`tower: null`), all unlock 0.
   (balance-designer). Added to the defence energy (home) **and** to the raid attack energy (lead, RaidScene).
 - Lodge screen shows the bonus ("Energy 100 + 6 from Grass/Wheat").
 
+## v41: golem pathing fix, Core 3 raid bases get economy buildings, 3 Cisterns at Core 4, moving aura towers
+- **Rock Golem retreat bug** (enemy-engineer, `minions.js`): slow walkers (golem speed 25, worse when slowed) fail the
+  stuck check (`< TILE*0.5` progress per `repathMs`), drop the path and re-path; a new path can aim at a cell centre
+  behind them, so they back away from the tower. Fix: a walker whose cell already touches the target, or that is within
+  ~1 tile of reach, closes in straight (no waypoint); the stuck threshold scales with the walker's effective speed.
+- **Raid bases r3a, r3b** (balance-designer, `config.js` `EL.RAID_BASES`): add economy buildings to each: one
+  Elemental Cistern (2x2) and one Elemental Generator, level 1, placed so they don't overlap anything, don't wall the Core.
+  The bases must stay **Easy** (win = enemy Core destroyed); lead re-runs the sims.
+- **Cistern limit** (balance-designer): Core 4 holds 3 Cisterns: `limit: [1, 2, 2, 3]`.
+- **Aura towers after a move** (combat-engineer, `towers.js`): the aura ring (and any other per-tower effect, e.g. beam
+  origin) follows the tower's current `b.x, b.y` every frame, so moving a tower moves its effect.
+
 ## v40: Gravel Core, Gravel recipes, Pebble Swarm, Gravel research (user's requests, 2026-12-17)
 - **Gravel Core**: already a level 4 type (Sand Core + Earth; Gravel = Sand + Earth). Tier 4 recipes below need it.
 

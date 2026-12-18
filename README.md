@@ -26,7 +26,7 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
   Water + Aether makes Water Spring, Water + Fire Steam; Air + Aether makes Mirage. Both families become available. For **level 4** (320 Matter) click a level 3 Core with a third base element: the type becomes a tier 3
   compound (Steam + Water = Mist Core, Steam + Earth = Clay, Grass + Air = Pollen...). It keeps every recipe and minion its level 3 type had.
   The Core's level (1 / 2 / 3 / 4) sets the limits:
-  Mage Towers 1 / 2 / 3 / 4, Cisterns 1 / 2 / 2 / 2, Conduits 0 / 2 / 5 / 6, Generators 1 / 2 / 3 / 4, Summoner's Lodges 0 / 1 / 2 / 2,
+  Mage Towers 1 / 2 / 3 / 4, Cisterns 1 / 2 / 2 / 3, Conduits 0 / 2 / 5 / 6, Generators 1 / 2 / 3 / 4, Summoner's Lodges 0 / 1 / 2 / 2,
   Wizard's Library 0 / 0 / 0 / 1. The Core fires a weak bolt at minions near it.
 - **Core type and compounds:** base elements are always available. A compound can only be made if the Core's
   type is in its recipe (a Water Core allows Steam, Splash, Mud and Water Spring; a level 1 Core allows none).
@@ -59,7 +59,7 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
     with much more energy (100). A level 3 Core allows a second Lodge: in defence each Lodge summons
     next to itself with its own energy; raids get the best Lodge's energy plus half of the second one's. Summon minions in the violet zone at the map edge; destroy the
     enemy Core to win. Computer bases unlock like waves, by Core level and by the bases you've beaten:
-    Sprout Hamlet (Core 2), then Cinder Farmstead and Brook Watch (Core 3, after Sprout Hamlet). All three are
+    Sprout Hamlet (Core 2), then Cinder Farmstead and Brook Watch (Core 3, after Sprout Hamlet; each also has a Cistern and a Generator). All three are
     easy, and each pays a Matter reward on the first win. Locked bases show what they need in the Lodge. You can also export your own base as a code and import a friend's code to raid it (no reward).
 - **Waves** are a list unlocked by Core level and by the waves you've cleared. Pick one with N (or the
   Next button) and call it with Space. The first clear pays its reward; replays pay none.

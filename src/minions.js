@@ -344,10 +344,17 @@ EL.Minions = {
     if (!P || !t || t.dead || t.wrecked) return null;
     const cfg = P.cfg(), T = EL.TILE, lv = P.version(scene);
     // stuck check: no real progress over a repath interval -> drop the path
+    // already at (or within ~a tile of) the target's footprint: close in straight, never back up to a cell centre
+    if (t.size > 0) {
+      const half = t.size * T / 2, ex = Math.max(Math.abs(t.x - e.x) - half, 0), ey = Math.max(Math.abs(t.y - e.y) - half, 0);
+      if (Math.hypot(ex, ey) <= T * 0.75) { e.path = null; e.lx = null; return null; }
+    }
     e.chkT = (e.chkT == null ? cfg.repathMs : e.chkT) - dt;
     if (e.chkT <= 0) {
       e.chkT = cfg.repathMs;
-      if (e.lx != null && Math.hypot(e.x - e.lx, e.y - e.ly) < T * 0.5) e.path = null;
+      // threshold scales with effective speed so slow / slowed walkers aren't counted as stuck
+      const eff = (e.speed || 0) * (e.slowT > 0 ? 1 - (e.slowAmt || 0) : 1) * cfg.repathMs / 1000;
+      if (e.lx != null && Math.hypot(e.x - e.lx, e.y - e.ly) < Math.min(T * 0.5, 0.4 * eff)) e.path = null;
       e.lx = e.x; e.ly = e.y;
     }
     if (e.path && (e.pathLv !== lv || e.pathTarget !== t)) e.path = null;

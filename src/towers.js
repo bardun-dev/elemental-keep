@@ -57,6 +57,8 @@ EL.Towers = {
       b.auraFx = r;
       (this._auras = this._auras || []).push(b);
     }
+    r.setPosition(b.x, b.y);
+    r.setDepth((b.sprite && b.sprite.depth != null ? b.sprite.depth : 5) - 1);
     const isImg = !!r.setTexture;
     const sc = isImg ? (range * 2) / (r.width || 1) : range / 100;
     r.setVisible(true).setAlpha(isImg ? 0.5 : 1).setScale(sc);

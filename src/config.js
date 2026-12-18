@@ -247,8 +247,8 @@ EL.STRUCTURES = {
   // tower 50 + Cistern 60 (+10 spare). limit per Core level: [1, 2, 3] (there were too many before).
   cistern: {
     name: 'Elemental Cistern', category: 'structure', kind: 'cistern', texture: 'cistern', size: 2,
-    // v29: limit [1,2,2] (was [1,2,3]); maxLevelByCore [1,1,2]: Core 3 unlocks only the level 2 Cistern. v34: Core 4 same ([1,2,2,2] / [1,1,2,2]).
-    matter: 60, hp: 300, store: 150, unlock: 0, upgradeMatter: [50, 80], limit: [1, 2, 2, 2], maxLevelByCore: [1, 1, 2, 2],
+    // v29: limit [1,2,2] (was [1,2,3]); maxLevelByCore [1,1,2]: Core 3 unlocks only the level 2 Cistern. v34: Core 4 same. v41: Core 4 holds 3 Cisterns (limit [1,2,2,3]; levels stay [1,1,2,2]).
+    matter: 60, hp: 300, store: 150, unlock: 0, upgradeMatter: [50, 80], limit: [1, 2, 2, 3], maxLevelByCore: [1, 1, 2, 2],
     desc: '+150 Matter storage per level. Gust Wisps steal from it'
   },
   // Conduit (v10): no income. A one-time lump of Power on build and on each upgrade: grant[L-1] for level L
@@ -339,14 +339,18 @@ EL.RAID_BASES = [
     layout: { v: 2, name: 'Cinder Farmstead',
       core: { level: 2, element: 'fire', line: ['fire'] },
       structures: [
-        { t: 'mage', dc: -3, dr: 0, lv: 1, el: null } ],
+        { t: 'mage', dc: -3, dr: 0, lv: 1, el: null },
+        { t: 'cistern', dc: 5, dr: 4, lv: 1 },
+        { t: 'generator', dc: -2, dr: 4, lv: 1 } ],
       tiles: [ { el: 'fire', dc: -1, dr: 5 }, { el: 'fire', dc: 5, dr: -1 }, { el: 'earth', dc: 6, dr: 2 } ] } },
   // Brook Watch: water theme; enemy Core level 2 (water), one tower. Easy (lead sim 2026-12-17, every Core type, 70% random): un-infused watchtower; theme comes from tiles and the Core's element.
   { id: 'r3b', name: 'Brook Watch', core: 3, needs: ['r2a'], reward: { matter: 150 },
     layout: { v: 2, name: 'Brook Watch',
       core: { level: 2, element: 'water', line: ['water'] },
       structures: [
-        { t: 'mage', dc: -3, dr: 0, lv: 1, el: null } ],
+        { t: 'mage', dc: -3, dr: 0, lv: 1, el: null },
+        { t: 'cistern', dc: 5, dr: 4, lv: 1 },
+        { t: 'generator', dc: -2, dr: 4, lv: 1 } ],
       tiles: [ { el: 'water', dc: -1, dr: 5 }, { el: 'water', dc: 5, dr: -1 }, { el: 'air', dc: 6, dr: 2 } ] } }
 ];
 
