@@ -747,6 +747,16 @@ All tile-only (`tower: null`), all unlock 0.
   (balance-designer). Added to the defence energy (home) **and** to the raid attack energy (lead, RaidScene).
 - Lodge screen shows the bonus ("Energy 100 + 6 from Grass/Wheat").
 
+## v45: Moss Mage Tower (Spore shots), Mud + Aether = Moss
+- **Moss tower** (user chose "Spore shots", 2026-12-18): a support tower. Weak spore shots: damage ~5, rate ~700,
+  range ~160, ground only; each hit **slows** (`slow` 0.3, `slowTime` 1500) and **filters** (`filter` 0.2,
+  `filterTime` 2500: the minion takes +20% damage from everything). Textures `tower_moss`, `proj_moss` (art-director).
+  Moss tiles are unchanged.
+- **Moss alternate recipe Mud + Aether** (user, 2026-12-18): same Tier 1 elements (Water, Earth, Aether). Mud towers
+  exist, so a tower can become Moss: Water → Mud → Moss. Tier 3 gating is unchanged (a level 3+ Core whose level 3 stage
+  is Grass or Water Spring), so Water Spring-line Hot Spring Cores get Sulfur towers as **Moss tower + Fire**, the
+  Steam line as **Clay tower + Aether**.
+
 ## v44: Sulfur Lake poisons, more Hot Spring alternate recipes
 - **Sulfur Lake** (user, 2026-12-18): no constant damage any more (`dps` 0, `areaDps` 0). Instead it **poisons**:
   walkers on the tile get tile `poison` 12 HP/s for `poisonTime` 3000 ms with `poisonMiss` 0.25; walkers within `area`

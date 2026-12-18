@@ -376,7 +376,33 @@ window.EL = window.EL || {};
     spiral(g, 20, 20, 1.5, 11, 2.2, 2, 0xffffff, 1, 0.2);
   }
 
+  function drawMossTower(g, col) {
+    plinth(g, col);
+    g.fillStyle(0x6d7284, 1); g.fillRoundedRect(14, 16, 20, 13, 3);
+    g.fillStyle(0x8a90a3, 1); g.fillRect(16, 16, 6, 13);
+    g.fillStyle(0x2f6a2c, 1); g.fillRoundedRect(11, 22, 8, 7, 3); g.fillRoundedRect(30, 24, 8, 6, 3);   // moss on the walls
+    g.fillStyle(0x5aa04a, 1); g.fillCircle(14, 23, 2.5); g.fillCircle(34, 25, 2.5);
+    g.fillStyle(0x2f6a2c, 1); g.fillEllipse(24, 11, 36, 16);                  // moss cushion
+    g.fillStyle(0x4f9a44, 1); g.fillEllipse(24, 9.5, 32, 13);
+    g.fillStyle(0x86c868, 1); g.fillCircle(15, 9, 4); g.fillCircle(24, 6, 5); g.fillCircle(33, 9, 4); g.fillCircle(20, 11, 3.5); g.fillCircle(29, 11, 3.5);
+    g.fillStyle(0xb8e890, 1); g.fillCircle(23, 4.5, 2); g.fillCircle(14, 7.5, 1.4); g.fillCircle(33, 7.5, 1.4);
+    g.fillStyle(0xd8ffb0, 0.35); g.fillCircle(24, 2, 6);                      // spore glow
+    g.fillStyle(0xeaffc8, 0.9); g.fillCircle(24, 1.5, 1.6); g.fillCircle(11, 3, 1.2); g.fillCircle(38, 4, 1.2); g.fillCircle(31, 0.8, 1);
+    g.fillStyle(0x7ad4ff, 1); g.fillTriangle(18, 18, 16, 22, 20, 22); g.fillCircle(18, 22.5, 2);    // water drips
+    g.fillTriangle(31, 19, 29.5, 22.5, 32.5, 22.5); g.fillCircle(31, 23, 1.7);
+    g.fillStyle(0xffffff, 0.9); g.fillCircle(17.4, 22, 0.7);
+  }
+  function drawMossProj(g) {
+    g.fillStyle(0xd8ffb0, 0.3); g.fillCircle(8, 8, 8);
+    g.fillStyle(0x6aa85a, 1);
+    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; g.fillCircle(8 + Math.cos(a) * 5, 8 + Math.sin(a) * 5, 1.5); }   // fuzz
+    g.fillStyle(0xb4e49a, 1); g.fillCircle(8, 8, 4.8);
+    g.fillStyle(0xeaffd0, 1); g.fillCircle(6.6, 6.6, 1.6);
+  }
+
   EL.makeTextures = function (scene) {
+    make(scene, 'tower_moss', T, T, g => drawMossTower(g, EL.ELEMENT_COLORS && EL.ELEMENT_COLORS.earth || 0x6aa84f));
+    make(scene, 'proj_moss', 16, 16, drawMossProj);
     make(scene, 'fx_bleed', 16, 16, drawBleed);
     make(scene, 'fx_confused', 16, 16, drawConfused);
     make(scene, 'tile_vertigo', T, T, drawVertigoTile);
@@ -1384,6 +1410,7 @@ window.EL = window.EL || {};
       g.fillStyle(0xffa6c6, 1); g.fillCircle(22.5, 2, 1.2);
       g.fillStyle(0xffe35a, 1); g.fillCircle(24, 3, 1.2);
     });
+    if (id === 'moss') redo('tower_moss', T, T, g => drawMossTower(g, col));
     if (id === 'coal') redo('tower_coal', T, T, g => {
       plinth(g, col);
       g.fillStyle(0x2a2220, 1); g.fillRoundedRect(13, 13, 22, 16, 3);          // charred body
@@ -1438,7 +1465,7 @@ window.EL = window.EL || {};
       g.fillStyle(0x7ad4ff, 1); g.fillTriangle(24, 28, 21.5, 33, 26.5, 33); g.fillCircle(24, 33, 2.5);   // drip
       g.fillStyle(0xffffff, 0.9); g.fillCircle(23, 32.5, 0.8);
     });
-    if (id !== 'sand' && id !== 'mirage' && id !== 'vertigo' && id !== 'cactus' && id !== 'purifier' && id !== 'coal' && id !== 'stone' && id !== 'regolith') redo('tower_' + id, T, T, g => {
+    if (id !== 'sand' && id !== 'mirage' && id !== 'vertigo' && id !== 'cactus' && id !== 'purifier' && id !== 'coal' && id !== 'stone' && id !== 'regolith' && id !== 'moss') redo('tower_' + id, T, T, g => {
       plinth(g, col);
       g.fillStyle(0x6d7284, 1); g.fillRoundedRect(14, 12, 20, 16, 3);
       g.fillStyle(0x8a90a3, 1); g.fillRect(16, 12, 6, 16);
@@ -1457,6 +1484,7 @@ window.EL = window.EL || {};
 
     redo('proj_' + id, 14, 14, g => {
       if (id === 'vertigo') { drawVertigoProj(g); return; }
+      if (id === 'moss') { drawMossProj(g); return; }
       if (id === 'cactus') {                                                   // thorn needle
         g.fillStyle(0x3a9a4c, 0.3); g.fillCircle(7, 7, 7);
         g.fillStyle(0x1f6a3a, 1); g.fillTriangle(1, 13, 5, 7, 7, 9); g.fillTriangle(5, 7, 13, 1, 7, 9);

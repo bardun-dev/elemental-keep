@@ -634,6 +634,10 @@ EL.CUSTOM_ELEMENTS = [
       [
         "spring",
         "earth"
+      ],
+      [
+        "mud",
+        "aether"
       ]
     ],
     "power": 10,
@@ -645,7 +649,37 @@ EL.CUSTOM_ELEMENTS = [
     "weakVs": [
       "earth"
     ],
-    "tower": null,
+    "tower": {
+      "name": "Moss Mage Tower",
+      "desc": "Spore shots slow and weaken minions (they take extra damage); ground only",
+      "damage": 5,
+      "range": 160,
+      "rate": 700,
+      "projSpeed": 400,
+      "airBonus": 1,
+      "splash": 0,
+      "slow": 0.3,
+      "slowTime": 1500,
+      "burn": 0,
+      "burnTime": 500,
+      "bleed": 0,
+      "bleedTime": 3000,
+      "bleedStacks": 1,
+      "aura": 0,
+      "auraBlind": 0,
+      "chain": 0,
+      "chainRange": 40,
+      "minRange": 0,
+      "filter": 0.2,
+      "filterTime": 2500,
+      "hp": 260,
+      "push": 0,
+      "hitsAir": false,
+      "lob": false,
+      "inert": false,
+      "pushDir": "away",
+      "texture": "tower_moss"
+    },
     "tile": {
       "name": "Moss",
       "kind": "terrain",
