@@ -81,7 +81,8 @@ window.EL = window.EL || {};
     tierOf(id, depth) {
       if (EL.Tech && EL.Tech.tier) { const v = EL.Tech.tier(id); if (v > 0) return v; }
       const d = EL.ELEMENT_DEFS && EL.ELEMENT_DEFS[id];
-      if (!d || !d.compound || !d.recipe || depth > 8) return 1;
+      if (d && d.compound && !d.recipe) return d.tier || 3;
+      if (!d || !d.compound || depth > 8) return 1;
       return 1 + Math.max(this.tierOf(d.recipe[0], depth + 1), this.tierOf(d.recipe[1], depth + 1));
     }
 

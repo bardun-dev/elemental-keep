@@ -912,7 +912,7 @@ EL.CUSTOM_ELEMENTS = [
     "alt": [
       [
         "steam",
-        "fire"
+        "aether"
       ]
     ],
     "power": 40,
@@ -1314,10 +1314,8 @@ EL.CUSTOM_ELEMENTS = [
     "id": "electricity",
     "name": "Electricity",
     "color": "#7df9ff",
-    "recipe": [
-      "steam",
-      "aether"
-    ],
+    "recipe": null,
+    "tier": 3,
     "alt": [],
     "power": 55,
     "unlock": 0,

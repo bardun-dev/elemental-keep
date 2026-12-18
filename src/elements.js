@@ -182,6 +182,8 @@ EL.Elements = {
     const pick = (id, list) => { for (const p of pairsOf(id)) for (const x of p) if (list.indexOf(x) >= 0) return x; return null; };
     const baseOf = (id) => { const d = this.def(id); if (d && !d.compound) return id; return pick(id, Object.keys(EL.ELEMENT_DEFS).filter(k => !EL.ELEMENT_DEFS[k].compound)); };
     const line = [core.element];
+    // v42: a recipe-less Core type (Electricity) can't be traced back: keep the type at every step it has.
+    if (core.level >= 3 && !pairsOf(core.element).length) { const l = []; for (let i = 0; i < n; i++) l.push(core.element); return l; }
     if (core.level >= 4) line.unshift(pick(core.element, this.coreTypesL3()) || core.element);
     if (core.level >= 3) line.unshift(baseOf(line[0]) || line[0]);
     return line.slice(0, n);

@@ -85,9 +85,9 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
 | Recipe | Compound | Tower | Tile |
 |---|---|---|---|
 | Fire + Water | Steam | Splash that slows | Steam Cloud: slows and scalds, flyers too |
-| Steam + Fire | Hot Spring | — | Alternate recipe (see Water Spring + Fire) |
+| Steam + Aether | Hot Spring | — | Alternate recipe (see Water Spring + Fire) |
 | Steam + Water | Mist | — | Blinds walkers **and flyers** within 2 cells for 2 s, light slow |
-| Steam + Aether | Electricity | 18 damage every 0.5 s (the highest damage per second), hits flyers, but short range (115) | — |
+| — (no recipe) | Electricity | 18 damage every 0.5 s (the highest damage per second), hits flyers, but short range (115). Its recipe was removed, so it can't be made now; old Electricity towers and Cores still work | — |
 | Steam + Earth, Mud + Fire, or Sand + Water | Clay | Clay shards that make minions **bleed**: 3 HP/s per stack, one stack per hit up to 5, 3 s | Clay Pit (from a Sand tile + Water): slows walkers 25%; each second on it adds a bleed stack (2 HP/s, up to 3), which lasts 3 s after they leave |
 | Sand + Earth | Gravel | A heavier Earth: lobbed splash 38, splash 72, range 210, 400 HP, ground only | Gravel Block: 280 HP, resists Water and Air, Air minions can't pass |
 | Gravel + Fire (tier 4, Gravel Core) | Coal | Coal Mage Tower: 16 damage every 0.7 s, range 160, hits flyers; sets minions burning (5 HP/s for 2 s) | — (tower only) |

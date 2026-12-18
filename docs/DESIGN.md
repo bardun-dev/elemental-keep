@@ -747,6 +747,14 @@ All tile-only (`tower: null`), all unlock 0.
   (balance-designer). Added to the defence energy (home) **and** to the raid attack energy (lead, RaidScene).
 - Lodge screen shows the bonus ("Energy 100 + 6 from Grass/Wheat").
 
+## v42: Hot Spring alternate recipe, Electricity has no recipe
+- **Hot Spring** (`hotspring`): recipe Spring + Fire (unchanged); alternate recipe **Steam + Aether** (was Steam + Fire).
+- **Electricity** (`electricity`): its recipe (Steam + Aether) is removed (user, 2026-12-18). The element stays defined, so
+  old saves and base codes with Electricity towers or an Electricity Core keep loading, but it can't be made any more:
+  `recipe: null`, `alt: []`; no combine, infuse or Core upgrade produces it, and the recipe book doesn't list a recipe for it.
+  Code must treat a recipe-less compound safely (tier from a stored `tier` field, 3, when there is no recipe). The user may
+  give it a new recipe later in Dev Mode.
+
 ## v41: golem pathing fix, Core 3 raid bases get economy buildings, 3 Cisterns at Core 4, moving aura towers
 - **Rock Golem retreat bug** (enemy-engineer, `minions.js`): slow walkers (golem speed 25, worse when slowed) fail the
   stuck check (`< TILE*0.5` progress per `repathMs`), drop the path and re-path; a new path can aim at a cell centre

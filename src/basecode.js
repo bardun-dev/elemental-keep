@@ -62,7 +62,9 @@ EL.BaseCode = (function () {
       const ok = (id) => typeof id === 'string' && own(EL.ELEMENT_DEFS, id);
       // v37: each step must be a real recipe: line[0] a base element, line[i] = line[i-1] + some base element.
       const bases = Object.keys(EL.ELEMENT_DEFS).filter(k => !EL.ELEMENT_DEFS[k].compound);
-      const steps = (a) => baseElement(a[0]) && a.every((x, i) => i === 0 || (EL.Tech && EL.Tech.combine && bases.some(b => EL.Tech.combine(a[i - 1], b) === x)));
+      // v42: a recipe-less compound (Electricity) can't be combined to any more, but an existing Core of that type still loads.
+      const noRecipe = (x) => !!(EL.ELEMENT_DEFS[x] && EL.ELEMENT_DEFS[x].compound && !Array.isArray(EL.ELEMENT_DEFS[x].recipe) && !(EL.ELEMENT_DEFS[x].alt || []).length);
+      const steps = (a) => baseElement(a[0]) && a.every((x, i) => i === 0 || noRecipe(x) || (EL.Tech && EL.Tech.combine && bases.some(b => EL.Tech.combine(a[i - 1], b) === x)));
       let line = Array.isArray(cd.line) && cd.line.length >= lv - 1 && cd.line.slice(0, lv - 1).every(ok) && cd.line[lv - 2] === cel && steps(cd.line.slice(0, lv - 1)) ? cd.line.slice(0, lv - 1) : null;
       if (!line && EL.Elements && EL.Elements.coreLine) line = EL.Elements.coreLine({ level: lv, element: cel });
       if (line && line.length) out.core.line = line;

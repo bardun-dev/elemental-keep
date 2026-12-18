@@ -515,7 +515,7 @@ window.EL = window.EL || {};
       const f = this.f = {};
       e.appendChild(mk('h3', { text: base ? 'Edit ' + (def.name || def.id) + ' (base element' + (def.modified ? ', edited' : '') + ')'
         : isNew ? 'New compound element' : 'Edit ' + (def.name || def.id) }));
-      if (base) e.appendChild(mk('div', { className: 'note', text: 'Locked: id, name, colour, matchups, tower/tile switches, tile kind. Everything else can be edited.' }));
+      if (base) e.appendChild(mk('div', { className: 'note', text: 'Locked: id, name, colour, matchups, tower/tile switches, tile kind. Everything else can be edited.' + (def.recipe === null ? ' No recipe (not craftable).' : '') }));
       const field = (label, input) => { const w = mk('div'); w.appendChild(mk('label', { text: label })); w.appendChild(input); return w; };
 
       this.baseDef = base ? def : null;
@@ -537,7 +537,9 @@ window.EL = window.EL || {};
       f.desc = mk('input', { type: 'text', value: def.desc || '' });
 
       let r = mk('div', { className: 'row' }); r.appendChild(field('Id', f.id)); r.appendChild(field('Name', f.name)); r.appendChild(field('Colour', f.color)); e.appendChild(r);
-      if (!base) { r = mk('div', { className: 'row' }); r.appendChild(field('Ingredient A', f.a)); r.appendChild(field('Ingredient B', f.b)); e.appendChild(r); }
+      f.noRecipe = !base && !isNew && def.recipe === null; f.tierKeep = def.tier;
+      if (f.noRecipe) e.appendChild(mk('div', { className: 'note', text: 'No recipe (cannot be crafted' + (def.tier ? '; tier ' + def.tier : '') + ').' }));
+      else if (!base) { r = mk('div', { className: 'row' }); r.appendChild(field('Ingredient A', f.a)); r.appendChild(field('Ingredient B', f.b)); e.appendChild(r); }
       // alternate recipes: any number of extra pairs, same pickers as the main recipe
       f.alts = []; f.hadAlt = def.alt !== undefined;
       if (!base) {
@@ -630,7 +632,8 @@ window.EL = window.EL || {};
     }
     updateCosts(def) {
       const f = this.f; if (!f || !f.costNote) return;
-      const N = EL.ELEMENT_NAMES || {}, recipe = [f.a.value, f.b.value];
+      if (f.noRecipe) { f.costNote.textContent = 'Cost: ' + (def && def.power != null ? def.power : f.power.value) + ' EP (stored; no recipe to derive it from)'; return; }
+      const N =EL.ELEMENT_NAMES || {}, recipe = [f.a.value, f.b.value];
       let bd = null;
       const saved = def && def.id && EL.Tech.costBreakdown && EL.Tech.get(def.id);
       if (saved && !this.isNew && (saved.recipe || []).join('+') === recipe.join('+')) {
@@ -1055,11 +1058,13 @@ window.EL = window.EL || {};
         unlock: f.unlockKeep || 0,
         desc: f.desc.value, strongVs: pick(f.strong), weakVs: pick(f.weak), tower, tile
       };
+      if (f.noRecipe) { out.recipe = null; if (f.tierKeep != null) out.tier = f.tierKeep; }
       if (f.minion) out.minion = this.readMinion();
       if (f.alts && (f.alts.length || f.hadAlt)) out.alt = f.alts.map(p => [p.a.value, p.b.value]);
       if (this.baseDef) { // locked fields come straight from the base definition
         const b = this.baseDef;
-        out.id = b.id; out.name = b.name; out.color = b.color; out.recipe = b.recipe || [];
+        out.id = b.id; out.name = b.name; out.color = b.color; out.recipe = b.recipe === null ? null : (b.recipe || []);
+        if (b.tier != null) out.tier = b.tier;
         if (b.alt) out.alt = b.alt; else delete out.alt;
         out.strongVs = b.strongVs || []; out.weakVs = b.weakVs || [];
         if (tile && b.tile && b.tile.kind) tile.kind = b.tile.kind;

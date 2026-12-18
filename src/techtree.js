@@ -258,7 +258,9 @@ EL.Tech = (function () {
     }
     return out;
   }
-  function allPairs(d) { return [d.recipe].concat(d.alt || []); }
+  // v42: a compound may have recipe null (no recipe, e.g. Electricity): it contributes no pairs.
+  function allPairs(d) { return [d.recipe].concat(d.alt || []).filter(p => Array.isArray(p)); }
+  function recOf(d) { return d && Array.isArray(d.recipe) ? d.recipe : []; }
   // v25: summonOnly is a minion id string ('' = summon anything).
   function normSummonOnly(v) {
     const s = typeof v === 'string' ? v.trim().toLowerCase() : '';
@@ -339,7 +341,8 @@ EL.Tech = (function () {
     const id = typeof d.id === 'string' ? d.id.trim() : '';
     const name = typeof d.name === 'string' && d.name.trim() ? d.name.trim().slice(0, 24) : id;
     const tile = normTile(d.tile, name);
-    const rec = Array.isArray(d.recipe) ? d.recipe.map(x => String(x)) : [];
+    const noRec = d.recipe === null;   // v42: explicit null = recipe-less compound (kept as is, never repaired)
+    const rec = noRec ? null : (Array.isArray(d.recipe) ? d.recipe.map(x => String(x)) : []);
     const out = {
       id, name, color: colorStr(d.color), recipe: rec, alt: altList(d.alt),
       power: clampNum('power', d.power), unlock: clampNum('unlock', d.unlock),   // power is ignored: derived from the recipe
@@ -347,6 +350,7 @@ EL.Tech = (function () {
       strongVs: idList(d.strongVs), weakVs: idList(d.weakVs),
       tower, tile
     };
+    if (noRec) { const tv = Math.round(Number(d.tier)); out.tier = tv >= 2 && tv <= 8 ? tv : 3; }
     const mn = normMinion(d.minion, id, name);
     if (mn) out.minion = mn;
     return out;
@@ -374,8 +378,8 @@ EL.Tech = (function () {
     if (reserved(id)) return 'Reserved id';
     if (isBase(id)) return 'Id "' + id + '" is a base element';
     if (typeof def.name !== 'string' || !def.name.trim()) return 'Missing name';
-    if (!Array.isArray(def.recipe) || def.recipe.length !== 2) return 'Recipe needs exactly two ingredients';
-    for (const r of def.recipe) {
+    if (def.recipe !== null && (!Array.isArray(def.recipe) || def.recipe.length !== 2)) return 'Recipe needs exactly two ingredients';
+    for (const r of recOf(def)) {
       if (typeof r !== 'string' || !r) return 'Bad ingredient';
       if (reserved(r)) return 'Reserved id';
       if (r === id) return 'An element cannot be its own ingredient';
@@ -510,7 +514,7 @@ EL.Tech = (function () {
   // ---- v20: change-only storage helpers ----
   const SECTIONS = ['tower', 'tile', 'minion'];
   const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
-  const DEF_KEYS = ['name', 'color', 'recipe', 'alt', 'power', 'unlock', 'desc', 'strongVs', 'weakVs', 'tower', 'tile', 'minion'];
+  const DEF_KEYS = ['name', 'color', 'recipe', 'tier', 'alt', 'power', 'unlock', 'desc', 'strongVs', 'weakVs', 'tower', 'tile', 'minion'];
   const nul = v => (v === undefined ? null : v);
   // Deep diff of a normalized definition: tower/tile/minion per key, everything else whole. null = removed section.
   function diffDef(base, cur) {
@@ -895,7 +899,8 @@ EL.Tech = (function () {
     const c = compounds[id];
     if (c && (depth || 0) < 32) {
       if (own(memo.tc, id)) return memo.tc[id];
-      const v = c.recipe.reduce((a, r) => a + towerCost(r, (depth || 0) + 1), 0);
+      // v42: a recipe-less compound is priced by its stored power
+      const v = Array.isArray(c.recipe) ? c.recipe.reduce((a, r) => a + towerCost(r, (depth || 0) + 1), 0) : (Number(c.power) || 0);
       memo.tc[id] = v;
       return v;
     }
@@ -907,7 +912,7 @@ EL.Tech = (function () {
     if (c && (depth || 0) < 32) {
       if (!c.tile) return towerCost(id, 0);
       if (own(memo.lc, id)) return memo.lc[id];
-      const v = c.recipe.reduce((a, r) => a + tileCost(r, (depth || 0) + 1), 0);
+      const v = Array.isArray(c.recipe) ? c.recipe.reduce((a, r) => a + tileCost(r, (depth || 0) + 1), 0) : towerCost(id, 0);
       memo.lc[id] = v;
       return v;
     }
@@ -958,7 +963,7 @@ EL.Tech = (function () {
               else {
                 // Its built-in is gone: keep only a complete definition.
                 const full = Object.assign({}, s.patch, { id: s.id });
-                if (typeof full.name !== 'string' || !Array.isArray(full.recipe) || full.recipe.length !== 2) { dropped = true; continue; }
+                if (typeof full.name !== 'string' || (full.recipe !== null && (!Array.isArray(full.recipe) || full.recipe.length !== 2))) { dropped = true; continue; }
                 n = normalize(full);
                 dropped = true;
               }
@@ -1009,7 +1014,7 @@ EL.Tech = (function () {
         const tile = d.tile ? JSON.parse(JSON.stringify(d.tile)) : undefined;
         if (tile) tile.power = derivedTile(id);
         EL.ELEMENT_DEFS[id] = {
-          name: d.name, category: 'element', compound: true, recipe: d.recipe.slice(), alt: (d.alt || []).map(p => p.slice()),
+          name: d.name, category: 'element', compound: true, recipe: Array.isArray(d.recipe) ? d.recipe.slice() : null, alt: (d.alt || []).map(p => p.slice()),
           power: derivedTower(id), unlock: d.unlock, desc: d.desc,
           strongVs: d.strongVs.slice(), weakVs: d.weakVs.slice(),
           tile
@@ -1064,7 +1069,7 @@ EL.Tech = (function () {
         if (!d) return null;
         return { tower: { total: d.power || 0, parts: [] }, tile: d.tile ? { total: d.tile.power || 0, parts: [] } : null };
       }
-      const parts = (fn) => c.recipe.map(r => ({ id: r, cost: fn(r, 0) }));
+      const parts = (fn) => recOf(c).map(r => ({ id: r, cost: fn(r, 0) }));
       const tp = parts(towerCost);
       const out = { tower: { total: tp.reduce((a, p) => a + p.cost, 0), parts: tp }, tile: null };
       if (c.tile) {
@@ -1138,7 +1143,7 @@ EL.Tech = (function () {
         if (depth > 32 || typeof x !== 'string' || !x || out.indexOf(x) >= 0) return;
         out.push(x);
         const d = own(compounds, x) ? compounds[x] : null;
-        if (d) for (const r of d.recipe) walk(r, depth + 1);
+        if (d) for (const r of recOf(d)) walk(r, depth + 1);
       };
       walk(id, 0);
       return out;
@@ -1152,6 +1157,7 @@ EL.Tech = (function () {
         if (!d || depth > 32) return [x];
         if (own(memo.anc, x)) return memo.anc[x];
         const out = [];
+        if (!Array.isArray(d.recipe)) return [x];
         for (const r of d.recipe) for (const y of go(r, depth + 1)) if (out.indexOf(y) < 0) out.push(y);
         memo.anc[x] = out;
         return out;
@@ -1164,7 +1170,7 @@ EL.Tech = (function () {
       const d = own(compounds, id) ? compounds[id] : null;
       if (!d || depth > 32) return 1;   // v28: base elements are tier 1 (also the cycle guard)
       if (own(memo.tier, id)) return memo.tier[id];
-      const v = 1 + Math.max(this.tier(d.recipe[0], depth + 1), this.tier(d.recipe[1], depth + 1));
+      const v = !Array.isArray(d.recipe) ? (d.tier || 3) : 1 + Math.max(this.tier(d.recipe[0], depth + 1), this.tier(d.recipe[1], depth + 1));
       memo.tier[id] = v;
       return v;
     },
