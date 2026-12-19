@@ -850,7 +850,7 @@ window.EL = window.EL || {};
       tf.trapRadius = num(nv(t.trapRadius, LTRD.default), LTRD.min, LTRD.max, LTRD.step);
       tf.v43 = { areaDps: t.areaDps, trapRange: t.trapRange, trapDamage: t.trapDamage, trapRadius: t.trapRadius };
       tf.v43lim = { areaDps: LAD, trapRange: LTR, trapDamage: LTD, trapRadius: LTRD };
-      r = mk('div', { className: 'row' }); r.appendChild(field('Area damage HP/s (uses Area, not flyers)', tf.areaDps)); r.appendChild(field('Trap range (px, 0 = no trap)', tf.trapRange)); box.appendChild(r);
+      r = mk('div', { className: 'row' }); r.appendChild(field('Area damage HP/s (uses Area, not flyers)', tf.areaDps)); r.appendChild(field('Trap range (px, 0 = only on its own tile; a trap exists when trap damage > 0)', tf.trapRange)); box.appendChild(r);
       r = mk('div', { className: 'row' }); r.appendChild(field('Trap damage (once per wave)', tf.trapDamage)); r.appendChild(field('Trap radius (px)', tf.trapRadius)); box.appendChild(r);
       const LPO = lm('poison', { min: 0, max: 30, step: 0.5, default: 0 });
       const LPT = lm('poisonTime', { min: 0, max: 10000, step: 250, default: 0 });

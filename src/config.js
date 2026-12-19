@@ -63,8 +63,8 @@ EL.weakTo = function (el) {
 };
 
 // Element definitions: power = EP cost to infuse. unlock = waves cleared (state.cleared).
-// The four classic elements are open from the start: a level-1 Mage Tower does nothing,
-// so the player must be able to infuse before wave 1. Aether is the late-game prize.
+// The four classic elements are open from the start: a level-1 Mage Tower only fires a weak bolt (STRUCTURES.mage.attack),
+// so the player should be able to infuse before wave 1. Aether is the late-game prize.
 // Costs reflect strength: earth (big splash, ground only) and aether (chain) cost more.
 EL.ELEMENT_DEFS = {
   water:  { name: 'Water',  category: 'element', power: 10, unlock: 0, desc: 'Splash that slows foes',
@@ -140,7 +140,7 @@ EL.TECH_TILE_LIMITS = {
   filterTime:    { min: 0,   max: 8000, step: 250, default: 0 },
   // v43 tile fields: Sulfur Lake area damage, Geyser trap
   areaDps:       { min: 0,   max: 60,   step: 1,   default: 0 },    // dps to walkers within `area` cells (not flyers)
-  trapRange:     { min: 0,   max: 200,  step: 4,   default: 0 },    // px: an enemy this close sets the trap off
+  trapRange:     { min: 0,   max: 200,  step: 4,   default: 0 },    // px: an enemy this close sets the trap off; 0 = only when a minion is on the trap's own tile
   trapDamage:    { min: 0,   max: 400,  step: 5,   default: 0 },
   trapRadius:    { min: 0,   max: 200,  step: 4,   default: 0 }     // px
 };
@@ -184,8 +184,14 @@ EL.CORE_TYPES_L4 = ['pollen', 'moss', 'cactus', 'wheat', 'hotspring', 'river', '
 // v8 Blindness: blinded minions wander in random directions.
 EL.BLIND = {
   turn: 500,     // ms between random heading changes while blind
-  immune: 1500,  // ms of immunity after blindness ends (prevents perma-blind)
+  immune: 3000,  // v46: was 1500. ms of immunity after blindness ends (prevents perma-blind)
   bossMult: 0.4  // bosses are blinded for only 40% of the duration
+};
+// v46: how long on-screen messages stay: min(max, base + perChar x length) ms.
+EL.MESSAGES = { base: 2500, perChar: 45, max: 7000 };
+EL.messageTime = function (msg) {
+  const len = msg == null ? 0 : String(msg).length;
+  return Math.min(EL.MESSAGES.max, EL.MESSAGES.base + EL.MESSAGES.perChar * len);
 };
 // v26 Confusion: a confused walker turns back toward its spawn for the effect time. It loses that distance going
 // back and has to regain it, so it costs about 2x the time (1.5 s -> ~3 s, 2 s -> ~4 s of progress).
@@ -260,7 +266,9 @@ EL.STRUCTURES = {
     // v28: towers have ONE level (strength comes from elements). Empty upgradeMatter -> upgradeInfo returns {matter: undefined}
     // -> canUpgrade() is false. (maxLevel() still reads EL.MAX_LEVEL, so base-builder also refuses in code.)
     matter: 50, hp: 200, unlock: 0, upgradeMatter: [],
-    desc: 'Does nothing until infused with an element'
+    // v46: an un-infused tower fires a weak bolt (3 dmg/s), far below any infused form.
+    attack: { damage: 3, rate: 1000, range: 140, projSpeed: 450 },
+    desc: 'Fires a weak bolt until infused with an element'
   },
   // Cistern (v10): 2x2 building, so sturdier and bigger store (+150/level) for 60 EM. Opening 120 EM =
   // tower 50 + Cistern 60 (+10 spare). limit per Core level: [1, 2, 3] (there were too many before).
@@ -328,7 +336,8 @@ EL.SUMMON = {
   // v22: a raid uses the best Lodge's attackEnergy + this share x the second Lodge's attackEnergy (+ tile energy).
   // 0.5: two L3 Lodges = 240 + 120 = 360, not 480. Raid base HP is fixed (raidHpMult/raidCoreHpMult, base 3 beatable
   // with 180), so the second Lodge (90 EM + upgrades) is a margin/speed bonus, not a requirement.
-  secondLodgeRaidShare: 0.5,
+  secondLodgeRaidShare: 1,   // v46: was 0.5. A second Lodge adds its full raid energy (as the tooltip says); two L1 Lodges = 200
+  firstDelay: 2500,                  // v46: ms from wave start to each Lodge's first defence summon (was 600)
   interval: 1200,                    // ms between defence summons
   deployInner: 3,                    // raid deploy zone: cells beyond the base bounds expanded by this...
   deployOuter: 7,                    // ...and within the bounds expanded by this
@@ -353,21 +362,24 @@ EL.RAID_BASES = [
       core: { level: 1, element: null },
       structures: [ { t: 'mage', dc: -3, dr: 1, lv: 1, el: null } ],
       tiles: [ { el: 'water', dc: -2, dr: -1 }, { el: 'earth', dc: 5, dr: 4 } ] } },
-  // Cinder Farmstead: fire theme; enemy Core level 2 (fire), one tower. Easy (lead sim 2026-12-17, every Core type, 70% random): un-infused watchtower; theme comes from tiles and the Core's element.
+  // Cinder Farmstead: fire theme; enemy Core level 2 (fire). v46, two Lodges = 200 energy: Easy (lead sim 2026-12-19, 70% random): a Fire tower; 47/50 wins at 70%, 18/25 at 50%.
   { id: 'r3a', name: 'Cinder Farmstead', core: 3, needs: ['r2a'], reward: { matter: 140 },
     layout: { v: 2, name: 'Cinder Farmstead',
       core: { level: 2, element: 'fire', line: ['fire'] },
       structures: [
-        { t: 'mage', dc: -3, dr: 0, lv: 1, el: null },
+        { t: 'mage', dc: -3, dr: 0, lv: 1, el: 'fire' },
+        { t: 'conduit', dc: -3, dr: 2, lv: 1 },
         { t: 'cistern', dc: 5, dr: 4, lv: 1 },
         { t: 'generator', dc: -2, dr: 4, lv: 1 } ],
       tiles: [ { el: 'fire', dc: -1, dr: 5 }, { el: 'fire', dc: 5, dr: -1 }, { el: 'earth', dc: 6, dr: 2 } ] } },
-  // Brook Watch: water theme; enemy Core level 2 (water), one tower. Easy (lead sim 2026-12-17, every Core type, 70% random): un-infused watchtower; theme comes from tiles and the Core's element.
+  // Brook Watch: water theme; enemy Core level 2 (water). v46, two Lodges = 200 energy: Easy (lead sim 2026-12-19, 70% random): a Water tower and an un-infused one; 59/60 wins at 70%, 21/25 at 50%.
   { id: 'r3b', name: 'Brook Watch', core: 3, needs: ['r2a'], reward: { matter: 150 },
     layout: { v: 2, name: 'Brook Watch',
       core: { level: 2, element: 'water', line: ['water'] },
       structures: [
-        { t: 'mage', dc: -3, dr: 0, lv: 1, el: null },
+        { t: 'mage', dc: -3, dr: 0, lv: 1, el: 'water' },
+        { t: 'mage', dc: 5, dr: 0, lv: 1, el: null },
+        { t: 'conduit', dc: -3, dr: 2, lv: 1 },
         { t: 'cistern', dc: 5, dr: 4, lv: 1 },
         { t: 'generator', dc: -2, dr: 4, lv: 1 } ],
       tiles: [ { el: 'water', dc: -1, dr: 5 }, { el: 'water', dc: 5, dr: -1 }, { el: 'air', dc: 6, dr: 2 } ] } }

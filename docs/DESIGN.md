@@ -747,6 +747,27 @@ All tile-only (`tower: null`), all unlock 0.
   (balance-designer). Added to the defence energy (home) **and** to the raid attack energy (lead, RaidScene).
 - Lodge screen shows the bonus ("Energy 100 + 6 from Grass/Wheat").
 
+## v46: basic tower bolt, longer messages, full second Lodge, Geyser on touch, weaker blindness, Lodge delay (user's requests, 2026-12-19)
+- **Un-infused Mage Tower attacks weakly.** `EL.STRUCTURES.mage.attack = { damage: 3, rate: 1000, range: 140, projSpeed: 450 }`
+  (balance-designer; well under every infused tower). towers.js fires it for a standing (`isUp`) `kind 'tower'` with no `b.form`:
+  element `'arcane'`, texture `proj_arcane`, hits flyers, no effects, targets through the same "closest to the Core" rule.
+  `inert` forms (Unfinished Mirage) still do not attack. Works in raids too, so enemy watchtowers now shoot.
+  Range ring and info panel of an un-infused tower show these numbers (ui-engineer / lead).
+- **Messages last longer.** `EL.MESSAGES = { base: 2500, perChar: 45, max: 7000 }` (config). `EL.messageTime(msg)` (config.js, pure helper)
+  = min(max, base + perChar × length) ms. `EL.Combat.floatText(scene, x, y, text, color, ms)`: optional `ms` = the text stays fully
+  visible and in place for `ms`, then fades in 400 ms; without `ms` unchanged (damage numbers). It returns the text object.
+  `say()` in GameScene/RaidScene passes `EL.messageTime(msg)` and removes the previous message first (lead).
+  `Hud.banner` uses `EL.messageTime(msg)` as its hold time.
+- **Second Lodge counts in full in raids.** `EL.SUMMON.secondLodgeRaidShare: 1` (was 0.5): two level 1 Lodges = 200 raid energy (was 150).
+  Defence was already equal (20 each). Raid bases r3a/r3b are re-tuned to stay Easy (70% of 200 energy, random placement): r3a gets a Fire tower and a Conduit (47/50 sims won at 70%, 18/25 at 50%), r3b a Water tower, an un-infused tower and a Conduit (59/60, 21/25). r2a (one Lodge) stays Easy for Water, Earth, Fire and Aether Cores; an Air Core's Wisps alone can't win it (true before v46 too; Air minions are kept as they are for now).
+- **Geyser erupts on touch.** `trapRange: 0` now means "only when a living minion's centre is in the trap's own cell" (flyers passing over it too);
+  `trapRange > 0` keeps the old distance in px. Geyser's `trapRange` becomes 0; radius 96 and damage 120 stay.
+- **Weaker blindness.** Durations: Dust 2500 → 1500, Pollen 1500 → 1000, Mirage Field 4000 → 2500, Mist 2000 → 1250, Overgrowth 1500 → 1000,
+  Sand tower aura 1500 → 1000. `EL.BLIND.immune` 1500 → 3000. Descriptions keep matching.
+- **Lodge start delay.** `EL.SUMMON.firstDelay: 2500` (ms from the start of a defence wave to each Lodge's first summon; was a fixed 600).
+  Gateways and Illusion Pools keep 600.
+- Waves re-simulated with the old and new rules (lead, 2026-12-19): no wave numbers changed. Core 3 moderate waves: full bases win all, a bare Core loses. Core 4 waves: three full bases (Gravel, Clay, Sand/Dust blinders) win every run under both rules; bases with only base-element and Steam towers mostly lose, before and after. Blindness-heavy bases lose more Core HP than before (w3c: 84% left -> 37%).
+
 ## v45: Moss Mage Tower (Spore shots), Mud + Aether = Moss
 - **Moss tower** (user chose "Spore shots", 2026-12-18): a support tower. Weak spore shots: damage ~5, rate ~700,
   range ~160, ground only; each hit **slows** (`slow` 0.3, `slowTime` 1500) and **filters** (`filter` 0.2,

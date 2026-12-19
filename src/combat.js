@@ -173,12 +173,15 @@ EL.Combat = {
 
   ring(scene, x, y, r, color) { scene.state.rings.push({ x, y, r, color, life: 260 }); },
 
-  floatText(scene, x, y, str, color) {
+  // ms (optional): stay fully visible and in place for ms, then fade out in 400 ms. Returns the text.
+  floatText(scene, x, y, str, color, ms) {
     const t = scene.add.text(x, y, str, {
       fontFamily: EL.FONT, fontSize: '16px', fontStyle: 'bold', color: color || '#ffffff',
       stroke: '#000000', strokeThickness: 3
     }).setOrigin(0.5).setDepth(7000);
-    scene.tweens.add({ targets: t, y: y - 26, alpha: 0, duration: 800, onComplete: () => t.destroy() });
+    if (ms > 0) scene.tweens.add({ targets: t, alpha: 0, delay: ms, duration: 400, onComplete: () => t.destroy() });
+    else scene.tweens.add({ targets: t, y: y - 26, alpha: 0, duration: 800, onComplete: () => t.destroy() });
+    return t;
   },
 
   // Draw beams and splash rings onto scene.fx (cleared each frame by the scene).

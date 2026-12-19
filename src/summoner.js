@@ -152,9 +152,12 @@ EL.Summoner = {
       .sort((a, b) => (b.level || 1) - (a.level || 1));
   },
 
+  // v46: ms from the start of a defence wave to each Lodge's first summon (Gateways keep 600).
+  firstDelay() { const v = EL.SUMMON && EL.SUMMON.firstDelay; return v == null ? 2500 : v; },
+
   lvl(arr, l) { return (arr && arr[Math.min(l.level || 1, arr.length) - 1]) || 0; },
 
-  // Energy for a raid: best Lodge + share of the second Lodge + tile energy.
+  // Energy for a raid: best Lodge + secondLodgeRaidShare (1 = full) of the second Lodge at its own level + tile energy.
   raidEnergy(state) {
     const c = this.cfg(), ls = this.lodges(state);
     if (!ls.length) return 0;
@@ -177,11 +180,11 @@ EL.Summoner = {
     this.cleanArmy(scene);
     this.clearAllies(scene);
     this.startGateways(scene);
-    const ls = this.lodges(s), te = this.tileEnergy(s), em = this.energyMult(scene);
-    ls.forEach((l, i) => { l.sumEnergy = Math.round((this.lvl(c.defenceEnergy, l) + (i === 0 ? te : 0)) * em); l.sumTimer = 600; l.sumIdx = 0; });
+    const ls = this.lodges(s), te = this.tileEnergy(s), em = this.energyMult(scene), fd = this.firstDelay();
+    ls.forEach((l, i) => { l.sumEnergy = Math.round((this.lvl(c.defenceEnergy, l) + (i === 0 ? te : 0)) * em); l.sumTimer = fd; l.sumIdx = 0; });
     for (const b of s.structures) if (b.kind === 'lodge' && !EL.Minions.up(b)) b.sumEnergy = 0;
     s.summoner.energy = ls.reduce((a, l) => a + l.sumEnergy, 0);
-    s.summoner.timer = 600;
+    s.summoner.timer = fd;
     s.summoner.idx = 0;
   },
 
@@ -438,7 +441,7 @@ EL.Summoner = {
     let total = 0;
     for (const l of this.lodges(s)) {
       if (l.sumEnergy > 0) {
-        l.sumTimer = (l.sumTimer == null ? 600 : l.sumTimer) - dt;
+        l.sumTimer = (l.sumTimer == null ? this.firstDelay() : l.sumTimer) - dt;
         if (l.sumTimer <= 0) { l.sumTimer = iv; this.summonOne(scene, l); }
       }
       total += Math.max(0, l.sumEnergy || 0);

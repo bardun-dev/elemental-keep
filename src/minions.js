@@ -289,7 +289,7 @@ EL.Minions = {
   // Blind a minion for ms (boss multiplier applied). False if already blind or immune. Caller checks flyers.
   blind(scene, e, ms) {
     if (!(ms > 0) || e.dead || e.blindT > 0 || e.immuneT > 0) return false;
-    const bc = EL.BLIND || { turn: 500, immune: 1500, bossMult: 0.4 };
+    const bc = EL.BLIND || { turn: 500, immune: 3000, bossMult: 0.4 };
     e.blindT = ms * (e.def.boss ? bc.bossMult : 1);
     e.headT = 0;
     return true;
@@ -444,9 +444,18 @@ EL.Minions = {
       const key = t.c + ',' + t.r, used = !!s.trapUsed[key];
       if (t.sprite && t._spentShown !== used) { t._spentShown = used; t.sprite.setAlpha(used ? 0.45 : 1); }
       if (used || !this.up(t) || !s.minions.length) continue;
-      const td = this.tileDef(t), rng = td.trapRange || 72;
+      const td = this.tileDef(t), rng = td.trapRange || 0;
       let hit = false;
-      for (const e of s.minions) if (!e.dead && Math.hypot(e.x - t.x, e.y - t.y) <= rng) { hit = true; break; }
+      if (rng > 0) {
+        for (const e of s.minions) if (!e.dead && Math.hypot(e.x - t.x, e.y - t.y) <= rng) { hit = true; break; }
+      } else {
+        // range 0: only a living minion whose centre is inside the trap's own cell (flyers passing over count)
+        for (const e of s.minions) {
+          if (e.dead) continue;
+          const c = Math.floor((e.x - EL.GRID_X) / EL.TILE), r = Math.floor((e.y - EL.GRID_Y) / EL.TILE);
+          if (c === t.c && r === t.r) { hit = true; break; }
+        }
+      }
       if (!hit) continue;
       s.trapUsed[key] = true;
       const rad = td.trapRadius || 96;
@@ -499,7 +508,7 @@ EL.Minions = {
 
       // element tiles under the minion
       let onFire = false;
-      const bc = EL.BLIND || { turn: 500, immune: 1500, bossMult: 0.4 };
+      const bc = EL.BLIND || { turn: 500, immune: 3000, bossMult: 0.4 };
       if (e.immuneT > 0) e.immuneT -= dt;
       let dead = false;
       let onBleed = false;

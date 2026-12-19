@@ -190,7 +190,8 @@ window.EL = window.EL || {};
       const b = scene.hud.banner;
       scene.tweens.killTweensOf(b);
       b.setAlign('center').setText(msg).setAlpha(1).setY(110);
-      scene.tweens.add({ targets: b, alpha: 0, y: 96, delay: 1800, duration: 600 });
+      const hold = (EL.messageTime ? EL.messageTime(msg) : 0) || 2500;
+      scene.tweens.add({ targets: b, alpha: 0, y: 96, delay: hold, duration: 600 });
     },
 
     update(scene) {
@@ -327,7 +328,8 @@ window.EL = window.EL || {};
         }
         if (td.trapDamage > 0) {
           const spent = s.trapUsed && s.trapUsed[b.c + ',' + b.r];
-          lines.push('Erupts once per wave: ' + Math.round(td.trapDamage) + ' damage within ' + Math.round(td.trapRadius || 0) + ' px, flyers too' + (spent ? ' (spent until next wave)' : ''));
+          const tr = Math.round(td.trapRange || 0);
+          lines.push('Erupts once per wave ' + (tr > 0 ? 'when a minion is within ' + tr + ' px' : 'when a minion steps on it') + ': ' + Math.round(td.trapDamage) + ' damage within ' + Math.round(td.trapRadius || 0) + ' px, flyers too' + (spent ? ' (spent until next wave)' : ''));
         }
         if (td.discountNeedsFlow && td.discount > 0) lines.push('While flowing: water elements within ' + (td.discountRadius || 1) + ' cell' + ((td.discountRadius || 1) === 1 ? '' : 's') + ' cost ' + Math.round(td.discount * 100) + '% less');
         if (td.shield > 0) lines.push('Shields touching structures: +' + Math.round(td.shield));
@@ -387,7 +389,11 @@ window.EL = window.EL || {};
             const pt = EL.Hud.pushText(b.form); if (pt) lines.push(pt);
             if (fd.tile) lines.push('Also placeable on the map');
             if (s.pick && s.pick.cat === 'element') { lines.push(EL.Hud.towerCombineText(scene, fe, s.pick.type, b)); combineWarn = EL.Hud.lastCombineWarn; }
-          } else lines.push('Pick an element and click this tower');
+          } else {
+            const wa = (EL.STRUCTURES && EL.STRUCTURES.mage && EL.STRUCTURES.mage.attack) || null;
+            if (wa) lines.push('Weak bolt: Damage ' + Math.round(wa.damage) + '  Range ' + Math.round(wa.range));
+            lines.push('Pick an element and click this tower to make it stronger');
+          }
         } else if (isCore) {
           const u0 = S.upgradeInfo(scene, b) || {};
           lines.push('Tower limit ' + S.towerLimit(scene));
@@ -420,6 +426,8 @@ window.EL = window.EL || {};
             try { te = (EL.Summoner && EL.Summoner.tileEnergy && Math.round(EL.Summoner.tileEnergy(s))) || 0; } catch (e) { te = 0; }
             lines.push('Defence energy ' + ((SM.defenceEnergy && SM.defenceEnergy[i]) || 0) + (te > 0 ? ' + ' + te + ' (tiles)' : '') +
               '  Raid energy ' + ((SM.attackEnergy && SM.attackEnergy[i]) || 0));
+            { const ls = (EL.Summoner && EL.Summoner.lodges) ? EL.Summoner.lodges(s) : [];
+              if (ls.length > 1) { let tot = 0; try { tot = EL.Summoner.raidEnergy(s); } catch (e) { tot = 0; } if (tot > 0) lines.push(ls.length + ' Lodges: total raid energy ' + tot); } }
             lines.push('Army: ' + EL.Hud.armyText(s.army || SM.defaultArmy || []));
             { const seen = {}; (s.army || SM.defaultArmy || []).forEach(t => {
               if (seen[t]) return; seen[t] = 1;

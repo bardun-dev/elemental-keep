@@ -25,7 +25,7 @@ EL.RaidScene = class extends Phaser.Scene {
     const lv = lodge ? lodge.level : 1;
     // v17: Grass/Wheat tiles at home add Summoner energy to raids too.
     const tileBonus = EL.Summoner && EL.Summoner.tileEnergy ? (EL.Summoner.tileEnergy(home) || 0) : 0;
-    // v22: up to 2 Lodges; EL.Summoner.raidEnergy adds a share of the second one (and the tile bonus).
+    // v22: up to 2 Lodges; EL.Summoner.raidEnergy adds the second one in full (v46) (and the tile bonus).
     const energy = EL.Summoner && EL.Summoner.raidEnergy ? EL.Summoner.raidEnergy(home)
       : EL.SUMMON.attackEnergy[Math.min(lv, EL.SUMMON.attackEnergy.length) - 1] + tileBonus;
     // v24: drop minions the home Core can no longer summon (e.g. the removed Dust Devil).
@@ -122,9 +122,11 @@ EL.RaidScene = class extends Phaser.Scene {
     if (typeof res === 'string') this.say(res);
   }
 
+  // v46: stays readable for EL.messageTime(msg); a new message replaces the old one.
   say(msg) {
     const { c, r } = this.state.cursor;
-    EL.Combat.floatText(this, EL.GRID_X + (c + 0.5) * EL.TILE, EL.GRID_Y + r * EL.TILE, msg, '#ff8a7a');
+    if (this.sayText && this.sayText.active) { this.tweens.killTweensOf(this.sayText); this.sayText.destroy(); }
+    this.sayText = EL.Combat.floatText(this, EL.GRID_X + (c + 0.5) * EL.TILE, EL.GRID_Y + r * EL.TILE, msg, '#ff8a7a', EL.messageTime(msg));
   }
 
   togglePause() {
@@ -138,13 +140,13 @@ EL.RaidScene = class extends Phaser.Scene {
   // Defensive: if any module still calls endGame in a raid, treat it as the enemy Core falling.
   endGame() { this.finish(true); }
 
-  // v37: R / the Retreat button asks first; a second press within 3 s retreats.
+  // v37: R / the Retreat button asks first; a second press while the message shows (v46) retreats.
   retreat() {
     if (this.state.raid.over) return;
-    const now = this.time.now;
-    if (this.retreatAsk && now - this.retreatAsk < 3000) { this.retreatAsk = 0; this.finish(false); return; }
+    const now = this.time.now, ask = 'Press R (or Retreat) again to retreat';
+    if (this.retreatAsk && now - this.retreatAsk < EL.messageTime(ask)) { this.retreatAsk = 0; this.finish(false); return; }
     this.retreatAsk = now;
-    this.say('Press R (or Retreat) again to retreat');
+    this.say(ask);
   }
 
   finish(won) {

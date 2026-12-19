@@ -6,7 +6,15 @@ EL.Towers = {
   // Stats after upgrades.
   stats(b) {
     const d = b && b.form;
-    if (!d) return null;
+    if (!d) {
+      if (!b || b.kind !== 'tower') return null;
+      const a = this.plainAttack();
+      return {
+        inert: false, damage: a.damage || 0, range: a.range || 0, rate: Math.max(50, a.rate || 1000),
+        burn: 0, bleed: 0, filter: 0, filterTime: 0, poison: 0, poisonTime: 0, poisonMiss: 0,
+        confuse: 0, confuseTime: 0, beam: 0, aura: 0, auraBlind: 0
+      };
+    }
     return {
       inert: !!d.inert,
       damage: d.damage || 0,
@@ -160,19 +168,48 @@ EL.Towers = {
     }
     if (!target) { c.cd = 0; return; }
     c.cd = a.rate;
+    this.arcaneBolt(scene, c, target, a);
+  },
+
+  // Plain arcane bolt shared by the Core and un-infused Mage Towers.
+  arcaneBolt(scene, src, target, a) {
     EL.Combat.shoot(scene, {
-      x: c.x, y: c.y - 16, target, tx: target.x, ty: target.y,
+      x: src.x, y: src.y - 16, target, tx: target.x, ty: target.y,
       element: 'arcane', damage: a.damage, texture: 'proj_arcane',
       speed: a.projSpeed || 450, lob: false, splash: 0, groundOnly: false, airBonus: 1,
       slow: 0, slowTime: 0, burn: 0, burnTime: 0, bleed: 0, bleedTime: 0, bleedStacks: 1, chain: 0, chainRange: 0,
-      push: 0, pushDir: 'away', sx: c.x, sy: c.y
+      push: 0, pushDir: 'away', sx: src.x, sy: src.y
     });
+  },
+
+  // Un-infused standing Mage Tower: weak arcane bolt at the foe closest to the Core.
+  plainFire(scene, b, dt) {
+    const st = this.stats(b);
+    if (!st) return;
+    b.cd = (b.cd || 0) - dt;
+    if (b.cd > 0) return;
+    const target = this.findTarget(scene, b, st.range);
+    if (!target) { b.cd = 0; return; }
+    b.cd = st.rate;
+    scene.tweens.add({ targets: b.sprite, scaleY: b.sprite.scaleX * 0.88, duration: 60, yoyo: true });
+    this.arcaneBolt(scene, b, target, { damage: st.damage, projSpeed: this.plainAttack().projSpeed });
+  },
+
+  plainAttack() {
+    return (EL.STRUCTURES && EL.STRUCTURES.mage && EL.STRUCTURES.mage.attack) ||
+      { damage: 3, rate: 1000, range: 140, projSpeed: 450 };
   },
 
   update(scene, dt) {
     this.coreFire(scene, dt);
     this.auraCleanup(scene);
     for (const b of scene.state.structures) {
+      if (b.kind === 'tower' && !b.form && this.isUp(b)) {
+        if (b.auraFx) b.auraFx.setVisible(false);
+        if (b.beamFx || b.beamTarget) this.beamHide(b);
+        this.plainFire(scene, b, dt);
+        continue;
+      }
       if (b.kind !== 'tower' || !b.form || b.form.inert || !this.isUp(b)) {
         if (b.auraFx) b.auraFx.setVisible(false);
         if (b.beamFx || b.beamTarget) this.beamHide(b);
@@ -200,13 +237,14 @@ EL.Towers = {
 
   // The foe in range that is closest to the Core: it is the most dangerous one.
   findTarget(scene, b, range) {
-    if (!b.form || b.form.inert || !(range > 0)) return null;
+    const f = b.form || {};
+    if (f.inert || !(range > 0)) return null;
     const s = scene.state, hall = s.core;
     let best = null, bestD = Infinity;
     for (const e of s.minions) {
-      if (e.dead || (e.flying && !b.form.hitsAir)) continue;
+      if (e.dead || (e.flying && !f.hitsAir && b.form)) continue;
       const d = Phaser.Math.Distance.Between(b.x, b.y, e.x, e.y);
-      if (d > range || d < (b.form.minRange || 0)) continue;
+      if (d > range || d < (f.minRange || 0)) continue;
       const dh = hall ? Phaser.Math.Distance.Between(hall.x, hall.y, e.x, e.y) : d;
       if (dh < bestD) { bestD = dh; best = e; }
     }

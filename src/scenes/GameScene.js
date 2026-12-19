@@ -214,9 +214,11 @@ EL.GameScene = class extends Phaser.Scene {
     if (typeof res === 'string') this.say(res);
   }
 
+  // v46: stays readable for EL.messageTime(msg); a new message replaces the old one.
   say(msg) {
     const { c, r } = this.state.cursor;
-    EL.Combat.floatText(this, EL.GRID_X + (c + 0.5) * EL.TILE, EL.GRID_Y + r * EL.TILE, msg, '#ff8a7a');
+    if (this.sayText && this.sayText.active) { this.tweens.killTweensOf(this.sayText); this.sayText.destroy(); }
+    this.sayText = EL.Combat.floatText(this, EL.GRID_X + (c + 0.5) * EL.TILE, EL.GRID_Y + r * EL.TILE, msg, '#ff8a7a', EL.messageTime(msg));
   }
 
   // ---- Summoner's Lodge and raids (docs/DESIGN.md v11 "Scene wiring") ----
@@ -387,7 +389,7 @@ EL.GameScene = class extends Phaser.Scene {
       const b = s.selected;
       g.lineStyle(2, 0xffd34d, 1);
       g.strokeRect(EL.GRID_X + b.c * T, EL.GRID_Y + b.r * T, b.size * T, b.size * T);
-      if (b.kind === 'tower' && b.form) this.rangeRing(g, b.x, b.y, EL.Towers.stats(b).range, EL.ELEMENT_COLORS[b.element]);
+      if (b.kind === 'tower' && EL.Towers.stats(b)) this.rangeRing(g, b.x, b.y, EL.Towers.stats(b).range, EL.ELEMENT_COLORS[b.element] || EL.ELEMENT_COLORS.arcane);
     }
 
     let col = 0xffffff, alpha = 0.5;

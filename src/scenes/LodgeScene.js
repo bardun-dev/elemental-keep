@@ -274,8 +274,14 @@ window.EL = window.EL || {};
       this.dynText(272, 620, 'Army cost ' + total + '   |   Raid energy ' + en + (this.tileBonus() > 0 ? ' (incl. ' + this.tileBonus() + ' from tiles)' : '') + (total > en ? '  (too many)' : ''),
         13, total > en ? RED : GOLD, true);
       if (this.lodgeCount() > 1) {
-        const solo = this.baseEnergy() + this.tileBonus();
-        this.dynText(272, 580, this.lodgeCount() + ' Lodges: raid energy ' + en + ' (second Lodge +' + Math.max(0, en - solo) + ')', 12, GREY, true);
+        let add = 0, mult = 1;
+        try {
+          const S = EL.Summoner, ls = S.lodges(this.st), c = S.cfg();
+          if (ls[1]) add = Math.round((c.secondLodgeRaidShare || 0) * S.lvl(c.attackEnergy, ls[1]));
+          mult = S.energyMult({ state: this.st, isRaid: false }) || 1;
+        } catch (e) { add = 0; }
+        const mt = Math.abs(mult - 1) > 0.001 ? ', research x' + Math.round(mult * 100) / 100 : '';
+        this.dynText(272, 587, this.lodgeCount() + ' Lodges: second Lodge +' + add + ' energy (full)' + mt + '; raid energy ' + en, 12, GREY, true);
       }
       let gw = 0, il = 0;
       (this.st.structures || []).forEach(b => {

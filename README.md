@@ -12,7 +12,7 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
 | **Structures** | Elemental Core, Mage Tower, Elemental Cistern, Elemental Conduit, Elemental Generator, Summoner's Lodge, Wizard's Library. Placed and upgraded. | **Elemental Matter**: trickles in between waves only (no Matter during waves), pays wave and raid rewards, capped by Core level plus Cisterns |
 | **Minions** | The raiders. They come only when you call the wave. | — |
 
-- A **Mage Tower** does nothing until you infuse an element into it. It becomes a Water, Air,
+- A **Mage Tower** fires only a weak bolt (3 damage per second) until you infuse an element into it. It becomes a Water, Air,
   Earth, Fire or Aether Mage Tower. Towers have a single level: they grow by combining elements, not by upgrades,
   so how hard a tower hits, how far and how fast comes only from its elements. Selling a tower refunds all the Power
   infused into it (and half its Matter).
@@ -58,10 +58,10 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
 - **Summoner's Lodge** (2x2, from a level 2 Core). Its Summoner calls the minions of your **army**, a list you
   choose in the Lodge screen; each minion type costs energy (slime 10, wisp 12, imp 15, golem 30).
   - **Defence:** when a wave starts, the Summoner gets a little energy (20 per Lodge; Lodges can't be upgraded for now) and
-    automatically summons allies next to the Lodge, who fight the raiders. Towers never hit them.
+    automatically summons allies next to the Lodge, starting 2.5 s into the wave, who fight the raiders. Towers never hit them.
   - **Raids:** select the Lodge and press **L** (or "Summon / Raid") to edit the army and attack another base
     with much more energy (100). A level 3 Core allows a second Lodge: in defence each Lodge summons
-    next to itself with its own energy; raids get the best Lodge's energy plus half of the second one's. Summon minions in the violet zone at the map edge; destroy the
+    next to itself with its own energy; raids add both Lodges' energy in full (200 with two). Summon minions in the violet zone at the map edge; destroy the
     enemy Core to win. Computer bases unlock like waves, by Core level and by the bases you've beaten:
     Sprout Hamlet (Core 2), then Cinder Farmstead and Brook Watch (Core 3, after Sprout Hamlet; each also has a Cistern and a Generator). All three are
     easy, and each pays a Matter reward on the first win. Locked bases show what they need in the Lodge. You can also export your own base as a code and import a friend's code to raid it (no reward).
@@ -90,7 +90,7 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
 |---|---|---|---|
 | Fire + Water | Steam | Splash that slows | Steam Cloud: slows and scalds, flyers too |
 | Steam + Aether | Hot Spring | — | Alternate recipe (see Water Spring + Fire) |
-| Steam + Water | Mist | — | Blinds walkers **and flyers** within 2 cells for 2 s, light slow |
+| Steam + Water | Mist | — | Blinds walkers **and flyers** within 2 cells for 1.25 s, light slow |
 | — (no recipe) | Electricity | 18 damage every 0.5 s (the highest damage per second), hits flyers, but short range (115). Its recipe was removed, so it can't be made now; old Electricity towers and Cores still work | — |
 | Steam + Earth, Mud + Fire, or Sand + Water | Clay | Clay shards that make minions **bleed**: 3 HP/s per stack, one stack per hit up to 5, 3 s | Clay Pit (from a Sand tile + Water): slows walkers 25%; each second on it adds a bleed stack (2 HP/s, up to 3), which lasts 3 s after they leave |
 | Sand + Earth | Gravel | A heavier Earth: lobbed splash 38, splash 72, range 210, 400 HP, ground only | Gravel Block: 280 HP, resists Water and Air, Air minions can't pass |
@@ -102,12 +102,12 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
 | Air + Water | Splash | Small splash that slows; nudges the target it hits | Splash Puddle: slows and pushes away (ground only) |
 | Water + Earth | Mud | Splash with a strong slow (ground only) | Mud Pit: heavy slow |
 | Air + Fire | Flame | Rapid fire that burns | — |
-| Air + Earth | Dust | — | Dust Cloud: slows (flyers too) and **blinds** walkers for 2.5 s |
+| Air + Earth | Dust | — | Dust Cloud: slows (flyers too) and **blinds** walkers for 1.5 s |
 | Fire + Aether | Sunbeam | Long-range laser: locks onto one minion and burns it for 30 damage per second | Sunspot: burns, flyers too |
-| Fire + Earth | Sand | **Sand Mage Tower**: a sandstorm around it (range 95) does 3 damage per second to every minion inside, flyers too, and blinds them for 1.5 s; no shots. Add Earth for Gravel or Fire for Glass | Sandstone Block: a tough block |
+| Fire + Earth | Sand | **Sand Mage Tower**: a sandstorm around it (range 95) does 3 damage per second to every minion inside, flyers too, and blinds them for 1 s; no shots. Add Earth for Gravel or Fire for Glass | Sandstone Block: a tough block |
 | Earth + Aether | Grass | — | Grass: +1 Summoner energy per tile |
 | Aether + Water | Water Spring | — | Water Spring: placing or infusing water elements (water and every compound made with water) within 2 tiles costs 30% less Power (a combine counts when its result is made with water, e.g. Fire added to a Water Spring tile to make a Hot Spring) |
-| Air + Aether | Mirage | Mirage Mage Tower: unfinished, does not attack; add Air to make Vertigo | Mirage Field: blinds walkers for 4 s, no damage |
+| Air + Aether | Mirage | Mirage Mage Tower: unfinished, does not attack; add Air to make Vertigo | Mirage Field: blinds walkers for 2.5 s, no damage |
 | Mirage + Aether | Illusion | — | Illusion Pool: in home defence only, summons 2 Shade Illusions next to itself each wave (20 energy, no Lodge needed; at most 2 pools work). A Shade Illusion is a see-through Aether Shade: 40 HP, 6 damage, costs 10 |
 | Mirage + Air | Vertigo | Vertigo Mage Tower: fast weak shots (5 damage, 0.45 s, range 170, hits flyers); each hit has a 20% chance to turn the minion around toward its spawn for 1.5 s | Vertigo Field: turns each walker around once for 2 s |
 | Mirage + Water | Shimmerpool | — | Shimmerpool (block, 300 HP): a decoy; walkers within 2 cells attack it instead of their target |
@@ -117,14 +117,14 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
 | Grass + Aether | Wheat | — | +3 Summoner energy per tile. A level 4 Wheat Core unlocks **Field Mice** for the Lodge: one summon (15 energy) brings 3 fast, fragile mice (14 HP, 4 damage each) |
 | Wheat + Earth (tier 4, Wheat Core) | Farm | — | A stronger Wheat Field: +6 Summoner energy per tile |
 | Wheat + Fire (tier 4, Wheat Core) | Thorn Bush | — | Barrier (260 HP); minions that hit it take 16 damage |
-| Wheat + Water (tier 4, Wheat Core) | Overgrowth | — | Slows walkers 35%; each time one steps on it, 30% chance to blind it for 1.5 s |
+| Wheat + Water (tier 4, Wheat Core) | Overgrowth | — | Slows walkers 35%; each time one steps on it, 30% chance to blind it for 1 s |
 | Wheat + Air (tier 4, Wheat Core) | Tree | — | Barrier (900 HP) that also stops flyers: they must break it to pass |
 | Water Spring + Fire | Hot Spring | — | Heals your summoned minions within 2 cells by 4 HP/s (several don't add up) |
 | Water Spring + Water | River | — | Slows walkers 40%. Next to a Water Spring or a flowing River it flows away from it and carries walkers along (about 33 px/s); a row of Rivers starts flowing when a Spring touches it. While it flows, water elements placed or infused within 1 cell cost 15% less |
 | Hot Spring + Fire (tier 4, Hot Spring Core) | Sulfur Lake | — | Poisons walkers on it (12 HP/s, they miss 25% of attacks) and within 1 cell around it (4 HP/s); the poison lasts 3 s after they leave; not flyers |
 | Hot Spring + Water, or River + Fire (tier 4, Hot Spring or River Core) | Boiling River | — | A River (flows, slows, carries walkers, gives the flowing discount) that also burns walkers on it for 10 HP/s |
 | Hot Spring + Earth, Clay + Aether, or Moss + Fire (tier 4, Hot Spring, Clay or Moss Core) | Sulfur | Sulfur Mage Tower: 16 damage every 0.8 s, range 160, hits flyers; **poisons**: 4 HP/s for 4 s, and a poisoned minion misses 25% of its attacks. Build it as Fire → Steam → Clay → Aether on a Hot Spring Core from the Steam line (or a Clay Core), or Water → Mud → Moss → Fire on one from the Water Spring line (or a Moss Core) | — (tower only) |
-| Hot Spring + Air, or Shimmerpool + Fire (tier 4, Hot Spring or Shimmerpool Core) | Geyser | — | A trap: when a minion (flyers too) comes within about 1.5 cells it erupts once for 120 damage to every minion within 2 cells, flyers included; then it's spent until the next wave |
+| Hot Spring + Air, or Shimmerpool + Fire (tier 4, Hot Spring or Shimmerpool Core) | Geyser | — | A trap: when a minion (flyers too) steps onto its tile it erupts once for 120 damage to every minion within 2 cells, flyers included; then it's spent until the next wave |
 | Water Spring + Aether | Spiritual Gateway | — | Summons your army next to itself during home waves: 15 energy per wave, works without a Lodge; at most 2 Gateways summon |
 
 A level 4 Hot Spring Core unlocks the **Steam Naiad** (30 energy): 150 HP, quick, heads for the Core, and dodges 30% of tower hits and minion attacks (burning, bleeding, poison and clouds still hurt it).
