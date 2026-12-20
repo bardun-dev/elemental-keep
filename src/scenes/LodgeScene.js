@@ -228,7 +228,7 @@ window.EL = window.EL || {};
             const ic = this.add.image(50, y, tex); ic.setScale(Math.min(1, 24 / Math.max(ic.width, ic.height, 1))); this.dyn.push(ic);
           }
           this.dynText(74, y, (i + 1) + '. ' + this.mname(t), 16, '#ffffff', true, 0);
-          { const ev = EL.Hud && EL.Hud.evadeText ? EL.Hud.evadeText((EL.MINIONS || {})[t]) : ''; if (ev) this.dynText(300, y, ev, 12, GREY, true, 0); }
+          { let ev = EL.Hud && EL.Hud.evadeText ? EL.Hud.evadeText((EL.MINIONS || {})[t]) : ''; if (!ev && EL.Hud && EL.Hud.trailText) ev = EL.Hud.trailText(EL.Hud.minionDef(t)).split(', ')[0].replace('Burns enemies it passes: ', 'Burns foes: '); if (ev) this.dynText(300, y, ev, 12, GREY, true, 0); }
           this.dynText(500, y, this.cost(t) + ' energy', 14, VIOLET, true, 1);
         } else this.dynText(74, y, (i + 1) + '. (empty)', 14, GREY, false, 0);
       }

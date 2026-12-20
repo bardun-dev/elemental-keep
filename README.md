@@ -24,8 +24,8 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
   Core's **type** (80 Matter). For level 3 (180 Matter, no Power) click it with a second base
   element: the two combine into its new type, as in a tower. An Earth Core + Aether becomes a Grass Core, + Fire Sand;
   Water + Aether makes Water Spring, Water + Fire Steam; Air + Aether makes Mirage. Both families become available. For **level 4** (320 Matter) click a level 3 Core with a third base element: the type becomes a tier 3
-  compound. Three level 4 Cores exist so far: **Wheat** (Grass + Aether), **Gravel** (Sand + Earth) and **Hot Spring**
-  (Water Spring + Fire, or Steam + Aether). Mirage Cores stop at level 3 for now. A level 4 Core keeps every recipe and minion its level 3 type had.
+  compound. Four level 4 Cores exist so far: **Wheat** (Grass + Aether), **Gravel** (Sand + Earth), **Hot Spring**
+  (Water Spring + Fire, or Steam + Aether) and **Shimmerpool** (Mirage + Water, or Water Spring + Air). A level 4 Core keeps every recipe and minion its level 3 type had.
   The Core's level (1 / 2 / 3 / 4) sets the limits:
   Mage Towers 1 / 2 / 3 / 4, Cisterns 1 / 2 / 2 / 3, Conduits 0 / 2 / 5 / 6, Generators 1 / 2 / 3 / 4, Summoner's Lodges 0 / 1 / 2 / 2,
   Wizard's Library 0 / 0 / 0 / 1. The Core fires a weak bolt at minions near it.
@@ -43,7 +43,7 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
 - **Wizard's Library** (2x2, from a level 4 Core, one per base; build it with the **K** key). Select it and press **R**
   (or Research) to open its research screen: one-time upgrades for this game, bought with Matter between waves (keys 1–9). Research you
   have done stays for the rest of the game, even if the Library is sold or wrecked.
-  Each Core type has its own list; so far the **Wheat**, **Gravel** and **Hot Spring** Cores have research. Wheat:
+  Each Core type has its own list; so far the **Wheat**, **Gravel**, **Hot Spring** and **Shimmerpool** Cores have research. Wheat:
   - **Abundant food** (250 Matter): +20% energy for your Summoners (defence, raids and tile energy).
   - **An apple a day** (250 Matter): your minions regain 2% of their health every second.
   - **Natural materials** (300 Matter): your structures and barriers (not the Core) regain 1% of their health every second, even during waves.
@@ -55,6 +55,10 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
   - **Abundant Life** (250 Matter): +20% energy for your Summoners.
   - **Healing Springs** (250 Matter): your minions regain 2% of their health every second.
   - **Renewed energies** (250 Matter): +20% speed for your minions, at home and in raids.
+  Shimmerpool:
+  - **Illusionism** (250 Matter): your minions dodge 15% more hits.
+  - **Confusing Architecture** (250 Matter): enemy minions miss 15% of their attacks on your buildings.
+  - **Psychic Energy** (300 Matter): Conduits grant 20% more Power (also the ones already built).
 - Every structure, and every block tile (Earth Block, Gravel Block, Shimmerpool...), repairs itself between waves.
 - **Summoner's Lodge** (2x2, from a level 2 Core). Its Summoner calls the minions of your **army**, a list you
   choose in the Lodge screen; each minion type costs energy (slime 10, wisp 12, imp 15, golem 30).
@@ -66,6 +70,9 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
     enemy Core to win. Computer bases unlock like waves, by Core level and by the bases you've beaten:
     Sprout Hamlet (Core 2), then Cinder Farmstead and Brook Watch (Core 3, after Sprout Hamlet; each also has a Cistern and a Generator). All three are
     easy, and each pays a Matter reward on the first win. Locked bases show what they need in the Lodge. You can also export your own base as a code and import a friend's code to raid it (no reward).
+    **Thieves** (Gust Wisp, Fire Ghost) rob the raided base: they fly to its Cisterns (80 Matter each, 160 at level 2; the Core's 60 if no Cistern is up),
+    take 40 and fly back to the map edge. Matter they escape with is yours even if the raid is lost; a thief shot down drops it. Each base can only be
+    robbed of its stock once per game (across all raids), and a base you have already won has nothing left to steal.
 - **Waves** are a list unlocked by Core level and by the waves you've cleared. Pick one with N (or the
   Next button) and call it with Space. The first clear pays its reward; replays pay none.
 
@@ -112,7 +119,7 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
 | Air + Aether | Mirage | Mirage Mage Tower: unfinished, does not attack; add Air to make Vertigo | Mirage Field: blinds walkers for 2.5 s, no damage |
 | Mirage + Aether | Illusion | — | Illusion Pool: in home defence only, summons 2 Shade Illusions next to itself each wave (20 energy, no Lodge needed; at most 2 pools work). A Shade Illusion is a see-through Aether Shade: 40 HP, 6 damage, costs 10 |
 | Mirage + Air | Vertigo | Vertigo Mage Tower: fast weak shots (5 damage, 0.45 s, range 170, hits flyers); each hit has a 20% chance to turn the minion around toward its spawn for 1.5 s | Vertigo Field: turns each walker around once for 2 s |
-| Mirage + Water | Shimmerpool | — | Shimmerpool (block, 300 HP): a decoy; walkers within 2 cells attack it instead of their target |
+| Mirage + Water, or Water Spring + Air | Shimmerpool | Unfinished tower (does not attack; add Fire or Aether) | Shimmerpool (block, 300 HP): a decoy; walkers within 2 cells attack it instead of their target |
 | Grass + Air (or Dust + Aether, or Mirage + Earth) | Pollen | — | Like Dust, but reaches 1 cell around the tile (3x3) |
 | Grass + Water (or Water Spring + Earth, or Mud + Aether) | Moss | **Moss Mage Tower** (Spore shots): 5 damage every 0.7 s, range 160, ground only; each hit slows the minion 30% for 1.5 s and makes it take 20% more damage from everything for 2.5 s. Build it as Water → Earth (Mud) → Aether | Tiles using Water or Grass within 2 cells cost 30% less |
 | Grass + Fire (or Sand + Aether, or Sunbeam + Earth) | Cactus | Cactus Mage Tower: thorns (8 damage, 0.8 s, range 140, ground only); each hit adds a bleed stack (3 HP/s per stack, up to 4, 3.2 s) | Barrier (150 HP); minions that hit it take 8 damage |
@@ -126,10 +133,17 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
 | Hot Spring + Fire (tier 4, Hot Spring Core) | Sulfur Lake | — | Poisons walkers on it (12 HP/s, they miss 25% of attacks) and within 1 cell around it (4 HP/s); the poison lasts 3 s after they leave; not flyers |
 | Hot Spring + Water, or River + Fire (tier 4, Hot Spring Core) | Boiling River | — | A River (flows, slows, carries walkers, gives the flowing discount) that also burns walkers on it for 10 HP/s |
 | Hot Spring + Earth, Clay + Aether, or Moss + Fire (tier 4, Hot Spring Core) | Sulfur | Sulfur Mage Tower: 16 damage every 0.8 s, range 160, hits flyers; **poisons**: 4 HP/s for 4 s, and a poisoned minion misses 25% of its attacks. Build it as Fire → Steam → Clay → Aether on a Hot Spring Core from the Steam line, or Water → Mud → Moss → Fire on one from the Water Spring line (or a Moss Core) | — (tower only) |
-| Hot Spring + Air, or Shimmerpool + Fire (tier 4, Hot Spring Core) | Geyser | — | A trap: when a minion (flyers too) steps onto its tile it erupts once for 120 damage to every minion within 2 cells, flyers included; then it's spent until the next wave |
+| Hot Spring + Air (tier 4, Hot Spring Core) | Geyser | — | A trap: when a minion (flyers too) steps onto its tile it erupts once for 120 damage to every minion within 2 cells, flyers included; then it's spent until the next wave |
 | Water Spring + Aether | Spiritual Gateway | — | Summons your army next to itself during home waves: 15 energy per wave, works without a Lodge; at most 2 Gateways summon |
+| Shimmerpool + Earth (tier 4, Shimmerpool Core) | Mirror | — | A fake tower (block): looks like one of your infused Mage Towers, raiders treat it as a tower; shoots 12 damage every 0.7 s, range 160, hits flyers; any hit destroys it |
+| Shimmerpool + Air, or Vertigo + Water (tier 4, Shimmerpool Core) | Fata Morgana | — | A phantom Cistern (block, 60 HP): raiders treat it as a Cistern; thieves get no Matter from it |
+| Shimmerpool + Fire, or Gas + Aether (tier 4, Shimmerpool Core) | Will-o'-the-wisp | Will-o'-the-wisp Mage Tower: 5 damage every 0.3 s, range 130, hits flyers | Shimmerpool elements (and everything made from Shimmerpool) within 1 cell cost 30% less Power |
+| Shimmerpool + Aether, Illusion + Water, or Spiritual Gateway + Air (tier 4, Shimmerpool Core) | Hypnosis | Hypnosis Mage Tower: 6 damage every 1.1 s, range 150, hits flyers; a hit **hypnotizes** for 2.5 s | Hypnotizes walkers that step on it for 3 s |
+
+**Hypnosis:** a hypnotized raider attacks the nearest other raider (within about 4 cells) instead of your buildings; bosses for half as long; afterwards it can't be hypnotized again for 3 s.
 
 A level 4 Hot Spring Core unlocks the **Steam Naiad** (30 energy): 150 HP, quick, heads for the Core, and dodges 30% of tower hits and minion attacks (burning, bleeding, poison and clouds still hurt it).
+A level 4 Shimmerpool Core unlocks the **Fire Ghost** (20 energy): a fast, fragile flyer (45 HP) that steals Matter from Cisterns like the Gust Wisp (40 per theft, then flees), and burns what it passes: raiders within reach take 4 HP/s for 2 s, and buildings under it 10 HP/s.
 
 A level 4 Gravel Core unlocks the **Pebble Swarm** for the Lodge: one summon (20 energy) brings 4 slow, sturdy pebbles (24 HP, 6 damage each) that go for towers first.
 

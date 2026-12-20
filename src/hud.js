@@ -387,6 +387,7 @@ window.EL = window.EL || {};
             }
             if (fd.compound && fd.recipe) lines.push('Recipe: ' + elName(fd.recipe[0]) + ' + ' + elName(fd.recipe[1]));
             { const cf = (st && st.confuse != null) ? st.confuse : b.form.confuse, ct = (st && st.confuseTime != null) ? st.confuseTime : b.form.confuseTime; if (cf > 0) lines.push('Turns foes around: ' + Math.round(cf * 100) + '% per hit, ' + ((ct || 0) / 1000) + ' s'); }
+            { const hy = EL.Hud.hypnoText({ hypno: (st && st.hypno != null) ? st.hypno : b.form.hypno }); if (hy) lines.push(hy); }
             lines.push(EL.Hud.matchText(fe));
             const bl = EL.Hud.bleedText(st && st.bleed > 0 ? Object.assign({}, b.form, { bleed: st.bleed, bleedTime: st.bleedTime != null ? st.bleedTime : b.form.bleedTime, bleedStacks: st.bleedStacks != null ? st.bleedStacks : b.form.bleedStacks }) : b.form); if (bl) lines.push(bl);
             { const fl = (st && st.filter != null ? st.filter : b.form.filter) || 0, ft = (st && st.filterTime != null ? st.filterTime : b.form.filterTime) || 0; if (fl > 0) lines.push('Filters +' + Math.round(fl * 100) + '% for ' + Math.round(ft / 100) / 10 + ' s'); }
@@ -446,6 +447,8 @@ window.EL = window.EL || {};
               if (seen[t]) return; seen[t] = 1;
               const dt = EL.Hud.dodgeText(EL.Hud.minionDef(t));
               if (dt) lines.push(((EL.Hud.minionDef(t) || {}).name || t) + ': ' + dt);
+              const tt = EL.Hud.trailText(EL.Hud.minionDef(t));
+              if (tt) lines.push(((EL.Hud.minionDef(t) || {}).name || t) + ': ' + tt);
             }); }
           } else {
             lines.push(EL.Hud.structDesc(b.type || b.def.kind, b.def));
@@ -516,7 +519,7 @@ window.EL = window.EL || {};
           const ec = ecs.st;
           h.title.setText(elName(el) + ' - tile ' + ecs.tile.power + ' | structure ' + ec.power + ' EP');
           const dt = EL.Hud.discText(ecs.tile.discount > 0 ? ecs.tile : ec);
-          const pt = [dt,EL.Hud.pushText(tile), EL.Hud.blindText(tile), tile.poison > 0 ? (tile.poisonFlyers ? 'Poisons flyers too' : 'Poisons walkers') : ''].filter(Boolean).join(' â€¢ ');
+          const pt = [dt,EL.Hud.pushText(tile), EL.Hud.blindText(tile), EL.Hud.fakeText(tile), EL.Hud.hypnoText(tile), tile.poison > 0 ? (tile.poisonFlyers ? 'Poisons flyers too' : 'Poisons walkers') : ''].filter(Boolean).join(' â€¢ ');
           h.info.setText(cut(EL.Hud.matchText(el), 38) + '\n' + cut(tile.desc || '', 38) +
             (pt ? '\n' + pt : '') + '\nStructure (tower/Core): add - empty cell: tile');
         } else {
@@ -595,7 +598,7 @@ window.EL = window.EL || {};
         const g = d.grant && d.grant[0];
         return '+' + (g || 0) + ' Power when built; each upgrade grants more Power';
       }
-      if (type === 'cistern') return '+' + (d.store || 0) + ' Matter storage per level\nGust Wisps steal Matter from it\n(or from the Core if no Cistern)';
+      if (type === 'cistern') return '+' + (d.store || 0) + ' Matter storage per level\nGust Wisps and Fire Ghosts steal Matter from it\n(or from the Core if no Cistern), in raids too';
       return d.desc || '';
     },
 
@@ -752,6 +755,26 @@ window.EL = window.EL || {};
     evadeText(m) {
       return m && m.evade > 0 ? 'Evades ' + Math.round(m.evade * 100) + '% of shots' : '';
     },
+    trailText(m) {
+      if (!m) return '';
+      const p = [];
+      if (m.trailBurn > 0) p.push('Burns enemies it passes: ' + Math.round(m.trailBurn * 10) / 10 + ' HP/s');
+      if (m.trailDps > 0) p.push('Burns buildings it passes: ' + Math.round(m.trailDps * 10) / 10 + ' HP/s');
+      return p.join(', ');
+    },
+    // 'Hypnotizes for 2.5 s: they attack other raiders' for anything with hypno > 0
+    hypnoText(o) {
+      return o && o.hypno > 0 ? 'Hypnotizes for ' + Math.round(o.hypno / 100) / 10 + ' s: they attack other raiders' : '';
+    },
+    // 'Shoots 12 damage every 0.7 s, range 160'
+    shotText(o) {
+      if (!o || !(o.shotDamage > 0)) return '';
+      return 'Shoots ' + Math.round(o.shotDamage * 10) / 10 + ' damage every ' + Math.round((o.shotRate || 1000) / 100) / 10 + ' s, range ' + Math.round(o.shotRange || 0);
+    },
+    fakeText(o) {
+      if (!o || !o.fakeAs) return '';
+      return 'Looks like a ' + (o.fakeAs === 'cistern' ? 'Cistern' : 'Mage Tower') + ' to raiders';
+    },
     dodgeText(m) {
       return m && m.dodge > 0 ? 'Dodges ' + Math.round(m.dodge * 100) + '% of hits' : '';
     },
@@ -808,6 +831,9 @@ window.EL = window.EL || {};
           } else p.push('Flows ' + ar + ' (' + nm + ')');
         } else p.push('Still water: place next to a Water Spring or River to make it flow');
       }
+      { const fk = EL.Hud.fakeText(td); if (fk) p.push(fk); }
+      { const sh = EL.Hud.shotText(td); if (sh) p.push(sh); }
+      { const hy = EL.Hud.hypnoText(td); if (hy) p.push(hy); }
       if (td.area > 0) { const n = 2 * Math.round(td.area) + 1; p.push('Area: ' + n + 'x' + n); }
       if (td.confuseTime > 0) p.push('Turns walkers around once for ' + (td.confuseTime / 1000) + ' s');
       if (td.lure > 0) p.push('Lures walkers within ' + Math.round(td.lure) + ' cells: they attack it instead');
@@ -820,8 +846,12 @@ window.EL = window.EL || {};
       }
       if (td.discount > 0) {
         const f = td.discountFor == null ? [] : [].concat(td.discountFor);
-        const what = (td.discountTiles ? 'Tiles' : 'Structures') + (f.length ? ' using ' + EL.Hud.listOr(f.map(elName)) : '');
-        p.push(what + ' within ' + (td.discountRadius || 1) + ' cost ' + Math.round(td.discount * 100) + '% less');
+        const rad = td.discountRadius || 1, pc = Math.round(td.discount * 100);
+        if (f.length === 1 && f[0] === 'shimmerpool' && !td.discountTiles) p.push('Shimmerpool elements within ' + rad + ' cost ' + pc + '% less');
+        else {
+          const what = (td.discountTiles ? 'Tiles' : 'Structures') + (f.length ? ' using ' + EL.Hud.listOr(f.map(elName)) : '');
+          p.push(what + ' within ' + rad + ' cost ' + pc + '% less');
+        }
       }
       return p.join('\n');
     },
@@ -867,6 +897,7 @@ window.EL = window.EL || {};
       h.eIcon = scene.add.image(470, 24, 'icon_summoner').setDepth(D);
       h.eBar = scene.add.graphics().setDepth(D);
       h.eTxt = scene.add.text(630, 15, '', style(16, '#bfa8ff', true)).setDepth(D);
+      h.loot = scene.add.text(14, 54, '', style(15, '#7dff9a', true)).setDepth(D).setVisible(false);
       h.retreat = button(scene, 940, 24, 'btnSmall', 'Retreat [R]', 12, () => { if (scene.retreat) scene.retreat(); });
       h.retreat.bg.setDisplaySize(120, 32);
 
@@ -905,6 +936,9 @@ window.EL = window.EL || {};
       if (e > 0) h.eBar.fillRoundedRect(490, 17, 130 * Math.min(1, e / mx), 16, 5);
       h.eTxt.setText('Energy ' + e + '/' + Math.floor(mx));
       h.retreat.bg.setAlpha(R.over ? 0.4 : 1);
+      const lt = Math.floor(R.loot || 0);
+      h.loot.setVisible(lt > 0);
+      if (lt > 0) h.loot.setText('Stolen: ' + lt + ' Matter');
       for (const u of h.units) {
         const cost = unitCost(u.type), ok = R.energy >= cost, sel = R.pick === u.i;
         u.bg.setTexture(sel ? 'btnSel' : 'btn').setDisplaySize(112, 52);
@@ -924,6 +958,7 @@ window.EL = window.EL || {};
       const R = scene.state.raid, tg = R && R.target;
       let sub = won ? 'The enemy Core has fallen.' : 'Your summoned minions could not finish the job.';
       if (won && tg && tg.reward) sub += '\nReward: ' + (tg.reward.power || 0) + ' Power, ' + (tg.reward.matter || 0) + ' Matter (first win only)';
+      if (R && R.loot > 0) sub += '\nYour thieves stole ' + Math.floor(R.loot) + ' Matter';
       ui(scene.add.text(EL.W / 2, 370, sub, style(20, '#e8ecff')).setOrigin(0.5).setAlign('center').setDepth(D + 8));
       let left = false;
       const leave = () => { if (left) return; left = true; if (scene.leave) scene.leave(); };

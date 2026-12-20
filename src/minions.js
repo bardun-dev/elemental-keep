@@ -76,7 +76,9 @@ EL.Minions = {
     const lure = this.findLure(scene, e);
     if (lure) return lure;
     // earth blocks are obstacles only, never a primary target
-    const all = scene.state.structures.filter(b => this.up(b) && b.kind !== 'block');
+    // v49: blocks with tile.fakeAs ('tower' / 'cistern') count as that kind (Mirror, Fata Morgana)
+    const kindOf = b => b.kind === 'block' ? ((this.tileDef(b) || {}).fakeAs || 'block') : b.kind;
+    const all = scene.state.structures.filter(b => this.up(b) && kindOf(b) !== 'block');
     const want = { defense: 'tower', resource: ['cistern', 'conduit', 'generator'], core: 'core', hall: 'core' }[e.def.target];
     const wants = Array.isArray(want) ? want : [want];
     let cands = [];
@@ -84,15 +86,15 @@ EL.Minions = {
       // priority tiers: Cisterns, then Generators/Conduits, then the Core
       const tiers = e.def.steal > 0 ? [['cistern'], ['core']] : [['cistern'], ['generator', 'conduit'], ['core']];
       for (const tier of tiers) {
-        cands = all.filter(b => tier.includes(b.kind));
+        cands = all.filter(b => tier.includes(kindOf(b)));
         if (cands.length) break;
       }
-    } else if (want) cands = all.filter(b => wants.includes(b.kind));
+    } else if (want) cands = all.filter(b => wants.includes(kindOf(b)));
     if (want === 'tower') {
-      const attuned = cands.filter(b => b.form);
+      const attuned = cands.filter(b => b.form || b.kind === 'block');   // a fake tower looks attuned
       if (attuned.length) cands = attuned;
     }
-    if (!cands.length) cands = all.filter(b => b.kind !== 'wall');
+    if (!cands.length) cands = all.filter(b => kindOf(b) !== 'wall');
     if (!cands.length) cands = all;
     let best = null, bestD = Infinity;
     for (const b of cands) {
@@ -466,18 +468,118 @@ EL.Minions = {
   },
 
   // v43: true when a poisoned attacker's swing misses (small throttled "miss" text).
-  attackMissed(scene, e) {
-    if (!(e.poisonT > 0) || !(e.poisonMiss > 0) || Math.random() >= e.poisonMiss) return false;
-    if (!(e.missTxtT > 0) && EL.Combat && EL.Combat.floatText) { e.missTxtT = 600; EL.Combat.floatText(scene, e.x, e.y - 14, 'miss', '#9be86a'); }
+  // v49: vs the player's structures at home (structure = true) Confusing Architecture ('structureMiss') adds a miss chance: 1-(1-a)(1-b).
+  attackMissed(scene, e, structure) {
+    const a = (structure && !scene.isRaid && EL.Research) ? EL.Research.value(scene, 'structureMiss', 0) : 0;
+    const b = e.poisonT > 0 ? (e.poisonMiss || 0) : 0;
+    const p = 1 - (1 - a) * (1 - b);
+    if (!(p > 0) || Math.random() >= p) return false;
+    if (!(e.missTxtT > 0) && EL.Combat && EL.Combat.floatText) { e.missTxtT = 600; EL.Combat.floatText(scene, e.x, e.y - 14, 'miss', b > 0 ? '#9be86a' : '#cfd8ff'); }
     return true;
   },
 
-  // v43: dodge roll for a minion (def.dodge) being hit by another minion; throttled "dodge" text.
+  // v49: dodge chance of minion m: own def.dodge, plus Illusionism ('allyDodge') for the player's minions (home allies, raid minions); cap 0.9.
+  dodgeChance(scene, m) {
+    let d = (m && m.def && m.def.dodge) || 0;
+    if (m && EL.Research && (m.ally || scene.isRaid)) {
+      const hs = scene.isRaid && scene.home && scene.home.state ? { state: scene.home.state } : scene;
+      d += EL.Research.value(hs, 'allyDodge', 0);
+    }
+    return Math.min(0.9, d);
+  },
+
+  // v43: dodge roll for a minion being hit by another minion; throttled "dodge" text.
   dodgeRoll(scene, m) {
-    const d = m && m.def && m.def.dodge;
+    const d = this.dodgeChance(scene, m);
     if (!(d > 0) || Math.random() >= d) return false;
     if (!(m.dodgeTxtT > Date.now()) && EL.Combat && EL.Combat.floatText) { m.dodgeTxtT = Date.now() + 600; EL.Combat.floatText(scene, m.x, m.y - 14, 'dodge', '#bfe9ff'); }
     return true;
+  },
+
+  // v49: hypnotise a raider for ms (boss x bossMult): it attacks other raiders instead of buildings. False if already hypnotised, immune, dead, or the player's.
+  hypnotize(scene, e, ms) {
+    const hc = EL.HYPNO || { immune: 3000, bossMult: 0.5, range: 200 };
+    if (!(ms > 0) || !e || e.dead || e.ally || scene.isRaid || e.hypnoT > 0 || e.immuneHypT > 0) return false;
+    e.hypnoT = ms * (e.def.boss ? hc.bossMult : 1);
+    e.hypnoVic = null; e.hypnoScan = 0;
+    e.target = null; e.brk = null; e.path = null;
+    return true;
+  },
+
+  // v49: one frame of hypnotised behaviour: hit the nearest other raider in range (walkers pick walkers), else stand still.
+  hypnoAct(scene, e, dt, mul) {
+    const hc = EL.HYPNO || { range: 200 };
+    e.hypnoScan = (e.hypnoScan || 0) - dt;
+    let v = e.hypnoVic;
+    if (v && (v.dead || v === e)) v = e.hypnoVic = null;
+    if (!v || e.hypnoScan <= 0) {
+      e.hypnoScan = 300;
+      v = null; let bd = hc.range;
+      for (const m of scene.state.minions) {
+        if (m.dead || m === e || (m.flying && !e.flying)) continue;
+        const d = Math.hypot(m.x - e.x, m.y - e.y);
+        if (d <= bd) { bd = d; v = m; }
+      }
+      e.hypnoVic = v;
+    }
+    if (!v) return;
+    const dx = v.x - e.x, dy = v.y - e.y, dist = Math.hypot(dx, dy) || 1;
+    if (Math.abs(dx) > 2) e.sprite.setFlipX(dx < 0);
+    if (dist <= (e.size + v.size) * 0.7 + 4) {
+      e.cd -= dt;
+      if (e.cd <= 0) {
+        e.cd = e.def.rate;
+        if (!this.attackMissed(scene, e) && !this.dodgeRoll(scene, v)) this.damage(scene, v, e.def.damage);
+        scene.tweens.add({ targets: e.sprite, scale: 1.2, duration: 80, yoyo: true });
+      }
+    } else {
+      const step = Math.min(e.speed * mul * dt / 1000, dist);
+      if (e.flying) { e.x += dx / dist * step; e.y += dy / dist * step; }
+      else this.moveBy(scene, e, dx / dist * step, dy / dist * step);
+    }
+  },
+
+  // Floating icon (fx_hypno) or a purple tint fallback while hypnotised.
+  hypnoIcon(scene, e, lift) {
+    if (e.hypnoT > 0) {
+      if (!e.hypnoFx && !e.hypnoTint) {
+        if (scene.textures.exists('fx_hypno')) e.hypnoFx = scene.add.image(e.x, e.y, 'fx_hypno');
+        else e.hypnoTint = true;
+      }
+      if (e.hypnoFx) e.hypnoFx.setPosition(e.x, e.y - lift - e.size - 10).setDepth(e.y + 3000);
+    } else {
+      if (e.hypnoFx) { e.hypnoFx.destroy(); e.hypnoFx = null; }
+      e.hypnoTint = false;
+    }
+  },
+
+  // v49: Fire Ghost trail (def.trailDps / trailBurn / trailRadius). Damages the buildings under it (the raid base's in a raid, the player's
+  // at home when it is an enemy) and, at home, burns the player's summoned allies near it. Allies' own trail: Summoner.updateAllies.
+  trailUpdate(scene, e, dt) {
+    const d = e.def;
+    if (!(d.trailDps > 0) && !(d.trailBurn > 0)) return;
+    if (d.trailDps > 0) {
+      const tl = EL.Structures.tileAt(e.x, e.y);
+      const b = tl && EL.Structures.at(scene, tl.c, tl.r);
+      if (this.up(b)) EL.Structures.damage(scene, b, d.trailDps * dt / 1000);
+    }
+    e.trailT = (e.trailT || 0) - dt;
+    if (e.trailT > 0) return;
+    e.trailT = 250;
+    if (d.trailBurn > 0 && !scene.isRaid && scene.state.allies) {
+      const rad = d.trailRadius || 26;
+      for (const a of scene.state.allies.slice()) {
+        if (!a.dead && Math.hypot(a.x - e.x, a.y - e.y) <= rad + a.size * 0.5) EL.Summoner.damageAlly(scene, a, d.trailBurn * 0.25 * ((d.trailBurnTime || 2000) / 1000));
+      }
+    }
+    this.trailPuff(scene, e);
+  },
+
+  trailPuff(scene, e) {
+    if (scene.textures.exists('fx_fireghost')) {
+      const p = scene.add.image(e.x, e.y - 8, 'fx_fireghost').setDepth(e.y + 1900).setAlpha(0.8);
+      scene.tweens.add({ targets: p, alpha: 0, scale: 0.4, duration: 500, onComplete: () => p.destroy() });
+    } else if (EL.Combat && EL.Combat.burst) EL.Combat.burst(scene, e.x, e.y, 0xff7a2a, 2);
   },
 
   // v43: terrain tiles with trapDamage (Geyser) erupt when an enemy comes near; spent until the next wave.
@@ -620,6 +722,8 @@ EL.Minions = {
                 if (!(e.blindSeen && e.blindSeen.has(ter)) && Math.random() < td.blindChance) this.blind(scene, e, td.blind);
               } else this.blind(scene, e, td.blind);
             }
+            // v49: hypnosis tile (walkers; hypnotize() respects immunity)
+            if (td.hypno > 0 && !e.flying) this.hypnotize(scene, e, td.hypno);
             // confusion: once per tile instance, walkers only
             if (td.confuseTime > 0 && !e.flying) {
               if (!e.confTiles) e.confTiles = new Set();
@@ -668,8 +772,14 @@ EL.Minions = {
       if (!onBleed) e.tileBleedAcc = null;
 
       const shoved = this.stepKnock(scene, e, dt);
+      if (e.immuneHypT > 0) e.immuneHypT -= dt;
+      let hyp = e.hypnoT > 0 && !shoved;   // v49: hypnosis overrides blind / confused wandering and fleeing
+      if (hyp) {
+        e.hypnoT -= dt;
+        if (e.hypnoT <= 0) { e.hypnoT = 0; hyp = false; e.hypnoVic = null; e.target = null; e.path = null; e.brk = null; e.immuneHypT = (EL.HYPNO || { immune: 3000 }).immune; }
+      }
       let blind = false;
-      if (e.blindT > 0) {
+      if (e.blindT > 0 && !hyp) {
         if (!shoved) {
           e.blindT -= dt;
           if (e.blindT <= 0) { e.blindT = 0; e.target = null; e.immuneT = bc.immune; }
@@ -681,17 +791,18 @@ EL.Minions = {
       const cn = EL.CONFUSE || { immune: 2000, bossMult: 0.4 };
       if (e.immuneConfT > 0) e.immuneConfT -= dt;
       let confused = false;
-      if (e.confuseT > 0 && !shoved && !blind) {
+      if (e.confuseT > 0 && !shoved && !blind && !hyp) {
         e.confuseT -= dt;
         if (e.confuseT <= 0) { e.confuseT = 0; e.target = null; e.path = null; e.confSpot = null; e.immuneConfT = cn.immune; }
         else { confused = true; e.brk = null; this.confusedWalk(scene, e, dt, mul); }
       }
-      const fleeing = e.carry > 0 && !confused;
+      const fleeing = e.carry > 0 && !confused && !hyp;
       if (fleeing && !shoved && !blind) {
         if (this.flee(scene, e, dt, mul)) continue;   // escaped
       }
       if (shoved || blind) { e.path = null; e.brk = null; }
-      if (!shoved && !blind && !confused && !fleeing) {
+      if (hyp) this.hypnoAct(scene, e, dt, mul);
+      if (!shoved && !blind && !confused && !fleeing && !hyp) {
         if (!e.target || !this.up(e.target)) e.target = this.findTarget(scene, e);
         else if (!e.flying && !(e.carry > 0) && !(this.tileDef(e.target) || {}).lure) {
           e.lureT = (e.lureT || 0) - dt;   // a lure placed later still catches walkers
@@ -699,8 +810,8 @@ EL.Minions = {
         }
       }
       if (e.brk && !this.up(e.brk)) e.brk = null;
-      const t = (shoved || blind || confused || fleeing) ? null : (e.brk || e.target);
-      const al = (!shoved && !blind && !confused && !fleeing && !scene.isRaid) ? this.touchingAlly(scene, e) : null;
+      const t = (shoved || blind || confused || fleeing || hyp) ? null : (e.brk || e.target);
+      const al = (!shoved && !blind && !confused && !fleeing && !hyp && !scene.isRaid) ? this.touchingAlly(scene, e) : null;
       if (al) {
         e.cd -= dt;
         if (e.cd <= 0) {
@@ -736,7 +847,17 @@ EL.Minions = {
               const take = Math.floor(Math.min(e.def.steal, s.matter));
               if (take > 0) { e.carry = take; s.matter -= take; e.target = null; }
             }
-            const missed = this.attackMissed(scene, e);   // v44: a miss only skips the hit
+            if (e.def.steal > 0 && scene.isRaid && !(e.carry > 0) && (t.kind === 'cistern' || (t.kind === 'core' && !s.structures.some(b => this.up(b) && b.kind === 'cistern')))) {
+              if (t.stock === undefined) {
+                const S = EL.SUMMON || {};
+                const won = !!(scene.target && scene.target.id !== undefined && scene.home && scene.home.state && scene.home.state.raidsWon && scene.home.state.raidsWon[scene.target.id]);
+                const cs = S.raidCisternStock || [80, 160];
+                t.stock = won ? 0 : (t.kind === 'cistern' ? (cs[Math.min(cs.length, Math.max(1, t.level || 1)) - 1] || 0) : (S.raidCoreStock !== undefined ? S.raidCoreStock : 60));
+              }
+              const take = Math.floor(Math.min(e.def.steal, t.stock));
+              if (take > 0) { t.stock -= take; e.carry = take; e.target = null; }
+            }
+            const missed = this.attackMissed(scene, e, true);   // v44: a miss only skips the hit
             if (!missed) EL.Structures.damage(scene, t, dmg);
             if (!missed && t.kind === 'block') {
               const bt = this.tileDef(t);
@@ -777,6 +898,9 @@ EL.Minions = {
         }
       }
 
+      this.trailUpdate(scene, e, dt);
+      if (e.dead) continue;
+
       // visuals
       e.bob += dt / 160;
       const lift = e.flying ? 18 + Math.sin(e.bob) * 3 : Math.abs(Math.sin(e.bob)) * 2;
@@ -785,9 +909,11 @@ EL.Minions = {
       if (e.blindFx) e.blindFx.setPosition(e.x, e.y - lift - e.size - 10).setDepth(e.y + 3000);
       if (e.carry > 0 && !e.carryFx && scene.textures.exists('fx_carry')) e.carryFx = scene.add.image(e.x, e.y, 'fx_carry');
       this.confuseIcon(scene, e, lift);
+      this.hypnoIcon(scene, e, lift);
       if (e.carryFx) e.carryFx.setPosition(e.x, e.y - lift - e.size - (e.blindFx ? 24 : 8)).setDepth(e.y + 3000);
       if (e.flashT > 0) { e.flashT -= dt; e.sprite.setTint(0xffffff); }
       else if (e.blindGrey) e.sprite.setTint(0x999999);
+      else if (e.hypnoT > 0) e.sprite.setTint(0xb070ff);
       else if (e.confuseTint) e.sprite.setTint(0xd9a0ff);
       else if (e.slowT > 0) e.sprite.setTint(0x8fd0ff);
       else if (e.bleedT > 0) e.sprite.setTint(0xc0392b);
@@ -846,7 +972,10 @@ EL.Minions = {
   escape(scene, e) {
     if (e.dead) return;
     e.dead = true;
-    if (EL.Combat && EL.Combat.floatText) EL.Combat.floatText(scene, e.x, e.y - 12, '-' + e.carry + ' Matter', '#ff8a8a');
+    if (scene.isRaid && scene.state.raid) {
+      scene.state.raid.loot = (scene.state.raid.loot || 0) + e.carry;
+      if (EL.Combat && EL.Combat.floatText) EL.Combat.floatText(scene, e.x, e.y - 12, '+' + e.carry + ' Matter', '#7fe08a');
+    } else if (EL.Combat && EL.Combat.floatText) EL.Combat.floatText(scene, e.x, e.y - 12, '-' + e.carry + ' Matter', '#ff8a8a');
     e.carry = 0;
     this.cleanup(e);
   },
@@ -856,12 +985,14 @@ EL.Minions = {
     if (e.shadow) e.shadow.destroy();
     if (e.blindFx) { e.blindFx.destroy(); e.blindFx = null; }
     if (e.confuseFx) { e.confuseFx.destroy(); e.confuseFx = null; }
+    if (e.hypnoFx) { e.hypnoFx.destroy(); e.hypnoFx = null; }
     if (e.carryFx) { e.carryFx.destroy(); e.carryFx = null; }
   },
 
   kill(scene, e) {
     const s = scene.state, d = e.def;
     e.dead = true;
+    if (e.carry > 0 && scene.isRaid) e.carry = 0;   // raid loot is lost with the thief
     if (e.carry > 0) {
       let back;
       if (EL.Structures.gainMatter) back = EL.Structures.gainMatter(scene, e.carry);

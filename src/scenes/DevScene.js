@@ -17,7 +17,7 @@ window.EL = window.EL || {};
     confuse: [0, 1, 0.05, 0], confuseTime: [0, 4000, 250, 0],
     filter: [0, 1, 0.05, 0], filterTime: [0, 8000, 250, 0],
     poison: [0, 20, 0.5, 0], poisonTime: [0, 10000, 250, 0], poisonMiss: [0, 0.9, 0.05, 0],
-    minRange: [0, 300, 5, 0], hp: [10, 2000, 5, 100]
+    minRange: [0, 300, 5, 0], hp: [10, 2000, 5, 100], hypno: [0, 8000, 250, 0]
   };
   const toHex = n => '#' + ('000000' + (n >>> 0).toString(16)).slice(-6);
   const isInput = () => {
@@ -30,7 +30,7 @@ window.EL = window.EL || {};
     const L = EL.TECH_LIMITS;
     if (L) {
       for (const k of Object.keys(L)) out[k] = L[k];
-      ['bleed', 'bleedTime', 'bleedStacks', 'aura', 'auraBlind', 'confuse', 'confuseTime', 'beam', 'filter', 'filterTime', 'poison', 'poisonTime', 'poisonMiss'].forEach(k => {
+      ['bleed', 'bleedTime', 'bleedStacks', 'aura', 'auraBlind', 'confuse', 'confuseTime', 'beam', 'filter', 'filterTime', 'poison', 'poisonTime', 'poisonMiss', 'hypno'].forEach(k => {
         if (!out[k]) { const f = FALLBACK_STATS[k]; out[k] = { min: f[0], max: f[1], step: f[2], default: f[3] }; }
       });
     } else for (const k of Object.keys(FALLBACK_STATS)) {
@@ -657,7 +657,8 @@ window.EL = window.EL || {};
     minionLimits() {
       const L = EL.TECH_MINION_LIMITS || {};
       const d = { hp: [10, 5000, 5, 60], speed: [10, 200, 1, 40], damage: [1, 300, 1, 10], rate: [200, 3000, 50, 800],
-        size: [8, 40, 1, 14], score: [0, 500, 1, 10], steal: [0, 100, 1, 0], summonCost: [1, 200, 1, 10], evade: [0, 0.6, 0.05, 0], dodge: [0, 0.9, 0.05, 0], group: [1, 5, 1, 1] };
+        size: [8, 40, 1, 14], score: [0, 500, 1, 10], steal: [0, 100, 1, 0], summonCost: [1, 200, 1, 10], evade: [0, 0.6, 0.05, 0], dodge: [0, 0.9, 0.05, 0], group: [1, 5, 1, 1],
+        trailBurn: [0, 20, 1, 0], trailBurnTime: [0, 6000, 250, 0], trailRadius: [0, 80, 2, 0], trailDps: [0, 40, 1, 0] };
       const out = {};
       Object.keys(d).forEach(k => { out[k] = Object.assign({ min: d[k][0], max: d[k][1], step: d[k][2], default: d[k][3] }, L[k] || {}); });
       return out;
@@ -782,8 +783,7 @@ window.EL = window.EL || {};
     // tile section (shown when "Placeable on the map" is on)
     buildTileSection(box, t, f, field, num) {
       const mk = this.mk, L = EL.TECH_TILE_LIMITS || {};
-      const lm = (k, d) => Object.assign({}, d, L[k] || {});
-      const LP = lm('power', { min: 0, max: 9999, step: 1, default: 20 });
+      const lm = (k, d) => Object.assign({}, d, L[k] || {});      const LP = lm('power', { min: 0, max: 9999, step: 1, default: 20 });
       const LD = lm('dps', { min: 0, max: 200, step: 1, default: 0 });
       const LS = lm('slow', { min: 0, max: 0.9, step: 0.05, default: 0 });
       const LH = lm('hp', { min: 10, max: 2000, step: 5, default: 80 });
@@ -872,6 +872,28 @@ window.EL = window.EL || {};
       r = mk('div', { className: 'row' }); r.appendChild(field('Poison miss chance (0..0.9)', tf.poisonMiss)); r.appendChild(field('Area poison HP/s (uses Area)', tf.areaPoison)); box.appendChild(r);
       const dnf = cbox('Discount only while flowing (River)', t.discountNeedsFlow); tf.discountNeedsFlow = dnf.cb; tf.discountNeedsFlowOrig = t.discountNeedsFlow;
       box.appendChild(dnf.l);
+
+      // v49: fake structures, tile shots, hypnosis
+      tf.fakeAsOrig = t.fakeAs;
+      tf.fakeAs = mk('select');
+      [['', 'none'], ['tower', 'Mage Tower (raiders see a tower)'], ['cistern', 'Cistern (raiders see a Cistern)']].forEach(p => {
+        const o = mk('option', { value: p[0], text: p[1] }); if ((t.fakeAs || '') === p[0]) o.selected = true; tf.fakeAs.appendChild(o);
+      });
+      const mc = cbox('Mimic (looks like one of your Mage Towers)', t.mimic); tf.mimic = mc.cb; tf.mimicOrig = t.mimic;
+      r = mk('div', { className: 'row' }); r.appendChild(field('Looks like to raiders (fakeAs)', tf.fakeAs)); box.appendChild(r);
+      box.appendChild(mc.l);
+      const LSD = lm('shotDamage', { min: 0, max: 60, step: 1, default: 0 });
+      const LSR = lm('shotRate', { min: 200, max: 4000, step: 50, default: 0 });
+      const LSG = lm('shotRange', { min: 0, max: 300, step: 5, default: 0 });
+      const LHY = lm('hypno', { min: 0, max: 8000, step: 250, default: 0 });
+      tf.shotDamage = num(nv(t.shotDamage, LSD.default), LSD.min, LSD.max, LSD.step);
+      tf.shotRate = num(nv(t.shotRate, LSR.default), 0, LSR.max, LSR.step);
+      tf.shotRange = num(nv(t.shotRange, LSG.default), LSG.min, LSG.max, LSG.step);
+      tf.hypno = num(nv(t.hypno, LHY.default), LHY.min, LHY.max, LHY.step);
+      tf.v49 = { shotDamage: t.shotDamage, shotRate: t.shotRate, shotRange: t.shotRange, hypno: t.hypno };
+      tf.v49lim = { shotDamage: LSD, shotRate: Object.assign({}, LSR, { min: 0 }), shotRange: LSG, hypno: LHY };
+      r = mk('div', { className: 'row' }); r.appendChild(field('Shot damage (0 = no shots)', tf.shotDamage)); r.appendChild(field('Shot every (ms)', tf.shotRate)); box.appendChild(r);
+      r = mk('div', { className: 'row' }); r.appendChild(field('Shot range (px)', tf.shotRange)); r.appendChild(field('Hypnosis on walkers (ms, 0 = off)', tf.hypno)); box.appendChild(r);
 
       const blockOnly = mk('div');
       blockOnly.appendChild(field('Block HP', tf.hp));
@@ -1066,6 +1088,16 @@ window.EL = window.EL || {};
         const v = cl(inp, lm2.min, lm2.max);
         if (v > 0 || o !== undefined) tile[k] = v;
       });
+      ['shotDamage', 'shotRate', 'shotRange', 'hypno'].forEach(k => {
+        const inp = tf[k], o = tf.v49[k], lm2 = tf.v49lim[k];
+        if (o !== undefined && inp.value === inp._init) { tile[k] = o; return; }
+        const v = cl(inp, lm2.min, lm2.max);
+        if (v > 0 || o !== undefined) tile[k] = v;
+      });
+      if (tf.fakeAs.value) tile.fakeAs = tf.fakeAs.value;
+      else if (tf.fakeAsOrig) tile.fakeAs = '';
+      if (tf.mimic.checked) tile.mimic = true;
+      else if (tf.mimicOrig !== undefined) tile.mimic = false;
       if (tf.discountNeedsFlow.checked) tile.discountNeedsFlow = true;
       else if (tf.discountNeedsFlowOrig !== undefined) tile.discountNeedsFlow = false;
       if (tf.flow.checked) tile.flow = true;

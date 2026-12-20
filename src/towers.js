@@ -12,7 +12,7 @@ EL.Towers = {
       return {
         inert: false, damage: a.damage || 0, range: a.range || 0, rate: Math.max(50, a.rate || 1000),
         burn: 0, bleed: 0, filter: 0, filterTime: 0, poison: 0, poisonTime: 0, poisonMiss: 0,
-        confuse: 0, confuseTime: 0, beam: 0, aura: 0, auraBlind: 0, cloud: false
+        hypno: 0, confuse: 0, confuseTime: 0, beam: 0, aura: 0, auraBlind: 0, cloud: false
       };
     }
     return {
@@ -29,6 +29,7 @@ EL.Towers = {
       poisonMiss: Math.max(0, Math.min(0.9, d.poisonMiss || 0)),
       confuse: d.confuse || 0,
       confuseTime: d.confuseTime || 0,
+      hypno: d.hypno || 0,
       beam: d.inert ? 0 : (d.beam || 0),
       aura: d.inert ? 0 : (d.aura || 0),
       auraBlind: d.inert ? 0 : (d.auraBlind || 0),
@@ -203,10 +204,33 @@ EL.Towers = {
       { damage: 3, rate: 1000, range: 140, projSpeed: 450 };
   },
 
+  // Tile shots (v49): a living terrain tile or block whose tile def has shotDamage > 0 fires the plain bolt at the nearest foe.
+  tileShot(scene, t, dt) {
+    if (!t || t.dead || !this.isUp(t)) return;
+    const d = EL.ELEMENT_DEFS && EL.ELEMENT_DEFS[t.type];
+    const td = d && d.tile;
+    if (!td || !(td.shotDamage > 0)) return;
+    t.shotCd = (t.shotCd || 0) - dt;
+    if (t.shotCd > 0) return;
+    const range = td.shotRange || 150;
+    let target = null, bd = range;
+    for (const e of scene.state.minions) {
+      if (e.dead) continue;
+      const dd = Phaser.Math.Distance.Between(t.x, t.y, e.x, e.y);
+      if (dd <= bd) { bd = dd; target = e; }
+    }
+    if (!target) { t.shotCd = 0; return; }
+    t.shotCd = Math.max(50, td.shotRate || 1000);
+    this.arcaneBolt(scene, t, target, { damage: td.shotDamage, projSpeed: this.plainAttack().projSpeed });
+  },
+
   update(scene, dt) {
     this.coreFire(scene, dt);
     this.auraCleanup(scene);
+    const tl = scene.state.tiles;
+    if (tl) for (let i = 0; i < tl.length; i++) this.tileShot(scene, tl[i], dt);
     for (const b of scene.state.structures) {
+      if (b.kind === 'block') { this.tileShot(scene, b, dt); continue; }
       if (b.kind === 'tower' && !b.form && this.isUp(b)) {
         if (b.auraFx) b.auraFx.setVisible(false);
         if (b.beamFx || b.beamTarget) this.beamHide(b);
@@ -272,7 +296,7 @@ EL.Towers = {
       filter: st.filter || 0, filterTime: st.filterTime || 0,
       poison: st.poison || 0, poisonTime: st.poisonTime || 0, poisonMiss: st.poisonMiss || 0,
       chain: d.chain || 0, chainRange: d.chainRange || 0,
-      confuse: st.confuse || 0, confuseTime: st.confuseTime || 0,
+      confuse: st.confuse || 0, confuseTime: st.confuseTime || 0, hypno: st.hypno || 0,
       push: d.push || 0, pushDir: d.pushDir || 'away', sx: b.x, sy: b.y
     };
     // Pure instant arc (no lob): the chain itself is the shot.

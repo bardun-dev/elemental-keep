@@ -513,7 +513,179 @@ window.EL = window.EL || {};
     g.fillStyle(0x4a5a14, 1); g.fillRoundedRect(10, 30, 23, 3, 1.5);
   }
 
+  // --- v49 Shimmerpool tier 4 art ----------------------------------------------
+  function wisp(g, x, y, r, a, c1, c2) {
+    g.fillStyle(c1, 0.22 * a); g.fillCircle(x, y, r * 2.2);
+    g.fillStyle(c1, 0.55 * a); g.fillCircle(x, y, r * 1.4);
+    g.fillStyle(c2, a); g.fillCircle(x, y, r);
+    g.fillStyle(0xffffff, a); g.fillCircle(x - r * 0.25, y - r * 0.25, r * 0.45);
+  }
+  function drawWillowispTower(g, col) {
+    plinth(g, col);
+    g.fillStyle(0x2a4a4a, 1); g.fillRoundedRect(15, 20, 18, 8, 3);               // dark lantern base
+    g.fillStyle(0x4a7a74, 1); g.fillRect(17, 20, 4, 8);
+    g.fillStyle(0x7ae8d0, 0.5); g.fillTriangle(15, 20, 33, 20, 24, 6);           // pale glow cone
+    wisp(g, 24, 13, 4.2, 1, 0x40e0c0, 0xbffff0);
+    g.fillStyle(0x40e0c0, 0.9); g.fillTriangle(21, 11, 27, 11, 24, 1);            // flame tip
+    g.fillStyle(0xffb040, 0.9); g.fillTriangle(22.5, 10, 25.5, 10, 24, 4);
+    wisp(g, 9, 14, 2.4, 0.9, 0x40e0c0, 0x9af0e0);
+    wisp(g, 39, 10, 2.6, 0.9, 0xffa040, 0xffe0a0);
+    wisp(g, 41, 24, 1.8, 0.8, 0x40e0c0, 0xbffff0);
+    wisp(g, 7, 26, 1.6, 0.8, 0xffa040, 0xffe0a0);
+  }
+  function drawHypnosisTower(g, col) {
+    plinth(g, col);
+    g.fillStyle(0x2a1a44, 1); g.fillRoundedRect(12, 21, 24, 8, 3);               // dark pedestal
+    g.fillStyle(0x4a2e7a, 1); g.fillRect(14, 21, 5, 8);
+    g.fillStyle(0x1c1030, 1); g.fillEllipse(24, 14, 30, 20);                     // eye socket
+    g.fillStyle(0xe8d8ff, 1); g.fillEllipse(24, 14, 26, 16);                     // eye white
+    g.fillStyle(0x9a50e0, 1); g.fillCircle(24, 14, 7.5);
+    spiral(g, 24, 14, 0.8, 6.5, 1.8, 1.3, 0x2a1050, 1, 0);
+    g.fillStyle(0x10061e, 1); g.fillCircle(24, 14, 1.4);
+    g.fillStyle(0xffffff, 0.85); g.fillCircle(20.5, 10.5, 1.4);
+    g.lineStyle(1.5, 0xc89aff, 0.9); g.strokeEllipse(24, 14, 26, 16);
+    g.fillStyle(0xc89aff, 0.9); g.fillTriangle(24, 0, 22.5, 3.5, 25.5, 3.5);     // lash rays
+    g.fillTriangle(8, 6, 11, 7, 10, 9.5); g.fillTriangle(40, 6, 37, 7, 38, 9.5);
+  }
+  function drawShimmerpoolTower(g, col) {
+    plinth(g, col);
+    g.fillStyle(0x1f5f8a, 1); g.fillEllipse(24, 22, 34, 14);                     // pool basin
+    g.fillStyle(0x62c8f2, 1); g.fillEllipse(24, 21, 30, 11);
+    g.fillStyle(0xbfeaff, 1); g.fillEllipse(24, 20, 20, 6);
+    g.lineStyle(1.2, 0xffffff, 0.8); g.strokeEllipse(24, 21, 22, 7); g.strokeEllipse(24, 21, 10, 3);
+    g.fillStyle(0xffffff, 0.9); g.fillTriangle(24, 2, 21, 13, 27, 13); g.fillCircle(24, 14, 4.5);   // rising drop
+    g.fillStyle(0x62c8f2, 1); g.fillCircle(24, 14.5, 3.4); g.fillTriangle(22, 13, 26, 13, 24, 6);
+    g.fillStyle(0xfff0c8, 0.9);
+    [[8, 10], [40, 8], [6, 24], [42, 22]].forEach(p => { g.fillRect(p[0] - 0.7, p[1] - 3, 1.4, 6); g.fillRect(p[0] - 3, p[1] - 0.7, 6, 1.4); });
+    g.fillStyle(0xffffff, 0.6); g.fillRect(12, 33, 10, 1.5); g.fillRect(28, 37, 9, 1.5);
+  }
+  function drawMirrorTile(g) {
+    // Mage Tower look-alike (fallback), one cell, faint glass glint
+    g.fillStyle(0x000000, 0.28); g.fillEllipse(24, 42, 40, 10);
+    g.fillStyle(0x4a4e5c, 1); g.fillRoundedRect(6, 22, 36, 22, 6);
+    g.fillStyle(0x6d7284, 1); g.fillRoundedRect(7, 18, 34, 18, 6);
+    g.fillStyle(0x8a90a3, 1); g.fillRoundedRect(10, 18, 28, 6, 3);
+    g.fillStyle(0x9aa1b6, 1); g.fillRect(8, 32, 32, 4);
+    g.fillStyle(0x6d7284, 1); g.fillRoundedRect(14, 10, 20, 16, 3);
+    g.fillStyle(0x8a90a3, 1); g.fillRect(16, 10, 6, 16);
+    g.fillStyle(0x3a3e4e, 1); g.fillTriangle(10, 12, 38, 12, 24, 0);
+    g.fillStyle(0x5a6076, 1); g.fillTriangle(10, 12, 24, 12, 24, 0);
+    g.fillStyle(0xa8c8e8, 1); g.fillCircle(24, 19, 4.5);
+    g.fillStyle(0xe8f6ff, 1); g.fillCircle(23, 18, 1.8);
+    g.fillStyle(0xd8f0ff, 0.5); g.fillTriangle(4, 4, 12, 4, 4, 14);              // glass glint
+    g.fillStyle(0xd8f0ff, 0.8); g.fillRect(37, 6, 1.4, 6); g.fillRect(34.8, 8.2, 5.8, 1.4);
+    g.lineStyle(1, 0xd8f0ff, 0.35); g.strokeRoundedRect(5, 16, 38, 28, 6);
+  }
+  function drawFataMorganaTile(g) {
+    // small Cistern look-alike, shimmering outline
+    g.fillStyle(0x000000, 0.22); g.fillEllipse(24, 43, 40, 7);
+    g.fillStyle(0x4a4f5e, 1); g.fillRoundedRect(5, 17, 38, 27, 5);
+    g.fillStyle(0x6c7287, 1); g.fillRoundedRect(5, 17, 38, 24, 5);
+    g.fillStyle(0x4a4f5e, 1); g.fillRect(6, 26, 36, 1); g.fillRect(6, 34, 36, 1); g.fillRect(16, 19, 1, 7); g.fillRect(31, 19, 1, 7); g.fillRect(24, 27, 1, 7);
+    g.fillStyle(0x2a2e3a, 1); g.fillRoundedRect(5, 6, 38, 16, 7);
+    g.fillStyle(0x9aa1b8, 1); g.fillRoundedRect(5, 5, 38, 15, 7);
+    g.fillStyle(0x14463f, 1); g.fillRoundedRect(9, 8, 30, 9, 4);
+    g.fillStyle(0x5fe0c8, 1); g.fillRoundedRect(10, 9, 28, 6, 3);
+    g.fillStyle(0xbffff2, 1); g.fillRect(14, 10, 8, 1.5);
+    g.fillStyle(0x5fe0c8, 1); g.fillTriangle(24, 2, 28, 9, 20, 9);               // crystal
+    g.fillStyle(0xbffff2, 1); g.fillTriangle(24, 2, 24, 9, 20, 9);
+    g.fillStyle(0x30343f, 1); g.fillRect(5, 22, 38, 2); g.fillRect(5, 38, 38, 2);
+    g.fillStyle(0x2a9c88, 1); g.fillRoundedRect(19, 28, 10, 8, 3);
+    g.fillStyle(0xffffff, 0.12); g.fillRoundedRect(5, 5, 38, 39, 6);             // haze
+    g.lineStyle(1.5, 0xfff0c8, 0.6);                                             // heat shimmer outline
+    g.beginPath(); g.moveTo(3, 44); g.lineTo(5, 38); g.lineTo(3, 32); g.lineTo(5, 26); g.lineTo(3, 20); g.lineTo(5, 14); g.lineTo(3, 8); g.strokePath();
+    g.beginPath(); g.moveTo(45, 44); g.lineTo(43, 38); g.lineTo(45, 32); g.lineTo(43, 26); g.lineTo(45, 20); g.lineTo(43, 14); g.lineTo(45, 8); g.strokePath();
+    g.lineStyle(1.5, 0xd8c8ff, 0.5);
+    g.beginPath(); g.moveTo(8, 3); g.lineTo(14, 1); g.lineTo(20, 3); g.lineTo(28, 1); g.lineTo(34, 3); g.lineTo(40, 1); g.strokePath();
+  }
+  function drawWillowispTile(g) {
+    g.fillStyle(0x1a2a2c, 1); g.fillRoundedRect(1, 2, 46, 44, 12);
+    g.fillStyle(0x24403f, 1); g.fillRoundedRect(3, 4, 42, 40, 10);
+    g.fillStyle(0x305a56, 1); g.fillRoundedRect(5, 6, 38, 34, 9);
+    g.fillStyle(0x1a2a2c, 0.8);
+    [[12, 34, 3], [34, 32, 2.5], [24, 38, 2], [38, 14, 2]].forEach(p => g.fillCircle(p[0], p[1], p[2]));
+    wisp(g, 15, 16, 3, 1, 0x40e0c0, 0xbffff0);
+    wisp(g, 31, 12, 2.4, 0.95, 0xffa040, 0xffe0a0);
+    wisp(g, 27, 27, 3.4, 1, 0x40e0c0, 0xbffff0);
+    wisp(g, 10, 29, 1.8, 0.85, 0xffa040, 0xffe0a0);
+    wisp(g, 38, 31, 1.8, 0.85, 0x40e0c0, 0x9af0e0);
+  }
+  function drawHypnosisTile(g) {
+    g.fillStyle(0x1c1230, 1); g.fillRoundedRect(1, 2, 46, 44, 12);
+    g.fillStyle(0x2e1e50, 1); g.fillRoundedRect(3, 4, 42, 40, 10);
+    g.fillStyle(0x3e2a6a, 1); g.fillRoundedRect(5, 6, 38, 34, 9);
+    g.lineStyle(1.5, 0x9a70e0, 0.6); g.strokeCircle(24, 24, 17);
+    g.fillStyle(0xc89aff, 0.18); g.fillCircle(24, 24, 15);
+    spiral(g, 24, 24, 1.5, 14, 2.4, 3, 0xe0c8ff, 0.95, 0.4);
+    spiral(g, 24, 24, 1.5, 14, 2.4, 1.2, 0xffffff, 0.8, 0.4);
+    g.fillStyle(0xffffff, 0.9); g.fillCircle(24, 24, 1.6);
+    g.fillStyle(0xe0c8ff, 0.8); g.fillRect(8, 9, 1.5, 1.5); g.fillRect(38, 12, 1.5, 1.5); g.fillRect(36, 37, 1.5, 1.5); g.fillRect(10, 36, 1.5, 1.5);
+  }
+  function drawFireGhost(g) {
+    g.fillStyle(0xff6a1a, 0.2); g.fillCircle(17, 19, 17);
+    g.fillStyle(0xc83a10, 0.9); g.fillTriangle(3, 40, 31, 40, 17, 10); g.fillEllipse(17, 31, 28, 14);   // ragged tail
+    g.fillStyle(0xc83a10, 0.9); g.fillTriangle(3, 40, 8, 33, 11, 40); g.fillTriangle(12, 40, 17, 33, 21, 40); g.fillTriangle(22, 40, 26, 33, 31, 40);
+    g.fillStyle(0xff7a1a, 1); g.fillTriangle(6, 36, 28, 36, 17, 8); g.fillCircle(17, 15, 9.5);
+    g.fillStyle(0xff7a1a, 1); g.fillTriangle(9, 9, 13, 8, 10, 0); g.fillTriangle(25, 9, 21, 8, 24, 0);   // flame wisps
+    g.fillStyle(0xffc040, 1); g.fillTriangle(10, 34, 24, 34, 17, 14); g.fillCircle(17, 16, 7);
+    g.fillStyle(0xfff0a0, 0.9); g.fillEllipse(17, 26, 7, 12);
+    g.fillStyle(0x3a0c04, 1); g.fillCircle(13.5, 15, 2.2); g.fillCircle(20.5, 15, 2.2);                 // eyes
+    g.fillStyle(0x3a0c04, 1); g.fillEllipse(17, 21, 3.5, 4.5);
+    g.fillStyle(0xffffff, 0.9); g.fillCircle(14, 14.4, 0.8); g.fillCircle(21, 14.4, 0.8);
+    g.fillStyle(0xffe080, 0.9); g.fillCircle(4, 20, 2); g.fillCircle(31, 14, 1.8); g.fillCircle(30, 27, 1.5);   // sparks
+  }
+  function drawFxFireGhost(g) {
+    g.fillStyle(0xff5a10, 0.35); g.fillCircle(8, 9, 7);
+    g.fillStyle(0xff8a20, 0.85); g.fillTriangle(3, 12, 13, 12, 8, 1); g.fillCircle(8, 10, 4.5);
+    g.fillStyle(0xffd060, 1); g.fillTriangle(5.5, 12, 10.5, 12, 8, 5); g.fillCircle(8, 11, 2.6);
+  }
+  function drawFxHypno(g) {
+    g.fillStyle(0x2a1050, 0.85); g.fillCircle(8, 8, 7.5);
+    spiral(g, 8, 8, 0.6, 5.8, 1.7, 1.6, 0xe0c8ff, 1, 0);
+    g.fillStyle(0xffffff, 1); g.fillCircle(8, 8, 1);
+  }
+  function drawMirrorIcon(g) {
+    g.fillStyle(0x6a7288, 1); g.fillRoundedRect(12, 6, 16, 24, 8);                 // frame
+    g.fillStyle(0xd8f0ff, 1); g.fillRoundedRect(14, 8, 12, 20, 6);                 // glass
+    g.fillStyle(0xffffff, 0.9); g.fillTriangle(15, 20, 22, 9, 25, 9); g.fillTriangle(15, 26, 25, 9, 25, 15);
+    g.fillStyle(0x6a7288, 1); g.fillRect(18, 30, 4, 4); g.fillRoundedRect(13, 33, 14, 3, 1.5);
+    g.fillStyle(0xfff0c8, 0.9); g.fillRect(30, 9, 1.4, 6); g.fillRect(27.8, 11.2, 5.8, 1.4);
+  }
+  function drawFataMorganaIcon(g) {
+    g.fillStyle(0xfff0c8, 0.9); g.fillCircle(20, 11, 3.4);                         // sun
+    g.fillStyle(0xe8f2ff, 0.95); g.fillRoundedRect(11, 20, 18, 9, 2); g.fillRoundedRect(9, 17, 22, 4, 2);   // cistern
+    g.fillStyle(0x2a9c88, 1); g.fillRect(14, 18, 12, 1.5);
+    g.lineStyle(1.5, 0xfff0c8, 0.85);
+    g.beginPath(); g.moveTo(8, 31); g.lineTo(12, 29.5); g.lineTo(16, 31); g.lineTo(20, 29.5); g.lineTo(24, 31); g.lineTo(28, 29.5); g.lineTo(32, 31); g.strokePath();
+    g.lineStyle(1.2, 0xffffff, 0.5);
+    g.beginPath(); g.moveTo(8, 34); g.lineTo(13, 32.8); g.lineTo(18, 34); g.lineTo(23, 32.8); g.lineTo(28, 34); g.strokePath();
+  }
+  function drawWillowispIcon(g) {
+    wisp(g, 20, 21, 5, 1, 0x40e0c0, 0xbffff0);
+    g.fillStyle(0x40e0c0, 0.9); g.fillTriangle(16, 19, 24, 19, 20, 7);
+    g.fillStyle(0xffb040, 0.9); g.fillTriangle(18, 18, 22, 18, 20, 10);
+    wisp(g, 10, 27, 2, 0.9, 0xffa040, 0xffe0a0);
+    wisp(g, 31, 26, 2.2, 0.9, 0x40e0c0, 0x9af0e0);
+  }
+  function drawHypnosisIcon(g) {
+    g.fillStyle(0x2a1050, 1); g.fillEllipse(20, 20, 26, 16);
+    g.fillStyle(0xf0e4ff, 1); g.fillEllipse(20, 20, 23, 13);
+    g.fillStyle(0x9a50e0, 1); g.fillCircle(20, 20, 6);
+    spiral(g, 20, 20, 0.6, 5.2, 1.7, 1.2, 0x2a1050, 1, 0);
+    g.fillStyle(0xffffff, 0.9); g.fillCircle(17.5, 17.5, 1.2);
+  }
+
   EL.makeTextures = function (scene) {
+    make(scene, 'tower_willowisp', T, T, g => drawWillowispTower(g, 0x40e0c0));
+    make(scene, 'tower_hypnosis', T, T, g => drawHypnosisTower(g, 0x9a50e0));
+    make(scene, 'tower_shimmerpool', T, T, g => drawShimmerpoolTower(g, 0x62c8f2));
+    make(scene, 'tile_mirror', T, T, drawMirrorTile);
+    make(scene, 'tile_fatamorgana', T, T, drawFataMorganaTile);
+    make(scene, 'tile_willowisp', T, T, drawWillowispTile);
+    make(scene, 'tile_hypnosis', T, T, drawHypnosisTile);
+    make(scene, 'enemy_fireghost', 34, 40, drawFireGhost);
+    make(scene, 'fx_fireghost', 16, 16, drawFxFireGhost);
+    make(scene, 'fx_hypno', 16, 16, drawFxHypno);
     // fx_gas: soft murky poison cloud, ring of puffs with a thinner centre so minions stay visible
     make(scene, 'fx_gas', 128, 128, g => {
       g.fillStyle(0x8ab03a, 0.1); g.fillCircle(64, 64, 62);
@@ -1547,6 +1719,9 @@ window.EL = window.EL || {};
     });
     if (id === 'moss') redo('tower_moss', T, T, g => drawMossTower(g, col));
     if (id === 'gas') redo('tower_gas', T, T, g => drawGasTower(g, col));
+    if (id === 'shimmerpool') redo('tower_shimmerpool', T, T, g => drawShimmerpoolTower(g, col));
+    if (id === 'willowisp') redo('tower_willowisp', T, T, g => drawWillowispTower(g, col));
+    if (id === 'hypnosis') redo('tower_hypnosis', T, T, g => drawHypnosisTower(g, col));
     if (id === 'coal') redo('tower_coal', T, T, g => {
       plinth(g, col);
       g.fillStyle(0x2a2220, 1); g.fillRoundedRect(13, 13, 22, 16, 3);          // charred body
@@ -1601,7 +1776,7 @@ window.EL = window.EL || {};
       g.fillStyle(0x7ad4ff, 1); g.fillTriangle(24, 28, 21.5, 33, 26.5, 33); g.fillCircle(24, 33, 2.5);   // drip
       g.fillStyle(0xffffff, 0.9); g.fillCircle(23, 32.5, 0.8);
     });
-    if (id !== 'sand' && id !== 'mirage' && id !== 'vertigo' && id !== 'cactus' && id !== 'purifier' && id !== 'coal' && id !== 'stone' && id !== 'regolith' && id !== 'moss' && id !== 'gas') redo('tower_' + id, T, T, g => {
+    if (id !== 'sand' && id !== 'mirage' && id !== 'vertigo' && id !== 'cactus' && id !== 'purifier' && id !== 'coal' && id !== 'stone' && id !== 'regolith' && id !== 'moss' && id !== 'gas' && id !== 'willowisp' && id !== 'hypnosis' && id !== 'shimmerpool') redo('tower_' + id, T, T, g => {
       plinth(g, col);
       g.fillStyle(0x6d7284, 1); g.fillRoundedRect(14, 12, 20, 16, 3);
       g.fillStyle(0x8a90a3, 1); g.fillRect(16, 12, 6, 16);
@@ -1673,6 +1848,10 @@ window.EL = window.EL || {};
       if (id === 'illusion') { drawIllusionIcon(g, col); return; }
       if (id === 'vertigo') { drawVertigoIcon(g); return; }
       if (id === 'gas') { drawGasIcon(g); return; }
+      if (id === 'mirror') { drawMirrorIcon(g); return; }
+      if (id === 'fatamorgana') { drawFataMorganaIcon(g); return; }
+      if (id === 'willowisp') { drawWillowispIcon(g); return; }
+      if (id === 'hypnosis') { drawHypnosisIcon(g); return; }
       if (id === 'shimmerpool') {
         g.fillStyle(0xffffff, 1); g.fillCircle(20, 23, 6); g.fillTriangle(14.3, 21, 25.7, 21, 20, 10);   // drop
         g.fillStyle(0x62c8f2, 1); g.fillCircle(20, 23, 4.6); g.fillTriangle(15.4, 21.2, 24.6, 21.2, 20, 12.5);
@@ -1917,6 +2096,10 @@ window.EL = window.EL || {};
     if (id === 'sulfurlake') { redo(tkey, T, T, drawSulfurLake); return; }
     if (id === 'geyser') { redo(tkey, T, T, drawGeyser); return; }
     if (id === 'gas') { redo(tkey, T, T, drawGasTile); return; }
+    if (id === 'mirror') { redo(tkey, T, T, drawMirrorTile); return; }
+    if (id === 'fatamorgana') { redo(tkey, T, T, drawFataMorganaTile); return; }
+    if (id === 'willowisp') { redo(tkey, T, T, drawWillowispTile); return; }
+    if (id === 'hypnosis') { redo(tkey, T, T, drawHypnosisTile); return; }
     if (id === 'sulfur') { redo('tower_sulfur', T, T, g => drawSulfurTower(g, col)); return; }
     if (id === 'gateway') { redo(tkey, T, T, drawGateway); return; }
     if (id === 'illusion') { redo(tkey, T, T, drawIllusionTile); return; }

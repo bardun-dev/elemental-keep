@@ -84,7 +84,8 @@ EL.Combat = {
 
   // Dodge roll (v43): minion def.dodge chance; true = hit skipped. Shows throttled "dodge" text.
   dodges(scene, e) {
-    const dg = (e.def && e.def.dodge) || e.dodge || 0;
+    const dg = (typeof EL.Minions.dodgeChance === 'function') ? (EL.Minions.dodgeChance(scene, e) || 0)
+      : ((e.def && e.def.dodge) || e.dodge || 0);
     if (!(dg > 0) || Math.random() >= dg) return false;
     const now = scene.time ? scene.time.now : Date.now();
     if (!(e._dodgeTxt > now - 600)) {
@@ -119,6 +120,9 @@ EL.Combat = {
     EL.Minions.damage(scene, e, dmg);
     if (aimed && p.confuse > 0 && p.confuseTime > 0 && !e.dead && Math.random() < p.confuse && EL.Minions.confuse) {
       EL.Minions.confuse(scene, e, p.confuseTime);
+    }
+    if (aimed && p.hypno > 0 && !e.dead && typeof EL.Minions.hypnotize === 'function') {
+      EL.Minions.hypnotize(scene, e, p.hypno);
     }
     if (aimed && p.push > 0 && !e.dead && EL.Minions.push) {
       EL.Minions.push(scene, e, p.sx, p.sy, p.push, p.pushDir || 'away');

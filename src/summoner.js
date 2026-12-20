@@ -298,6 +298,20 @@ EL.Summoner = {
         const d = Math.hypot(m.x - a.x, m.y - a.y);
         if (d < bd) { bd = d; t = m; }
       }
+      // v49: Fire Ghost trail: burns raiders near it (burn refreshed every 250 ms)
+      if (a.def.trailBurn > 0) {
+        a.trailT = (a.trailT || 0) - dt;
+        if (a.trailT <= 0) {
+          a.trailT = 250;
+          const rad = a.def.trailRadius || 26, bt = a.def.trailBurnTime || 2000;
+          for (const m of s.minions) {
+            if (m.dead || Math.hypot(m.x - a.x, m.y - a.y) > rad + m.size * 0.5) continue;
+            m.burnDps = m.burnT > 0 ? Math.max(m.burnDps || 0, a.def.trailBurn) : a.def.trailBurn;
+            m.burnT = Math.max(m.burnT || 0, bt);
+          }
+          EL.Minions.trailPuff(scene, a);
+        }
+      }
       if (t) {
         const reach = (a.size + t.size) * 0.7 + 4;
         if (bd <= reach) {

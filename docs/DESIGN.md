@@ -747,6 +747,76 @@ All tile-only (`tower: null`), all unlock 0.
   (balance-designer). Added to the defence energy (home) **and** to the raid attack energy (lead, RaidScene).
 - Lodge screen shows the bonus ("Energy 100 + 6 from Grass/Wheat").
 
+## v49: Shimmerpool Core, Mirror, Fata Morgana, Will-o'-the-wisp, Hypnosis, Fire Ghost, Shimmerpool research (user's requests, 2026-12-21)
+**Core.** `EL.CORE_TYPES_L4` gets `'shimmerpool'` (and it leaves `CORE_TYPES_L4_OLD`). Shimmerpool = Mirage + Water (Air + Aether + Water).
+Same-sum alternate added: **Water Spring + Air** (`shimmerpool.alt = [['spring','air']]`), so a Mirage Core + Water **or** a Water Spring Core + Air
+becomes a level 4 Shimmerpool Core (like Hot Spring's two paths). **Geyser loses its alt Shimmerpool + Fire** (same sum as the new Will-o'-the-wisp;
+the user's recipe wins), so Geyser stays Hot Spring + Air only.
+
+**Tier 4 recipes** (base-builder data in `custom-elements.js`; alternates = tier 3 + base element with the same Tier 1 sum, no clash with any existing recipe):
+
+| id | Recipe | Alternates | Tower | Tile |
+|---|---|---|---|---|
+| `mirror` Mirror | Shimmerpool + Earth | none (user removed Pollen + Water and Moss + Air) | none | block, **`fakeAs 'tower'`**, **`mimic`** (looks like one of this side's Mage Towers), hp 1 (any hit destroys it), shoots: `shotDamage` ~12, `shotRate` ~700, `shotRange` ~160 (hits flyers); power ~20 |
+| `fatamorgana` Fata Morgana | Shimmerpool + Air | Vertigo + Water | none | block, **`fakeAs 'cistern'`**, looks like a Cistern (`tile_fatamorgana`), hp ~60 (breaks quickly); power ~18 |
+| `willowisp` Will-o'-the-wisp | Shimmerpool + Fire | Gas + Aether | quick: dmg ~5, rate ~300, range ~130, hits air | terrain: `discount` 0.3, `discountRadius` 1, `discountFor 'shimmerpool'` (lineage: Shimmerpool and everything made from it), `discountTiles false`; power ~15 |
+| `hypnosis` Hypnosis | Shimmerpool + Aether | Illusion + Water, Spiritual Gateway + Air | dmg ~6, rate ~1100, range ~150, hits air, **`hypno` ~2500** ms | terrain: **`hypno` ~3000** ms to walkers that step on it; power ~22 |
+
+### New mechanics
+- **`fakeAs`** (tile, '' / 'tower' / 'cistern'; enemy-engineer `findTarget`): a living block with `fakeAs` is a target candidate as if its kind were
+  that ('defense' minions see a fake tower; 'resource' minions see a fake Cistern in the Cistern tier, thieves too; 'any' sees both as normal
+  buildings). A thief hitting a fake Cistern takes **no Matter** and keeps attacking it. Pathing/targeting only; it is still a block (blocks walkers).
+- **`mimic`** (tile bool; base-builder `elements.js`/sprite): when placed or loaded, the sprite takes the texture of a random living, infused Mage Tower
+  of the same side (`tower_<form>` key as that tower shows it), scaled to one cell; none → plain Mage Tower art; fallback `tile_mirror`.
+  Fixed for the tile's life (no re-roll each frame).
+- **Tile shots** (`shotDamage`, `shotRate` ms, `shotRange` px; combat-engineer): a living block or terrain tile with `shotDamage > 0` fires a bolt at
+  the nearest enemy in range (flyers too) every `shotRate`, like the plain Mage Tower bolt (reuse its projectile). At home against raiders; in raids
+  raid-base tiles fire at the player's minions (same rule as raid towers).
+- **Hypnosis** (`EL.Minions.hypnotize(scene, e, ms)`, enemy-engineer; `EL.HYPNO = { immune: 3000, bossMult: 0.5, range: 200 }` balance-designer):
+  for `ms` (x bossMult for bosses) the minion stops going for buildings and attacks the nearest **other** enemy minion within `range` px (walkers
+  pick walkers, flyers pick anyone) with its own damage and rate; no victim → it stands still. Victims don't fight back. Then `immune` ms of
+  immunity. Purple tint + `fx_hypno` icon. Tower hits apply it (combat-engineer, after dodge, like confuse); tile `hypno` applies to walkers
+  stepping on it. Carrying thieves drop nothing (keep it simple: their loot stays). Allies (player's minions in raids) ignore hypno.
+- **Fire Ghost** (Shimmerpool minion, `shimmerpool.minion`, base-builder data; enemy-engineer behaviour in `minions.js` **and** `summoner.js`):
+  id `fireghost`, flying, behaves like the Gust Wisp (target 'resource', fast, fragile, **`steal` 40**, user's follow-up; at home as an enemy only, like the Wisp): hp ~45, speed ~80, damage ~4, rate ~600,
+  size 14, score 20, summonCost ~20. New minion fields: **`trailBurn`** ~4 (burn dps applied to enemy minions within **`trailRadius`** ~26 px,
+  **`trailBurnTime`** ~2000 ms, refreshed every ~250 ms) and **`trailDps`** ~10 (HP/s to enemy structures, blocks and the Core whose footprint it
+  is over). As the player's ally: burns raiders at home, raid-base buildings in raids. As an enemy (if ever used): burns the player's minions and
+  buildings. Texture `enemy_fireghost`; flame trail puffs (`fx_fireghost` or tinted existing fx).
+- **Research** (`EL.RESEARCH.shimmerpool`, balance-designer; ids unique):
+  - `illusionism` **Illusionism** (250 EM): **`allyDodge` +0.15**: your minions dodge enemy hits (raid towers in `Combat.apply`, enemy minion attacks
+    in `summoner`), added to the minion's own `dodge`, cap 0.9. Helper `EL.Minions.dodgeChance(scene, m)` (enemy-engineer) used by both.
+  - `confusing` **Confusing Architecture** (250 EM): **`structureMiss` 0.15**: enemy minions' attacks on your structures, blocks and Core miss with
+    that chance (combined with poison: 1 − (1−a)(1−b)); home only.
+  - `psychic` **Psychic Energy** (300 EM): **`conduitPowerMult` 1.2**: Conduit Power grants x1.2 (base-builder `grantFor`); on completing the research,
+    living Conduits grant the extra 20% of what they already gave (added to `grantedPower`, so selling takes it back).
+- **Limits** (balance-designer): `TECH_TILE_LIMITS` shotDamage 0–60, shotRate 200–4000, shotRange 0–300, hypno 0–8000 (step 250); `fakeAs` and
+  `mimic` are Dev Mode choices (ui-engineer); tower `hypno` 0–8000; `TECH_MINION_LIMITS` trailBurn 0–20, trailBurnTime 0–6000, trailRadius 0–80,
+  trailDps 0–40.
+- **Art** (art-director): `el_` + `tower_` for willowisp, hypnosis; `el_` + `tile_` for mirror, fatamorgana, willowisp, hypnosis; `enemy_fireghost`;
+  `fx_hypno`; `tile_fatamorgana` = a Cistern look-alike drawn at one cell (with a faint shimmer so the player can tell); `tile_mirror` = Mage Tower
+  look-alike fallback. Dev Mode re-draws like the other element textures.
+- **Shimmerpool tower** (found in testing): Shimmerpool gets an inert "Shimmerpool Mage Tower" (`tower_shimmerpool`, like Mirage's), so
+  Mirage tower + Water -> Shimmerpool tower -> + Fire / + Aether builds Will-o'-the-wisp / Hypnosis towers. Mirror keeps hp 1 (the `hp` limit's
+  minimum 10 is waived for `mimic` blocks; research HP bonus ignored).
+- **HUD/Dev Mode** (ui-engineer): panel lines ("Looks like a Mage Tower to raiders", "Looks like a Cistern to raiders", "Shoots N dmg every s",
+  "Hypnotizes for N s: they attack other raiders", "Shimmerpool elements within 1 cost 30% less", Fire Ghost trail lines); Dev Mode fields.
+
+### Thieves steal in raids too (user's follow-up, 2026-12-21)
+- The player's minions with `steal > 0` (Gust Wisp, Fire Ghost) already pick the raid base's Cisterns first, then its Core (findTarget tiers).
+  Now, like enemy thieves at home, a hit on a raid-base Cistern (or the raid Core when no Cistern is up) **takes Matter** instead of only damaging it:
+  `take = min(def.steal, b.stock)`, `b.stock -= take`, `e.carry = take`, then the thief flees to the map edge (`flee`). No take -> plain attack.
+- **Stock** (balance-designer, `EL.SUMMON.raidCisternStock` = [80, 160] by Cistern level, `raidCoreStock` = 60): set lazily on the first theft;
+  **0 if the base was already won** (`home.state.raidsWon[id]`): a won base has been looted, so replays can't farm Matter. Imported bases (no id) count
+  as not won.
+- **Escape** in a raid (enemy-engineer): instead of "-N Matter", the loot is banked: `state.raid.loot += carry`, green "+N Matter" float.
+  A thief killed while carrying drops it (lost; the base's stock is not refilled). Loot carried when the raid ends is lost.
+- **Payout** (lead, `GameScene.endRaid`): `result.loot` (from `RaidScene.leave`) is added with `gainMatter` **whether the raid is won or lost**;
+  the banner adds "+N Matter stolen" (only the part the cap let in).
+- **Per-base cap** (lead, found while reviewing: a lost raid still pays, so replays could farm an unwon base): `state.raidLooted[id or 'imported:'+name]`
+  counts what was paid; payout = min(loot, Σ Cistern stocks of the layout + Core stock − already looted). Tested: r3a, 3 Wisps: 80 paid, replay 60 paid (140 total).
+- **HUD** (ui-engineer, `EL.RaidHud`): a "Stolen: N Matter" line while `raid.loot > 0`, and the result panel mentions it.
+
 ## v48: river bends, constant river push, only finished level 4 Cores (user's requests, 2026-12-20)
 - **Bends.** A River flows in along its own `flowDir`. `tile.flowOut = {dx,dy}` (base-builder) = the direction the water leaves it:
   `flowDir` itself unless the cell ahead is not a River fed by this tile **and exactly one** side neighbour is a flowing River fed by it

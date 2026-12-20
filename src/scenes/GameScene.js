@@ -276,6 +276,26 @@ EL.GameScene = class extends Phaser.Scene {
       else { s.matter += t.reward.matter || 0; if (EL.Structures.matterCap) s.matter = Math.min(s.matter, EL.Structures.matterCap(this)); }
       msg += '\n+' + (t.reward.matter || 0) + ' Matter';
     } else if (result.won && t.id && s.raidsWon[t.id]) msg += '\n(already won: no reward)';
+    // v49: Matter stolen by your thieves is kept whether the raid is won or lost (the storage cap applies).
+    // Each base can only be robbed of its stock once per game, across all raids (lost ones too), so replays can't farm it.
+    let loot = Math.max(0, result.loot || 0);
+    if (loot > 0) {
+      const key = t.id || ('imported:' + ((t.layout && t.layout.name) || t.name || '?'));
+      if (!s.raidLooted) s.raidLooted = {};
+      const SM = EL.SUMMON || {}, cs = SM.raidCisternStock || [80, 160];
+      const pieces = (t.layout && t.layout.structures) || [];
+      const total = pieces.filter(p => p.t === 'cistern').reduce((a, p) => a + (cs[Math.min(Math.max(1, p.lv || 1), cs.length) - 1] || 0), 0)
+        + (SM.raidCoreStock == null ? 60 : SM.raidCoreStock);
+      loot = Math.min(loot, Math.max(0, total - (s.raidLooted[key] || 0)));
+      s.raidLooted[key] = (s.raidLooted[key] || 0) + loot;
+    }
+    if (loot > 0) {
+      const m0 = s.matter;
+      if (EL.Structures.gainMatter) EL.Structures.gainMatter(this, loot);
+      else { s.matter += loot; if (EL.Structures.matterCap) s.matter = Math.min(s.matter, EL.Structures.matterCap(this)); }
+      const got = Math.max(0, Math.round(s.matter - m0));
+      msg += '\n+' + got + ' Matter stolen' + (got < loot ? ' (storage full)' : '');
+    } else if (result.loot > 0) msg += '\n(this base has already been looted)';
     if (result.won && t.id) s.raidsWon[t.id] = true;
     EL.Hud.banner(this, msg);
   }

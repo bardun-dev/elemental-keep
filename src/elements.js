@@ -330,6 +330,23 @@ EL.Elements = {
     return tile;
   },
 
+  // v49: texture key of a random living, infused Mage Tower on this scene's side; plain tower art, else tile_mirror.
+  mimicTexture(scene) {
+    const has = k => k && scene.textures && scene.textures.exists(k);
+    const st = (scene.state && scene.state.structures) || [], keys = [];
+    for (const b of st) {
+      if (b.dead || b.kind !== 'tower' || !b.form || !b.sprite) continue;
+      const k = b.sprite.texture && b.sprite.texture.key;
+      if (has(k)) keys.push(k);
+    }
+    if (keys.length) return keys[Math.floor(Math.random() * keys.length)];
+    const md = EL.Structures.def && EL.Structures.def('mage');
+    if (md && has(md.texture)) return md.texture;
+    const t = st.find(b => b.kind === 'tower' && !b.dead && b.sprite && b.sprite.texture && has(b.sprite.texture.key));
+    if (t) return t.sprite.texture.key;
+    return 'tile_mirror';
+  },
+
   // Creates the tile object (block or terrain) for element `el` at c,r and registers it.
   makeTile(scene, el, c, r, spentPower) {
     const d = this.def(el), s = scene.state, T = EL.TILE;
@@ -337,18 +354,25 @@ EL.Elements = {
     const tex = 'tile_' + el;
     let tile;
     if (d.tile.kind === 'block') {
-      const hp = Math.round((d.tile.hp || 80) * EL.Structures.hpMult(scene));
+      const hp = d.tile.hp <= 1 ? 1 : Math.round((d.tile.hp || 80) * EL.Structures.hpMult(scene));   // v49: hp 1 stays 1
       tile = {
         type: el, category: 'element', kind: 'block', def: d, c, r, size: 1, x, y,
         hp, maxHp: hp, level: 1, element: el, form: null, shield: 0, maxShield: 0,
         spentMatter: 0, spentPower, dead: false, flashT: 0, cd: 0
       };
       Object.defineProperty(tile, 'scene', { value: scene, enumerable: false, writable: true, configurable: true });
-      tile.sprite = scene.add.image(x, y, tex).setDepth(y);
+      let fin = 1;
+      if (d.tile.mimic) {   // v49 Mirror: looks like one of this side's infused Mage Towers (fixed for its life)
+        const mt = this.mimicTexture(scene);
+        tile.mimicTex = mt;
+        tile.sprite = scene.add.image(x, y, mt).setDepth(y);
+        const w = tile.sprite.width || T, h = tile.sprite.height || T;
+        fin = Math.min(1, T / Math.max(w, h));
+      } else tile.sprite = scene.add.image(x, y, tex).setDepth(y);
       s.grid[r][c] = tile;
       s.structures.push(tile);
-      tile.sprite.setScale(0.5);
-      scene.tweens.add({ targets: tile.sprite, scale: 1, duration: 220, ease: 'Back.Out' });
+      tile.sprite.setScale(fin * 0.5);
+      scene.tweens.add({ targets: tile.sprite, scale: fin, duration: 220, ease: 'Back.Out' });
       EL.Structures.refreshShields(scene);   // v40: a Stone shields its neighbours (full in the build phase)
     } else {
       if (!s.terrain) s.terrain = Array.from({ length: EL.ROWS }, () => new Array(EL.COLS).fill(null));

@@ -142,7 +142,12 @@ EL.TECH_TILE_LIMITS = {
   areaDps:       { min: 0,   max: 60,   step: 1,   default: 0 },    // dps to walkers within `area` cells (not flyers)
   trapRange:     { min: 0,   max: 200,  step: 4,   default: 0 },    // px: an enemy this close sets the trap off; 0 = only when a minion is on the trap's own tile
   trapDamage:    { min: 0,   max: 400,  step: 5,   default: 0 },
-  trapRadius:    { min: 0,   max: 200,  step: 4,   default: 0 }     // px
+  trapRadius:    { min: 0,   max: 200,  step: 4,   default: 0 },    // px
+  // v49 tile fields: Will-o'-the-wisp shot tile, Hypnosis tile
+  shotDamage:    { min: 0,   max: 60,   step: 1,   default: 0 },    // damage of the tile's own shots (0 = tile does not shoot)
+  shotRate:      { min: 200, max: 4000, step: 50,  default: 1000 }, // ms between shots
+  shotRange:     { min: 0,   max: 300,  step: 5,   default: 0 },    // px
+  hypno:         { min: 0,   max: 8000, step: 250, default: 0 }     // ms a walker on the tile attacks other enemy minions
 };
 // v36 Wizard's Library research, by Core type. Lasts for the current game. Effects: *Mult keys multiply, others add.
 EL.RESEARCH = {
@@ -172,18 +177,29 @@ EL.RESEARCH = {
       effect: { allyRegen: 0.02 } },
     { id: 'renewed', name: 'Renewed energies', desc: '+20% speed for your minions', matter: 250,
       effect: { allySpeedMult: 1.2 } }
+  ],
+  // v49 Shimmerpool Core research (additive keys add, *Mult keys multiply in EL.Research.value)
+  shimmerpool: [
+    { id: 'illusionism', name: 'Illusionism', desc: 'Your minions dodge 15% more hits', matter: 250,
+      effect: { allyDodge: 0.15 } },
+    { id: 'confusing', name: 'Confusing Architecture', desc: 'Enemy minions miss 15% of their attacks on your buildings', matter: 250,
+      effect: { structureMiss: 0.15 } },
+    { id: 'psychic', name: 'Psychic Energy', desc: 'Conduits grant 20% more Power', matter: 300,
+      effect: { conduitPowerMult: 1.2 } }
   ]
 };
+// v49 Hypnosis: immune = ms of immunity after it ends; bossMult = bosses are hypnotised for that share of the time; range = px a hypnotised minion looks for a victim
+EL.HYPNO = { immune: 3000, bossMult: 0.5, range: 200 };
 // v17: compounds allowed on a level-2 Core to make it level 3 (costs levels[2].matter EM, no Power).
 // v24: dust removed (Mirage replaces it); a legacy L3 Dust Core in old saves/base codes still loads, it just can't be made.
 EL.CORE_TYPES_L3 = ['grass', 'spring', 'sand', 'steam', 'mirage'];
 // v34: tier 3 compounds a level 3 Core may take to become level 4 (Core type + a base element, EL.Tech.combine; matter only).
 // Only ids that exist in custom-elements.js count; unknown ids are ignored by the logic.
 // v48: only finished level 4 Cores can be made (user's choice); add a type here when it gets its content.
-EL.CORE_TYPES_L4 = ['wheat', 'gravel', 'hotspring'];
+EL.CORE_TYPES_L4 = ['wheat', 'gravel', 'hotspring', 'shimmerpool'];   // v49: shimmerpool finished
 // v48: types that used to be possible; base codes holding one still load (like legacy Dust Cores), they just can't be made.
 EL.CORE_TYPES_L4_OLD = ['pollen', 'moss', 'cactus', 'river', 'gateway', 'glass', 'clay',
-  'electricity', 'mist', 'illusion', 'vertigo', 'shimmerpool', 'gas'];
+  'electricity', 'mist', 'illusion', 'vertigo', 'gas'];   // v49: shimmerpool moved to CORE_TYPES_L4
 // v8 Blindness: blinded minions wander in random directions.
 EL.BLIND = {
   turn: 500,     // ms between random heading changes while blind
@@ -350,7 +366,11 @@ EL.SUMMON = {
   // Enemy HP multipliers in raids (playtest: 100 energy dealt ~800 dmg, a full 2400 HP Core was unbeatable).
   // Core 0.3 -> 720 / 960 / 1200 HP at Core lv1/2/3, vs ~800 / ~1100 / ~1440 dealt by 100/140/180 energy.
   raidCoreHpMult: 0.3,
-  raidHpMult: 0.8
+  raidHpMult: 0.8,
+  // v49: Matter a raid-base Cistern (by its level) / Core (no Cistern left) holds for the player's thieves (steal > 0).
+  // 0 once the base was won, so replays cannot farm it. Loot is on top of the base's reward.matter.
+  raidCisternStock: [80, 160],
+  raidCoreStock: 60
 };
 
 // ---- Raid bases (v11) -------------------------------------------------------
@@ -432,7 +452,8 @@ EL.TECH_LIMITS = {
   // v43: poison (Sulfur): dps, duration, chance the poisoned minion's attacks miss
   poison:      { min: 0, max: 20,    step: 0.5,  default: 0 },
   poisonTime:  { min: 0, max: 10000, step: 250,  default: 0 },
-  poisonMiss:  { min: 0, max: 0.9,   step: 0.05, default: 0 }
+  poisonMiss:  { min: 0, max: 0.9,   step: 0.05, default: 0 },
+  hypno:       { min: 0, max: 8000,  step: 250,  default: 0 }      // v49: ms a hit minion attacks other enemy minions (Hypnosis)
 };
 
 // Push (knockback), v6. Base elements keep push 0; only compound elements set it.
@@ -531,5 +552,10 @@ EL.TECH_MINION_LIMITS = {
   evade:      { min: 0,   max: 0.6,  step: 0.05, default: 0 },   // v24: chance a projectile/chain jump aimed at it misses (cap 0.6 = 2.5x effective hp vs single target)
   summonCost: { min: 1,   max: 80,   step: 1,   default: 10 },
   dodge:      { min: 0,   max: 0.9,  step: 0.05, default: 0 },   // v43: chance to dodge a tower hit or minion attack (Steam Naiad)
-  group:      { min: 1,   max: 5,    step: 1,   default: 1 }       // v39: minions created per summon, for one summonCost
+  group:      { min: 1,   max: 5,    step: 1,   default: 1 },      // v39: minions created per summon, for one summonCost
+  // v49 trail burn (Fire Ghost): burns minions/structures it passes over
+  trailBurn:     { min: 0, max: 20,   step: 0.5, default: 0 },     // burn dps applied
+  trailBurnTime: { min: 0, max: 6000, step: 250, default: 0 },     // ms the burn lasts
+  trailRadius:   { min: 0, max: 80,   step: 2,   default: 0 },     // px around the minion
+  trailDps:      { min: 0, max: 40,   step: 1,   default: 0 }      // direct dps to things under the trail
 };

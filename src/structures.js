@@ -182,6 +182,30 @@ EL.Structures = {
   },
   maxLevel(b) { return b.kind === 'core' ? b.def.levels.length : EL.MAX_LEVEL; },
 
+  // v49 Psychic Energy: research "conduitPowerMult" (home only).
+  conduitMult(scene) {
+    if (!scene || scene.isRaid || !EL.Research || !EL.Research.value) return 1;
+    const m = EL.Research.value(scene, 'conduitPowerMult', 1);
+    return typeof m === 'number' && isFinite(m) && m > 0 ? m : 1;
+  },
+  // After researching it, living Conduits give the extra share (added to grantedPower so selling takes it back).
+  applyConduitResearch(scene) {
+    const s = scene && scene.state;
+    if (!s || scene.isRaid) return;
+    const m = this.conduitMult(scene);
+    for (const b of s.structures) {
+      if (b.dead || b.kind !== 'conduit' || !(b.grantedPower > 0)) continue;
+      const applied = b.grantMult || 1;
+      if (Math.abs(applied - m) < 1e-9) continue;
+      const extra = Math.round(b.grantedPower / applied * m) - b.grantedPower;
+      b.grantMult = m;
+      if (extra > 0) {
+        this.gainPower(scene, extra);
+        b.grantedPower += extra;
+        try { EL.Combat.floatText(scene, b.x, b.y - 20, '+' + extra + ' Power', '#2fe0d0'); } catch (e) { /* cosmetic */ }
+      }
+    }
+  },
   // v40: research "structureHpMult" (home only, never an enemy base in a raid).
   hpMult(scene) {
     if (!scene || scene.isRaid || !EL.Research || !EL.Research.value) return 1;
@@ -197,7 +221,9 @@ EL.Structures = {
   },
   // Max HP of a structure at its current level / form (with research).
   hpFor(b, scene) {
-    return Math.round(this.baseMaxHp(b) * this.hpMult(scene || b.scene));
+    const bm = this.baseMaxHp(b);
+    if (b.kind === 'block' && bm <= 1) return 1;   // v49: Mirror stays at 1 HP
+    return Math.round(bm * this.hpMult(scene || b.scene));
   },
   // v40: after researching structureHpMult, existing structures and blocks gain the extra max HP (and the same HP).
   applyHpResearch(scene) {
@@ -299,10 +325,12 @@ EL.Structures = {
   },
 
   grantPower(scene, b, level) {
-    const g = this.grantFor(b.def, level);
+    const m = this.conduitMult(scene);
+    const g = Math.round(this.grantFor(b.def, level) * m);
     if (g <= 0) return;
     this.gainPower(scene, g);
     b.grantedPower = (b.grantedPower || 0) + g;
+    b.grantMult = m;
     EL.Combat.floatText(scene, b.x, b.y - 20, '+' + g + ' Power', '#2fe0d0');
   },
 

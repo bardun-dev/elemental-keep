@@ -50,6 +50,7 @@ EL.Research = {
     s.research[id] = true;
     const home = scene.isRaid && scene.home ? scene.home : scene;
     try { if (EL.Structures.applyHpResearch) EL.Structures.applyHpResearch(home); } catch (e) { /* cosmetic */ }
+    try { if (EL.Structures.applyConduitResearch) EL.Structures.applyConduitResearch(home); } catch (e) { /* cosmetic */ }
     const lib = s.structures.find(b => b.kind === 'library' && !b.dead);
     try {
       if (lib && EL.Combat && EL.Combat.floatText) EL.Combat.floatText(home, lib.x, lib.y - 30, 'Researched: ' + o.name, '#ffe9a0');

@@ -161,9 +161,10 @@ EL.RaidScene = class extends Phaser.Scene {
     if (this.left) return;      // the result banner and the scene's own keys can both call this
     this.left = true;
     const won = !!this.state.raid.won;
+    const loot = Math.max(0, Math.floor(this.state.raid.loot || 0));   // v49: Matter your thieves escaped with
     const home = this.home;
     this.scene.stop();
-    home.endRaid({ won, target: this.target });
+    home.endRaid({ won, target: this.target, loot });
   }
 
   update(time, delta) {
