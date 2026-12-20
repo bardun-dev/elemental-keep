@@ -32,6 +32,11 @@ EL.BaseCode = (function () {
   function baseElement(id) {
     return own(EL.ELEMENT_DEFS, id) && !EL.ELEMENT_DEFS[id].compound && own(EL.MAGE_FORMS, id);
   }
+  // v48: level 4 types are the current list plus the legacy one (old base codes keep loading).
+  function l4ok(id) {
+    return (Array.isArray(EL.CORE_TYPES_L4) && EL.CORE_TYPES_L4.indexOf(id) >= 0) ||
+      (Array.isArray(EL.CORE_TYPES_L4_OLD) && EL.CORE_TYPES_L4_OLD.indexOf(id) >= 0);
+  }
   // Validate and clean a layout (v1 or v2). Returns a new v2 layout (never throws). Invalid entries are dropped.
   function sanitize(src) {
     const L = src && typeof src === 'object' ? src : {};
@@ -50,10 +55,10 @@ EL.BaseCode = (function () {
     if (typeof cd.element === 'string') {
       if (baseElement(cd.element)) cel = cd.element;
       else if (lv >= 3 && (l3.indexOf(cd.element) >= 0 || cd.element === 'dust') && own(EL.ELEMENT_DEFS, cd.element) && EL.ELEMENT_DEFS[cd.element].compound) cel = cd.element;
-      else if (lv >= 4 && Array.isArray(EL.CORE_TYPES_L4) && EL.CORE_TYPES_L4.indexOf(cd.element) >= 0 && own(EL.ELEMENT_DEFS, cd.element) && EL.ELEMENT_DEFS[cd.element].compound) cel = cd.element;
+      else if (lv >= 4 && l4ok(cd.element) && own(EL.ELEMENT_DEFS, cd.element) && EL.ELEMENT_DEFS[cd.element].compound) cel = cd.element;
     }
     // v34: a level 4 Core with a level 3 type (or none) drops to the level that type fits.
-    if (lv >= 4 && cel && !(Array.isArray(EL.CORE_TYPES_L4) && EL.CORE_TYPES_L4.indexOf(cel) >= 0)) lv = 3;
+    if (lv >= 4 && cel && !l4ok(cel)) lv = 3;
     if (lv >= 2 && !cel) lv = 1;
     if (lv < 2) cel = null;
     out.core.level = lv; out.core.element = cel;

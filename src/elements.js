@@ -169,7 +169,7 @@ EL.Elements = {
   // v34: level 4 Core types (compounds that exist).
   coreTypesL4() {
     const l = Array.isArray(EL.CORE_TYPES_L4) && EL.CORE_TYPES_L4.length ? EL.CORE_TYPES_L4
-      : ['pollen', 'moss', 'cactus', 'wheat', 'hotspring', 'river', 'gateway', 'gravel', 'glass', 'clay', 'electricity', 'mist', 'illusion', 'vertigo', 'shimmerpool'];
+      : ['wheat', 'gravel', 'hotspring'];
     return l.filter(id => !!this.def(id));
   },
 
@@ -227,7 +227,7 @@ EL.Elements = {
   coreUpgradeHint(b) {
     const cn = (this.def(b.element) || {}).name || b.element || 'This';
     const l = this.coreUpgradeList(b);
-    return l ? cn + ' Core: add ' + l : cn + ' Core has no level ' + ((b.level || 2) + 1) + ' type';
+    return l ? cn + ' Core: add ' + l : cn + ' Core cannot go to level ' + ((b.level || 2) + 1) + ' yet';
   },
 
   coreMatter() {
@@ -387,19 +387,64 @@ EL.Elements = {
   // Stores flowDir and turns the sprite (tile_river points right; tile_river_still when null).
   setFlow(scene, tile, dir) {
     tile.flowDir = dir ? { dx: dir.dx, dy: dir.dy } : null;
-    const sp = tile.sprite;
+    if (!dir) tile.flowOut = null;
+    this.applyFlowSprite(scene, tile);
+  },
+
+  // v48: sprite from flowDir / flowOut (bend art turns clockwise; counter-clockwise uses flipY).
+  applyFlowSprite(scene, tile) {
+    const sp = tile.sprite, dir = tile.flowDir;
     if (!sp || !sp.scene) return;
     const has = (k) => !scene.textures || scene.textures.exists(k);
     // v43: other flowing tiles (Boiling River) use their own tile_<id> art, else the River art.
     const own = tile.type && tile.type !== 'river' && has('tile_' + tile.type) ? 'tile_' + tile.type : 'tile_river';
     const ownStill = tile.type && tile.type !== 'river' && has('tile_' + tile.type + '_still') ? 'tile_' + tile.type + '_still' : 'tile_river_still';
-    if (dir) { if (has(own)) sp.setTexture(own); sp.setRotation(Math.atan2(dir.dy, dir.dx)); }
-    else { if (has(ownStill)) sp.setTexture(ownStill); sp.setRotation(0); }
+    let flip = false;
+    if (dir) {
+      const o = tile.flowOut;
+      const bent = o && (o.dx !== dir.dx || o.dy !== dir.dy);
+      let tex = own;
+      if (bent) {
+        const bk = 'tile_' + tile.type + '_bend';
+        if (has(bk) && tile.type !== 'river') { tex = bk; flip = dir.dx * o.dy - dir.dy * o.dx < 0; }
+        else if (has('tile_river_bend')) { tex = 'tile_river_bend'; flip = dir.dx * o.dy - dir.dy * o.dx < 0; }
+      }
+      if (has(tex)) sp.setTexture(tex);
+      sp.setRotation(Math.atan2(dir.dy, dir.dx));
+    } else { if (has(ownStill)) sp.setTexture(ownStill); sp.setRotation(0); }
+    if (sp.setFlipY) sp.setFlipY(flip);
+  },
+
+  // v48: flowOut for every River (the direction the water leaves it), then refresh sprites.
+  refreshBends(scene) {
+    const s = scene && scene.state, tiles = (s && s.tiles) || [];
+    for (const t of tiles) {
+      if (!this.isRiver(t)) continue;
+      const f = t.flowDir;
+      let out = null;
+      if (f && (f.dx || f.dy)) {
+        out = { dx: f.dx, dy: f.dy };
+        const fedBy = (dx, dy) => {
+          const n = this.terrainAt(scene, t.c + dx, t.r + dy);
+          return this.isRiver(n) && n.flowDir && n.flowDir.dx === dx && n.flowDir.dy === dy;
+        };
+        if (!fedBy(f.dx, f.dy)) {
+          const sides = [[f.dy, f.dx], [-f.dy, -f.dx]].filter(([dx, dy]) => (dx || dy) && fedBy(dx, dy));
+          if (sides.length === 1) out = { dx: sides[0][0], dy: sides[0][1] };
+        }
+      }
+      t.flowOut = out;
+      this.applyFlowSprite(scene, t);
+    }
   },
 
   // Call when a tile was made or moved to its cell. Decides a new River, then re-decides still Rivers
   // beside a new Spring/River and the chain downstream of each one that started to flow (once).
   flowChanged(scene, tile) {
+    this._flowChanged(scene, tile);
+    this.refreshBends(scene);
+  },
+  _flowChanged(scene, tile) {
     if (this.isRiver(tile)) this.setFlow(scene, tile, this.decideFlow(scene, tile));
     else if (!this.isSpringTile(tile)) return;
     const D = [[1, 0], [-1, 0], [0, 1], [0, -1]];
@@ -420,6 +465,10 @@ EL.Elements = {
   // v37: after a terrain tile was removed or moved away, drop the flow of Rivers that no longer have a Spring behind
   // them (following the chain), then let still Rivers beside a Spring or flowing River pick a direction again.
   reflowAll(scene) {
+    this._reflowAll(scene);
+    this.refreshBends(scene);
+  },
+  _reflowAll(scene) {
     const s = scene.state, tiles = (s && s.tiles) || [];
     const rivers = tiles.filter(t => this.isRiver(t));
     if (!rivers.length) return;

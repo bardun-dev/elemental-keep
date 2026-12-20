@@ -104,7 +104,7 @@ EL.TECH_TILE_LIMITS = {
   slow:  { min: 0,  max: 0.9, step: 0.05, default: 0.4 },   // base 0-0.4
   hp:    { min: 10, max: 1000, step: 10,  default: 80 },    // base block 80; v36: max raised so the Tree (hp 900) is not clamped
   mult:  { min: 0,  max: 3,   step: 0.25, default: 1 },
-  push:  { min: 0,  max: 80,  step: 5,    default: 0 },     // px shoved per tile pulse (base tiles: 0)
+  push:  { min: 0,  max: 80,  step: 5,    default: 0 },     // v48: px shoved per tile pulse; for 'flow' tiles it is a constant speed in px per second (base tiles: 0)
   blind: { min: 0,  max: 6000, step: 250, default: 0 },     // ms of blindness per hit (base tiles: none)
   // v17 tile fields
   area:   { min: 0, max: 3,  step: 1, default: 0 },         // Chebyshev cell radius of terrain effects (0 = own tile only)
@@ -179,7 +179,10 @@ EL.RESEARCH = {
 EL.CORE_TYPES_L3 = ['grass', 'spring', 'sand', 'steam', 'mirage'];
 // v34: tier 3 compounds a level 3 Core may take to become level 4 (Core type + a base element, EL.Tech.combine; matter only).
 // Only ids that exist in custom-elements.js count; unknown ids are ignored by the logic.
-EL.CORE_TYPES_L4 = ['pollen', 'moss', 'cactus', 'wheat', 'hotspring', 'river', 'gateway', 'gravel', 'glass', 'clay',
+// v48: only finished level 4 Cores can be made (user's choice); add a type here when it gets its content.
+EL.CORE_TYPES_L4 = ['wheat', 'gravel', 'hotspring'];
+// v48: types that used to be possible; base codes holding one still load (like legacy Dust Cores), they just can't be made.
+EL.CORE_TYPES_L4_OLD = ['pollen', 'moss', 'cactus', 'river', 'gateway', 'glass', 'clay',
   'electricity', 'mist', 'illusion', 'vertigo', 'shimmerpool', 'gas'];
 // v8 Blindness: blinded minions wander in random directions.
 EL.BLIND = {
@@ -435,6 +438,7 @@ EL.TECH_LIMITS = {
 // Push (knockback), v6. Base elements keep push 0; only compound elements set it.
 // Direction modes for a push: away from / toward the source, a random direction, or back along the path.
 // v21: 'flow' = along the river's flow; only meaningful for River tiles (uses the tile instance's flowDir).
+// v48: 'flow' is constant, every frame; its push value is a speed in px per second (follows bends via flowOut).
 EL.PUSH_DIRS = ['away', 'toward', 'random', 'back', 'flow'];
 EL.PUSH = {
   time: 220,       // ms a shove takes to play out

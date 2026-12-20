@@ -415,6 +415,7 @@ window.EL = window.EL || {};
             try { cu = EL.Elements && EL.Elements.coreUpgrades ? EL.Elements.coreUpgrades(b) : null; } catch (e) { cu = null; }
             const mt = u0.matter != null ? ' - ' + u0.matter + ' EM' : '';
             if (cu && cu.length) lines.push('Level ' + (b.level + 1) + ': add ' + EL.Hud.listOr(cu.map(c => elName(c.el) + ' (' + elName(c.result) + ')')) + mt);
+            else if (!u0.choices.length || b.level >= 4) lines.push(b.level >= 4 ? 'Top level: this Core cannot be upgraded further' : 'This ' + (b.element ? elName(b.element) : '') + ' Core has no level ' + (b.level + 1) + ' type');
             else lines.push('Level ' + (b.level + 1) + ': drop ' + EL.Hud.listOr(u0.choices.map(elName)) + ' on the Core' + (u0.matter != null ? ' (' + u0.matter + ' EM)' : ''));
           } else if (b.level <= 1 || u0.element) {
             lines.push('Level 2: pick an element and click the Core to set its type' + (u0.matter != null ? ' - ' + u0.matter + ' Matter' : ''));
@@ -743,6 +744,7 @@ window.EL = window.EL || {};
     pushText(o) {
       if (!o || !(o.push > 0)) return '';
       const w = { away: 'away', toward: 'toward', random: 'randomly', back: 'back', flow: "along the river's flow" }[o.pushDir || 'away'] || 'away';
+      if (o.pushDir === 'flow') return 'Carries walkers along at ' + Math.round(o.push) + ' px/s';
       return 'Pushes ' + Math.round(o.push) + 'px ' + w;
     },
 
@@ -799,7 +801,11 @@ window.EL = window.EL || {};
           const nm = fd.dx > 0 ? (fd.dy > 0 ? 'south-east' : fd.dy < 0 ? 'north-east' : 'east')
             : fd.dx < 0 ? (fd.dy > 0 ? 'south-west' : fd.dy < 0 ? 'north-west' : 'west') : (fd.dy > 0 ? 'south' : 'north');
           const ar = { east: '→', west: '←', north: '↑', south: '↓', 'north-east': '↗', 'north-west': '↖', 'south-east': '↘', 'south-west': '↙' }[nm];
-          p.push('Flows ' + ar + ' (' + nm + ')');
+          const fo = inst.flowOut;
+          if (fo && (fo.dx || fo.dy) && (fo.dx !== fd.dx || fo.dy !== fd.dy)) {
+            const a2 = { '1,0': '→', '-1,0': '←', '0,-1': '↑', '0,1': '↓', '1,-1': '↗', '-1,-1': '↖', '1,1': '↘', '-1,1': '↙' }[Math.sign(fo.dx) + ',' + Math.sign(fo.dy)] || '';
+            p.push('Flows ' + ar + ' (' + nm + '), then ' + a2);
+          } else p.push('Flows ' + ar + ' (' + nm + ')');
         } else p.push('Still water: place next to a Water Spring or River to make it flow');
       }
       if (td.area > 0) { const n = 2 * Math.round(td.area) + 1; p.push('Area: ' + n + 'x' + n); }

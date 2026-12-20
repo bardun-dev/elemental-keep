@@ -747,6 +747,27 @@ All tile-only (`tower: null`), all unlock 0.
   (balance-designer). Added to the defence energy (home) **and** to the raid attack energy (lead, RaidScene).
 - Lodge screen shows the bonus ("Energy 100 + 6 from Grass/Wheat").
 
+## v48: river bends, constant river push, only finished level 4 Cores (user's requests, 2026-12-20)
+- **Bends.** A River flows in along its own `flowDir`. `tile.flowOut = {dx,dy}` (base-builder) = the direction the water leaves it:
+  `flowDir` itself unless the cell ahead is not a River fed by this tile **and exactly one** side neighbour is a flowing River fed by it
+  (neighbour n with `n.flowDir` = the direction from this tile to n); then that side direction. null when still. Recomputed for all Rivers
+  at the end of every flow change (place, combine, move, remove, raid/base-code build). Both River and Boiling River, also mixed chains.
+- **Bend art.** `tile_river_bend` and `tile_boilingriver_bend` (art-director): water enters from the **left** edge heading right and leaves
+  through the **bottom** edge (a clockwise turn); curved banks, bent current lines and chevrons, foam/swirl on the outer bank; the open
+  edges line up with `tile_river`'s banks. `setFlow`'s sprite code (base-builder): rotation = angle of `flowDir`; for a counter-clockwise turn
+  the same texture with `setFlipY(true)`; straight/still tiles reset flipY to false.
+- **Constant push.** Tiles with `pushDir 'flow'` carry walkers every frame: `push` is now a **speed in px per second** for them (other push
+  tiles keep px per pulse). No knockback state, no target reset, no `tilePushT`; same wall/Core/map-edge collision as `stepKnock`; bosses x `bossMult`.
+  On a bend the direction follows the curve (`flowDir` in the first half of the tile, turning to `flowOut` around the inner corner).
+  **40 px/s** for River and Boiling River (lead's simulation, one walker, 30 px per 0.9 s pulse before): crossing a 1-cell river takes the same
+  time as before (slime 13.6 s vs 14.1, golem 22.8 vs 24.4, imp 9.0 vs 8.9) and sweeps walkers 61-150 px (91-180 before).
+  Walkers crossing let themselves be carried and re-path after 0.75 tile of drift; walkers going mainly upstream always keep 1/3 of their
+  (slowed) speed, so no river holds one forever (the old pulses did: slime, golem and imp never passed 5 cells upstream; now 35 / 59 / 22 s).
+  HUD: "Carries walkers along at N px/s"; Dev Mode push label says px per second for "Along the river's flow".
+- **Level 4 Cores.** `EL.CORE_TYPES_L4 = ['wheat', 'gravel', 'hotspring']`: only finished types can be made (user's choice). Mirage Cores stop at
+  level 3. `EL.CORE_TYPES_L4_OLD` = the types that used to be possible; base codes holding one still load (as legacy Dust Cores do).
+  Tier 4 elements stay reachable through their recipes on these three Cores. New types are added to the list when they get their content.
+
 ## v47: Gas (Steam + Air) (user's request, 2026-12-20)
 - **Element `gas`** "Gas", recipe `["steam","air"]`, alt `[["flame","water"],["splash","fire"]]` (user, 2026-12-20), tier 3 (needs a Steam Core at level 3+), usable in a tower and on the map.
   power 10, colour `#a8c86a` (murky yellow-green, paler than Sulfur), `strongVs`/`weakVs` empty (it only poisons; matchups don't touch poison).
@@ -760,7 +781,7 @@ All tile-only (`tower: null`), all unlock 0.
   still spares flyers): the tile's `poison` and `areaPoison` also hit flyers. Texture `tile_gas`.
 - Poison does not stack: the strongest source wins, so several vents or a vent plus a tower widen the area, not the damage.
 - HUD: tower "Poison cloud: 3 HP/s within 200, flyers too"; tile "Poisons everything within 2 cells, flyers too: 3 HP/s ...".
-- Steam Core + Air = Gas Core (level 4) (added to `EL.CORE_TYPES_L4`); no minion or tier 4 recipes yet.
+- A level 4 Gas Core existed for one version only; v48 limits level 4 Cores to the finished types.
 
 ## v46: basic tower bolt, longer messages, full second Lodge, Geyser on touch, weaker blindness, Lodge delay (user's requests, 2026-12-19)
 - **Un-infused Mage Tower attacks weakly.** `EL.STRUCTURES.mage.attack = { damage: 3, rate: 1000, range: 140, projSpeed: 450 }`

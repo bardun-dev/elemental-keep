@@ -146,7 +146,8 @@ EL.Minions = {
       if (wp) { ax = wp.x - e.x; ay = wp.y - e.y; ad = Math.hypot(ax, ay) || 1; }
     }
     const step = Math.min(e.speed * mul * dt / 1000, ad);
-    const nx = e.x + ax / ad * step, ny = e.y + ay / ad * step;
+    const fs = this.flowStep(e, ax, ay, ad, step);
+    const nx = e.x + fs.x, ny = e.y + fs.y;
     if (!e.flying) {
       const cur = EL.Structures.tileAt(e.x, e.y), tl = EL.Structures.tileAt(nx, ny);
       if (tl && (!cur || tl.c !== cur.c || tl.r !== cur.r)) {
@@ -244,11 +245,9 @@ EL.Minions = {
   },
 
   // Advance a running knockback by dt; returns true while the minion is being shoved.
-  stepKnock(scene, e, dt) {
-    if (!(e.kbT > 0)) return false;
-    const f = Math.min(1, dt / e.kbT);
-    let mx = e.kbX * f, my = e.kbY * f;
-    e.kbX -= mx; e.kbY -= my; e.kbT -= dt;
+  // Move a minion by (mx,my) with the shared collision rules (map edge, Core, blocking structures).
+  // Returns true when it was stopped by one of them.
+  moveBy(scene, e, mx, my) {
     const x0 = EL.GRID_X + 1, x1 = EL.GRID_X + EL.COLS * EL.TILE - 1;
     const y0 = EL.GRID_Y + 1, y1 = EL.GRID_Y + EL.ROWS * EL.TILE - 1;
     const nx = Math.min(x1, Math.max(x0, e.x + mx)), ny = Math.min(y1, Math.max(y0, e.y + my));
@@ -259,10 +258,63 @@ EL.Minions = {
       if (this.up(b)) {
         const bd = b.kind === 'block' ? this.tileDef(b) : null;
         const passes = !!(bd && Array.isArray(bd.passBy) && bd.passBy.includes(e.element));
-        if (b.kind === 'core' || (!e.flying && !passes)) { stop = true; e.x = e.x; }
+        if (b.kind === 'core' || (!e.flying && !passes)) stop = true;
         else { e.x = nx; e.y = ny; }
       } else { e.x = nx; e.y = ny; }
     } else { e.x = nx; e.y = ny; }
+    return stop;
+  },
+
+  // Constant river drift: carry a walker along the water this frame. The direction follows a bend.
+  flowDrift(scene, e, td, inst, cx, cy, dt) {
+    const f = inst && inst.flowDir;
+    if (e.flying || !f || (!f.dx && !f.dy)) return;   // still water or flyer
+    const o = inst.flowOut;
+    let dx = f.dx, dy = f.dy;
+    if (o && (o.dx !== f.dx || o.dy !== f.dy)) {
+      // p = progress along the inflow axis from the tile centre (-half..half); turn towards the
+      // outflow side around the middle so a walker entering mid-height leaves mid-edge.
+      const half = EL.TILE / 2;
+      const p = (e.x - cx) * f.dx + (e.y - cy) * f.dy;
+      const k = Math.min(1, Math.max(0, (p + half * 0.3) / (half * 0.6)));
+      dx = f.dx * (1 - k) + o.dx * k; dy = f.dy * (1 - k) + o.dy * k;
+      const l = Math.hypot(dx, dy) || 1; dx /= l; dy /= l;
+    }
+    const d = td.push * (e.def && e.def.boss ? ((EL.PUSH && EL.PUSH.bossMult) || 0.3) : 1) * dt / 1000;
+    const x = e.x, y = e.y;
+    this.moveBy(scene, e, dx * d, dy * d);
+    const mx = e.x - x, my = e.y - y;
+    e.drX = (e.drX || 0) + mx; e.drY = (e.drY || 0) + my;   // drift the stuck check must ignore
+    e.pdrift = (e.pdrift || 0) + Math.hypot(mx, my);        // drift since the path was made (re-path at 0.75 tile)
+    e.fdF = this._frame; e.fdx = dx; e.fdy = dy; e.fdd = d;  // this frame's flow, for flowStep
+  },
+
+  // Displacement for a walking step (ax,ay = wanted heading, ad its length) on a flowing tile:
+  // upstream part is dropped when there is a real cross part; going mainly upstream always nets >= 1/3 speed.
+  flowStep(e, ax, ay, ad, step) {
+    const ux = ax / ad * step, uy = ay / ad * step;
+    if (e.flying || e.fdF !== this._frame || !(step > 0)) return { x: ux, y: uy };
+    const fx = e.fdx, fy = e.fdy;
+    const along = (ax * fx + ay * fy) / ad;           // negative = upstream
+    const crossS = (fx * ay - fy * ax) / ad;          // signed cross component
+    if (along >= 0) return { x: ux, y: uy };
+    if (Math.abs(crossS) >= 0.35) {
+      const sg = crossS > 0 ? 1 : -1;                 // keep the cross side, full step length
+      return { x: -fy * sg * step, y: fx * sg * step };
+    }
+    // mainly upstream: net progress (own step minus drift) at least step / 3
+    const net = -along * step - e.fdd;
+    const need = step / 3;
+    let extra = net < need ? Math.min(need - net, e.fdd) : 0;
+    return { x: ux - fx * extra, y: uy - fy * extra };
+  },
+
+  stepKnock(scene, e, dt) {
+    if (!(e.kbT > 0)) return false;
+    const f = Math.min(1, dt / e.kbT);
+    let mx = e.kbX * f, my = e.kbY * f;
+    e.kbX -= mx; e.kbY -= my; e.kbT -= dt;
+    const stop = this.moveBy(scene, e, mx, my);
     if (stop) { e.kbT = 0; e.kbX = e.kbY = 0; }
     if (e.kbT <= 0) { e.kbT = 0; e.target = null; }
     return true;
@@ -272,12 +324,7 @@ EL.Minions = {
   tilePush(scene, e, td, cx, cy, dt, inst) {
     if (!td || !(td.push > 0) || (e.flying && td.pushFlyers === false)) return;
     if (td.pushDir === 'flow') {
-      const f = inst && inst.flowDir;
-      if (e.flying || !f || (!f.dx && !f.dy)) return;   // still water or flyer: no push
-      e.tilePushT = (e.tilePushT || 0) - dt;
-      if (e.tilePushT > 0) return;
-      e.tilePushT = (EL.PUSH && EL.PUSH.tilePulse) || 900;
-      this.push(scene, e, e.x - f.dx, e.y - f.dy, td.push, 'away');
+      this.flowDrift(scene, e, td, inst, cx, cy, dt);   // constant, no knockback state
       return;
     }
     e.tilePushT = (e.tilePushT || 0) - dt;
@@ -354,16 +401,23 @@ EL.Minions = {
       e.chkT = cfg.repathMs;
       // threshold scales with effective speed so slow / slowed walkers aren't counted as stuck
       const eff = (e.speed || 0) * (e.slowT > 0 ? 1 - (e.slowAmt || 0) : 1) * cfg.repathMs / 1000;
-      if (e.lx != null && Math.hypot(e.x - e.lx, e.y - e.ly) < Math.min(T * 0.5, 0.4 * eff)) e.path = null;
-      e.lx = e.x; e.ly = e.y;
+      // river drift is subtracted: only the walker's own progress counts, so a current doesn't look like "stuck"
+      if (e.lx != null && Math.hypot(e.x - e.lx - (e.drX || 0), e.y - e.ly - (e.drY || 0)) < Math.min(T * 0.5, 0.4 * eff)) e.path = null;
+      e.lx = e.x; e.ly = e.y; e.drX = 0; e.drY = 0;
     }
     if (e.path && (e.pathLv !== lv || e.pathTarget !== t)) e.path = null;
+    // carried far off the path by a river: re-path from here, keeping the old path until the new one exists
+    if (e.path && e.pdrift > T * 0.75 && this._budget > 0) {
+      this._budget--; e.pdrift = 0;
+      const np = P.find(scene, e, t);
+      if (np) { e.path = np; e.pathLv = lv; e.pathTarget = t; e.pi = 0; }
+    }
     if (!e.path) {
       if (e.noPathT > 0) { e.noPathT -= dt; return null; }
       if (this._budget <= 0) return null;
       this._budget--;
       e.path = P.find(scene, e, t);
-      e.pathLv = lv; e.pathTarget = t; e.pi = 0;
+      e.pathLv = lv; e.pathTarget = t; e.pi = 0; e.pdrift = 0;
       if (!e.path) { e.noPathT = cfg.repathMs; return null; }
     }
     // skip cells already reached
@@ -480,6 +534,7 @@ EL.Minions = {
     const s = scene.state;
     if (s.burstCd) for (const k in s.burstCd) if ((s.burstCd[k] -= dt) <= 0) delete s.burstCd[k];
     this.updateTraps(scene);
+    this._frame = (this._frame || 0) + 1;
     this._budget = (EL.PATHING && EL.PATHING.maxSearchesPerFrame) || 4;
     for (const e of s.minions) {
       if (e.dead) continue;
@@ -701,7 +756,8 @@ EL.Minions = {
             const wp = this.nextWaypoint(scene, e, dt);
             if (wp) { ax = wp.x - e.x; ay = wp.y - e.y; adist = Math.hypot(ax, ay) || 1; }
           }
-          const nx = e.x + ax / adist * step, ny = e.y + ay / adist * step;
+          const fs = this.flowStep(e, ax, ay, adist, step);
+          const nx = e.x + fs.x, ny = e.y + fs.y;
           let blocked = false;
           {
             const tile = EL.Structures.tileAt(nx, ny);

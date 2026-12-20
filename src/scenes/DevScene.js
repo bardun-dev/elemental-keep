@@ -753,7 +753,13 @@ window.EL = window.EL || {};
         const op = mk('option', { value: d, text: lab[d] || d }); if ((o.pushDir || 'away') === d) op.selected = true; p.dir.appendChild(op);
       });
       const r = mk('div', { className: 'row' });
-      r.appendChild(field('Push strength (' + L.min + '..' + L.max + ' px)', p.push));
+      const unit = () => (p.dir.value === 'flow' ? 'px per second' : 'px per pulse');
+      const lbl = field('Push strength (' + L.min + '..' + L.max + ' ' + unit() + ')', p.push);
+      r.appendChild(lbl);
+      p.dir.addEventListener('change', () => {
+        const t = lbl.firstChild;
+        if (t) t.textContent ='Push strength (' + L.min + '..' + L.max + ' ' + unit() + ')';
+      });
       r.appendChild(field('Push direction', p.dir));
       box.appendChild(r);
       if (flyers) {

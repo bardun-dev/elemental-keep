@@ -61,6 +61,77 @@ window.EL = window.EL || {};
     g.strokeEllipse(14, 18, 5, 2.5); g.strokeEllipse(34, 31, 7, 3.5);
     g.fillStyle(0xffffff, 0.85); g.fillCircle(26, 14, 1.2); g.fillCircle(8, 33, 1); g.fillCircle(40, 20, 1);
   }
+  // --- v48 river bends: water enters on the left edge, leaves through the bottom edge,
+  // a quarter-circle channel around the bottom-left corner (0, T). A point at radius r from
+  // that corner matches the straight tile's row y = T - r (left edge) and column x = r (bottom
+  // edge), so the bank / blue / light / highlight bands line up with drawRiver's cross-section.
+  const BEND_RIVER = {
+    bank: 0x16497f, bankSolid: 0x19528f, c1: 0x1d5fa8, c2: 0x2f86d8, c3: 0x4aa8ff, hi: 0x7cc4ff,
+    dash: 0xd6f0ff, minor: 0x9fd8ff, foam: 0xffffff, bubbles: false
+  };
+  const BEND_BOILING = {
+    bank: 0x5a2208, bankSolid: 0x6d2c0d, c1: 0x8a3a14, c2: 0xd8601e, c3: 0xff8c3a, hi: 0xffc27a,
+    dash: 0xffe6c4, minor: 0xffd2a0, foam: 0xfff0d0, bubbles: true
+  };
+  function drawRiverBend(g, p) {
+    const cx = 0, cy = T, A0 = -Math.PI / 2, A1 = 0;
+    const slice = (r, col, a) => { g.fillStyle(col, a === undefined ? 1 : a); g.slice(cx, cy, r, A0, A1, false); g.fillPath(); };
+    const arc = (r, a0, a1) => { g.beginPath(); g.arc(cx, cy, r, a0, a1, false); g.strokePath(); };
+    // outside the channel: bank / dark water so the tile stays full
+    g.fillStyle(p.bankSolid, 1); g.fillRect(0, 0, T, T);
+    g.fillStyle(p.bank, 1);
+    [[30, 10, 9], [42, 22, 7], [20, 4, 6], [44, 4, 5]].forEach(b => g.fillCircle(b[0], b[1], b[2]));
+    g.fillStyle(p.c1, 0.35);
+    [[40, 12, 3], [26, 7, 2.5], [45, 27, 2]].forEach(b => g.fillCircle(b[0], b[1], b[2]));
+    // channel bands by radius (same bands as the straight tile)
+    slice(48, p.c1);
+    slice(44, p.c2); slice(4, p.c1);
+    slice(41, p.c3); slice(7, p.c2);
+    g.lineStyle(5, p.hi, 0.5); arc(36.5, A0, A1);                 // highlight band (y 9..14 -> r 34..39)
+    g.lineStyle(2, p.bank, 0.6); arc(47, A0, A1);                 // outer bank edge
+    slice(2, p.bank, 0.6);                                        // inner-corner bank
+    g.fillStyle(p.bankSolid, 1); g.fillCircle(cx, cy, 2.2);
+    // curved current lines (straight tile: rows y 15 and 33 -> r 33 and 15), dashed
+    g.lineStyle(1.5, p.dash, 0.8);
+    [33, 15].forEach(r => {
+      [[0.10, 0.50], [0.85, 1.30]].forEach(s => arc(r, A0 + s[0], A0 + s[1]));
+    });
+    g.lineStyle(1, 0xffffff, 0.5); arc(24, A0 + 0.05, A0 + 0.30); arc(24, A0 + 0.95, A0 + 1.2);
+    // chevrons following the turn (tip along the tangent)
+    const chevron = (r, phi, back, side, col, lw, a) => {
+      const nx = Math.sin(phi), ny = -Math.cos(phi);               // outward normal (away from the corner)
+      const tx = Math.cos(phi), ty = Math.sin(phi);                // flow direction
+      const px = cx + r * nx, py = cy + r * ny;
+      g.lineStyle(lw, col, a); g.beginPath();
+      g.moveTo(px - tx * back + nx * side, py - ty * back + ny * side);
+      g.lineTo(px + tx * 3, py + ty * 3);
+      g.lineTo(px - tx * back - nx * side, py - ty * back - ny * side);
+      g.strokePath();
+    };
+    chevron(24, 12 / 24, 4, 7, 0xffffff, 3, 0.95);
+    chevron(24, 34 / 24, 4, 7, 0xffffff, 3, 0.95);
+    chevron(35, Math.PI / 4, 3, 4, p.minor, 1.5, 0.9);
+    chevron(13, Math.PI / 4, 3, 4, p.minor, 1.5, 0.9);
+    // the water hits the outer bank: foam and a swirl
+    g.lineStyle(2, p.foam, 0.75); arc(46.5, A0 + 0.45, A0 + 1.15);
+    g.lineStyle(1.5, p.foam, 0.6); arc(43.5, A0 + 0.55, A0 + 1.0);
+    g.fillStyle(p.foam, 0.8);
+    [[34, 12, 2], [40, 20, 1.6], [28, 8, 1.4], [43, 14, 1.2]].forEach(b => g.fillCircle(b[0], b[1], b[2]));
+    g.lineStyle(1.2, p.foam, 0.8); g.beginPath();
+    for (let i = 0; i <= 14; i++) {
+      const a = i * 0.55, rr = 1 + i * 0.45;
+      const x = 37 + Math.cos(a) * rr, y = 11 + Math.sin(a) * rr;
+      if (i === 0) g.moveTo(x, y); else g.lineTo(x, y);
+    }
+    g.strokePath();
+    if (p.bubbles) {
+      [[12, 22, 2.2], [26, 32, 2.4], [18, 12, 1.6]].forEach(b => { g.lineStyle(1, p.foam, 0.9); g.strokeCircle(b[0], b[1], b[2]); });
+      g.fillStyle(0xffffff, 0.45); g.fillCircle(30, 22, 3); g.fillCircle(8, 30, 2.5);
+    }
+  }
+  function drawRiverBendBlue(g) { drawRiverBend(g, BEND_RIVER); }
+  function drawRiverBendBoiling(g) { drawRiverBend(g, BEND_BOILING); }
+
   // --- v43 Hot Spring Core art ------------------------------------------------
   function drawSulfurLake(g) {
     g.fillStyle(0x5a5a14, 1); g.fillRoundedRect(1, 2, 46, 44, 12);              // crusty rim
@@ -491,6 +562,8 @@ window.EL = window.EL || {};
     make(scene, 'tile_sulfurlake', T, T, drawSulfurLake);
     make(scene, 'tile_boilingriver', T, T, drawBoilingRiver);
     make(scene, 'tile_boilingriver_still', T, T, drawBoilingRiverStill);
+    make(scene, 'tile_river_bend', T, T, drawRiverBendBlue);
+    make(scene, 'tile_boilingriver_bend', T, T, drawRiverBendBoiling);
     make(scene, 'tile_geyser', T, T, drawGeyser);
     make(scene, 'tower_sulfur', T, T, g => drawSulfurTower(g, 0xd8c83a));
     make(scene, 'proj_sulfur', 16, 16, g => {
@@ -1839,8 +1912,8 @@ window.EL = window.EL || {};
     }
     if (id === 'mist') { redo(tkey, T, T, drawMist); return; }
     if (id === 'hotspring') { redo(tkey, T, T, drawHotspring); return; }
-    if (id === 'river') { redo(tkey, T, T, drawRiver); return; }
-    if (id === 'boilingriver') { redo(tkey, T, T, drawBoilingRiver); return; }
+    if (id === 'river') { redo(tkey, T, T, drawRiver); redo('tile_river_bend', T, T, drawRiverBendBlue); return; }
+    if (id === 'boilingriver') { redo(tkey, T, T, drawBoilingRiver); redo('tile_boilingriver_bend', T, T, drawRiverBendBoiling); return; }
     if (id === 'sulfurlake') { redo(tkey, T, T, drawSulfurLake); return; }
     if (id === 'geyser') { redo(tkey, T, T, drawGeyser); return; }
     if (id === 'gas') { redo(tkey, T, T, drawGasTile); return; }

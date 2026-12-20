@@ -24,7 +24,8 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
   Core's **type** (80 Matter). For level 3 (180 Matter, no Power) click it with a second base
   element: the two combine into its new type, as in a tower. An Earth Core + Aether becomes a Grass Core, + Fire Sand;
   Water + Aether makes Water Spring, Water + Fire Steam; Air + Aether makes Mirage. Both families become available. For **level 4** (320 Matter) click a level 3 Core with a third base element: the type becomes a tier 3
-  compound (Steam + Water = Mist Core, Steam + Earth = Clay, Grass + Air = Pollen...). It keeps every recipe and minion its level 3 type had.
+  compound. Three level 4 Cores exist so far: **Wheat** (Grass + Aether), **Gravel** (Sand + Earth) and **Hot Spring**
+  (Water Spring + Fire, or Steam + Aether). Mirage Cores stop at level 3 for now. A level 4 Core keeps every recipe and minion its level 3 type had.
   The Core's level (1 / 2 / 3 / 4) sets the limits:
   Mage Towers 1 / 2 / 3 / 4, Cisterns 1 / 2 / 2 / 3, Conduits 0 / 2 / 5 / 6, Generators 1 / 2 / 3 / 4, Summoner's Lodges 0 / 1 / 2 / 2,
   Wizard's Library 0 / 0 / 0 / 1. The Core fires a weak bolt at minions near it.
@@ -121,11 +122,11 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
 | Wheat + Water (tier 4, Wheat Core) | Overgrowth | — | Slows walkers 35%; each time one steps on it, 30% chance to blind it for 1 s |
 | Wheat + Air (tier 4, Wheat Core) | Tree | — | Barrier (900 HP) that also stops flyers: they must break it to pass |
 | Water Spring + Fire | Hot Spring | — | Heals your summoned minions within 2 cells by 4 HP/s (several don't add up) |
-| Water Spring + Water | River | — | Slows walkers 40%. Next to a Water Spring or a flowing River it flows away from it and carries walkers along (about 33 px/s); a row of Rivers starts flowing when a Spring touches it. While it flows, water elements placed or infused within 1 cell cost 15% less |
+| Water Spring + Water | River | — | Slows walkers 40%. Next to a Water Spring or a flowing River it flows away from it and carries walkers along constantly (40 px/s), around bends too; walkers going against the current are slowed to a third of their pace; a row of Rivers starts flowing when a Spring touches it. While it flows, water elements placed or infused within 1 cell cost 15% less |
 | Hot Spring + Fire (tier 4, Hot Spring Core) | Sulfur Lake | — | Poisons walkers on it (12 HP/s, they miss 25% of attacks) and within 1 cell around it (4 HP/s); the poison lasts 3 s after they leave; not flyers |
-| Hot Spring + Water, or River + Fire (tier 4, Hot Spring or River Core) | Boiling River | — | A River (flows, slows, carries walkers, gives the flowing discount) that also burns walkers on it for 10 HP/s |
-| Hot Spring + Earth, Clay + Aether, or Moss + Fire (tier 4, Hot Spring, Clay or Moss Core) | Sulfur | Sulfur Mage Tower: 16 damage every 0.8 s, range 160, hits flyers; **poisons**: 4 HP/s for 4 s, and a poisoned minion misses 25% of its attacks. Build it as Fire → Steam → Clay → Aether on a Hot Spring Core from the Steam line (or a Clay Core), or Water → Mud → Moss → Fire on one from the Water Spring line (or a Moss Core) | — (tower only) |
-| Hot Spring + Air, or Shimmerpool + Fire (tier 4, Hot Spring or Shimmerpool Core) | Geyser | — | A trap: when a minion (flyers too) steps onto its tile it erupts once for 120 damage to every minion within 2 cells, flyers included; then it's spent until the next wave |
+| Hot Spring + Water, or River + Fire (tier 4, Hot Spring Core) | Boiling River | — | A River (flows, slows, carries walkers, gives the flowing discount) that also burns walkers on it for 10 HP/s |
+| Hot Spring + Earth, Clay + Aether, or Moss + Fire (tier 4, Hot Spring Core) | Sulfur | Sulfur Mage Tower: 16 damage every 0.8 s, range 160, hits flyers; **poisons**: 4 HP/s for 4 s, and a poisoned minion misses 25% of its attacks. Build it as Fire → Steam → Clay → Aether on a Hot Spring Core from the Steam line, or Water → Mud → Moss → Fire on one from the Water Spring line (or a Moss Core) | — (tower only) |
+| Hot Spring + Air, or Shimmerpool + Fire (tier 4, Hot Spring Core) | Geyser | — | A trap: when a minion (flyers too) steps onto its tile it erupts once for 120 damage to every minion within 2 cells, flyers included; then it's spent until the next wave |
 | Water Spring + Aether | Spiritual Gateway | — | Summons your army next to itself during home waves: 15 energy per wave, works without a Lodge; at most 2 Gateways summon |
 
 A level 4 Hot Spring Core unlocks the **Steam Naiad** (30 energy): 150 HP, quick, heads for the Core, and dodges 30% of tower hits and minion attacks (burning, bleeding, poison and clouds still hurt it).
