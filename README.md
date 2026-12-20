@@ -30,7 +30,7 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
   Wizard's Library 0 / 0 / 0 / 1. The Core fires a weak bolt at minions near it.
 - **Core type and compounds:** base elements are always available. A compound can only be made if the Core's
   type is in its recipe (a Water Core allows Steam, Splash, Mud and Water Spring; a level 1 Core allows none).
-  **Tier 3** recipes (made from a compound) need a level 3 Core of that compound: Mist needs a Steam Core, Gravel a
+  **Tier 3** recipes (made from a compound) need a level 3 Core of that compound: Mist and Gas need a Steam Core, Gravel a
   Sand Core, Pollen a Grass or Mirage Core (a level 4 Core of that family keeps them). The Recipe book (B) lists recipes by tier and shows what each locked one needs.
 - **Elemental Cistern** (2x2) stores extra Matter (+150 cap per level; it can reach level 2 only with a level 3 Core). Gust Wisps steal Matter from it (from the Core if you have no Cistern) and run
   for the map edge: kill them to get it back.
@@ -91,6 +91,7 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
 | Fire + Water | Steam | Splash that slows | Steam Cloud: slows and scalds, flyers too |
 | Steam + Aether | Hot Spring | — | Alternate recipe (see Water Spring + Fire) |
 | Steam + Water | Mist | — | Blinds walkers **and flyers** within 2 cells for 1.25 s, light slow |
+| Steam + Air, Flame + Water, or Splash + Fire | Gas | Gas Mage Tower: no shots; a large, weak poison cloud (range 200) does 3 HP/s to every minion inside, flyers too. The poison lasts 2 s after leaving, and poisoned minions miss 10% of their attacks | Gas Vent: the same poison within 2 cells (5x5), flyers too. Poison doesn't stack: the strongest source counts |
 | — (no recipe) | Electricity | 18 damage every 0.5 s (the highest damage per second), hits flyers, but short range (115). Its recipe was removed, so it can't be made now; old Electricity towers and Cores still work | — |
 | Steam + Earth, Mud + Fire, or Sand + Water | Clay | Clay shards that make minions **bleed**: 3 HP/s per stack, one stack per hit up to 5, 3 s | Clay Pit (from a Sand tile + Water): slows walkers 25%; each second on it adds a bleed stack (2 HP/s, up to 3), which lasts 3 s after they leave |
 | Sand + Earth | Gravel | A heavier Earth: lobbed splash 38, splash 72, range 210, 400 HP, ground only | Gravel Block: 280 HP, resists Water and Air, Air minions can't pass |

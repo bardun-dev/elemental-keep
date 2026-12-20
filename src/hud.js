@@ -322,8 +322,11 @@ window.EL = window.EL || {};
         if (b.kind === 'block') lines.push('HP ' + Math.ceil(b.hp) + ' / ' + b.maxHp);
         if (td.filter > 0) lines.push('Filters walkers: +' + Math.round(td.filter * 100) + '% damage for ' + Math.round((td.filterTime || 0) / 100) / 10 + ' s');
         if (td.areaDps > 0) { const ar = Math.max(1, Math.round(td.area || 1)); lines.push('Burns walkers within ' + ar + ' cell' + (ar === 1 ? '' : 's') + ': ' + Math.round(td.areaDps * 10) / 10 + ' HP/s'); }
-        if (td.poison > 0) {
-          lines.push('Poisons walkers on it: ' + Math.round(td.poison * 10) / 10 + ' HP/s for ' + Math.round((td.poisonTime || 0) / 100) / 10 + ' s, ' + Math.round((td.poisonMiss || 0) * 100) + '% miss');
+        if (td.poison > 0 && td.poisonFlyers && td.areaPoison > 0 && td.areaPoison === td.poison) {
+          const ap = Math.max(1, Math.round(td.area || 1));
+          lines.push('Poisons everything within ' + ap + ' cell' + (ap === 1 ? '' : 's') + ', flyers too: ' + Math.round(td.poison * 10) / 10 + ' HP/s for ' + Math.round((td.poisonTime || 0) / 100) / 10 + ' s, ' + Math.round((td.poisonMiss || 0) * 100) + '% miss');
+        } else if (td.poison > 0) {
+          lines.push('Poisons walkers' + (td.poisonFlyers ? ' and flyers' : '') + ' on it: ' + Math.round(td.poison * 10) / 10 + ' HP/s for ' + Math.round((td.poisonTime || 0) / 100) / 10 + ' s, ' + Math.round((td.poisonMiss || 0) * 100) + '% miss');
           if (td.areaPoison > 0) { const ap = Math.max(1, Math.round(td.area || 1)); lines.push('Within ' + ap + ' cell' + (ap === 1 ? '' : 's') + ': ' + Math.round(td.areaPoison * 10) / 10 + ' HP/s'); }
         }
         if (td.trapDamage > 0) {
@@ -361,6 +364,12 @@ window.EL = window.EL || {};
               lines.push('Unfinished — does not attack');
               const nx = EL.Hud.inertNext(fe);
               if (nx) lines.push('Can become: ' + nx);
+            } else if (st && st.cloud) {
+              const cAir = b.form.hitsAir != null ? b.form.hitsAir : st.hitsAir;
+              const cp = st.poison != null ? st.poison : b.form.poison;
+              if (cp > 0) lines.push('Poison cloud: ' + Math.round(cp * 10) / 10 + ' HP/s within ' + Math.round(st.range) + (cAir ? ', flyers too' : ''));
+              else lines.push('Cloud: all foes within ' + Math.round(st.range) + (cAir ? ', flyers too' : ''));
+              if (st.auraBlind > 0) lines.push('Blinds for ' + (st.auraBlind / 1000) + ' s' + (cAir ? '' : ' (not flyers)'));
             } else if (st && st.beam > 0) {
               lines.push('Beam ' + Math.round(st.beam) + '/s  Range ' + Math.round(st.range));
               const nx = fd.compound ? '' : EL.Hud.inertNext(fe);
@@ -382,7 +391,10 @@ window.EL = window.EL || {};
             const bl = EL.Hud.bleedText(st && st.bleed > 0 ? Object.assign({}, b.form, { bleed: st.bleed, bleedTime: st.bleedTime != null ? st.bleedTime : b.form.bleedTime, bleedStacks: st.bleedStacks != null ? st.bleedStacks : b.form.bleedStacks }) : b.form); if (bl) lines.push(bl);
             { const fl = (st && st.filter != null ? st.filter : b.form.filter) || 0, ft = (st && st.filterTime != null ? st.filterTime : b.form.filterTime) || 0; if (fl > 0) lines.push('Filters +' + Math.round(fl * 100) + '% for ' + Math.round(ft / 100) / 10 + ' s'); }
             { const pz = (st && st.poison != null ? st.poison : b.form.poison) || 0;
-              if (pz > 0) {
+              if (pz > 0 && st && st.cloud) {
+                const pm = (st.poisonMiss != null ? st.poisonMiss : b.form.poisonMiss) || 0, pTm = (st.poisonTime != null ? st.poisonTime : b.form.poisonTime) || 0;
+                lines.push('Poison lasts ' + Math.round(pTm / 100) / 10 + ' s, ' + Math.round(pm * 100) + '% miss');
+              } else if (pz > 0) {
                 const pm = (st && st.poisonMiss != null ? st.poisonMiss : b.form.poisonMiss) || 0, pTm = (st && st.poisonTime != null ? st.poisonTime : b.form.poisonTime) || 0;
                 lines.push('Poisons: ' + Math.round(pz * 10) / 10 + ' HP/s for ' + Math.round(pTm / 100) / 10 + ' s, ' + Math.round(pm * 100) + '% miss');
               } }
@@ -503,7 +515,7 @@ window.EL = window.EL || {};
           const ec = ecs.st;
           h.title.setText(elName(el) + ' - tile ' + ecs.tile.power + ' | structure ' + ec.power + ' EP');
           const dt = EL.Hud.discText(ecs.tile.discount > 0 ? ecs.tile : ec);
-          const pt = [dt,EL.Hud.pushText(tile), EL.Hud.blindText(tile)].filter(Boolean).join(' â€¢ ');
+          const pt = [dt,EL.Hud.pushText(tile), EL.Hud.blindText(tile), tile.poison > 0 ? (tile.poisonFlyers ? 'Poisons flyers too' : 'Poisons walkers') : ''].filter(Boolean).join(' â€¢ ');
           h.info.setText(cut(EL.Hud.matchText(el), 38) + '\n' + cut(tile.desc || '', 38) +
             (pt ? '\n' + pt : '') + '\nStructure (tower/Core): add - empty cell: tile');
         } else {
@@ -821,6 +833,7 @@ window.EL = window.EL || {};
       const d = elDef(el);
       if (d.compound) {
         const nm = a => (a || []).map(elName).join(', ') || 'none';
+        if (!(d.strongVs && d.strongVs.length) && !(d.weakVs && d.weakVs.length)) return 'Neutral vs all elements';
         return 'Strong vs ' + nm(d.strongVs) + '; weak vs ' + nm(d.weakVs);
       }
       if (el === 'arcane') return 'Neutral vs all elements';

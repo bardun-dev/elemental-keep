@@ -39,7 +39,7 @@ window.EL = window.EL || {};
     return out;
   }
   const boolStats = () => { const b = EL.TECH_BOOL || ['hitsAir', 'lob']; return b.indexOf('inert') < 0 ? b.concat('inert') : b; };
-  const boolLabel = k => k === 'inert' ? 'Does not attack (unfinished)' : k;
+  const boolLabel = k => k === 'inert' ? 'Does not attack (unfinished)' : k === 'cloud' ? 'Cloud (no shots; applies poison/filter/blind to all in range)' : k;
   const allDefs = () => (EL.Tech && EL.Tech.list ? EL.Tech.list() : []);
   const isBase = id => (EL.ELEMENTS || []).indexOf(id) >= 0;
   function colorNum(def) {
@@ -882,6 +882,8 @@ window.EL = window.EL || {};
       const bf = cbox('Flyers blinded', t.blindFlyers); tf.blindFlyers = bf.cb;
       r = mk('div', { className: 'row' }); r.appendChild(field('Blind (ms)', tf.blind)); box.appendChild(r);
       box.appendChild(bf.l);
+      const pf = cbox('Poison hits flyers', t.poisonFlyers); tf.poisonFlyers = pf.cb; tf.poisonFlyersOrig = t.poisonFlyers;
+      box.appendChild(pf.l);
       const LBC = lm('blindChance', { min: 0, max: 1, step: 0.05, default: 0 });
       tf.blindChance = num(nv(t.blindChance, LBC.default), LBC.min, LBC.max, LBC.step);
       tf.blindChanceOrig = t.blindChance;
@@ -1032,6 +1034,8 @@ window.EL = window.EL || {};
       tile.blind = clamp(tf.blind, LB, 0); tile.blindFlyers = tf.blindFlyers.checked;
       { const bcv = clamp(tf.blindChance, Object.assign({ min: 0, max: 1 }, L.blindChance || {}), 0);
         if (bcv > 0 || tf.blindChanceOrig !== undefined) tile.blindChance = bcv; }
+      if (tf.poisonFlyers.checked) tile.poisonFlyers = true;
+      else if (tf.poisonFlyersOrig !== undefined) tile.poisonFlyers = false;
       if (tf.blocksFlyers.checked) tile.blocksFlyers = true;
       else if (tf.blocksFlyersOrig !== undefined) tile.blocksFlyers = false;
       const cl = (inp, lo, hi) => { const v = parseFloat(inp.value); return isNaN(v) ? lo : Math.min(hi, Math.max(lo, v)); };

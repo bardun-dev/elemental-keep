@@ -400,7 +400,69 @@ window.EL = window.EL || {};
     g.fillStyle(0xeaffd0, 1); g.fillCircle(6.6, 6.6, 1.6);
   }
 
+  // --- v47 Gas art -------------------------------------------------------------
+  function drawGasTower(g, col) {
+    plinth(g, col);
+    g.fillStyle(0x4a4f3a, 1); g.fillRoundedRect(13, 21, 22, 8, 3);              // iron base collar
+    g.fillStyle(0x6a7050, 1); g.fillRect(15, 21, 5, 8);
+    g.fillStyle(0x2c3a24, 1); g.fillCircle(24, 17, 12);                         // flask rim
+    g.fillStyle(0xc8d8a8, 0.9); g.fillCircle(24, 17, 10.5);                     // glass
+    g.fillStyle(0x7a9a2a, 1); g.fillCircle(24, 18, 9);                          // murky gas inside
+    g.fillStyle(0xa8c86a, 1); g.fillCircle(21, 16, 6); g.fillCircle(27, 19, 4.5);
+    g.fillStyle(0xd8e898, 0.9); g.fillCircle(20, 14, 2.4);
+    g.lineStyle(1, 0xeaf6c8, 0.8); g.strokeCircle(26, 15, 1.6); g.strokeCircle(22, 21, 1.2);   // bubbles
+    g.fillStyle(0xffffff, 0.7); g.fillRect(16, 11, 2, 5);                       // glass glint
+    g.fillStyle(0x4a4f3a, 1); g.fillRoundedRect(20, 3, 8, 6, 2);                // neck and valve
+    g.fillStyle(0xb8a040, 1); g.fillCircle(24, 2.5, 3); g.fillRect(23.2, 2.5, 1.6, 4);
+    g.fillStyle(0x8a9a3a, 0.5); g.fillCircle(9, 12, 5); g.fillCircle(6, 19, 3.6); g.fillCircle(40, 10, 5.5); g.fillCircle(43, 18, 3.4);   // venting puffs
+    g.fillStyle(0xc4d878, 0.45); g.fillCircle(11, 8, 3.2); g.fillCircle(38, 5, 3); g.fillCircle(13, 15, 2.4);
+    g.fillStyle(0x4a4f3a, 1); g.fillRect(9, 22, 5, 2); g.fillRect(34, 22, 5, 2);   // side vents
+  }
+  function drawGasTile(g) {
+    g.fillStyle(0x3e3a2a, 1); g.fillRoundedRect(1, 2, 46, 44, 12);
+    g.fillStyle(0x6a6448, 1); g.fillRoundedRect(3, 4, 42, 40, 10);
+    g.fillStyle(0x857e5a, 1); g.fillRoundedRect(5, 6, 38, 34, 9);
+    g.lineStyle(1.5, 0x2c2a1c, 1);                                              // cracks
+    g.beginPath(); g.moveTo(24, 24); g.lineTo(13, 15); g.lineTo(8, 16); g.strokePath();
+    g.beginPath(); g.moveTo(24, 24); g.lineTo(36, 12); g.lineTo(40, 14); g.strokePath();
+    g.beginPath(); g.moveTo(24, 24); g.lineTo(37, 35); g.lineTo(42, 34); g.strokePath();
+    g.beginPath(); g.moveTo(24, 24); g.lineTo(12, 36); g.lineTo(9, 40); g.strokePath();
+    g.fillStyle(0x4a4630, 1); g.fillCircle(24, 25, 10);                         // vent mound
+    g.fillStyle(0xa8a070, 1); g.fillCircle(24, 24, 9);
+    g.fillStyle(0x16180e, 1); g.fillCircle(24, 25, 6.5);                        // hole
+    g.fillStyle(0x7a9a2a, 0.9); g.fillCircle(24, 26, 4);
+    g.fillStyle(0xa8c86a, 0.55); g.fillCircle(17, 14, 5); g.fillCircle(31, 11, 4.5); g.fillCircle(24, 12, 6); g.fillCircle(35, 20, 3.5);   // fumes
+    g.fillStyle(0xd0e48c, 0.5); g.fillCircle(22, 10, 3); g.fillCircle(29, 15, 2.5); g.fillCircle(14, 20, 2.5);
+  }
+  function drawGasIcon(g) {
+    g.fillStyle(0xeaf6c8, 0.95); g.fillCircle(14, 22, 6); g.fillCircle(21, 17, 7.5); g.fillCircle(28, 22, 6); g.fillRoundedRect(10, 21, 23, 7, 3);
+    g.fillStyle(0x7a9a2a, 0.9); g.fillCircle(17, 24, 3); g.fillCircle(24, 21, 3.5); g.fillCircle(29, 25, 2);
+    g.lineStyle(1.5, 0x4a5a14, 0.9); g.beginPath(); g.arc(20, 19, 2.6, 0.4, 4.4); g.strokePath();
+    g.fillStyle(0x4a5a14, 0.9); g.fillCircle(15, 11, 1.4); g.fillCircle(25, 9, 1.2); g.fillCircle(30, 12, 1);
+    g.fillStyle(0x4a5a14, 1); g.fillRoundedRect(10, 30, 23, 3, 1.5);
+  }
+
   EL.makeTextures = function (scene) {
+    // fx_gas: soft murky poison cloud, ring of puffs with a thinner centre so minions stay visible
+    make(scene, 'fx_gas', 128, 128, g => {
+      g.fillStyle(0x8ab03a, 0.1); g.fillCircle(64, 64, 62);
+      g.fillStyle(0x9ac04a, 0.1); g.fillCircle(64, 64, 52);
+      for (let i = 0; i < 11; i++) {
+        const a = i * Math.PI * 2 / 11 + 0.3, r = 38 + (i % 3) * 6, rad = 16 + (i % 4) * 3;
+        const x = 64 + Math.cos(a) * r, y = 64 + Math.sin(a) * r;
+        g.fillStyle(0x7a9a2a, 0.16); g.fillCircle(x, y, rad + 3);
+        g.fillStyle(0xa8c86a, 0.2);  g.fillCircle(x, y, rad);
+        g.fillStyle(0xd0e48c, 0.16); g.fillCircle(x - 3, y - 3, rad * 0.5);
+      }
+      for (let i = 0; i < 5; i++) {
+        const a = i * Math.PI * 2 / 5 + 1, x = 64 + Math.cos(a) * 18, y = 64 + Math.sin(a) * 18;
+        g.fillStyle(0xa8c86a, 0.1); g.fillCircle(x, y, 13);
+      }
+      g.fillStyle(0xe0f0a8, 0.3);
+      [[30, 40], [98, 34], [108, 80], [24, 92], [64, 14], [70, 114]].forEach(p => g.fillCircle(p[0], p[1], 3));
+    });
+    make(scene, 'tower_gas', T, T, g => drawGasTower(g, 0xa8c86a));
+    make(scene, 'tile_gas', T, T, drawGasTile);
     make(scene, 'tower_moss', T, T, g => drawMossTower(g, EL.ELEMENT_COLORS && EL.ELEMENT_COLORS.earth || 0x6aa84f));
     make(scene, 'proj_moss', 16, 16, drawMossProj);
     make(scene, 'fx_bleed', 16, 16, drawBleed);
@@ -1411,6 +1473,7 @@ window.EL = window.EL || {};
       g.fillStyle(0xffe35a, 1); g.fillCircle(24, 3, 1.2);
     });
     if (id === 'moss') redo('tower_moss', T, T, g => drawMossTower(g, col));
+    if (id === 'gas') redo('tower_gas', T, T, g => drawGasTower(g, col));
     if (id === 'coal') redo('tower_coal', T, T, g => {
       plinth(g, col);
       g.fillStyle(0x2a2220, 1); g.fillRoundedRect(13, 13, 22, 16, 3);          // charred body
@@ -1465,7 +1528,7 @@ window.EL = window.EL || {};
       g.fillStyle(0x7ad4ff, 1); g.fillTriangle(24, 28, 21.5, 33, 26.5, 33); g.fillCircle(24, 33, 2.5);   // drip
       g.fillStyle(0xffffff, 0.9); g.fillCircle(23, 32.5, 0.8);
     });
-    if (id !== 'sand' && id !== 'mirage' && id !== 'vertigo' && id !== 'cactus' && id !== 'purifier' && id !== 'coal' && id !== 'stone' && id !== 'regolith' && id !== 'moss') redo('tower_' + id, T, T, g => {
+    if (id !== 'sand' && id !== 'mirage' && id !== 'vertigo' && id !== 'cactus' && id !== 'purifier' && id !== 'coal' && id !== 'stone' && id !== 'regolith' && id !== 'moss' && id !== 'gas') redo('tower_' + id, T, T, g => {
       plinth(g, col);
       g.fillStyle(0x6d7284, 1); g.fillRoundedRect(14, 12, 20, 16, 3);
       g.fillStyle(0x8a90a3, 1); g.fillRect(16, 12, 6, 16);
@@ -1536,6 +1599,7 @@ window.EL = window.EL || {};
       g.lineStyle(2, 0xffffff, 0.8); g.strokeCircle(20, 20, 16);
       if (id === 'illusion') { drawIllusionIcon(g, col); return; }
       if (id === 'vertigo') { drawVertigoIcon(g); return; }
+      if (id === 'gas') { drawGasIcon(g); return; }
       if (id === 'shimmerpool') {
         g.fillStyle(0xffffff, 1); g.fillCircle(20, 23, 6); g.fillTriangle(14.3, 21, 25.7, 21, 20, 10);   // drop
         g.fillStyle(0x62c8f2, 1); g.fillCircle(20, 23, 4.6); g.fillTriangle(15.4, 21.2, 24.6, 21.2, 20, 12.5);
@@ -1779,6 +1843,7 @@ window.EL = window.EL || {};
     if (id === 'boilingriver') { redo(tkey, T, T, drawBoilingRiver); return; }
     if (id === 'sulfurlake') { redo(tkey, T, T, drawSulfurLake); return; }
     if (id === 'geyser') { redo(tkey, T, T, drawGeyser); return; }
+    if (id === 'gas') { redo(tkey, T, T, drawGasTile); return; }
     if (id === 'sulfur') { redo('tower_sulfur', T, T, g => drawSulfurTower(g, col)); return; }
     if (id === 'gateway') { redo(tkey, T, T, drawGateway); return; }
     if (id === 'illusion') { redo(tkey, T, T, drawIllusionTile); return; }

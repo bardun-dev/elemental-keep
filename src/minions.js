@@ -526,7 +526,7 @@ EL.Minions = {
             const cheb = Math.max(Math.abs(c - tcell.c), Math.abs(r - tcell.r));
             if (cheb > (td.area || 0)) continue;
             const hasArea = td.areaDps > 0;
-            if (!e.flying) {   // v44: poison tiles (strongest source wins)
+            if (!e.flying || td.poisonFlyers) {   // v44/v47: poison tiles (strongest source wins); flyers only with poisonFlyers
               if (cheb === 0 && td.poison > 0) { if (!poisonBest || td.poison > poisonBest.dps) poisonBest = { dps: td.poison, ms: td.poisonTime || 3000, miss: td.poisonMiss || 0 }; }
               else if (cheb > 0 && td.areaPoison > 0) { if (!poisonBest || td.areaPoison > poisonBest.dps) poisonBest = { dps: td.areaPoison, ms: td.poisonTime || 3000, miss: td.poisonMiss || 0 }; }
             }

@@ -12,7 +12,7 @@ EL.Towers = {
       return {
         inert: false, damage: a.damage || 0, range: a.range || 0, rate: Math.max(50, a.rate || 1000),
         burn: 0, bleed: 0, filter: 0, filterTime: 0, poison: 0, poisonTime: 0, poisonMiss: 0,
-        confuse: 0, confuseTime: 0, beam: 0, aura: 0, auraBlind: 0
+        confuse: 0, confuseTime: 0, beam: 0, aura: 0, auraBlind: 0, cloud: false
       };
     }
     return {
@@ -31,7 +31,8 @@ EL.Towers = {
       confuseTime: d.confuseTime || 0,
       beam: d.inert ? 0 : (d.beam || 0),
       aura: d.inert ? 0 : (d.aura || 0),
-      auraBlind: d.inert ? 0 : (d.auraBlind || 0)
+      auraBlind: d.inert ? 0 : (d.auraBlind || 0),
+      cloud: !d.inert && !!d.cloud
     };
   },
 
@@ -46,7 +47,7 @@ EL.Towers = {
       const m = EL.matchup ? EL.matchup(b.form.element, e.element) : 1;
       if (st.filter > 0) EL.Combat.filter(scene, e, st.filter, st.filterTime);
       if (st.poison > 0) EL.Combat.poison(scene, e, st.poison, st.poisonTime, st.poisonMiss);
-      EL.Minions.damage(scene, e, st.aura * dt / 1000 * m, true);
+      if (st.aura > 0) EL.Minions.damage(scene, e, st.aura * dt / 1000 * m, true);
       if (st.auraBlind > 0 && EL.Minions.blind) EL.Minions.blind(scene, e, st.auraBlind);
     }
     this.auraRing(scene, b, any ? st.range : 0, dt);
@@ -56,8 +57,10 @@ EL.Towers = {
     let r = b.auraFx;
     if (r && !r.active) r = b.auraFx = null;
     if (!(range > 0)) { if (r) r.setVisible(false); return; }
+    const texKey = (b.form && b.form.cloud && scene.textures.exists('fx_gas')) ? 'fx_gas' : 'fx_sandstorm';
+    if (r && r.setTexture && r.texture && r.texture.key !== texKey && scene.textures.exists(texKey)) r.setTexture(texKey);
     if (!r) {
-      if (scene.textures.exists('fx_sandstorm')) r = scene.add.image(b.x, b.y, 'fx_sandstorm');
+      if (scene.textures.exists(texKey)) r = scene.add.image(b.x, b.y, texKey);
       else {
         const g = scene.add.graphics();
         g.fillStyle(0xd9c27a, 0.25); g.fillCircle(0, 0, 100);
@@ -222,7 +225,7 @@ EL.Towers = {
         continue;
       }
       if (b.beamFx || b.beamTarget) this.beamHide(b);
-      if (st0 && st0.aura > 0) { this.auraTick(scene, b, st0, dt); continue; }
+      if (st0 && (st0.aura > 0 || st0.cloud)) { this.auraTick(scene, b, st0, dt); continue; }
       if (b.auraFx) b.auraFx.setVisible(false);
       b.cd -= dt;
       if (b.cd > 0) continue;

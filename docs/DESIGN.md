@@ -747,6 +747,21 @@ All tile-only (`tower: null`), all unlock 0.
   (balance-designer). Added to the defence energy (home) **and** to the raid attack energy (lead, RaidScene).
 - Lodge screen shows the bonus ("Energy 100 + 6 from Grass/Wheat").
 
+## v47: Gas (Steam + Air) (user's request, 2026-12-20)
+- **Element `gas`** "Gas", recipe `["steam","air"]`, alt `[["flame","water"],["splash","fire"]]` (user, 2026-12-20), tier 3 (needs a Steam Core at level 3+), usable in a tower and on the map.
+  power 10, colour `#a8c86a` (murky yellow-green, paler than Sulfur), `strongVs`/`weakVs` empty (it only poisons; matchups don't touch poison).
+- **Tower "Gas Mage Tower"**: a weak, large poison cloud around it; no shots. New tower boolean **`cloud`** (default false, in
+  `EL.TECH_BOOL` + defaults, so Dev Mode shows it): the tower fires nothing and applies its `poison`/`filter` (and `auraBlind`)
+  every frame to every minion within `range`; `aura` may be 0. `hitsAir` true = flyers too. Values: range 200, poison 3 HP/s,
+  poisonTime 2000, poisonMiss 0.1, hp 240, aura 0, hitsAir true, cloud true. `Towers.stats` returns `cloud`.
+  Cloud image: texture `fx_gas` when `cloud`, else `fx_sandstorm` (combat-engineer draws it through `auraRing`). Texture `tower_gas`.
+- **Tile "Gas Vent"** (terrain): poisons everything within `area` 2 (5x5 cells), flyers too: poison 3, areaPoison 3,
+  poisonTime 2000, poisonMiss 0.1, power 22, no damage, slow or push. New tile boolean **`poisonFlyers`** (default false: Sulfur Lake
+  still spares flyers): the tile's `poison` and `areaPoison` also hit flyers. Texture `tile_gas`.
+- Poison does not stack: the strongest source wins, so several vents or a vent plus a tower widen the area, not the damage.
+- HUD: tower "Poison cloud: 3 HP/s within 200, flyers too"; tile "Poisons everything within 2 cells, flyers too: 3 HP/s ...".
+- Steam Core + Air = Gas Core (level 4) (added to `EL.CORE_TYPES_L4`); no minion or tier 4 recipes yet.
+
 ## v46: basic tower bolt, longer messages, full second Lodge, Geyser on touch, weaker blindness, Lodge delay (user's requests, 2026-12-19)
 - **Un-infused Mage Tower attacks weakly.** `EL.STRUCTURES.mage.attack = { damage: 3, rate: 1000, range: 140, projSpeed: 450 }`
   (balance-designer; well under every infused tower). towers.js fires it for a standing (`isUp`) `kind 'tower'` with no `b.form`:

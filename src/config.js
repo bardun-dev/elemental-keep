@@ -180,7 +180,7 @@ EL.CORE_TYPES_L3 = ['grass', 'spring', 'sand', 'steam', 'mirage'];
 // v34: tier 3 compounds a level 3 Core may take to become level 4 (Core type + a base element, EL.Tech.combine; matter only).
 // Only ids that exist in custom-elements.js count; unknown ids are ignored by the logic.
 EL.CORE_TYPES_L4 = ['pollen', 'moss', 'cactus', 'wheat', 'hotspring', 'river', 'gateway', 'gravel', 'glass', 'clay',
-  'electricity', 'mist', 'illusion', 'vertigo', 'shimmerpool'];
+  'electricity', 'mist', 'illusion', 'vertigo', 'shimmerpool', 'gas'];
 // v8 Blindness: blinded minions wander in random directions.
 EL.BLIND = {
   turn: 500,     // ms between random heading changes while blind
@@ -441,8 +441,10 @@ EL.PUSH = {
   bossMult: 0.3,   // bosses are shoved only 30% as far
   tilePulse: 900   // ms between tile pushes on a minion standing on a pushing tile
 };
-EL.TECH_BOOL = ['hitsAir', 'lob', 'inert'];   // v23: inert = tower never targets or fires (Unfinished Sand Tower)
-EL.TECH_BOOL_DEFAULTS = { hitsAir: true, lob: false, inert: false };
+// v23: inert = tower never targets or fires (Unfinished Sand Tower)
+// v47: cloud = tower fires nothing; it applies its poison/filter/auraBlind to every minion in range each frame (Gas)
+EL.TECH_BOOL = ['hitsAir', 'lob', 'inert', 'cloud'];
+EL.TECH_BOOL_DEFAULTS = { hitsAir: true, lob: false, inert: false, cloud: false };
 
 // ============================================================================
 // MINIONS

@@ -10,7 +10,7 @@ EL.Tech = (function () {
   const dict = () => Object.create(null);
   const own = (m, k) => !!m && typeof k === 'string' && Object.prototype.hasOwnProperty.call(m, k);
   const reserved = (id) => typeof id === 'string' && (id === 'prototype' || id === '__proto__' || id in Object.prototype);
-  const BOOLS = ['hitsAir', 'lob', 'inert'];
+  const BOOLS = ['hitsAir', 'lob', 'inert', 'cloud'];
   // Fallback limits when EL.TECH_LIMITS is missing (config.js is the real source).
   const FALLBACK = {
     power: { min: 10, max: 300, step: 5, default: 70 },
@@ -185,7 +185,7 @@ EL.Tech = (function () {
     for (const oid in map) if (oid !== selfId && map[oid].minion && map[oid].minion.id === id) return true;
     return false;
   }
-  function boolKeys() { const b = EL.TECH_BOOL && EL.TECH_BOOL.length ? Array.from(EL.TECH_BOOL) : BOOLS.slice(); if (b.indexOf('inert') < 0) b.push('inert'); return b; }
+  function boolKeys() { const b = EL.TECH_BOOL && EL.TECH_BOOL.length ? Array.from(EL.TECH_BOOL) : BOOLS.slice(); if (b.indexOf('inert') < 0) b.push('inert'); if (b.indexOf('cloud') < 0) b.push('cloud'); return b; }
   function clampNum(k, v) {
     const l = lim(k);
     let n = typeof v === 'number' ? v : parseFloat(v);
@@ -301,6 +301,7 @@ EL.Tech = (function () {
       pushFlyers: t.pushFlyers === undefined ? true : !!t.pushFlyers,
       blind: tclamp('blind', t.blind),
       blindFlyers: !!t.blindFlyers,
+      poisonFlyers: !!t.poisonFlyers,
       blindChance: tclamp('blindChance', t.blindChance),
       blocksFlyers: kind === 'block' && !!t.blocksFlyers,
       discount: tclamp('discount', t.discount),
@@ -597,7 +598,7 @@ EL.Tech = (function () {
   const same = (a, b) => stable(a) === stable(b);
   const TILE_NUM = ['power', 'dps', 'slow', 'hp', 'push', 'blind', 'blindChance', 'discount', 'discountRadius', 'area', 'thorns', 'energy', 'heal', 'summon', 'bleed', 'bleedTime', 'bleedStacks', 'bleedEvery', 'confuseTime', 'lure', 'shield', 'burst', 'burstDamage', 'burstBleed', 'burstBleedTime', 'burstCooldown', 'filter', 'filterTime', 'areaDps', 'poison', 'poisonTime', 'poisonMiss', 'areaPoison', 'trapRange', 'trapDamage', 'trapRadius'];
   const TILE_MAPS = ['dpsMult', 'slowMult', 'resist'];
-  const TILE_BOOL = ['dpsFlyers', 'slowFlyers', 'blindFlyers', 'blocksFlyers', 'discountTiles', 'discountNeedsFlow', 'flow'];
+  const TILE_BOOL = ['dpsFlyers', 'slowFlyers', 'blindFlyers', 'poisonFlyers', 'blocksFlyers', 'discountTiles', 'discountNeedsFlow', 'flow'];
 
   function takeSnapshots() {
     if (snaps) return;
@@ -626,7 +627,7 @@ EL.Tech = (function () {
     const t = s.tower || {};
     if (t[k] !== undefined) return t[k];
     if (k === 'hitsAir') return true;
-    if (k === 'lob' || k === 'inert') return false;
+    if (k === 'lob' || k === 'inert' || k === 'cloud') return false;
     if (k === 'pushDir') return 'away';
     if (k === 'airBonus' || k === 'bleedStacks') return 1;
     return 0;
@@ -671,7 +672,7 @@ EL.Tech = (function () {
         const v = clampNum(k, t[k]);
         if (v !== snapTower(s, k)) out[k] = v;
       }
-      for (const k of ['hitsAir', 'lob', 'inert']) {
+      for (const k of ['hitsAir', 'lob', 'inert', 'cloud']) {
         if (t[k] !== undefined && !!t[k] !== snapTower(s, k)) out[k] = !!t[k];
       }
       if (t.pushDir !== undefined && t.pushDir !== snapTower(s, 'pushDir')) out.pushDir = t.pushDir;
@@ -869,7 +870,7 @@ EL.Tech = (function () {
     if (src.tower) {
       tower = clone(src.tower);
       for (const k of TOWER_KEYS) if (tower[k] === undefined) tower[k] = s ? snapTower(s, k) : 0;
-      for (const k of ['hitsAir', 'lob', 'inert']) if (tower[k] === undefined) tower[k] = s ? snapTower(s, k) : false;
+      for (const k of ['hitsAir', 'lob', 'inert', 'cloud']) if (tower[k] === undefined) tower[k] = s ? snapTower(s, k) : false;
       tower.pushDir = normDir(tower.pushDir);
     }
     if (src.tile) {
@@ -877,6 +878,7 @@ EL.Tech = (function () {
       if (tile.push === undefined) tile.push = 0;
       if (tile.blind === undefined) tile.blind = 0;
       tile.blindFlyers = !!tile.blindFlyers;
+      tile.poisonFlyers = !!tile.poisonFlyers;
       if (tile.blindChance === undefined) tile.blindChance = 0;
       tile.blocksFlyers = !!tile.blocksFlyers;
       if (tile.discount === undefined) tile.discount = 0;
