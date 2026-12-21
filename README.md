@@ -76,7 +76,10 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
     next to itself with its own energy; raids add both Lodges' energy in full (200 with two). Summon minions in the violet zone at the map edge; destroy the
     enemy Core to win. Computer bases unlock like waves, by Core level and by the bases you've beaten:
     Sprout Hamlet (Core 2), then Cinder Farmstead and Brook Watch (Core 3, after Sprout Hamlet; each also has a Cistern and a Generator). All three are
-    easy, and each pays a Matter reward (135, 210, 225), in thirds per star. Locked bases show what they need in the Lodge. You can also export your own base as a code and import a friend's code to raid it (no reward).
+    easy, and each pays a Matter reward (135, 210, 225), in thirds per star. With a level 4 Core four more open:
+    **Quarry Hold** (Gravel Core, moderate, after Cinder Farmstead, 300), **Geyser Baths** (Hot Spring Core, moderate, after Brook Watch, 330),
+    **Mirage Citadel** (Shimmerpool Core with Mirror decoys and Hypnosis, hard, after Quarry Hold, 420) and **Gas Refinery** (Gas Core with a
+    Fireball tower and a Hydrogen Well, hard, after Geyser Baths, 450). Moderate bases need all your raid energy; hard ones need a plan. Locked bases show what they need in the Lodge. You can also export your own base as a code and import a friend's code to raid it (no reward).
     **Thieves** (Gust Wisp, Fire Ghost) rob the raided base: they fly to its Cisterns (80 Matter each, 160 at level 2; the Core's 60 if no Cistern is up),
     take 40 and fly back to the map edge. Matter they escape with is yours even if the raid is lost; a thief shot down drops it. Each base can only be
     robbed of its stock once per game (across all raids); in every raid the base starts full, so the stealing star can always be earned.

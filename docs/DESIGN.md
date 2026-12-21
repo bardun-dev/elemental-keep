@@ -747,6 +747,25 @@ All tile-only (`tower: null`), all unlock 0.
   (balance-designer). Added to the defence energy (home) **and** to the raid attack energy (lead, RaidScene).
 - Lodge screen shows the bonus ("Energy 100 + 6 from Grass/Wheat").
 
+## v53: Four level 4 raid bases (user's request, 2026-12-21)
+
+Raid energy at home Core 4 without upgrades = two level 1 Lodges = 200 (the scale's "available minions"); with Lodge level 2, 300.
+Lead's simulation (browser, every level 4 home Core: Wheat, Gravel, Hot Spring, Shimmerpool, Gas; random armies of usable minions
+deployed at random cells; "planned" = the best of single-type armies sent from 1 or 2 sides, and of up to 12 mixed armies).
+"Full" = every counted building destroyed.
+
+| id | Name | Unlock | Enemy Core | Towers | Other buildings | Tiles | Difficulty | Reward |
+|---|---|---|---|---|---|---|---|---|
+| r4a | Quarry Hold | Core 4, won r3a | 4 Gravel (fire > sand > gravel) | Gravel (-3,-1); plain (6,1), (1,-3), (2,6) | Cistern (-4,3), Generator (5,-2), Conduit (5,4) | Gravel blocks (-1,1), (4,1), (1,4), (2,-1) | **Moderate**: random 15/15 full at 200, 6/15 at 140 | 300 |
+| r4b | Geyser Baths | Core 4, won r3b | 4 Hot Spring (water > spring > hotspring) | Steam (-3,0); plain (6,2), (1,-3), (2,6) | Cistern (5,-3), Conduit (-3,3), Generator (-2,-2) | Geyser (-1,4); Water (3,-2), (4,4), (-2,-1) | **Moderate**: random 12/15 full at 200 (the 3 misses were Shimmerpool armies), 6/15 at 140 | 330 |
+| r4c | Mirage Citadel | Core 4, won r4a | 4 Shimmerpool (air > mirage > shimmerpool) | Hypnosis (-3,1), Will-o'-the-wisp (6,1), (1,-3), Vertigo (2,6) | Cisterns L2 (-5,-3), (7,5), Library (5,-4), Conduit (-3,4), Generator (-2,-2) | Mirror (-2,3), (5,3); Fata Morgana (4,-2); Shimmerpool (-1,-1), (4,4); Illusion (0,-2); Vertigo (3,5) | **Hard**: random 0/25 full; planned full for all 5 Cores (single-type army from the left) | 420 |
+| r4d | Gas Refinery | Core 4, won r4b | 4 Gas (fire > steam > gas) | Fireball (-6,1), away from the Core; plain (6,3), (2,-3), (1,6) | Cistern (-4,3), Generator (-2,-2) | Hydrogen Well (4,2), Helium Mine (0,-2) | **Hard**: random 1/15 full; planned full for Wheat, Gravel, Hot Spring and Gas. Shimmerpool armies reach 86% at best (needs Lodge upgrades, i.e. Very Hard for that Core) | 450 |
+
+- Tuning notes: a second infused tower that hits flyers (Sulfur, Steam, Stone) pushed the Moderate bases from ~90% to ~50%;
+  Sulfur Lake and Hot Spring tiles were dropped from Geyser Baths for the same reason. On Gas Refinery, Electricity, Steam or Clay
+  next to the Fireball made it unbeatable even when planned; a Fireball next to the Core blasts everything attacking the Core.
+- Rewards are paid in thirds per new star, like the others. Each base's Cisterns give thieves their stock as usual.
+
 ## v52: Gas Core (level 4), Helium, Electricity, Fireball, Hydrogen, Hot Air Balloon, Gas research (user's requests, 2026-12-21)
 
 ### Gas Core

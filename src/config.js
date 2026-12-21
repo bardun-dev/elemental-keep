@@ -399,7 +399,7 @@ EL.STARS = { raidDestroyPct: 0.75 };
 // ---- Raid bases (v11) -------------------------------------------------------
 // v2 layouts: dc/dr are offsets from the Core's top-left cell (converted from the old 20x13 grid, Core at c 8, r 4).
 // The Core is 4x4 (dc 0..3, dr 0..3, implicit). Pieces overlap neither the Core nor each other.
-// Beatable with the Lodge level that unlocks them: L1 100 energy, L2 140, L3 180.
+// Beatable with the Lodge level that unlocks them: L1 100 energy, L2 140, L3 180; Core 4: two L1 Lodges = 200 (300 with Lodge L2).
 EL.RAID_BASES = [
   // v38: three EASY bases (see DESIGN.md "Raid base difficulty scale"), locked by home Core level (core) and won bases (needs).
   // Sprout Hamlet: a lone un-infused tower and two tiles; enemy Core level 1 (1 tower, base elements only). Easy (lead sim 2026-12-17, every Core type, 70% random): un-infused watchtower; theme comes from tiles and the Core's element.
@@ -428,7 +428,62 @@ EL.RAID_BASES = [
         { t: 'conduit', dc: -3, dr: 2, lv: 1 },
         { t: 'cistern', dc: 5, dr: 4, lv: 1 },
         { t: 'generator', dc: -2, dr: 4, lv: 1 } ],
-      tiles: [ { el: 'water', dc: -1, dr: 5 }, { el: 'water', dc: 5, dr: -1 }, { el: 'air', dc: 6, dr: 2 } ] } }
+      tiles: [ { el: 'water', dc: -1, dr: 5 }, { el: 'water', dc: 5, dr: -1 }, { el: 'air', dc: 6, dr: 2 } ] } },
+  // v53: four level 4 bases (DESIGN.md "v53"). Raid energy at Core 4 = two L1 Lodges = 200 (300 with Lodge L2).
+  // Quarry Hold: gravel theme; MODERATE (lead sim 2026-12-21): random 15/15 full at 200, 6/15 at 140.
+  { id: 'r4a', name: 'Quarry Hold', core: 4, needs: ['r3a'], reward: { matter: 300 },
+    layout: { v: 2, name: 'Quarry Hold',
+      core: { level: 4, element: 'gravel', line: ['fire', 'sand', 'gravel'] },
+      structures: [
+        { t: 'mage', dc: -3, dr: -1, lv: 1, el: 'gravel' },
+        { t: 'mage', dc: 6, dr: 1, lv: 1, el: null },
+        { t: 'mage', dc: 1, dr: -3, lv: 1, el: null },
+        { t: 'mage', dc: 2, dr: 6, lv: 1, el: null },
+        { t: 'cistern', dc: -4, dr: 3, lv: 1 },
+        { t: 'generator', dc: 5, dr: -2, lv: 1 },
+        { t: 'conduit', dc: 5, dr: 4, lv: 1 } ],
+      tiles: [ { el: 'gravel', dc: -1, dr: 1 }, { el: 'gravel', dc: 4, dr: 1 }, { el: 'gravel', dc: 1, dr: 4 }, { el: 'gravel', dc: 2, dr: -1 } ] } },
+  // Geyser Baths: hot spring theme; MODERATE (lead sim 2026-12-21): random 12/15 full at 200, 6/15 at 140.
+  { id: 'r4b', name: 'Geyser Baths', core: 4, needs: ['r3b'], reward: { matter: 330 },
+    layout: { v: 2, name: 'Geyser Baths',
+      core: { level: 4, element: 'hotspring', line: ['water', 'spring', 'hotspring'] },
+      structures: [
+        { t: 'mage', dc: -3, dr: 0, lv: 1, el: 'steam' },
+        { t: 'mage', dc: 6, dr: 2, lv: 1, el: null },
+        { t: 'mage', dc: 1, dr: -3, lv: 1, el: null },
+        { t: 'mage', dc: 2, dr: 6, lv: 1, el: null },
+        { t: 'cistern', dc: 5, dr: -3, lv: 1 },
+        { t: 'conduit', dc: -3, dr: 3, lv: 1 },
+        { t: 'generator', dc: -2, dr: -2, lv: 1 } ],
+      tiles: [ { el: 'geyser', dc: -1, dr: 4 }, { el: 'water', dc: 3, dr: -2 }, { el: 'water', dc: 4, dr: 4 }, { el: 'water', dc: -2, dr: -1 } ] } },
+  // Mirage Citadel: shimmerpool theme; HARD (lead sim 2026-12-21): random 0/25 full; planned full for all 5 Cores (single-type army from the left).
+  { id: 'r4c', name: 'Mirage Citadel', core: 4, needs: ['r4a'], reward: { matter: 420 },
+    layout: { v: 2, name: 'Mirage Citadel',
+      core: { level: 4, element: 'shimmerpool', line: ['air', 'mirage', 'shimmerpool'] },
+      structures: [
+        { t: 'mage', dc: -3, dr: 1, lv: 1, el: 'hypnosis' },
+        { t: 'mage', dc: 6, dr: 1, lv: 1, el: 'willowisp' },
+        { t: 'mage', dc: 1, dr: -3, lv: 1, el: 'willowisp' },
+        { t: 'mage', dc: 2, dr: 6, lv: 1, el: 'vertigo' },
+        { t: 'cistern', dc: -5, dr: -3, lv: 2 },
+        { t: 'cistern', dc: 7, dr: 5, lv: 2 },
+        { t: 'library', dc: 5, dr: -4, lv: 1 },
+        { t: 'conduit', dc: -3, dr: 4, lv: 1 },
+        { t: 'generator', dc: -2, dr: -2, lv: 1 } ],
+      tiles: [ { el: 'mirror', dc: -2, dr: 3 }, { el: 'mirror', dc: 5, dr: 3 }, { el: 'fatamorgana', dc: 4, dr: -2 },
+        { el: 'shimmerpool', dc: -1, dr: -1 }, { el: 'shimmerpool', dc: 4, dr: 4 }, { el: 'illusion', dc: 0, dr: -2 }, { el: 'vertigo', dc: 3, dr: 5 } ] } },
+  // Gas Refinery: gas theme; HARD (lead sim 2026-12-21): random 1/15 full; planned full for Wheat, Gravel, Hot Spring, Gas (Shimmerpool reaches 86%).
+  { id: 'r4d', name: 'Gas Refinery', core: 4, needs: ['r4b'], reward: { matter: 450 },
+    layout: { v: 2, name: 'Gas Refinery',
+      core: { level: 4, element: 'gas', line: ['fire', 'steam', 'gas'] },
+      structures: [
+        { t: 'mage', dc: -6, dr: 1, lv: 1, el: 'fireball' },
+        { t: 'mage', dc: 6, dr: 3, lv: 1, el: null },
+        { t: 'mage', dc: 2, dr: -3, lv: 1, el: null },
+        { t: 'mage', dc: 1, dr: 6, lv: 1, el: null },
+        { t: 'cistern', dc: -4, dr: 3, lv: 1 },
+        { t: 'generator', dc: -2, dr: -2, lv: 1 } ],
+      tiles: [ { el: 'hydrogen', dc: 4, dr: 2 }, { el: 'helium', dc: 0, dr: -2 } ] } }
 ];
 
 // Mage Tower forms, one per infused element (old per-element tower stats).
