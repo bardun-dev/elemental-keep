@@ -40,6 +40,10 @@ EL.GameScene = class extends Phaser.Scene {
     this.cursorG = this.add.graphics().setDepth(4000);
     this.areaG = this.add.graphics().setDepth(-4);   // v32: tile effect areas, just above ground tiles (depth -5)
     this.ghost = this.add.image(0, 0, 'tower_mage').setAlpha(0.6).setDepth(4001).setVisible(false);
+    // v51: move-to-combine indicator (icon at the cell corner + "Combine: X" label)
+    this.combineIcon = this.add.image(0, 0, this.textures.exists('ui_combine') ? 'ui_combine' : 'spark').setDepth(4003).setVisible(false);
+    this.combineLabel = this.add.text(0, 0, '', { fontFamily: 'sans-serif', fontSize: '14px', color: '#ffd34d', fontStyle: 'bold',
+      stroke: '#1a1208', strokeThickness: 4 }).setOrigin(0.5, 1).setDepth(4003).setVisible(false);
 
     // Centre the Core on the grid, whatever its size.
     const hs = EL.STRUCTURES.core.size || 1;
@@ -395,6 +399,29 @@ EL.GameScene = class extends Phaser.Scene {
     }
   }
 
+  // v51: when the moved element tile is over another element tile, show whether they would combine and into what.
+  drawCombineHint(g, mv, c, r, x, y) {
+    const E = EL.Elements, S = EL.Structures, T = EL.TILE;
+    if (!E.planMerge || mv.category !== 'element' || (mv.kind !== 'terrain' && mv.kind !== 'block') || !S.inGrid(c, r)) return;
+    const st = S.at(this, c, r), tr = E.terrainAt ? E.terrainAt(this, c, r) : null;
+    const isEl = o => o && o !== mv && !o.dead && o.category === 'element' && (o.kind === 'terrain' || o.kind === 'block');
+    const other = isEl(st) ? st : isEl(tr) ? tr : null;
+    if (!other) return;
+    const p = E.planMerge(this, mv, other);
+    const cx = x + T / 2;
+    if (typeof p === 'string') {
+      this.combineLabel.setText(p).setColor('#ff8a7a').setPosition(cx, y - 18).setVisible(true);
+      return;
+    }
+    const pulse = 0.5 + 0.5 * Math.sin(this.time.now / 160);
+    g.fillStyle(0xffd34d, 0.18 + 0.12 * pulse); g.fillRect(x + 1, y + 1, T - 2, T - 2);
+    g.lineStyle(3, 0xffd34d, 1); g.strokeRect(x + 1, y + 1, T - 2, T - 2);
+    g.lineStyle(2, 0xffe9a0, 0.4 + 0.5 * pulse); g.strokeCircle(cx, y + T / 2, T * (0.45 + 0.15 * pulse));
+    this.ghost.clearTint();
+    this.combineIcon.setPosition(x + T - 4, y + 4).setScale(1 + 0.15 * pulse).setVisible(true);
+    this.combineLabel.setText('Combine: ' + ((p.d && p.d.name) || p.target)).setColor('#ffd34d').setPosition(cx, y - 18).setVisible(true);
+  }
+
   drawCursor() {
     const s = this.state, g = this.cursorG, T = EL.TILE;
     g.clear();
@@ -412,6 +439,7 @@ EL.GameScene = class extends Phaser.Scene {
 
     let col = 0xffffff, alpha = 0.5;
     const mv = s.moving && !s.moving.dead ? s.moving : null;
+    this.combineIcon.setVisible(false); this.combineLabel.setVisible(false);
     if (mv) {
       // v18: ghost of the moved object over its whole footprint at the cursor (the cursor cell is the top-left).
       const S = EL.Structures, n = mv.size || 1;
@@ -430,9 +458,10 @@ EL.GameScene = class extends Phaser.Scene {
         const tr = S.inGrid(cc, rr) && EL.Elements.terrainAt ? EL.Elements.terrainAt(this, cc, rr) : null;
         const taken = !S.inGrid(cc, rr) || (st && st !== mv) || (tr && tr !== mv && !isTerrain) || (isTerrain && tr && tr !== mv);
         g.lineStyle(2, ok ? 0xffffff : 0xff3a2a, 0.9);
-        if (taken) { g.fillStyle(0xff3a2a, 0.25); g.fillRect(x + dc * T + 1, y + dr * T + 1, T - 2, T - 2); }
+        if (taken && !ok) { g.fillStyle(0xff3a2a, 0.25); g.fillRect(x + dc * T + 1, y + dr * T + 1, T - 2, T - 2); }
         g.strokeRect(x + dc * T + 1, y + dr * T + 1, T - 2, T - 2);
       }
+      this.drawCombineHint(g, mv, c, r, x, y);
       return;
     }
     if (pick && pick.cat === 'structure') {

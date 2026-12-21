@@ -61,6 +61,17 @@ EL.Structures = {
     return true;
   },
 
+  // v51: the other element tile at cell (c, r) when `obj` is an element tile (else null).
+  mergeTarget(scene, obj, c, r) {
+    const isEl = t => t && !t.dead && (t.kind === 'terrain' || t.kind === 'block') && t.category === 'element';
+    if (!isEl(obj) || (obj.size || 1) !== 1 || !EL.Elements || !EL.Elements.planMerge || !this.inGrid(c, r)) return null;
+    const s = scene.state;
+    const g = s.grid[r][c], t = s.terrain && s.terrain[r] && s.terrain[r][c];
+    if (isEl(g) && g !== obj) return g;
+    if (isEl(t) && t !== obj) return t;
+    return null;
+  },
+
   // v18: moving. true, or a short reason. `c, r` = new top-left cell. Build phase only, free.
   canMove(scene, obj, c, r) {
     const s = scene.state;
@@ -69,6 +80,11 @@ EL.Structures = {
     if (s.phase !== 'build') return 'Auto-battle: wait for the wave to end';
     if (obj.c === c && obj.r === r) return 'Already there';
     const n = obj.size || 1, terr = obj.kind === 'terrain';
+    const mt = this.mergeTarget(scene, obj, c, r);
+    if (mt) {
+      const p = EL.Elements.planMerge(scene, obj, mt);
+      return typeof p === 'string' ? p : true;
+    }
     for (let dr = 0; dr < n; dr++) for (let dc = 0; dc < n; dc++) {
       const cc = c + dc, rr = r + dr;
       if (!this.inGrid(cc, rr)) return 'Outside the grid';
@@ -84,6 +100,11 @@ EL.Structures = {
   move(scene, obj, c, r) {
     const ok = this.canMove(scene, obj, c, r);
     if (ok !== true) return ok;
+    const mt = this.mergeTarget(scene, obj, c, r);
+    if (mt) {
+      const res = EL.Elements.mergeTiles(scene, obj, mt);
+      return typeof res === 'string' ? res : true;
+    }
     const s = scene.state, n = obj.size || 1, T = EL.TILE;
     if (obj.kind === 'terrain') {
       if (s.terrain && s.terrain[obj.r] && s.terrain[obj.r][obj.c] === obj) s.terrain[obj.r][obj.c] = null;

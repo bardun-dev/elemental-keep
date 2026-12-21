@@ -2646,7 +2646,7 @@ EL.CUSTOM_ELEMENTS = [
       "hotspring",
       "aether"
     ],
-    "alt": [["gateway","fire"]],
+    "alt": [["gateway","fire"], ["sunbeam","spring"]],
     "power": 10,
     "unlock": 0,
     "desc": "A trap that erupts once per wave when a foe steps on it",
@@ -2815,7 +2815,7 @@ EL.CUSTOM_ELEMENTS = [
     "name": "Will-o'-the-wisp",
     "color": "#9ff0d0",
     "recipe": ["shimmerpool","fire"],
-    "alt": [["gas","aether"]],
+    "alt": [["gas","aether"], ["hotspring","air"], ["steam","mirage"], ["splash","sunbeam"], ["flame","spring"]],
     "power": 15,
     "unlock": 0,
     "desc": "A quick flickering flame that cheapens Shimmerpool elements",

@@ -575,6 +575,44 @@ EL.Elements = {
     return nt;
   },
 
+  // v51: what dropping tile `moved` on tile `target` would make: { target, d } or a reason string.
+  planMerge(scene, moved, target) {
+    const isEl = t => t && !t.dead && (t.kind === 'terrain' || t.kind === 'block') && t.category === 'element';
+    if (!isEl(moved) || !isEl(target)) return 'Pick an element tile';
+    if (moved === target) return 'Already there';
+    if (moved.wrecked || target.wrecked) return 'Repair it first';
+    const p = this.planTile(scene, moved.type, target);
+    return p;
+  },
+
+  // v51: free. Both tiles become one tile of the recipe result on the target's cell. Returns the new tile or a reason.
+  mergeTiles(scene, moved, target) {
+    const p = this.planMerge(scene, moved, target);
+    if (typeof p === 'string') return p;
+    const s = scene.state, c = target.c, r = target.r;
+    const spent = (moved.spentPower || 0) + (target.spentPower || 0);
+    const wasSelected = s.selected === moved || s.selected === target;
+    let terr = false;
+    for (const t of [moved, target]) {
+      if (t.kind === 'block') {
+        EL.Structures.remove(scene, t);
+      } else {
+        terr = true;
+        t.dead = true;
+        if (s.terrain && s.terrain[t.r] && s.terrain[t.r][t.c] === t) s.terrain[t.r][t.c] = null;
+        this.dropTile(s, t);
+        if (t.sprite) t.sprite.destroy();
+      }
+    }
+    if (terr) this.reflowAll(scene);
+    const nt = this.makeTile(scene, p.target, c, r, spent);
+    if (wasSelected) s.selected = nt;
+    const ch = this.colorHex(p.target);
+    EL.Combat.burst(scene, nt.x, nt.y, ch.col, 20);
+    EL.Combat.floatText(scene, nt.x, nt.y - 20, p.d.name, ch.hex);
+    return nt;
+  },
+
   // Removes a placed tile and refunds Power. Earth blocks go through the structure path.
   removeTile(scene, tile) {
     if (!tile) return true;

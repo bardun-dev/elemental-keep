@@ -573,7 +573,8 @@ window.EL = window.EL || {};
         const mn = mv.category === 'element' ? ((elDef(mv.type).tile || {}).name || elName(mv.type)) :
           (mv.form ? mv.form.name : (mv.def && mv.def.name) || 'structure');
         h.title.setText('Moving ' + mn);
-        h.info.setText('Moving ' + mn + ': tap a free spot (Q cancels)').setColor('#c9d0ee');
+        const mvTile = mv.category === 'element' && (mv.kind === 'terrain' || mv.kind === 'block');
+        h.info.setText('Moving ' + mn + ': tap a free spot (Q cancels)' + (mvTile ? '\nDrop it on another element tile to combine them' : '')).setColor('#c9d0ee');
       }
       EL.Hud.fitInfo(h);
     },

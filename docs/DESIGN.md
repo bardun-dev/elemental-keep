@@ -747,6 +747,37 @@ All tile-only (`tower: null`), all unlock 0.
   (balance-designer). Added to the defence energy (home) **and** to the raid attack energy (lead, RaidScene).
 - Lodge screen shows the bonus ("Energy 100 + 6 from Grass/Wheat").
 
+## v51: Combine tiles by moving one onto another; new alternate recipes (user's requests, 2026-12-21)
+
+### Move-to-combine
+- In Move mode (V), an **element tile** (terrain or block, `category === 'element'`) can be dropped on **another element tile**. If
+  `EL.Tech.combine(moved.type, target.type)` gives an element that has a `tile` and is allowed by the Core (`EL.Elements.allowed`), the
+  two tiles become one tile of the result **on the target's cell**. Otherwise the move is refused with the usual reason
+  ("No recipe for A + B", "X cannot be placed on the map", "Needs a level 4 ... Core").
+- **Free:** both tiles are already paid for. The new tile's `spentPower` = the two tiles' `spentPower` added, so selling it refunds both.
+- Not when either tile is wrecked ("Repair it first"). Build phase only, like every move. Structures (towers, Core, ...) are never
+  combined by moving; tiles keep combining with picked elements as before.
+- This is the only way to use recipes made of two compounds (2+2), since picks are base elements only.
+- **API (base-builder, elements.js):** `EL.Elements.planMerge(scene, moved, target)` -> `{ target: id, d }` or a reason string;
+  `EL.Elements.mergeTiles(scene, moved, target)` -> the new tile or a reason (removes both old tiles, no refund, River reflow,
+  burst + float text like `combineTile`, keeps the selection on the new tile).
+- **structures.js (base-builder):** `canMove` returns `true` when the destination cell holds an element tile and `planMerge` succeeds
+  (the reason otherwise); `move` calls `mergeTiles` in that case and returns `true`/the reason. Callers (GameScene.finishMove) don't change.
+- **Indicator (lead, GameScene move ghost):** when the cursor is on a tile that would combine, the cell is outlined in gold with a pulsing
+  ring and the `ui_combine` icon (art-director: 20 px, two drops swirling into one, gold) at its corner, and a label above it:
+  "Combine: <Result>". A refused combine shows the red cell plus the reason as the label.
+- **ui-engineer (hud.js):** while moving an element tile, the info panel adds the line "Drop it on another element tile to combine them".
+
+### New alternate recipes (custom-elements.js `alt`)
+- Geyser (Water, Fire, Aether, Aether): + **Sunbeam + Water Spring**.
+- Will-o'-the-wisp (Water, Fire, Air, Aether): + **Hot Spring + Air**, **Steam + Mirage**, **Splash + Sunbeam**, **Flame + Water Spring**.
+- Core rule unchanged: a tier 4 element is allowed when the level 4 Core's type is an ingredient of any of its recipes. So
+  **Hot Spring + Air puts Will-o'-the-wisp on the Hot Spring Core** (tiles, and towers: Hot Spring tower + Air), as the user asked.
+  The 2+2 alternates add no Core; they are another way to make the element where it is already allowed.
+- **Lead's test (2026-12-21), Hot Spring Core:** Air tile onto Hot Spring -> Will-o'-the-wisp; Water Spring onto Sunbeam -> Geyser;
+  Mirage onto Steam -> Will-o'-the-wisp; Water onto Water is refused and both stay. spentPower adds up (28 + 6 = 34). Water Spring and
+  Hot Spring have no tower form, so on the Hot Spring Core Will-o'-the-wisp is a tile only. Water Spring's id is `spring`.
+
 ## v50b: Geyser moved to Hot Spring + Aether (user's choice, 2026-12-21)
 - Geyser (Hot Spring + Air) and Will-o'-the-wisp (Shimmerpool + Fire) had the same Tier 1 sum (Water, Fire, Air, Aether). The user chose to move
   Geyser: **Hot Spring + Aether** (Water, Fire, Aether, Aether), alternate **Spiritual Gateway + Fire**. Hot Spring + Air is now free; Will-o'-the-wisp

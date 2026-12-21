@@ -706,6 +706,24 @@ window.EL = window.EL || {};
       g.fillStyle(0x2a2d38, 0.55); g.fillPoints(p, true);
       g.lineStyle(2, 0x555a6a, 0.9); g.strokePoints(p, true);
     });
+    // ui_combine: two gold orbs merging into a sparkle, shown when a move would combine tiles
+    make(scene, 'ui_combine', 20, 20, g => {
+      const dark = 0x3a2800;
+      // dark outline pass (slightly larger shapes)
+      g.fillStyle(dark, 1);
+      g.fillCircle(5, 6, 5); g.fillCircle(15, 14, 5); g.fillCircle(10, 10, 5);
+      g.fillRect(8, 1, 4, 18); g.fillRect(1, 8, 18, 4);
+      // gold bodies
+      g.fillStyle(0xffd34d, 1);
+      g.fillCircle(5, 6, 3.6); g.fillCircle(15, 14, 3.6);
+      g.fillStyle(0xffe58a, 1);
+      g.fillCircle(10, 10, 3.6);
+      g.fillStyle(0xffd34d, 1);
+      g.fillRect(9, 2, 2, 16); g.fillRect(2, 9, 16, 2);
+      // highlights
+      g.fillStyle(0xfff6c8, 1);
+      g.fillCircle(4, 5, 1.2); g.fillCircle(14, 13, 1.2); g.fillCircle(9.3, 9.3, 1.3);
+    });
     make(scene, 'ui_trophy', 24, 24, g => {
       g.lineStyle(2, 0xc99a10, 1);
       g.strokeCircle(5, 8, 3.5); g.strokeCircle(19, 8, 3.5);

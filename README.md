@@ -142,11 +142,11 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
 | Hot Spring + Fire (tier 4, Hot Spring Core) | Sulfur Lake | — | Poisons walkers on it (12 HP/s, they miss 25% of attacks) and within 1 cell around it (4 HP/s); the poison lasts 3 s after they leave; not flyers |
 | Hot Spring + Water, or River + Fire (tier 4, Hot Spring Core) | Boiling River | — | A River (flows, slows, carries walkers, gives the flowing discount) that also burns walkers on it for 10 HP/s |
 | Hot Spring + Earth, Clay + Aether, or Moss + Fire (tier 4, Hot Spring Core) | Sulfur | Sulfur Mage Tower: 16 damage every 0.8 s, range 160, hits flyers; **poisons**: 4 HP/s for 4 s, and a poisoned minion misses 25% of its attacks. Build it as Fire → Steam → Clay → Aether on a Hot Spring Core from the Steam line, or Water → Mud → Moss → Fire on one from the Water Spring line (or a Moss Core) | — (tower only) |
-| Hot Spring + Aether, or Spiritual Gateway + Fire (tier 4, Hot Spring Core) | Geyser | — | A trap: when a minion (flyers too) steps onto its tile it erupts once for 120 damage to every minion within 2 cells, flyers included; then it's spent until the next wave |
+| Hot Spring + Aether, Spiritual Gateway + Fire, or Sunbeam + Water Spring (tier 4, Hot Spring Core) | Geyser | — | A trap: when a minion (flyers too) steps onto its tile it erupts once for 120 damage to every minion within 2 cells, flyers included; then it's spent until the next wave |
 | Water Spring + Aether | Spiritual Gateway | — | Summons your army next to itself during home waves: 15 energy per wave, works without a Lodge; at most 2 Gateways summon |
 | Shimmerpool + Earth (tier 4, Shimmerpool Core) | Mirror | — | A fake tower (block): looks like one of your infused Mage Towers, raiders treat it as a tower; shoots 12 damage every 0.7 s, range 160, hits flyers; any hit destroys it |
 | Shimmerpool + Air, or Vertigo + Water (tier 4, Shimmerpool Core) | Fata Morgana | — | A phantom Cistern (block, 60 HP): raiders treat it as a Cistern; thieves get no Matter from it |
-| Shimmerpool + Fire, or Gas + Aether (tier 4, Shimmerpool Core) | Will-o'-the-wisp | Will-o'-the-wisp Mage Tower: 5 damage every 0.3 s, range 130, hits flyers | Shimmerpool elements (and everything made from Shimmerpool) within 1 cell cost 30% less Power |
+| Shimmerpool + Fire, Gas + Aether, Hot Spring + Air, Steam + Mirage, Splash + Sunbeam, or Flame + Water Spring (tier 4, Shimmerpool or Hot Spring Core) | Will-o'-the-wisp | Will-o'-the-wisp Mage Tower: 5 damage every 0.3 s, range 130, hits flyers | Shimmerpool elements (and everything made from Shimmerpool) within 1 cell cost 30% less Power |
 | Shimmerpool + Aether, Illusion + Water, or Spiritual Gateway + Air (tier 4, Shimmerpool Core) | Hypnosis | Hypnosis Mage Tower: 6 damage every 1.1 s, range 150, hits flyers; a hit **hypnotizes** for 2.5 s | Hypnotizes walkers that step on it for 3 s |
 
 **Hypnosis:** a hypnotized raider attacks the nearest other raider (within about 4 cells) instead of your buildings; bosses for half as long; afterwards it can't be hypnotized again for 3 s.
@@ -185,6 +185,7 @@ and select things to read their info. Build, upgrade, sell and move between wave
 | Build / infuse / place element tile / select | Enter (move with arrows or WASD) | Tap a tile or a structure |
 | Upgrade / sell | U / X | Upgrade / Sell buttons |
 | Move the selected structure or tile | V, then tap the new spot (Q cancels) | Move button, then tap |
+| Combine two element tiles | Move one onto the other: a gold cell and "Combine: X" show the result (free; the new tile keeps both tiles' Power for refunds). Recipes of two compounds (e.g. Steam + Mirage) can only be made this way | Same, with the Move button |
 | Recipe book | B | Recipes button (top left) |
 | Lodge screen: army, raid targets, base codes | L (Lodge built) | Summon / Raid button |
 | Raid: pick a minion / summon / retreat | 1–n / Enter / R twice | Army buttons / tap the violet zone / Retreat twice |
