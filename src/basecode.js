@@ -37,6 +37,8 @@ EL.BaseCode = (function () {
     return (Array.isArray(EL.CORE_TYPES_L4) && EL.CORE_TYPES_L4.indexOf(id) >= 0) ||
       (Array.isArray(EL.CORE_TYPES_L4_OLD) && EL.CORE_TYPES_L4_OLD.indexOf(id) >= 0);
   }
+  // v56: level 5 types (none yet).
+  function l5ok(id) { return Array.isArray(EL.CORE_TYPES_L5) && EL.CORE_TYPES_L5.indexOf(id) >= 0; }
   // Validate and clean a layout (v1 or v2). Returns a new v2 layout (never throws). Invalid entries are dropped.
   function sanitize(src) {
     const L = src && typeof src === 'object' ? src : {};
@@ -56,13 +58,16 @@ EL.BaseCode = (function () {
       if (baseElement(cd.element)) cel = cd.element;
       else if (lv >= 3 && (l3.indexOf(cd.element) >= 0 || cd.element === 'dust') && own(EL.ELEMENT_DEFS, cd.element) && EL.ELEMENT_DEFS[cd.element].compound) cel = cd.element;
       else if (lv >= 4 && l4ok(cd.element) && own(EL.ELEMENT_DEFS, cd.element) && EL.ELEMENT_DEFS[cd.element].compound) cel = cd.element;
+      else if (lv >= 5 && l5ok(cd.element) && own(EL.ELEMENT_DEFS, cd.element) && EL.ELEMENT_DEFS[cd.element].compound) cel = cd.element;
     }
+    // v56: level 5 needs a level 5 type.
+    if (lv >= 5 && !(cel && l5ok(cel))) lv = 4;
     // v34: a level 4 Core with a level 3 type (or none) drops to the level that type fits.
-    if (lv >= 4 && cel && !l4ok(cel)) lv = 3;
+    if (lv === 4 && cel && !l4ok(cel)) lv = 3;
     if (lv >= 2 && !cel) lv = 1;
     if (lv < 2) cel = null;
     out.core.level = lv; out.core.element = cel;
-    // v34: the Core line [L2, L3, L4] (old codes have none: inferred from the recipes).
+    // v34: the Core line [L2, L3, L4, L5] (old codes have none: inferred from the recipes).
     if (lv >= 2) {
       const ok = (id) => typeof id === 'string' && own(EL.ELEMENT_DEFS, id);
       // v37: each step must be a real recipe: line[0] a base element, line[i] = line[i-1] + some base element.
@@ -116,7 +121,7 @@ EL.BaseCode = (function () {
       const maxLv = EL.MAX_LEVEL || 3;
       let slv = isInt(s.lv) ? Math.min(maxLv, Math.max(1, s.lv)) : 1;
       if (d.kind === 'tower') slv = 1;   // v28: towers have one level
-      if (Array.isArray(d.maxLevelByCore) && d.maxLevelByCore.length) slv = Math.min(slv, d.maxLevelByCore[Math.min(lv, d.maxLevelByCore.length) - 1]);   // v29
+      if (Array.isArray(d.maxLevelByCore) && d.maxLevelByCore.length) slv = Math.min(slv, Math.max(...d.maxLevelByCore.slice(0, lv)));   // v29; v56: a level reached at a lower Core is kept
       take(p.dc, p.dr, n);
       if (d.kind === 'tower') towers++; else counts[s.t] = (counts[s.t] || 0) + 1;
       out.structures.push({ t: s.t, dc: p.dc, dr: p.dr, lv: slv, el });

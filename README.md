@@ -66,6 +66,8 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
     flyers can, and thieves steal from it.
   - **Volatile Materials** (300 Matter): when one of your buildings is destroyed or wrecked, it blasts enemy minions within 2 cells
     110 px away (bosses half).
+- **Elemental Portal** (3x3, key **O**): shown in the build bar but locked: it needs a level 5 Core, and none exists yet. For now it does nothing; later it
+  will open a second base with extra bonuses.
 - Every structure, and every block tile (Earth Block, Gravel Block, Shimmerpool...), repairs itself between waves.
 - **Summoner's Lodge** (2x2, from a level 2 Core). Its Summoner calls the minions of your **army**, a list you
   choose in the Lodge screen; each minion type costs energy (slime 10, wisp 12, imp 15, golem 30).
@@ -197,7 +199,7 @@ and select things to read their info. Build, upgrade, sell and move between wave
 |---|---|---|
 | Main menu: Play / Dev Mode | Enter / D | Play / Dev Mode buttons |
 | Back to the main menu | M | Menu button (top bar) |
-| Pick a structure | 1–5, K (Wizard's Library), J (Sky Cistern) | Tap it under "Structures" |
+| Pick a structure | 1–5, K (Wizard's Library), J (Sky Cistern), O (Elemental Portal) | Tap it under "Structures" |
 | Pick an element | 6–9, 0 | Tap it under "Elements" |
 | Build / infuse / place element tile / select | Enter (move with arrows or WASD) | Tap a tile or a structure |
 | Upgrade / sell | U / X | Upgrade / Sell buttons |

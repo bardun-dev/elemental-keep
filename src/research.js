@@ -20,7 +20,11 @@ EL.Research = {
   list(scene) {
     const c = this.coreOf(scene), all = EL.RESEARCH || {};
     if (!c || !c.element || c.level < 4) return [];
-    return typeof c.element === 'string' && has(all, c.element) && Array.isArray(all[c.element]) ? all[c.element] : [];
+    const of = (id) => typeof id === 'string' && has(all, id) && Array.isArray(all[id]) ? all[id] : [];
+    if (c.level < 5) return of(c.element);
+    // v56: a level 5 Core keeps its level 4 type's research and adds its own.
+    const l4 = EL.Elements && EL.Elements.coreLine ? EL.Elements.coreLine(c)[2] : null;
+    return (l4 === c.element ? [] : of(l4)).concat(of(c.element));
   },
   find(scene, id) { return this.list(scene).find(o => o.id === id) || null; },
   // true (done) / 'ready' / a short reason.

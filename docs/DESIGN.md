@@ -747,6 +747,46 @@ All tile-only (`tower: null`), all unlock 0.
   (balance-designer). Added to the defence energy (home) **and** to the raid attack energy (lead, RaidScene).
 - Lodge screen shows the bonus ("Energy 100 + 6 from Grass/Wheat").
 
+## v56: Level 5 Core template, Elemental Portal (user's request, 2026-12-21)
+
+The rules for level 5 Cores exist, but **no level 5 Core can be reached**: `EL.CORE_TYPES_L5 = []`. While it is empty the game plays exactly as
+before (a level 4 Core is the top level and says so). To add one later: create a tier 4 compound whose recipe contains a level 4 type, then put
+its id in `EL.CORE_TYPES_L5`. Optional: `EL.RESEARCH[id]`, a minion, waves with `core: 5`.
+
+**Config (balance-designer)**, per Core level 1-5; bold = the user's numbers for level 5:
+
+| Structure | limit | maxLevelByCore |
+|---|---|---|
+| Mage Tower | `core.levels[4].towers` **5** | (one level) **1** |
+| Lodge | 0, 1, 2, 2, **3** | 1, 1, 1, 2, **2** |
+| Conduit | 0, 2, 5, 6, **8** | 1, 1, 1, 2, **3** |
+| Generator | 1, 2, 3, 4, **6** | 1, 1, 2, 3, **3** |
+| Cistern | 1, 2, 2, 3, **3** | 1, 1, 2, 2, **3** |
+| Library | 0, 0, 0, 1, **1** | 1, 1, 1, 1, **2** |
+| Portal | 0, 0, 0, 0, 1 | 1, 1, 1, 1, 1 |
+
+- `core.levels[4]` = `{ hp: 5600, towers: 5, matterCap: 1000, matter: 500 }`; hp, cap and price are placeholders that continue the pattern.
+- `library.upgradeMatter: [200]` (placeholder); level 2 gives nothing yet. Sky Cistern keeps its Core 4 values.
+- `EL.STRUCTURES.portal`: "Elemental Portal", kind `portal`, texture `portal`, **size 3**, 300 Matter, 800 HP (placeholders), no upgrades, last in
+  `STRUCTURE_ORDER`, key **O**. It does nothing yet; later it opens a secondary base with extra bonuses. It counts as a building for stars.
+
+**Code**
+- base-builder: `EL.Elements.coreTypesL5()` (existing ids of `CORE_TYPES_L5`, no fallback); `allowedFor`, `plan`, `coreLine`, `coreChoices`,
+  `coreUpgrades` go one step further (level 4 -> 5 works like 3 -> 4, alt recipes included, never a map-only pair).
+  `EL.Structures.maxLevel(core)` = 5 only when `coreTypesL5()` is not empty, else 4, so `upgradeInfo` keeps answering `{ max: true }` at level 4.
+  `basecode.js`: level 5 only with a type in the list, else it drops to level 4 or lower. `research.js`: a level 5 Core keeps its level 4 type's
+  research (from `coreLine`) and adds its own.
+- enemy-engineer: `raidEnergy` adds **every** Lodge after the first (share `secondLodgeRaidShare`); `canUse` names level 5 Cores where needed.
+- ui-engineer: build bar with 13 slots; Portal text; Core panel handles level 4 -> 5; Lodge screen text for 3 Lodges.
+- art-director: `portal` (144x144); `EL.makeCoreTexture` level 5 look.
+- lead: key O; tests with a temporary level 5 type.
+
+**Lead's tests (2026-12-21, browser).** With the list empty, a level 4 Gravel Core is still the top level, limits are unchanged and the Portal is
+refused ("Needs a level 5 Core"). With `stone` added to the list in memory only: Gravel + Earth makes a level 5 Core (5600 HP, line of 4); every limit
+and level in the table is reached and one more is refused; three level 2 Lodges give 450 raid energy; Gravel research is kept; the Portal
+fills 3x3, moves, is wrecked, repairs, and survives a base code. A level 5 code whose type is not in the list loads as a level 1 Core. Level 5 balance and waves are not designed.
+Messages only name reachable Core levels for upgrades, so a Core 4 Library says "Max level".
+
 ## v55: Time limits for waves and raids (user's request, 2026-12-21)
 
 A weak raider out of tower range could chew on buildings for minutes. Every wave and raid now has a time limit.

@@ -102,6 +102,7 @@ EL.Summoner = {
     if (this.lineage(c.level || 1, c.element, c).indexOf(el) >= 0) return true;
     const l3 = Array.isArray(EL.CORE_TYPES_L3) ? EL.CORE_TYPES_L3 : [];
     const l4 = Array.isArray(EL.CORE_TYPES_L4) ? EL.CORE_TYPES_L4 : [];
+    const l5 = Array.isArray(EL.CORE_TYPES_L5) ? EL.CORE_TYPES_L5 : [];
     const isBase = ['water', 'air', 'earth', 'fire', 'aether'].indexOf(el) >= 0;
     const names = [];
     if (isBase) names.push(this.elName(el));
@@ -109,11 +110,12 @@ EL.Summoner = {
     if (l3.indexOf(el) >= 0 && !isBase) names.push(this.elName(el));
     const join = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' or ' + a[a.length - 1] : a[0];
     if (!names.length) {
-      // only a level 4 Core opens it
-      const n4 = [];
-      for (const t of l4) if (this.lineage(4, t).indexOf(el) >= 0) n4.push(this.elName(t));
-      if (!n4.length) return 'Needs a Core with an element';
-      return 'Needs a level 4 ' + join(n4.slice(0, 4)) + ' Core';
+      // only a level 4 (or else level 5) Core opens it
+      for (const [lv, types] of [[4, l4], [5, l5]]) {
+        const n = types.filter(t => this.lineage(lv, t).indexOf(el) >= 0).map(t => this.elName(t));
+        if (n.length) return 'Needs a level ' + lv + ' ' + join(n.slice(0, 4)) + ' Core';
+      }
+      return 'Needs a Core with an element';
     }
     const list = join(names);
     return (isBase ? 'Needs ' + (/^[aeiou]/i.test(list) ? 'an ' : 'a ') : 'Needs a level 3 ') + list + ' Core';
@@ -157,12 +159,12 @@ EL.Summoner = {
 
   lvl(arr, l) { return (arr && arr[Math.min(l.level || 1, arr.length) - 1]) || 0; },
 
-  // Energy for a raid: best Lodge + secondLodgeRaidShare (1 = full) of the second Lodge at its own level + tile energy.
+  // Energy for a raid: best Lodge + secondLodgeRaidShare (1 = full) of every further Lodge at its own level + tile energy.
   raidEnergy(state) {
     const c = this.cfg(), ls = this.lodges(state);
     if (!ls.length) return 0;
     let e = this.lvl(c.attackEnergy, ls[0]);
-    if (ls[1]) e += (c.secondLodgeRaidShare || 0) * this.lvl(c.attackEnergy, ls[1]);
+    for (let i = 1; i < ls.length; i++) e += (c.secondLodgeRaidShare || 0) * this.lvl(c.attackEnergy, ls[i]);
     return Math.round((e + this.tileEnergy(state)) * this.energyMult({ state, isRaid: false }));
   },
 

@@ -229,7 +229,13 @@ EL.Structures = {
   grantFor(d, level) {
     return Array.isArray(d.grant) ? (d.grant[Math.min(level, d.grant.length) - 1] || 0) : 0;
   },
-  maxLevel(b) { return b.kind === 'core' ? b.def.levels.length : EL.MAX_LEVEL; },
+  maxLevel(b) { return b.kind === 'core' ? this.coreMaxLevel(b.def) : EL.MAX_LEVEL; },
+  // v56: level 5 exists for the Core only while there is a level 5 type to pick.
+  coreMaxLevel(def) {
+    const d = def || EL.STRUCTURES.core;
+    const open = EL.Elements && EL.Elements.coreL5Open && EL.Elements.coreL5Open();
+    return open ? d.levels.length : Math.min(4, d.levels.length);
+  },
 
   // v49 Psychic Energy: research "conduitPowerMult" (home only).
   conduitMult(scene) {
@@ -401,7 +407,7 @@ EL.Structures = {
       const cl = sc && sc.state ? this.coreLevel(sc) : 1;
       const cap = Math.min(EL.MAX_LEVEL, by[Math.min(cl, by.length) - 1] || EL.MAX_LEVEL);
       if (b.level >= cap) {
-        for (let i = cl; i < by.length; i++) if (by[i] > b.level) return { blocked: 'Needs a level ' + (i + 1) + ' Core' };
+        for (let i = cl; i < Math.min(by.length, this.coreMaxLevel()); i++) if (by[i] > b.level) return { blocked: 'Needs a level ' + (i + 1) + ' Core' };
         return { max: true };
       }
     }
@@ -409,8 +415,8 @@ EL.Structures = {
     if (b.kind === 'core') {
       if (b.level === 1) return { element: true, matter: b.def.levels[1].matter };
       // v17: level 2 -> 3 is a type choice too (a compound dropped on the Core), paid in Matter only.
-      // v34: level 3 -> 4 is the same kind of choice (a third element), paid in Matter only.
-      if (b.level === 2 || b.level === 3) {
+      // v34: level 3 -> 4 is the same kind of choice (a third element), paid in Matter only (v56: 4 -> 5 too).
+      if (b.level === 2 || b.level === 3 || b.level === 4) {
         const choices = EL.Elements && EL.Elements.coreChoices ? EL.Elements.coreChoices(b) : [];
         const upgrades = EL.Elements && EL.Elements.coreUpgrades ? EL.Elements.coreUpgrades(b) : [];
         return { element: true, matter: b.def.levels[b.level].matter, choices, upgrades };

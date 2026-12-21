@@ -212,6 +212,10 @@ EL.CORE_TYPES_L4 = ['wheat', 'gravel', 'hotspring', 'shimmerpool', 'gas'];   // 
 // v48: types that used to be possible; base codes holding one still load (like legacy Dust Cores), they just can't be made.
 EL.CORE_TYPES_L4_OLD = ['pollen', 'moss', 'cactus', 'river', 'gateway', 'glass', 'clay',
   'electricity', 'mist', 'illusion', 'vertigo'];   // v49: shimmerpool moved to CORE_TYPES_L4; v52: gas too
+// v56: compounds a level 4 Core may take to become level 5. Empty = no level 5 Core can be reached (level 4 is the top).
+// To add one: create a tier 4 compound whose recipe contains a level 4 type, then put its id in this list.
+// Optional: EL.RESEARCH[id], a minion, waves with core: 5.
+EL.CORE_TYPES_L5 = [];
 // v8 Blindness: blinded minions wander in random directions.
 EL.BLIND = {
   turn: 500,     // ms between random heading changes while blind
@@ -248,12 +252,13 @@ EL.TILE_COST_MULT = 0.6;
 // v13 pathing: search window (tiles), hazard tile extra cost, A* budget per frame, repath interval (ms).
 EL.PATHING = { window: 4, hazardCost: 3, maxSearchesPerFrame: 4, repathMs: 1500 };
 EL.START_MATTER = 120;
-// v22: Core trickle by Core level [l1,l2,l3], EM/s, build phase only (was flat 6; playtest: 3 was ~1 tower per break and golems won at wave 4).
+// v22: Core trickle by Core level [l1..l5], EM/s, build phase only (was flat 6; playtest: 3 was ~1 tower per break and golems won at wave 4).
 // v28: Generators now also produce in the build phase only (no Matter during waves). Rates are NOT bumped: income per
 // build phase is unchanged, and the lost in-wave income is intended (waves are the spending gap; Matter piles up unspent).
 // Generators (v29: limit 1/2/3, level cap 1/1/2) make up the rest: all built = 6.0 / 7.0 / 11.5 EM/s
-// (3 x 2.5 at Core 3 = 7.5 + Core 4). Without Generators 4.5 / 4 / 4.
-EL.MATTER_RATE = [4.5, 4, 4, 4];   // v34: Core 4 keeps 4 EM/s; its extra income is the 4th Generator and Generator level 3
+// (3 x 2.5 at Core 3 = 7.5 + Core 4). Without Generators 4.5 / 4 / 4 / 4 / 4.
+// v56: Core 5 holds 6 Generators, up to level 3.
+EL.MATTER_RATE = [4.5, 4, 4, 4, 4];   // v34: Core 4 keeps 4 EM/s; its extra income is the 4th Generator and Generator level 3
 EL.MAX_LEVEL = 3;
 // Core repair, HP per second during the build phase only (base-builder applies it in Structures.update).
 // 40/s clears a typical run's 100-440 damage in about 3-11 s, so replays do not wear the Core down.
@@ -289,7 +294,9 @@ EL.STRUCTURES = {
       { hp: 4000, towers: 3, matterCap: 600, matter: 180 }, // tower limit lowered 6 -> 3 on request
       // v34: level 4 = a third element (Matter only). +800 HP like each step before; 320 EM ~ 80 s of Core trickle, a bit
       // under double the 180 of level 3 because it also unlocks the 4th tower, Library and Conduit/Lodge upgrades.
-      { hp: 4800, towers: 4, matterCap: 800, matter: 320 }
+      { hp: 4800, towers: 4, matterCap: 800, matter: 320 },
+      // v56: level 5 (needs a type in EL.CORE_TYPES_L5). towers 5 is the user's number; hp, cap and price are placeholders.
+      { hp: 5600, towers: 5, matterCap: 1000, matter: 500 }
     ]
   },
   mage: {
@@ -302,27 +309,27 @@ EL.STRUCTURES = {
     desc: 'Fires a weak bolt until infused with an element'
   },
   // Cistern (v10): 2x2 building, so sturdier and bigger store (+150/level) for 60 EM. Opening 120 EM =
-  // tower 50 + Cistern 60 (+10 spare). limit per Core level: [1, 2, 3] (there were too many before).
+  // tower 50 + Cistern 60 (+10 spare). limit per Core level: see below (there were too many before).
   cistern: {
     name: 'Elemental Cistern', category: 'structure', kind: 'cistern', texture: 'cistern', size: 2,
-    // v29: limit [1,2,2] (was [1,2,3]); maxLevelByCore [1,1,2]: Core 3 unlocks only the level 2 Cistern. v34: Core 4 same. v41: Core 4 holds 3 Cisterns (limit [1,2,2,3]; levels stay [1,1,2,2]).
-    matter: 60, hp: 300, store: 150, unlock: 0, upgradeMatter: [50, 80], limit: [1, 2, 2, 3], maxLevelByCore: [1, 1, 2, 2],
+    // v29: limit [1,2,2] (was [1,2,3]); maxLevelByCore [1,1,2]: Core 3 unlocks only the level 2 Cistern. v34: Core 4 same. v41: Core 4 holds 3 Cisterns (limit [1,2,2,3]; levels stay [1,1,2,2]). v56: level 3 at Core 5 (user).
+    matter: 60, hp: 300, store: 150, unlock: 0, upgradeMatter: [50, 80], limit: [1, 2, 2, 3, 3], maxLevelByCore: [1, 1, 2, 2, 3],
     desc: '+150 Matter storage per level. Gust Wisps steal from it'
   },
   // Conduit (v10): no income. A one-time lump of Power on build and on each upgrade: grant[L-1] for level L
   // (25 + 20 + 30 = 75 total, about one wave bonus per level). Limit-gated only, open from the start.
   conduit: {
     name: 'Elemental Conduit', category: 'structure', kind: 'conduit', texture: 'conduit',
-    matter: 60, hp: 200, unlock: 0, upgradeMatter: [50, 80], limit: [0, 2, 5, 6], maxLevelByCore: [1, 1, 1, 2],   // v34: 6th Conduit and level 2 only at Core 4 (user: no upgrades below). v13: from Core level 2; Core level 3 raised 3 -> 4 -> 5 (v31) on request
+    matter: 60, hp: 200, unlock: 0, upgradeMatter: [50, 80], limit: [0, 2, 5, 6, 8], maxLevelByCore: [1, 1, 1, 2, 3],   // v34: 6th Conduit and level 2 from Core 4 (user: no upgrades below). v13: from Core level 2; Core level 3 raised 3 -> 4 -> 5 (v31) on request
     grant: [30, 25, 35],   // v14: was [25, 20, 30]; Conduit is now the only EP source after START_POWER (90 total)
-    desc: '+30 Power when built, +25 on level 2 (Core 4)'   // grant[2] (+35) kept for a future level 3
+    desc: '+30 Power when built, +25 on level 2 (Core 4), +35 on level 3 (Core 5)'   // v56: level 3 (+35) at Core 5 (user)
   },
-  // Elemental Generator (v14): 1x1; v22: limit 1/2/4 by Core level (buildable from level 1). Trickle of Matter in the BUILD phase only since v28 (matterRate[L-1] EM/s).
+  // Elemental Generator (v14): 1x1; limit by Core level below (buildable from level 1). Trickle of Matter in the BUILD phase only since v28 (matterRate[L-1] EM/s).
   // Build-phase Core trickle is 4-4.5/s, so even 2.5/s (level 2, the v29 cap; level 3's 3.5 is locked) is a supplement; level 1 pays back its 70 EM in ~47 s of build time.
   generator: {
     name: 'Elemental Generator', category: 'structure', kind: 'generator', texture: 'generator', size: 1,
     // v29: limit [1,2,3] (was [1,2,4]); maxLevelByCore [1,1,2]: Core 3 unlocks level 2 only (level 3 stays locked for now).
-    matter: 70, hp: 220, unlock: 0, upgradeMatter: [55, 90], limit: [1, 2, 3, 4], maxLevelByCore: [1, 1, 2, 3],   // v34: 4th Generator and level 3 at Core 4
+    matter: 70, hp: 220, unlock: 0, upgradeMatter: [55, 90], limit: [1, 2, 3, 4, 6], maxLevelByCore: [1, 1, 2, 3, 3],   // v34: 4th Generator and level 3 at Core 4; v56: 6 at Core 5, level 3 (user)
     matterRate: [1.5, 2.5, 3.5],
     desc: 'Produces a trickle of Elemental Matter'
   }
@@ -330,14 +337,14 @@ EL.STRUCTURES = {
 // Summoner's Lodge (v11): 2x2, available from Core level 2 (limit 0 at level 1). Army/energy numbers: EL.SUMMON.
 EL.STRUCTURES.lodge = {
   name: "Summoner's Lodge", category: 'structure', kind: 'lodge', texture: 'lodge', size: 2,
-  matter: 90, hp: 350, unlock: 0, upgradeMatter: [70, 110], limit: [0, 1, 2, 2],   // v22: second Lodge at Core level 3
-  maxLevelByCore: [1, 1, 1, 2],   // v34: Lodge level 2 at Core 4 only (uses EL.SUMMON level 2 energies)
+  matter: 90, hp: 350, unlock: 0, upgradeMatter: [70, 110], limit: [0, 1, 2, 2, 3],   // v22: second Lodge at Core level 3; v56: third at Core 5
+  maxLevelByCore: [1, 1, 1, 2, 2],   // v34: Lodge level 2 from Core 4 (uses EL.SUMMON level 2 energies)
   desc: 'Summons your army: defends automatically, raids other bases [L]'
 };
-// v34 Wizard's Library (placeholder): 2x2, only at Core 4 (limit 1); researches techs for the Core type later. Does nothing yet.
+// v34 Wizard's Library (placeholder): 2x2, from Core 4 (limit 1); researches techs for the Core type later. Does nothing yet.
 EL.STRUCTURES.library = {
   name: "Wizard's Library", category: 'structure', kind: 'library', texture: 'library', size: 2,
-  matter: 150, hp: 450, unlock: 0, upgradeMatter: [], limit: [0, 0, 0, 1], maxLevelByCore: [1, 1, 1, 1],
+  matter: 150, hp: 450, unlock: 0, upgradeMatter: [200], limit: [0, 0, 0, 1, 1], maxLevelByCore: [1, 1, 1, 1, 2],   // v56: level 2 at Core 5 (placeholder price, gives nothing yet)
   desc: 'Researches techs for your Core type (coming soon)'
 };
 // v52 Sky Cistern: floats (walkers pass under it and never hit it; flyers and thieves can). Locked until Gas Storage is researched.
@@ -348,7 +355,13 @@ EL.STRUCTURES.skycistern = {
   research: 'gasstorage',
   desc: '+70 Matter storage per level. Floats out of walkers\' reach; flyers and thieves can still get it'
 };
-EL.STRUCTURE_ORDER = ['mage', 'cistern', 'conduit', 'generator', 'lodge', 'library', 'skycistern'];
+// v56 Elemental Portal: 3x3, Core 5 only. Does nothing yet (later: a secondary base with extra bonuses). Cost and HP are placeholders.
+EL.STRUCTURES.portal = {
+  name: 'Elemental Portal', category: 'structure', kind: 'portal', texture: 'portal', size: 3,
+  matter: 300, hp: 800, unlock: 0, upgradeMatter: [], limit: [0, 0, 0, 0, 1], maxLevelByCore: [1, 1, 1, 1, 1],
+  desc: 'A gateway to a second base (coming soon)'
+};
+EL.STRUCTURE_ORDER = ['mage', 'cistern', 'conduit', 'generator', 'lodge', 'library', 'skycistern', 'portal'];
 
 // ---- Summoner (v11) ---------------------------------------------------------
 // Costs follow minion strength (hp x damage, speed). Attack energy is ~5x defence energy so raids are worth it.
@@ -372,7 +385,7 @@ EL.SUMMON = {
   // v25: max living Illusion-style tiles (summonOnly set) per base, counted apart from gatewayMax.
   // 2 x 16 = 32 energy/wave = 4 Shade Illusions (160 HP, 24 dps total): a cheap screen, well under one real Shade squad.
   illusionMax: 2,
-  // v22: a raid uses the best Lodge's attackEnergy + this share x the second Lodge's attackEnergy (+ tile energy).
+  // v22: a raid uses the best Lodge's attackEnergy + this share x each other Lodge's attackEnergy (+ tile energy; v56: up to 3 Lodges).
   // 0.5: two L3 Lodges = 240 + 120 = 360, not 480. Raid base HP is fixed (raidHpMult/raidCoreHpMult, base 3 beatable
   // with 180), so the second Lodge (90 EM + upgrades) is a margin/speed bonus, not a requirement.
   secondLodgeRaidShare: 1,   // v46: was 0.5. A second Lodge adds its full raid energy (as the tooltip says); two L1 Lodges = 200

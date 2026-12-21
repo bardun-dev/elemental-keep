@@ -1256,6 +1256,76 @@ window.EL = window.EL || {};
       // side runes
       g.fillStyle(0xc77dff, 1); g.fillRect(17, 50, 2, 8); g.fillRect(15, 53, 6, 2); g.fillRect(77, 50, 2, 8); g.fillRect(75, 53, 6, 2);
     });
+    // v56: Elemental Portal (3x3): stone ring gate on a stepped base, violet-to-teal vortex
+    make(scene, 'portal', T * 3, T * 3, g => {
+      const cx = 72, cy = 66;
+      const ec = EL.ELEMENT_COLORS || {};
+      g.fillStyle(0x000000, 0.3); g.fillEllipse(72, 132, 142, 22);
+      // stepped stone base
+      [[4, 122, 136, 18], [13, 111, 118, 17], [24, 101, 96, 15]].forEach(s => {
+        g.fillStyle(0x4a4f5e, 1); g.fillRoundedRect(s[0], s[1], s[2], s[3], 5);
+        g.fillStyle(0x6c7287, 1); g.fillRoundedRect(s[0], s[1], s[2], s[3] - 6, 4);
+        g.fillStyle(0x8a90a3, 1); g.fillRect(s[0] + 4, s[1] + 1, s[2] - 8, 2);
+      });
+      // side obelisks with violet tips
+      [13, 131].forEach(x => {
+        g.fillStyle(0x4a4f5e, 1); g.fillRect(x - 9, 58, 18, 62);
+        g.fillStyle(0x6c7287, 1); g.fillRect(x - 9, 58, 11, 62);
+        g.fillStyle(0x8a90a3, 1); g.fillRect(x - 10, 56, 20, 5);
+        g.fillStyle(0x6c3fc0, 1); g.fillTriangle(x - 8, 56, x + 8, 56, x, 32);
+        g.fillStyle(0xc99bff, 1); g.fillTriangle(x - 8, 56, x, 56, x, 32);
+        g.fillStyle(0x5fe0c8, 1); g.fillRect(x - 2, 72, 4, 12); g.fillRect(x - 2, 92, 4, 12);
+      });
+      // ring gate
+      g.fillStyle(0x30343f, 1); g.fillCircle(cx, cy + 4, 58);
+      g.fillStyle(0x4a4f5e, 1); g.fillCircle(cx, cy + 1, 58);
+      g.fillStyle(0x6c7287, 1); g.fillCircle(cx, cy, 56);
+      g.lineStyle(3, 0x8a90a3, 1); g.strokeCircle(cx, cy, 54);
+      g.lineStyle(2, 0x4a4f5e, 1);
+      for (let k = 0; k < 16; k++) {
+        const a = k * Math.PI / 8 + Math.PI / 16;
+        g.lineBetween(cx + Math.cos(a) * 41, cy + Math.sin(a) * 41, cx + Math.cos(a) * 56, cy + Math.sin(a) * 56);
+      }
+      // energy vortex
+      g.fillStyle(0x30343f, 1); g.fillCircle(cx, cy, 43);
+      g.fillStyle(0x3a1870, 1); g.fillCircle(cx, cy, 40);
+      g.fillStyle(0x6c2fc0, 0.75); g.fillEllipse(cx - 2, cy + 1, 70, 66);
+      g.fillStyle(0x7a5ae0, 0.6); g.fillEllipse(cx + 3, cy - 2, 54, 50);
+      g.fillStyle(0x3f8fd0, 0.6); g.fillEllipse(cx - 1, cy + 1, 40, 36);
+      g.fillStyle(0x2fd0c0, 0.7); g.fillEllipse(cx, cy, 26, 24);
+      for (let arm = 0; arm < 4; arm++) {
+        const pt = i => {
+          const t = i / 16, a = arm * Math.PI / 2 + t * 3.4, r = 5 + 32 * t;
+          return [cx + Math.cos(a) * r, cy + Math.sin(a) * r];
+        };
+        for (let i = 0; i < 16; i++) {
+          const p = pt(i), q = pt(i + 1);
+          g.lineStyle(5 - i * 0.22, i < 6 ? 0xbffff2 : i < 11 ? 0x8fd8ff : 0xd9b8ff, 0.95 - i * 0.025);
+          g.lineBetween(p[0], p[1], q[0], q[1]);
+        }
+      }
+      g.fillStyle(0x5fe0c8, 0.5); g.fillCircle(cx, cy, 11);
+      g.fillStyle(0xbffff2, 1); g.fillCircle(cx, cy, 6);
+      g.fillStyle(0xffffff, 1); g.fillCircle(cx, cy, 3);
+      [[52, 50, 2], [95, 57, 1.5], [85, 92, 2], [53, 84, 1.5], [80, 37, 1.5], [44, 67, 1]].forEach(p => {
+        g.fillStyle(0xffffff, 0.95); g.fillCircle(p[0], p[1], p[2]);
+        g.fillRect(p[0] - p[2] * 2.5, p[1] - 0.5, p[2] * 5, 1); g.fillRect(p[0] - 0.5, p[1] - p[2] * 2.5, 1, p[2] * 5);
+      });
+      // five element gems around the ring
+      [['water', 0x3fa9f5], ['air', 0xe8f8ff], ['earth', 0x8a6239], ['fire', 0xff5a2a], ['aether', 0xc77dff]].forEach((e, k) => {
+        const a = -Math.PI / 2 + k * Math.PI * 2 / 5;
+        const x = cx + Math.cos(a) * 50, y = cy + Math.sin(a) * 50;
+        let col = ec[e[0]] || e[1];
+        if (typeof col === 'string') col = parseInt(col.replace('#', ''), 16) || e[1];
+        g.fillStyle(0x23262f, 1); g.fillCircle(x, y, 10);
+        g.fillStyle(col, 1); g.fillCircle(x, y, 7.5);
+        g.fillStyle(0xffffff, 0.45); g.fillTriangle(x - 6, y, x, y - 6, x, y);
+        g.fillStyle(0xffffff, 0.95); g.fillCircle(x - 2, y - 2.5, 1.6);
+      });
+      // front lip of the top step, over the foot of the ring
+      g.fillStyle(0x8a90a3, 1); g.fillRoundedRect(52, 115, 40, 9, 3);
+      g.fillStyle(0x5fe0c8, 1); g.fillRect(60, 118, 24, 2);
+    });
     // v9: Elemental Cistern (stores Matter)
     make(scene, 'cistern', T * 2, T * 2, g => {
       g.fillStyle(0x000000, 0.3); g.fillEllipse(48, 86, 88, 14);
@@ -1644,9 +1714,10 @@ window.EL = window.EL || {};
   // v17: Core texture showing its element/compound type. Returns the key
   // 'core_<element>_<level>' (built once; 'core' itself for no element).
   // Level >= 3 adds a halo, rune ring, crown spires and pennants in the type colour.
+  // Level 5 adds to level 4 a violet-white outer ring, five element gems and side crystals.
   EL.makeCoreTexture = function (scene, element, level) {
     if (!element || !coreDraw) return 'core';
-    const lv = level >= 4 ? 4 : level >= 3 ? 3 : level >= 2 ? 2 : 1;
+    const lv = level >= 5 ? 5 : level >= 4 ? 4 : level >= 3 ? 3 : level >= 2 ? 2 : 1;
     const key = 'core_' + element + '_' + lv;
     if (scene.textures.exists(key)) return key;
     let col = (EL.ELEMENT_COLORS && EL.ELEMENT_COLORS[element]) || 0xffffff;
@@ -1658,7 +1729,8 @@ window.EL = window.EL || {};
     const dark = mx(col, 0x000000, 0.4), light = mx(col, 0xffffff, 0.6);
     const g = scene.make.graphics({ x: 0, y: 0, add: false });
     if (lv >= 3) { g.fillStyle(col, 0.12); g.fillCircle(96, 96, 96); g.fillStyle(col, 0.12); g.fillCircle(96, 96, 84); }
-    if (lv === 4) { g.fillStyle(col, 0.12); g.fillCircle(96, 96, 92); g.fillStyle(0xffffff, 0.06); g.fillCircle(96, 84, 70); }
+    if (lv >= 4) { g.fillStyle(col, 0.12); g.fillCircle(96, 96, 92); g.fillStyle(0xffffff, 0.06); g.fillCircle(96, 84, 70); }
+    if (lv === 5) { g.fillStyle(0x9b5de5, 0.22); g.fillCircle(96, 96, 96); }
     coreDraw(g);
     // crystal recoloured to the type
     g.fillStyle(col, 0.35); g.fillCircle(96, 84, 46);
@@ -1684,7 +1756,7 @@ window.EL = window.EL || {};
         g.fillStyle(light, 1);    g.fillCircle(p[0], p[1] - 1, 3);
       });
     }
-    if (lv === 4) {
+    if (lv >= 4) {
       // grander: gold frame, outer rune ring, tall crystal crown and extra spires
       g.lineStyle(3, 0xffd966, 0.95); g.strokeRoundedRect(12, 26, 168, 134, 16);
       g.lineStyle(2, col, 0.9); g.strokeCircle(96, 84, 78);
@@ -1705,6 +1777,34 @@ window.EL = window.EL || {};
       g.fillStyle(0xffd966, 1); g.fillRect(80, 40, 32, 3);
       [82, 96, 110].forEach(x => g.fillTriangle(x - 4, 40, x + 4, 40, x, 32));
       g.fillStyle(0xffffff, 0.9); g.fillCircle(94, 12, 2);
+    }
+    if (lv === 5) {
+      // violet-white outer ring
+      g.lineStyle(7, 0x7d4fc4, 0.95); g.strokeCircle(96, 96, 90);
+      g.lineStyle(2.5, 0xf0e4ff, 1); g.strokeCircle(96, 96, 90);
+      // large side crystals
+      [14, 178].forEach(x => {
+        g.fillStyle(0xc99bff, 0.35); g.fillCircle(x, 92, 14);
+        g.fillStyle(0x3a3e4b, 1); g.fillRoundedRect(x - 11, 114, 22, 9, 3);
+        g.fillStyle(light, 1);  g.fillTriangle(x - 12, 92, x + 12, 92, x, 50); g.fillTriangle(x - 12, 92, x + 12, 92, x, 118);
+        g.fillStyle(col, 1);    g.fillTriangle(x, 92, x + 12, 92, x, 50); g.fillTriangle(x, 92, x + 12, 92, x, 118);
+        g.fillStyle(dark, 0.6); g.fillTriangle(x, 92, x + 12, 92, x, 118);
+        g.lineStyle(2, 0xf0e4ff, 1);
+        g.lineBetween(x, 50, x - 12, 92); g.lineBetween(x - 12, 92, x, 118);
+        g.lineBetween(x, 118, x + 12, 92); g.lineBetween(x + 12, 92, x, 50);
+        g.fillStyle(0xffffff, 0.9); g.fillCircle(x - 4, 80, 2.2);
+      });
+      // five element gems set on the ring
+      [['water', 90], ['air', 145], ['earth', 235], ['fire', 305], ['aether', 35]].forEach(e => {
+        const a = e[1] * Math.PI / 180;
+        const x = 96 + Math.cos(a) * 85, y = 96 + Math.sin(a) * 85;
+        let gc = (EL.ELEMENT_COLORS && EL.ELEMENT_COLORS[e[0]]) || 0xffffff;
+        if (typeof gc === 'string') gc = parseInt(gc.replace('#', ''), 16) || 0xffffff;
+        g.fillStyle(0xf0e4ff, 1); g.fillCircle(x, y, 11);
+        g.fillStyle(0x2d1f45, 1); g.fillCircle(x, y, 9);
+        g.fillStyle(gc, 1); g.fillCircle(x, y, 7);
+        g.fillStyle(0xffffff, 0.9); g.fillCircle(x - 2.2, y - 2.2, 2);
+      });
     }
     g.generateTexture(key, 192, 192);
     g.destroy();

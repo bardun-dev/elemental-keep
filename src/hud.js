@@ -57,6 +57,17 @@ window.EL = window.EL || {};
   }
 
   let SW_BG = 55;
+  // shrink a slot label until it fits inside its button
+  function fitSlot(t) {
+    let fs = parseInt(t.style.fontSize, 10);
+    while (t.width > SW_BG - 2 && fs > 7) t.setFontSize(--fs);
+  }
+  // upgradeInfo, except that a level 4 Core with no level 5 type of its own counts as top level
+  function upInfo(scene, b) {
+    const u = EL.Structures.upgradeInfo(scene, b) || {};
+    if (b.kind === 'core' && b.level === 4 && u.element && !(u.choices && u.choices.length) && !(u.upgrades && u.upgrades.length)) return { max: true };
+    return u;
+  }
   // research name for a locked structure (def.research), '' when usable
   function researchLock(scene, type) {
     const d = EL.STRUCTURES[type], id = d && d.research;
@@ -125,7 +136,7 @@ window.EL = window.EL || {};
         const sc = Math.min(1, (cat === 'element' ? 28 : 34) / Math.max(icon.width, icon.height, 1));
         icon.setScale(sc);
         if (cat === 'element') icon.y = Y - 15;
-        const key = scene.add.text(x - 26, Y - 29, (keyOf(cat, type) ? '[' + keyOf(cat, type) + ']' : ''), style(11, '#9aa3c7', true)).setDepth(D + 2);
+        const key = scene.add.text(x - Math.floor(SW_BG / 2), Y - 29, (keyOf(cat, type) ? '[' + keyOf(cat, type) + ']' : ''), style(11, '#9aa3c7', true)).setDepth(D + 2);
         const cost = scene.add.text(x, Y + 20, '', style(13, GOLD, true)).setOrigin(0.5).setDepth(D + 2);
         const lock = scene.add.image(x, Y - 5, 'lock').setDepth(D + 3).setVisible(false);
         const cost2 = scene.add.text(x + 15, Y + 20, '', style(12, GOLD, true)).setOrigin(0.5).setDepth(D + 2).setVisible(false);
@@ -352,11 +363,13 @@ window.EL = window.EL || {};
         }
       }
 
+      for (const sl of h.slots) { fitSlot(sl.cost); if (sl.cost2.visible) fitSlot(sl.cost2); }
+
       const b = s.selected;
       const isCore = !!b && b.kind === 'core';
       const isTile = !!b && b.category === 'element';
       let upMax = false;
-      if (b && !isTile && b.kind !== 'tower') { try { const ui = S.upgradeInfo(scene, b) || {}; upMax = !!ui.max; } catch (e) { upMax = false; } }
+      if (b && !isTile && b.kind !== 'tower') { try { const ui = upInfo(scene, b); upMax = !!ui.max || (b.kind === 'library' && !b.wrecked && !!ui.blocked); } catch (e) { upMax = false; } }
       const showUp = !!b && !isTile && b.kind !== 'tower' && !upMax, showSell = !!b && !isCore;
       h.upBtn.bg.setVisible(showUp); h.upBtn.txt.setVisible(showUp);
       h.sellBtn.bg.setVisible(showSell); h.sellBtn.txt.setVisible(showSell);
@@ -377,6 +390,10 @@ window.EL = window.EL || {};
       h.lodgeBtn.txt.setVisible(isLodge);
       const isLib = !!b && b.kind === 'library';
       h.researchBtn.bg.setVisible(isLib); h.researchBtn.txt.setVisible(isLib);
+      // the upgrade button takes the Research button's place, so Research moves below the text
+      const libLow = isLib && showUp;
+      h.researchBtn.bg.setPosition(libLow ? 800 : 962, libLow ? 754 : 709).setDisplaySize(libLow ? 190 : 104, 22);
+      h.researchBtn.txt.setPosition(h.researchBtn.bg.x, h.researchBtn.bg.y);
 
       if (isTile) {
         const td = elDef(b.type).tile || {};
@@ -472,7 +489,7 @@ window.EL = window.EL || {};
             lines.push('Pick an element and click this tower to make it stronger');
           }
         } else if (isCore) {
-          const u0 = S.upgradeInfo(scene, b) || {};
+          const u0 = upInfo(scene, b);
           lines.push('Tower limit ' + S.towerLimit(scene));
           if (b.level >= 2 && u0.element && u0.choices) {
             lines.push('Type: ' + (b.element ? elName(b.element) : 'none'));
@@ -480,7 +497,7 @@ window.EL = window.EL || {};
             try { cu = EL.Elements && EL.Elements.coreUpgrades ? EL.Elements.coreUpgrades(b) : null; } catch (e) { cu = null; }
             const mt = u0.matter != null ? ' - ' + u0.matter + ' EM' : '';
             if (cu && cu.length) lines.push('Level ' + (b.level + 1) + ': add ' + EL.Hud.listOr(cu.map(c => elName(c.el) + ' (' + elName(c.result) + ')')) + mt);
-            else if (!u0.choices.length || b.level >= 4) lines.push(b.level >= 4 ? 'Top level: this Core cannot be upgraded further' : 'This ' + (b.element ? elName(b.element) : '') + ' Core has no level ' + (b.level + 1) + ' type');
+            else if (!u0.choices.length || b.level >= 5) lines.push(b.level >= 5 ? 'Top level: this Core cannot be upgraded further' : 'This ' + (b.element ? elName(b.element) : '') + ' Core has no level ' + (b.level + 1) + ' type');
             else lines.push('Level ' + (b.level + 1) + ': drop ' + EL.Hud.listOr(u0.choices.map(elName)) + ' on the Core' + (u0.matter != null ? ' (' + u0.matter + ' EM)' : ''));
           } else if (b.level <= 1 || u0.element) {
             lines.push('Level 2: pick an element and click the Core to set its type' + (u0.matter != null ? ' - ' + u0.matter + ' Matter' : ''));
@@ -497,7 +514,8 @@ window.EL = window.EL || {};
               opts.forEach(o => { if (s.research && s.research[o.id]) done.push(o.name || o.id); });
             } catch (e) { /* ignore */ }
             lines.push('Research for ' + ct + ' Cores [R]');
-            lines.push(done.length ? 'Researched: ' + done.join(', ') : 'No research yet');
+            const lu = S.upgradeInfo(scene, b) || {}, tight = !lu.max && !lu.blocked;   // v56: the upgrade button leaves less room
+            lines.push(done.length ? 'Researched: ' + (tight ? done.length : done.join(', ')) : 'No research yet');
           } else if (b.kind === 'lodge') {
             const SM = EL.SUMMON || {}, i = Math.max(0, (b.level || 1) - 1);
             let te = 0;
@@ -529,7 +547,7 @@ window.EL = window.EL || {};
         }
         h.info.setText(lines.join('\n'));
 
-        const u = S.upgradeInfo(scene, b) || {};
+        const u = upInfo(scene, b);
         let ut;
         if (b.wrecked) ut = 'Repair it first';
         else if (u.max) ut = 'Max level';
@@ -537,7 +555,8 @@ window.EL = window.EL || {};
         else if (u.element) ut = (u.matter != null ? u.matter + ' EM: ' : '') + 'pick type [U]';
         else if (u.blocked) ut = 'Locked';
         else ut = (u.matter != null && isFinite(u.matter) ? u.matter : 0) + ' EM [U]';
-        if (u.blocked && b.kind !== 'lodge') lines.push(u.blocked);
+        if (u.blocked && b.kind === 'library' && !b.wrecked) lines.push('Level ' + (b.level + 1) + ': ' + u.blocked.charAt(0).toLowerCase() + u.blocked.slice(1));
+        else if (u.blocked && b.kind !== 'lodge') lines.push(u.blocked);
         h.info.setText(lines.join('\n'));
         h.upBtn.txt.setText(ut);
         h.upBtn.txt.setColor(u.matter != null && s.matter < u.matter ? RED : '#ffffff');
@@ -570,7 +589,7 @@ window.EL = window.EL || {};
         const warn = EL.Hud.allowedReason(scene, el);
         const curCore = s.cursor && S.at(scene, s.cursor.c, s.cursor.r);
         if (curCore && curCore.kind === 'core') {
-          const uc = S.upgradeInfo(scene, curCore) || {};
+          const uc = upInfo(scene, curCore);
           h.title.setText(elName(el) + ' on the Core');
           h.info.setText(uc.element && uc.matter != null ? 'Set Core type to ' + elName(el) + ': ' + uc.matter + ' Matter' :
             'Core type: ' + (curCore.element ? elName(curCore.element) : 'none') + (uc.matter != null ? '\nUpgrade: ' + uc.matter + ' Matter' : ''));
@@ -664,6 +683,7 @@ window.EL = window.EL || {};
         return '+' + (g || 0) + ' Power when built; each upgrade grants more Power';
       }
       if (type === 'cistern') return '+' + (d.store || 0) + ' Matter storage per level\nGust Wisps and Fire Ghosts steal Matter from it\n(or from the Core if no Cistern), in raids too';
+      if (type === 'portal') return 'Does nothing yet. Later: a gateway to a second base with extra bonuses.';
       return d.desc || '';
     },
 
@@ -682,7 +702,7 @@ window.EL = window.EL || {};
       if (h.info.height > 52) h.info.setFontSize(10);
       if (h.info.height > 52) { h.info.setFontSize(9).setLineSpacing(0); }
       else h.info.setLineSpacing(1);
-      if (h.lodgeBtn && h.lodgeBtn.bg.visible) h.info.setFontSize(10);
+      if ((h.lodgeBtn && h.lodgeBtn.bg.visible) || (h.researchBtn && h.researchBtn.bg.visible && h.researchBtn.bg.y > 720)) h.info.setFontSize(10);
     },
 
     combineText(have, add, scene, target) {

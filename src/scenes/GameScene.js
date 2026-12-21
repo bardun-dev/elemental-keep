@@ -26,7 +26,7 @@ EL.GameScene = class extends Phaser.Scene {
 
     // Keys (EL.PICK_KEYS): the first five structures 1-5, the elements 6-0, then further structures
     // (v34: Wizard's Library = K) so the element keys never move.
-    EL.PICK_KEYS = '1234567890kj';   // v34: K = Wizard's Library; v52: J = Sky Cistern ('-' and '=' zoom the map)
+    EL.PICK_KEYS = '1234567890kjo';   // v34: K = Wizard's Library; v52: J = Sky Cistern; v56: O = Elemental Portal ('-' and '=' zoom the map)
     const st = EL.STRUCTURE_ORDER.map(t => ({ cat: 'structure', type: t }));
     this.picks = st.slice(0, 5)
       .concat(EL.ELEMENT_ORDER.map(t => ({ cat: 'element', type: t })))
