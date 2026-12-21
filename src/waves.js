@@ -90,6 +90,8 @@ EL.Waves = {
     s.spawnInterval = w.interval || 1500;
     s.hpScale = w.hpScale || 1;
     s.spawnTimer = 0;
+    s.timeLeft = this.timeLimit();   // v55: 0 = no limit
+    s.timeUp = false;
     s.wellTimer = 0;
     s.conduitTimer = 0;
     if (EL.Minions && EL.Minions.resetTraps) EL.Minions.resetTraps(scene);
@@ -104,6 +106,23 @@ EL.Waves = {
     return (scene.state.structures || []).filter(b => b.kind !== 'block' && !b.dead);
   },
 
+  // v55: wave time limit in ms of game time (0 = no limit).
+  timeLimit() { return (EL.TIME_LIMITS && EL.TIME_LIMITS.wave) || 0; },
+
+  // v55: every raider leaves at once: no score or kills; carried Matter goes back and is not stolen.
+  retreat(scene) {
+    const s = scene.state;
+    for (const m of s.minions) {
+      if (m.dead) continue;
+      if (m.carry > 0) EL.Structures.gainMatter(scene, m.carry);
+      m.carry = 0;
+      m.dead = true;
+      EL.Minions.cleanup(m);
+    }
+    s.minions.length = 0;
+    s.spawnQueue = [];
+  },
+
   call(scene) {
     if (scene.state.phase !== 'build') return;
     this.start(scene);
@@ -114,6 +133,13 @@ EL.Waves = {
   update(scene, dt) {
     const s = scene.state;
     if (s.phase === 'build') { this.refresh(scene); return; }
+    if (this.timeLimit() > 0) {
+      s.timeLeft = Math.max(0, s.timeLeft - dt);
+      if (s.timeLeft <= 0 && (s.spawnQueue.length || s.minions.some(m => !m.dead))) {
+        s.timeUp = true;
+        this.retreat(scene);   // the end condition below then runs as usual
+      }
+    }
     s.spawnTimer -= dt;
     if (s.spawnQueue.length && s.spawnTimer <= 0) {
       EL.Minions.spawn(scene, s.spawnQueue.shift(), s.hpScale);
@@ -178,6 +204,7 @@ EL.Waves = {
       } else {
         msg += '\nReplay — no reward';
       }
+      if (s.timeUp) msg += "\nTime's up: the raiders retreat";
       if (res && EL.Hud.waveResult) EL.Hud.waveResult(scene, res.stars, msg); else EL.Hud.banner(scene, msg);   // v50 (lead): stars panel
       this.refresh(scene);
       // after a first clear, move to the first uncleared available wave

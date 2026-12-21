@@ -275,7 +275,7 @@ EL.CUSTOM_ELEMENTS = [
       "minRange": 0,
       "hp": 220,
       "push": 0,
-      "hitsAir": true,
+      "hitsAir": false,
       "lob": false,
       "pushDir": "away"
     },

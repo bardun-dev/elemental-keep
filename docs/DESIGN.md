@@ -747,6 +747,57 @@ All tile-only (`tower: null`), all unlock 0.
   (balance-designer). Added to the defence energy (home) **and** to the raid attack energy (lead, RaidScene).
 - Lodge screen shows the bonus ("Energy 100 + 6 from Grass/Wheat").
 
+## v55: Time limits for waves and raids (user's request, 2026-12-21)
+
+A weak raider out of tower range could chew on buildings for minutes. Every wave and raid now has a time limit.
+- `EL.TIME_LIMITS = { wave: 180000, raid: 180000, warn: 30000 }` (ms, game time, so pausing stops it; 0 = no limit) — balance-designer.
+- **Wave** (enemy-engineer, `waves.js`): `state.timeLeft` = limit at `start`, minus dt while the wave runs. At 0 with raiders left (alive or
+  still queued): `state.timeUp = true`, all leave at once (no score or kills); Matter still carried by thieves goes back to the player
+  (`EL.Structures.gainMatter`; it does not count as stolen). Then the normal end: stars for what still stands, 0 stars = game over.
+  The result text says "Time's up: the raiders retreat".
+- **Raid** (lead, `RaidScene.js`): `state.raid.timeLeft` starts counting at the first summon (`raid.started`), so planning is free. At 0:
+  `raid.timeUp = true` and `finish()`: stars as earned so far; loot still being carried is lost.
+- **HUD** (ui-engineer): countdown m:ss (rounded up) in the wave button during a wave and in the raid top bar; red in the last `warn` ms.
+  The raid result says "Time's up".
+
+**Lead's tests (2026-12-21).**
+- Why 3:00: without a limit, waves dragging past 180 s nearly always had 1-3 raiders left (one ran 377 s); 140 random raids on all seven bases took
+  145 s at most. A few late losses (Core falling after 180 s) now become wins.
+- Browser: countdown shows, turns red, holds while paused; the raid clock waits for the first summon; both timeouts end cleanly;
+  carried Matter is refunded once; queued raiders are dropped; no score or kills.
+- Core 4 waves with the limit, 25 per case, small / full / random full (terms as in v54): w4a 23, 25, 19; w4b 24, 25, 21; w4c 19, 25, 16;
+  w4d 14, 24, 16. The difficulties hold. 68 of 300 waves reached the limit.
+
+## v54: Level 4 Core waves redone with the level 4 minions; Flame fix (user's request, 2026-12-21)
+
+The four `core: 4` waves (v35) used only level 1-3 raiders. They now use all five level 4 Core minions (Field Mice, Pebble Swarm, Steam
+Naiad, Fire Ghost, Hot Air Balloon). Ids, unlocks and rewards are unchanged. Wave counts are single minions, not summon groups.
+
+| id | Name | Raiders (spawn order) | interval / hpScale | Idea | Difficulty |
+|---|---|---|---|---|---|
+| w4a | Creeping Rubble | 12 pebbles, 12 mice, 3 golem, 3 sand | 900 / 1.5 | Ground swarm, then tanks: splash and tough towers | **Moderate** |
+| w4b | Ghostlight Drift | 4 fireghost, 3 balloon, 3 mirage, 3 steam, 3 steamnaiad | 1000 / 1.2 | Mostly flyers and thieves: needs anti-air | **Moderate** |
+| w4c | Boiling Siege | 3 balloon, 12 pebbles, 4 steamnaiad, 4 fireghost, 3 golem | 800 / 1.15 | Towers attacked from air and ground while Naiads go for the Core | **Hard** |
+| w4d | Grand Convergence | 3 balloon, 3 steamnaiad, 8 pebbles, 9 mice, 4 fireghost, 2 golem, 3 shade, 2 mirage | 700 / 1.02 | Everything at once | **Hard** |
+
+**Lead's simulation** (browser; all five level 4 Cores equally; win = the Core survives; random placement every run, Power limited to what
+100 + 6 Conduits gives). *Small* = 4 sensible towers, 2 level 1 Lodges, no tiles. *Full* = sensible towers, level 2 Lodges, tiles.
+*Random full* = any legal towers (weak ones too), tiles and spots.
+
+| | Bare Core | Lodges only | Small without Lodges | Small | Full | Random full |
+|---|---|---|---|---|---|---|
+| w4a | 0/10 | 0/10 | 37/40 | 38/40 | 39/40 | 27/40 |
+| w4b | 0/10 | 0/10 | 36/40 | 37/40 | 39/40 | 27/40 |
+| w4c | 0/10 | 0/10 | 24/40 | 34/40 | 39/40 | 24/40 |
+| w4d | 0/10 | 0/10 | 29/40 | 33/40 | 38/40 | 27/40 |
+
+- Re-run on the final files (10 more per case): w4a small 10/10, random full 9/10; w4b 9/10, 8/10; w4c full 8/10, random full 4/10; w4d 8/10, 6/10.
+- Known limit: on the moderate waves Lodges help only a little (a level 1 Lodge has 20 defence energy, 1-2 minions); towers decide them.
+- Trophies: thieves escape from most bases (about 1% Trophies on w4b-w4d). With the Cisterns against the Core and four anti-air towers around
+  them: 88/90 wins, Trophies 8/30 (w4b), 3/30 (w4c), 2/30 (w4d).
+- No Grasshoppers: a lone one chewing on a building out of tower range dragged a wave past 400 s. A nearly wrecked base can still take that long.
+- **Flame fix:** the Flame Mage Tower's `hitsAir` was still true in `custom-elements.js`, so it hit flyers despite v50 and its description. Now false.
+
 ## v53: Four level 4 raid bases (user's request, 2026-12-21)
 
 Raid energy at home Core 4 without upgrades = two level 1 Lodges = 200 (the scale's "available minions"); with Lodge level 2, 300.

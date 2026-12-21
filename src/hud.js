@@ -12,6 +12,18 @@ window.EL = window.EL || {};
     fontStyle: bold ? 'bold' : 'normal', stroke: '#0b0d16', strokeThickness: bold ? 3 : 0
   });
 
+  // v55: ms -> "m:ss", seconds rounded up
+  function clock(ms) {
+    const sec = Math.max(0, Math.ceil(ms / 1000)), r = sec % 60;
+    return Math.floor(sec / 60) + ':' + (r < 10 ? '0' : '') + r;
+  }
+  // v55: { text, warn } for a countdown, or null when that kind has no limit
+  function countdown(kind, left) {
+    const L = EL.TIME_LIMITS || {};
+    if (!(L[kind] > 0) || left == null) return null;
+    return { text: clock(left), warn: left <= (L.warn || 0) };
+  }
+
   function button(scene, x, y, tex, label, size, onClick) {
     const bg = scene.add.image(x, y, tex).setDepth(D).setInteractive({ useHandCursor: true });
     const txt = scene.add.text(x, y, label, style(size, '#ffffff', true)).setOrigin(0.5).setDepth(D + 1);
@@ -213,10 +225,13 @@ window.EL = window.EL || {};
       const ui = o => { if (scene.ui) scene.ui(o); objs.push(o); return o; };
       const cx = EL.W / 2, y0 = 150;
       const g = ui(scene.add.graphics().setDepth(D + 5));
-      g.fillStyle(0x12152a, 0.92); g.fillRoundedRect(cx - 170, y0, 340, n >= 3 ? 112 : 96, 10);
       starRow(scene, flags, cx, y0 + 30, 36, ui, D + 6);
-      ui(scene.add.text(cx, y0 + 62, (text || (n > 0 ? 'Wave won' : 'Wave lost')) + (n >= 3 ? '  Trophy!' : ''), style(15, n > 0 ? GOLD : RED, true)).setOrigin(0.5).setDepth(D + 6));
-      if (n >= 3) { const t = ui(scene.add.image(cx, y0 + 92, scene.textures.exists('ui_trophy') ? 'ui_trophy' : 'spark').setDepth(D + 6)); t.setScale(Math.min(1, 24 / Math.max(t.width, t.height, 1))); }
+      // the message may run to several lines: the panel grows with it
+      const msg = ui(scene.add.text(cx, y0 + 52, (text || (n > 0 ? 'Wave won' : 'Wave lost')) + (n >= 3 ? '  Trophy!' : ''), style(15, n > 0 ? GOLD : RED, true))
+        .setOrigin(0.5, 0).setAlign('center').setWordWrapWidth(320).setDepth(D + 6));
+      const below = y0 + 52 + msg.height;
+      g.fillStyle(0x12152a, 0.92); g.fillRoundedRect(cx - 170, y0, 340, below - y0 + (n >= 3 ? 38 : 12), 10);
+      if (n >= 3) { const t = ui(scene.add.image(cx, below + 18, scene.textures.exists('ui_trophy') ? 'ui_trophy' : 'spark').setDepth(D + 6)); t.setScale(Math.min(1, 24 / Math.max(t.width, t.height, 1))); }
       scene.tweens.add({ targets: objs, alpha: 0, delay: 4000, duration: 700, onComplete: () => { objs.forEach(o => o.destroy()); if (h.waveRes === objs) h.waveRes = null; } });
     },
 
@@ -262,6 +277,8 @@ window.EL = window.EL || {};
       if (k > 0) h.coreBar.fillRoundedRect(742, 17, 40 * k, 16, 5);
 
       const wi = EL.Hud.waveInfo(scene);
+      const tm = building ? null : countdown('wave', s.timeLeft);
+      h.waveBtn.txt.setColor(tm && tm.warn ? RED : '#ffffff');
       if (building) {
         const nm = wi.name.length > 15 ? wi.name.slice(0, 14) + '.' : wi.name;
         h.waveBtn.txt.setText(wi.ok ? 'Call: ' + nm + ' [Space]\n' + wi.sub : wi.sub);
@@ -269,7 +286,7 @@ window.EL = window.EL || {};
         h.nextBtn.bg.setAlpha(1);
       } else {
         const wd = EL.Hud.waveDef(scene);
-        h.waveBtn.txt.setText('Wave in progress' + (wd ? ': ' + wd.name : '') + '\nMinions left: ' + (s.minions.length + s.spawnQueue.length));
+        h.waveBtn.txt.setText('Wave in progress' + (wd ? ': ' + wd.name : '') + '\nMinions left: ' + (s.minions.length + s.spawnQueue.length) + (tm ? '  \u00b7  ' + tm.text : ''));
         h.waveBtn.bg.setAlpha(0.45);
         h.nextBtn.bg.setAlpha(0.45);
       }
@@ -962,6 +979,7 @@ window.EL = window.EL || {};
       h.eIcon = scene.add.image(470, 24, 'icon_summoner').setDepth(D);
       h.eBar = scene.add.graphics().setDepth(D);
       h.eTxt = scene.add.text(630, 15, '', style(16, '#bfa8ff', true)).setDepth(D);
+      h.timer = scene.add.text(825, 15, '', style(16, '#ffffff', true)).setOrigin(0.5, 0).setDepth(D);
       h.loot = scene.add.text(14, 54, '', style(15, '#7dff9a', true)).setDepth(D).setVisible(false);
       h.retreat = button(scene, 940, 24, 'btnSmall', 'Retreat [R]', 12, () => { if (scene.retreat) scene.retreat(); });
       h.retreat.bg.setDisplaySize(120, 32);
@@ -1000,6 +1018,9 @@ window.EL = window.EL || {};
       h.eBar.fillStyle(0xa07bff, 1);
       if (e > 0) h.eBar.fillRoundedRect(490, 17, 130 * Math.min(1, e / mx), 16, 5);
       h.eTxt.setText('Energy ' + e + '/' + Math.floor(mx));
+      const tm = countdown('raid', R.timeLeft);
+      h.timer.setVisible(!!tm);
+      if (tm) h.timer.setText(tm.text).setColor(tm.warn ? RED : '#ffffff');
       h.retreat.bg.setAlpha(R.over ? 0.4 : 1);
       const ll = EL.RaidHud.liveLine(scene);
       h.loot.setVisible(!!ll).setText(ll);
@@ -1026,6 +1047,7 @@ window.EL = window.EL || {};
       starRow(scene, flags, EL.W / 2, 290, 60, ui, D + 8);
       const why = ['Core destroyed', '75% of the base destroyed', 'All resources stolen'];
       let sub = flags.map((f, i) => (f ? '\u2713 ' : '\u2717 ') + why[i]).join('\n');
+      if (R && R.timeUp) sub = 'Time\'s up\n' + sub;
       if (n >= 3) {
         const t = ui(scene.add.image(EL.W / 2 - 60, 356, scene.textures.exists('ui_trophy') ? 'ui_trophy' : 'spark').setDepth(D + 8));
         t.setScale(Math.min(1, 28 / Math.max(t.width, t.height, 1)));

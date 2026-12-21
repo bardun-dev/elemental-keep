@@ -395,6 +395,9 @@ EL.SUMMON = {
 
 // v50: Stars. A raid earns a star when at least this share of the enemy's counted base (not barriers/terrain) is destroyed.
 EL.STARS = { raidDestroyPct: 0.75 };
+// v55: time limits in ms of game time (0 = no limit). The raid clock starts at the first summon; warn = when the countdown turns red.
+// Chosen from simulation: dragging waves have 1-3 stragglers left by 180 s; 140 simulated raids all ended within 145 s.
+EL.TIME_LIMITS = { wave: 180000, raid: 180000, warn: 30000 };
 
 // ---- Raid bases (v11) -------------------------------------------------------
 // v2 layouts: dc/dr are offsets from the Core's top-left cell (converted from the old 20x13 grid, Core at c 8, r 4).
@@ -590,19 +593,19 @@ EL.WAVE_LIST = [
   { id: 'w3d', name: 'Mirage Tide', core: 3, needs: ['w3a', 'w3b'],
     minions: [['spring', 1], ['mirage', 2], ['golem', 1], ['sand', 2], ['grass', 6]], interval: 1100, hpScale: 1.0,   // eased twice after play-tests: was 2 spring, 3 mirage, 2 golem, hpScale 1.2 (bare base lost)
     reward: { matter: 220, score: 380 } },   // MODERATE: evasive Djinn and tanky Naiads head for the Core
-  // v35: Core 4 waves (4 towers, 2 Lodges, up to 6 Conduits, 4800-hp Core). Two moderate, two hard. No bosses exist.
-  { id: 'w4a', name: 'Stone Procession', core: 4, needs: ['w3c'],
-    minions: [['golem', 3], ['sand', 3], ['spring', 3], ['mirage', 2], ['grass', 8]], interval: 1000, hpScale: 1.15,
-    reward: { matter: 300, score: 520 } },   // MODERATE (~2400 hp, 19 raiders): sim: full base wins 91-97%, bare base wins 7%/57% or loses; Lodges needed
-  { id: 'w4b', name: 'Phantom Gale', core: 4, needs: ['w3d'],
-    minions: [['steam', 6], ['mirage', 4], ['wisp', 4], ['imp', 4], ['shade', 3]], interval: 900, hpScale: 1.3,
-    reward: { matter: 340, score: 580 } },   // MODERATE (~1700 hp, 21 raiders): fast flyers and evasive Djinn; needs air-capable towers plus Lodge blockers
-  { id: 'w4c', name: 'Titan Column', core: 4, needs: ['w4a', 'w4b'],
-    minions: [['golem', 2], ['sand', 3], ['spring', 2], ['mirage', 3], ['shade', 2], ['steam', 3], ['imp', 3], ['grass', 4]], interval: 1000, hpScale: 1.0,
-    reward: { matter: 420, score: 760 } },   // HARD (~2100 hp, 20 raiders): halved after sim (full base was destroyed); every raider type, needs towers + Lodges
-  { id: 'w4d', name: 'Elemental Onslaught', core: 4, needs: ['w4a', 'w4b'],
-    minions: [['golem', 3], ['spring', 3], ['sand', 3], ['mirage', 3], ['steam', 3], ['shade', 3], ['imp', 2]], interval: 900, hpScale: 0.9,
-    reward: { matter: 480, score: 900 } }    // HARD (~2200 hp, 20 raiders): sim: full base wins 59-86% with 3-6 wrecks, bare base loses; harder than w4c (full 93-94%)
+  // v54: raiders are now the level 4 Core minions (Field Mice, Pebble Swarm, Steam Naiad, Fire Ghost, Hot Air Balloon). Wave counts are single minions, not groups. No Grasshoppers: a lone one drags the wave out.
+  { id: 'w4a', name: 'Creeping Rubble', core: 4, needs: ['w3c'],
+    minions: [['pebbles', 12], ['mice', 12], ['golem', 3], ['sand', 3]], interval: 900, hpScale: 1.5,
+    reward: { matter: 300, score: 520 } },    // MODERATE (win = Core survives; "small" = 4 sensible towers + 2 L1 Lodges, no tiles; "full" = sensible towers, L2 Lodges and tiles; "random full" = random towers/tiles/placement): small 38/40, full 39/40, random full 27/40; bare Core and Lodges without towers 0/10
+  { id: 'w4b', name: 'Ghostlight Drift', core: 4, needs: ['w3d'],
+    minions: [['fireghost', 4], ['balloon', 3], ['mirage', 3], ['steam', 3], ['steamnaiad', 3]], interval: 1000, hpScale: 1.2,
+    reward: { matter: 340, score: 580 } },    // MODERATE: small 37/40, full 39/40, random full 27/40; bare / no towers 0/10
+  { id: 'w4c', name: 'Boiling Siege', core: 4, needs: ['w4a', 'w4b'],
+    minions: [['balloon', 3], ['pebbles', 12], ['steamnaiad', 4], ['fireghost', 4], ['golem', 3]], interval: 800, hpScale: 1.15,
+    reward: { matter: 420, score: 760 } },    // HARD: full 39/40, random full 24/40, small 34/40, small without Lodges 24/40
+  { id: 'w4d', name: 'Grand Convergence', core: 4, needs: ['w4a', 'w4b'],
+    minions: [['balloon', 3], ['steamnaiad', 3], ['pebbles', 8], ['mice', 9], ['fireghost', 4], ['golem', 2], ['shade', 3], ['mirage', 2]], interval: 700, hpScale: 1.02,
+    reward: { matter: 480, score: 900 } }    // HARD: full 38/40, random full 27/40, small 33/40, small without Lodges 29/40
 ];
 
 // ---- Waves (LEGACY: replaced by EL.WAVE_LIST in v9; kept so nothing that reads it breaks) ----

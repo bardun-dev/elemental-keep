@@ -39,7 +39,8 @@ EL.RaidScene = class extends Phaser.Scene {
       wavesDone: {}, waveId: null, army: army,
       pick: null, selected: null, cursor: { c: 0, r: Math.floor(EL.ROWS / 2) }, core: null, over: false,
       raid: { energy, maxEnergy: energy, army: types, pick: 0, target: this.target, over: false,
-              lodgeLevel: lv }
+              lodgeLevel: lv,
+              timeLeft: (EL.TIME_LIMITS && EL.TIME_LIMITS.raid) || 0, started: false, timeUp: false }   // v55
     };
     this.paused = false;
 
@@ -175,18 +176,31 @@ EL.RaidScene = class extends Phaser.Scene {
     const s = this.state;
     if (!s.raid.over && !this.paused) {
       const dt = Math.min(delta, 50);
+      this.tickTime(dt);
       EL.Summoner.update(this, dt);
       EL.Minions.update(this, dt);
       EL.Towers.update(this, dt);
       EL.Combat.update(this, dt);
       EL.Structures.update(this, dt);
-      if (!s.raid.over && (this.isDefeated() || (EL.Stars && EL.Stars.raidCleared(this)))) this.finish();
+      if (!s.raid.over && (s.raid.timeUp || this.isDefeated() || (EL.Stars && EL.Stars.raidCleared(this)))) this.finish();
       this.fx.clear();
       EL.Combat.drawFx(this, dt);
       this.drawBars();
       this.drawCursor();
     }
     EL.RaidHud.update(this);
+  }
+
+  // v55: the clock starts at the first summon; at 0 the raid ends with the stars earned so far.
+  tickTime(dt) {
+    const raid = this.state.raid, limit = (EL.TIME_LIMITS && EL.TIME_LIMITS.raid) || 0;
+    if (!(limit > 0) || raid.over) return;
+    if (!raid.started) {
+      if (!this.state.minions.length && raid.energy >= raid.maxEnergy) return;
+      raid.started = true;
+    }
+    raid.timeLeft = Math.max(0, raid.timeLeft - dt);
+    if (raid.timeLeft <= 0) raid.timeUp = true;
   }
 
   // Defeat: nobody left fighting and not enough energy to summon anything.

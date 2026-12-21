@@ -86,12 +86,15 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
 - **Stars and Trophies.** Every raid and wave gives up to 3 stars; 1 or more is a victory. Only buildings count for the base (Core, towers,
   Cisterns, Conduits, Generators, Lodges, Library), not barriers or element tiles.
   - **Attacking:** 1 star for destroying the Core, 1 for destroying 75% of the base, 1 for stealing all its Matter. The raid goes on after the Core
-    falls; it ends when you retreat, run out of energy and minions, or the whole base is gone.
+    falls; it ends when you retreat, run out of time, run out of energy and minions, or the whole base is gone.
   - **Defending:** 1 star if the Core survives, 1 if any building survives, 1 if nothing was stolen and all Cisterns and the Core survive.
     Your Core can be wrecked like other buildings and repairs between waves; the game is over only when a wave gives 0 stars.
   - **Rewards** are split in thirds: each star earned for the first time on a wave or base pays its third; replays pay only for new stars.
   - **Trophy:** a wave or base with all 3 stars (shown in the top bar; the most in one game is kept as a record).
   - Only Air-family Cores (Air, Mirage, Shimmerpool) can summon thieves, so only they can earn the stealing star in raids.
+- **Time limit:** a wave or raid lasts at most 3 minutes (countdown in the top bar, red for the last 30 s; pausing stops it). When a wave's time
+  is up the remaining raiders retreat and drop any stolen Matter they still carry; when a raid's time is up it ends. Either way you get the stars for how
+  things stand. A raid's clock starts with your first summon.
 - **Waves** are a list unlocked by Core level and by the waves you've cleared. Pick one with N (or the
   Next button) and call it with Space. The reward is paid in thirds per new star (see Stars).
 
@@ -104,10 +107,10 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
 | Steam Vents (easy) | Core level 3, Ember Quarry | 3 imps, 3 Steam Phantoms, 1 Sand Golem | 150 Matter |
 | Dune March (moderate) | Core level 3, Meadow Swarm and Steam Vents | 3 Sand Golems, 4 Steam Phantoms, 3 imps, 6 Grasshoppers | 190 Matter |
 | Mirage Tide (moderate) | Core level 3, Meadow Swarm and Steam Vents | 1 Spring Naiad, 2 Mirage Djinn, 1 golem, 2 Sand Golems, 6 Grasshoppers | 220 Matter |
-| Stone Procession (moderate) | Core level 4, Dune March | 3 golems, 3 Sand Golems, 3 Spring Naiads, 2 Mirage Djinn, 8 Grasshoppers | 300 Matter |
-| Phantom Gale (moderate) | Core level 4, Mirage Tide | 6 Steam Phantoms, 4 Mirage Djinn, 4 wisps, 4 imps, 3 Aether Shades | 340 Matter |
-| Titan Column (hard) | Core level 4, Stone Procession and Phantom Gale | 20 of every kind: golems, Sand Golems, Naiads, Djinn, Shades, Phantoms, imps, Grasshoppers | 420 Matter |
-| Elemental Onslaught (hard) | Core level 4, Stone Procession and Phantom Gale | 20 heavy hitters: golems, Naiads, Sand Golems, Djinn, Phantoms, Shades, imps | 480 Matter |
+| Creeping Rubble (moderate) | Core level 4, Dune March | 12 pebbles, 12 Field Mice, 3 golems, 3 Sand Golems | 300 Matter |
+| Ghostlight Drift (moderate) | Core level 4, Mirage Tide | 4 Fire Ghosts, 3 Hot Air Balloons, 3 Mirage Djinn, 3 Steam Phantoms, 3 Steam Naiads | 340 Matter |
+| Boiling Siege (hard) | Core level 4, Creeping Rubble and Ghostlight Drift | 3 Hot Air Balloons, 12 pebbles, 4 Steam Naiads, 4 Fire Ghosts, 3 golems | 420 Matter |
+| Grand Convergence (hard) | Core level 4, Creeping Rubble and Ghostlight Drift | 3 Hot Air Balloons, 3 Steam Naiads, 8 pebbles, 9 Field Mice, 4 Fire Ghosts, 2 golems, 3 Aether Shades, 2 Mirage Djinn | 480 Matter |
 - **Combining:** infuse an already-infused Mage Tower with a second element to turn it into the compound
   of that recipe. It keeps its level.
   The same works on map tiles: drop Water on a Fire Patch for a Steam Cloud, Fire on an Earth Block for a Sandstone Block.
