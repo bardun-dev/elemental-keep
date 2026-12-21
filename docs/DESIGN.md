@@ -747,6 +747,11 @@ All tile-only (`tower: null`), all unlock 0.
   (balance-designer). Added to the defence energy (home) **and** to the raid attack energy (lead, RaidScene).
 - Lodge screen shows the bonus ("Energy 100 + 6 from Grass/Wheat").
 
+## v50b: Geyser moved to Hot Spring + Aether (user's choice, 2026-12-21)
+- Geyser (Hot Spring + Air) and Will-o'-the-wisp (Shimmerpool + Fire) had the same Tier 1 sum (Water, Fire, Air, Aether). The user chose to move
+  Geyser: **Hot Spring + Aether** (Water, Fire, Aether, Aether), alternate **Spiritual Gateway + Fire**. Hot Spring + Air is now free; Will-o'-the-wisp
+  keeps Shimmerpool + Fire and its alternate Gas + Aether. Every tier 4 recipe now has its own Tier 1 sum.
+
 ## v50: Stars and Trophies, Flame beam, weaker Shimmerpool (user's requests, 2026-12-21)
 **Counted base** = the side's buildings (`structures` whose kind is not `'block'`; Core included). Barriers (block tiles) and terrain tiles are
 never counted. Raid: % destroyed = dead / count at raid start. Home: % kept = not wrecked / count at wave start.

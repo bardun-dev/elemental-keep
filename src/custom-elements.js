@@ -2644,9 +2644,9 @@ EL.CUSTOM_ELEMENTS = [
     "color": "#bfe6ff",
     "recipe": [
       "hotspring",
-      "air"
+      "aether"
     ],
-    "alt": [],
+    "alt": [["gateway","fire"]],
     "power": 10,
     "unlock": 0,
     "desc": "A trap that erupts once per wave when a foe steps on it",
