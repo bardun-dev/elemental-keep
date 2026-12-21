@@ -248,7 +248,7 @@ EL.CUSTOM_ELEMENTS = [
     "alt": [],
     "power": 45,
     "unlock": 0,
-    "desc": "Rapid flickers that scorch, even flyers",
+    "desc": "A searing flame beam that sets walkers ablaze (not flyers)",
     "strongVs": [
       "air"
     ],
@@ -256,11 +256,12 @@ EL.CUSTOM_ELEMENTS = [
       "water"
     ],
     "tower": {
+      "beam": 20,
       "damage": 8,
-      "range": 170,
+      "range": 150,
       "rate": 450,
       "projSpeed": 480,
-      "airBonus": 1.5,
+      "airBonus": 1,
       "splash": 0,
       "slow": 0,
       "slowTime": 200,
@@ -1865,7 +1866,7 @@ EL.CUSTOM_ELEMENTS = [
       "dpsMult": {},
       "slow": 0,
       "slowMult": {},
-      "hp": 300,
+      "hp": 120,
       "resist": {},
       "passBy": [],
       "push": 0,

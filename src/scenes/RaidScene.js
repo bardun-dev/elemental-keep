@@ -51,6 +51,7 @@ EL.RaidScene = class extends Phaser.Scene {
 
     EL.BaseCode.build(this, this.target.layout);
     this.state.core = this.state.structures.find(b => b.kind === 'core') || this.state.core;
+    if (EL.Stars) EL.Stars.raidStart(this);   // v50: base size and stock for the stars
 
     // Deploy zone overlay: every cell the Summoner may deploy on (only the zone's box is scanned).
     const probe = this.pickType() || 'slime';
@@ -135,26 +136,29 @@ EL.RaidScene = class extends Phaser.Scene {
     if (this.paused) this.tweens.pauseAll(); else this.tweens.resumeAll();
   }
 
-  // Called by EL.Structures when the enemy Core falls.
-  onEnemyCoreDestroyed() { this.finish(true); }
-  // Defensive: if any module still calls endGame in a raid, treat it as the enemy Core falling.
-  endGame() { this.finish(true); }
+  // Called by EL.Structures when the enemy Core falls. v50: the raid goes on (more stars to earn).
+  onEnemyCoreDestroyed() { this.say('Core destroyed! ★'); }
+  // Defensive: if any module still calls endGame in a raid, it changes nothing (the Core star is read from the Core).
+  endGame() { }
 
   // v37: R / the Retreat button asks first; a second press while the message shows (v46) retreats.
   retreat() {
     if (this.state.raid.over) return;
     const now = this.time.now, ask = 'Press R (or Retreat) again to retreat';
-    if (this.retreatAsk && now - this.retreatAsk < EL.messageTime(ask)) { this.retreatAsk = 0; this.finish(false); return; }
+    if (this.retreatAsk && now - this.retreatAsk < EL.messageTime(ask)) { this.retreatAsk = 0; this.finish(); return; }
     this.retreatAsk = now;
     this.say(ask);
   }
 
-  finish(won) {
+  // v50: the result is the stars earned (1+ = victory), whatever ended the raid (retreat, defeat or a cleared base).
+  finish() {
     const raid = this.state.raid;
     if (raid.over) return;
-    raid.over = true; raid.won = won;
+    const st = EL.Stars ? EL.Stars.raidStars(this) : { stars: [!!(this.state.core && this.state.core.dead), false, false] };
+    raid.stars = st.stars;
+    raid.over = true; raid.won = st.stars.some(Boolean);
     this.state.over = true;
-    EL.RaidHud.result(this, won);
+    EL.RaidHud.result(this, raid.won);
   }
 
   leave() {
@@ -164,7 +168,7 @@ EL.RaidScene = class extends Phaser.Scene {
     const loot = Math.max(0, Math.floor(this.state.raid.loot || 0));   // v49: Matter your thieves escaped with
     const home = this.home;
     this.scene.stop();
-    home.endRaid({ won, target: this.target, loot });
+    home.endRaid({ won, target: this.target, loot, stars: (this.state.raid.stars || []).slice() });
   }
 
   update(time, delta) {
@@ -176,7 +180,7 @@ EL.RaidScene = class extends Phaser.Scene {
       EL.Towers.update(this, dt);
       EL.Combat.update(this, dt);
       EL.Structures.update(this, dt);
-      if (!s.raid.over && this.isDefeated()) this.finish(false);
+      if (!s.raid.over && (this.isDefeated() || (EL.Stars && EL.Stars.raidCleared(this)))) this.finish();
       this.fx.clear();
       EL.Combat.drawFx(this, dt);
       this.drawBars();

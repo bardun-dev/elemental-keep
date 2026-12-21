@@ -73,6 +73,9 @@ window.EL = window.EL || {};
       h.wave = scene.add.text(486, 16, '', style(15)).setDepth(D);
       h.score = scene.add.text(580, 16, '', style(15)).setDepth(D);
       h.coreBar = scene.add.graphics().setDepth(D);
+      h.trophyIcon = scene.add.image(324, 40, scene.textures.exists('ui_trophy') ? 'ui_trophy' : 'spark').setDepth(D).setVisible(false);
+      h.trophyIcon.setScale(Math.min(1, 14 / Math.max(h.trophyIcon.width, h.trophyIcon.height, 1)));
+      h.trophyTxt = scene.add.text(335, 33, '', style(11, GOLD, true)).setDepth(D).setVisible(false);
 
       h.score.setX(558);
       h.menuBtn = button(scene, 704, 24, 'btnSmall', 'Menu [M]', 12, () => scene.scene.start('Title'));
@@ -183,7 +186,26 @@ window.EL = window.EL || {};
       }
       const done = (s.wavesDone && s.wavesDone[def.id]) > 0;
       const rw = def.reward && def.reward.matter;
-      return { name: def.name, sub: done ? 'Replay: no reward' : 'Reward: ' + (rw || 0) + ' Matter', ok: true };
+      const best = (s.waveStars && s.waveStars[def.id]) || 0;
+      const sub = best >= 3 ? 'Trophy ' + starStr(3) : best > 0 ? 'Best ' + starStr(best) + ' (more stars pay)' : 'Reward: ' + (rw || 0) + ' Matter';
+      return { name: def.name, sub, ok: true };
+    },
+
+    // small stars panel when a wave ends: stars = [bool,bool,bool] or a count
+    waveResult(scene, stars, text) {
+      const h = scene.hud; if (!h) return;
+      const n = Array.isArray(stars) ? stars.filter(Boolean).length : (stars | 0);
+      const flags = Array.isArray(stars) ? stars : [0, 1, 2].map(i => i < n);
+      if (h.waveRes) { h.waveRes.forEach(o => { scene.tweens.killTweensOf(o); o.destroy(); }); }
+      const objs = h.waveRes = [];
+      const ui = o => { if (scene.ui) scene.ui(o); objs.push(o); return o; };
+      const cx = EL.W / 2, y0 = 150;
+      const g = ui(scene.add.graphics().setDepth(D + 5));
+      g.fillStyle(0x12152a, 0.92); g.fillRoundedRect(cx - 170, y0, 340, n >= 3 ? 112 : 96, 10);
+      starRow(scene, flags, cx, y0 + 30, 36, ui, D + 6);
+      ui(scene.add.text(cx, y0 + 62, (text || (n > 0 ? 'Wave won' : 'Wave lost')) + (n >= 3 ? '  Trophy!' : ''), style(15, n > 0 ? GOLD : RED, true)).setOrigin(0.5).setDepth(D + 6));
+      if (n >= 3) { const t = ui(scene.add.image(cx, y0 + 92, scene.textures.exists('ui_trophy') ? 'ui_trophy' : 'spark').setDepth(D + 6)); t.setScale(Math.min(1, 24 / Math.max(t.width, t.height, 1))); }
+      scene.tweens.add({ targets: objs, alpha: 0, delay: 4000, duration: 700, onComplete: () => { objs.forEach(o => o.destroy()); if (h.waveRes === objs) h.waveRes = null; } });
     },
 
     banner(scene, msg) {
@@ -216,6 +238,8 @@ window.EL = window.EL || {};
       h.coreLv.setText('Core Lv ' + S.coreLevel(scene));
       h.wave.setText('Waves ' + (s.cleared || 0) + '/' + (EL.WAVE_LIST ? EL.WAVE_LIST.length : '?'));
       h.score.setText('Score ' + s.score).setX(h.wave.x + h.wave.width + 16);
+      const tr = s.trophies || 0;
+      h.trophyIcon.setVisible(tr > 0); h.trophyTxt.setVisible(tr > 0).setText('x' + tr);
       const na = (s.allies || []).filter(a => a && !a.dead && (a.hp == null || a.hp > 0)).length;
       h.allies.setText(na > 0 ? 'Allies: ' + na : '');
 
@@ -881,9 +905,26 @@ window.EL = window.EL || {};
   };
 
   // ------------------------------------------------------------------ raid HUD
+  function starStr(n) { return '\u2605'.repeat(Math.max(0, Math.min(3, n | 0))) + '\u2606'.repeat(3 - Math.max(0, Math.min(3, n | 0))); }
+  // row of 3 stars (images, or text fallback) centred on cx; ui wraps each object
+  function starRow(scene, flags, cx, y, gap, ui, depth) {
+    const have = scene.textures.exists('ui_star') && scene.textures.exists('ui_star_empty');
+    for (let i = 0; i < 3; i++) {
+      const x = cx + (i - 1) * gap, on = !!flags[i];
+      const o = have ? scene.add.image(x, y, on ? 'ui_star' : 'ui_star_empty') : scene.add.text(x, y, on ? '\u2605' : '\u2606', style(32, on ? GOLD : GREY, true)).setOrigin(0.5);
+      ui(o.setDepth(depth));
+    }
+  }
   const unitCost = t => (EL.Summoner && EL.Summoner.armyCost ? EL.Summoner.armyCost(t) : (EL.SUMMON && EL.SUMMON.cost && EL.SUMMON.cost[t]) || 0);
 
   EL.RaidHud = {
+    liveLine(scene) {
+      const R = scene.state.raid;
+      const st = EL.Stars && EL.Stars.raidStars ? EL.Stars.raidStars(scene) : null;
+      if (!st) { const lt = Math.floor((R && R.loot) || 0); return lt > 0 ? 'Stolen: ' + lt + ' Matter' : ''; }
+      return 'Core ' + (st.core ? '\u2713' : '\u2717') + ' \u00b7 ' + Math.floor((st.pct || 0) * 100) + '% destroyed \u00b7 Stolen ' + Math.floor(st.loot || 0) + ' / ' + Math.floor(st.stock || 0);
+    },
+
     create(scene) {
       const h = scene.hud = {};
       const s = scene.state, R = s.raid;
@@ -936,9 +977,8 @@ window.EL = window.EL || {};
       if (e > 0) h.eBar.fillRoundedRect(490, 17, 130 * Math.min(1, e / mx), 16, 5);
       h.eTxt.setText('Energy ' + e + '/' + Math.floor(mx));
       h.retreat.bg.setAlpha(R.over ? 0.4 : 1);
-      const lt = Math.floor(R.loot || 0);
-      h.loot.setVisible(lt > 0);
-      if (lt > 0) h.loot.setText('Stolen: ' + lt + ' Matter');
+      const ll = EL.RaidHud.liveLine(scene);
+      h.loot.setVisible(!!ll).setText(ll);
       for (const u of h.units) {
         const cost = unitCost(u.type), ok = R.energy >= cost, sel = R.pick === u.i;
         u.bg.setTexture(sel ? 'btnSel' : 'btn').setDisplaySize(112, 52);
@@ -954,15 +994,26 @@ window.EL = window.EL || {};
       const ui = o => (scene.ui ? scene.ui(o) : o);
       const o = ui(scene.add.graphics().setDepth(D + 7));
       o.fillStyle(0x000000, 0.6); o.fillRect(0, 0, EL.W, EL.H);
-      ui(scene.add.text(EL.W / 2, 290, won ? 'VICTORY' : 'RAID FAILED', style(64, won ? GOLD : RED, true)).setOrigin(0.5).setDepth(D + 8));
       const R = scene.state.raid, tg = R && R.target;
-      let sub = won ? 'The enemy Core has fallen.' : 'Your summoned minions could not finish the job.';
-      if (won && tg && tg.reward) sub += '\nReward: ' + (tg.reward.power || 0) + ' Power, ' + (tg.reward.matter || 0) + ' Matter (first win only)';
+      const flags = (R && Array.isArray(R.stars) && R.stars.length === 3) ? R.stars.map(Boolean) : [false, false, false];
+      const n = flags.filter(Boolean).length;
+      if (n > 0) won = true; else if (R && Array.isArray(R.stars)) won = false;
+      ui(scene.add.text(EL.W / 2, 220, won ? 'VICTORY' : 'DEFEAT', style(64, won ? GOLD : RED, true)).setOrigin(0.5).setDepth(D + 8));
+      starRow(scene, flags, EL.W / 2, 290, 60, ui, D + 8);
+      const why = ['Core destroyed', '75% of the base destroyed', 'All resources stolen'];
+      let sub = flags.map((f, i) => (f ? '\u2713 ' : '\u2717 ') + why[i]).join('\n');
+      if (n >= 3) {
+        const t = ui(scene.add.image(EL.W / 2 - 60, 356, scene.textures.exists('ui_trophy') ? 'ui_trophy' : 'spark').setDepth(D + 8));
+        t.setScale(Math.min(1, 28 / Math.max(t.width, t.height, 1)));
+        ui(scene.add.text(EL.W / 2 - 40, 356, 'Trophy!', style(24, GOLD, true)).setOrigin(0, 0.5).setDepth(D + 8));
+      }
+      if (R && R.reward && R.reward.text) sub += '\n' + R.reward.text;
+      else if (won && tg && tg.reward) sub += '\nRewards are paid per new star';
       if (R && R.loot > 0) sub += '\nYour thieves stole ' + Math.floor(R.loot) + ' Matter';
-      ui(scene.add.text(EL.W / 2, 370, sub, style(20, '#e8ecff')).setOrigin(0.5).setAlign('center').setDepth(D + 8));
+      ui(scene.add.text(EL.W / 2, 410, sub, style(18, '#e8ecff')).setOrigin(0.5, 0).setAlign('center').setDepth(D + 8));
       let left = false;
       const leave = () => { if (left) return; left = true; if (scene.leave) scene.leave(); };
-      const btn = button(scene, EL.W / 2, 460, 'btnWave', 'Back to your base [Enter]', 20, leave);
+      const btn = button(scene, EL.W / 2, 640, 'btnWave', 'Back to your base [Enter]', 20, leave);
       ui(btn.bg); ui(btn.txt);
       btn.bg.setDisplaySize(340, 56).setDepth(D + 8); btn.txt.setDepth(D + 9);
       scene.time.delayedCall(500, () => {

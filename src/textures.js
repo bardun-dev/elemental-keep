@@ -686,6 +686,37 @@ window.EL = window.EL || {};
     make(scene, 'enemy_fireghost', 34, 40, drawFireGhost);
     make(scene, 'fx_fireghost', 16, 16, drawFxFireGhost);
     make(scene, 'fx_hypno', 16, 16, drawFxHypno);
+    // v50 UI: star rating and trophy
+    const starPts = (cx, cy, ro, ri) => {
+      const p = [];
+      for (let i = 0; i < 10; i++) {
+        const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? ri : ro;
+        p.push({ x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r });
+      }
+      return p;
+    };
+    make(scene, 'ui_star', 28, 28, g => {
+      const p = starPts(14, 15, 12.5, 5.5);
+      g.fillStyle(0xf5c518, 1); g.fillPoints(p, true);
+      g.fillStyle(0xfff0a0, 0.85); g.fillPoints(starPts(14, 14, 7, 3), true);
+      g.lineStyle(2, 0x6b4a00, 1); g.strokePoints(p, true);
+    });
+    make(scene, 'ui_star_empty', 28, 28, g => {
+      const p = starPts(14, 15, 12.5, 5.5);
+      g.fillStyle(0x2a2d38, 0.55); g.fillPoints(p, true);
+      g.lineStyle(2, 0x555a6a, 0.9); g.strokePoints(p, true);
+    });
+    make(scene, 'ui_trophy', 24, 24, g => {
+      g.lineStyle(2, 0xc99a10, 1);
+      g.strokeCircle(5, 8, 3.5); g.strokeCircle(19, 8, 3.5);
+      g.fillStyle(0xf5c518, 1);
+      g.fillRoundedRect(6, 2, 12, 11, { tl: 1, tr: 1, bl: 6, br: 6 });
+      g.fillRect(10, 13, 4, 4);
+      g.fillStyle(0xc99a10, 1); g.fillRoundedRect(6, 18, 12, 4, 1);
+      g.fillRect(9, 16, 6, 3);
+      g.fillStyle(0xfff0a0, 0.8); g.fillRect(8, 4, 2, 6);
+      g.lineStyle(1, 0x6b4a00, 1); g.strokeRoundedRect(6, 2, 12, 11, 2);
+    });
     // fx_gas: soft murky poison cloud, ring of puffs with a thinner centre so minions stay visible
     make(scene, 'fx_gas', 128, 128, g => {
       g.fillStyle(0x8ab03a, 0.1); g.fillCircle(64, 64, 62);

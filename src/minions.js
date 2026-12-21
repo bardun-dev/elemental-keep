@@ -850,9 +850,8 @@ EL.Minions = {
             if (e.def.steal > 0 && scene.isRaid && !(e.carry > 0) && (t.kind === 'cistern' || (t.kind === 'core' && !s.structures.some(b => this.up(b) && b.kind === 'cistern')))) {
               if (t.stock === undefined) {
                 const S = EL.SUMMON || {};
-                const won = !!(scene.target && scene.target.id !== undefined && scene.home && scene.home.state && scene.home.state.raidsWon && scene.home.state.raidsWon[scene.target.id]);
                 const cs = S.raidCisternStock || [80, 160];
-                t.stock = won ? 0 : (t.kind === 'cistern' ? (cs[Math.min(cs.length, Math.max(1, t.level || 1)) - 1] || 0) : (S.raidCoreStock !== undefined ? S.raidCoreStock : 60));
+                t.stock = (t.kind === 'cistern' ? (cs[Math.min(cs.length, Math.max(1, t.level || 1)) - 1] || 0) : (S.raidCoreStock !== undefined ? S.raidCoreStock : 60));
               }
               const take = Math.floor(Math.min(e.def.steal, t.stock));
               if (take > 0) { t.stock -= take; e.carry = take; e.target = null; }
@@ -975,7 +974,10 @@ EL.Minions = {
     if (scene.isRaid && scene.state.raid) {
       scene.state.raid.loot = (scene.state.raid.loot || 0) + e.carry;
       if (EL.Combat && EL.Combat.floatText) EL.Combat.floatText(scene, e.x, e.y - 12, '+' + e.carry + ' Matter', '#7fe08a');
-    } else if (EL.Combat && EL.Combat.floatText) EL.Combat.floatText(scene, e.x, e.y - 12, '-' + e.carry + ' Matter', '#ff8a8a');
+    } else {
+      scene.state.waveStolen = (scene.state.waveStolen || 0) + e.carry;
+      if (EL.Combat && EL.Combat.floatText) EL.Combat.floatText(scene, e.x, e.y - 12, '-' + e.carry + ' Matter', '#ff8a8a');
+    }
     e.carry = 0;
     this.cleanup(e);
   },

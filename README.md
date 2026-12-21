@@ -69,14 +69,23 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
     next to itself with its own energy; raids add both Lodges' energy in full (200 with two). Summon minions in the violet zone at the map edge; destroy the
     enemy Core to win. Computer bases unlock like waves, by Core level and by the bases you've beaten:
     Sprout Hamlet (Core 2), then Cinder Farmstead and Brook Watch (Core 3, after Sprout Hamlet; each also has a Cistern and a Generator). All three are
-    easy, and each pays a Matter reward on the first win. Locked bases show what they need in the Lodge. You can also export your own base as a code and import a friend's code to raid it (no reward).
+    easy, and each pays a Matter reward (135, 210, 225), in thirds per star. Locked bases show what they need in the Lodge. You can also export your own base as a code and import a friend's code to raid it (no reward).
     **Thieves** (Gust Wisp, Fire Ghost) rob the raided base: they fly to its Cisterns (80 Matter each, 160 at level 2; the Core's 60 if no Cistern is up),
     take 40 and fly back to the map edge. Matter they escape with is yours even if the raid is lost; a thief shot down drops it. Each base can only be
-    robbed of its stock once per game (across all raids), and a base you have already won has nothing left to steal.
+    robbed of its stock once per game (across all raids); in every raid the base starts full, so the stealing star can always be earned.
+- **Stars and Trophies.** Every raid and wave gives up to 3 stars; 1 or more is a victory. Only buildings count for the base (Core, towers,
+  Cisterns, Conduits, Generators, Lodges, Library), not barriers or element tiles.
+  - **Attacking:** 1 star for destroying the Core, 1 for destroying 75% of the base, 1 for stealing all its Matter. The raid goes on after the Core
+    falls; it ends when you retreat, run out of energy and minions, or the whole base is gone.
+  - **Defending:** 1 star if the Core survives, 1 if any building survives, 1 if nothing was stolen and all Cisterns and the Core survive.
+    Your Core can be wrecked like other buildings and repairs between waves; the game is over only when a wave gives 0 stars.
+  - **Rewards** are split in thirds: each star earned for the first time on a wave or base pays its third; replays pay only for new stars.
+  - **Trophy:** a wave or base with all 3 stars (shown in the top bar; the most in one game is kept as a record).
+  - Only Air-family Cores (Air, Mirage, Shimmerpool) can summon thieves, so only they can earn the stealing star in raids.
 - **Waves** are a list unlocked by Core level and by the waves you've cleared. Pick one with N (or the
-  Next button) and call it with Space. The first clear pays its reward; replays pay none.
+  Next button) and call it with Space. The reward is paid in thirds per new star (see Stars).
 
-| Wave | Needs | Minions | First-clear reward |
+| Wave | Needs | Minions | Reward (3 stars) |
 |---|---|---|---|
 | First Stirrings | Core level 1 | 3 Tide Slimes | 60 Matter |
 | Tide and Gale | Core level 2, First Stirrings | 4 slimes, 3 wisps | 90 Matter |
@@ -110,7 +119,7 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
 | Sand + Fire | Glass | Like Clay with lighter hits and deeper cuts: 5 damage, bleed 5 HP/s per stack up to 5, 3 s | Glass Shards: each second on it adds a bleed stack (4 HP/s, up to 3), no slow |
 | Air + Water | Splash | Small splash that slows; nudges the target it hits | Splash Puddle: slows and pushes away (ground only) |
 | Water + Earth | Mud | Splash with a strong slow (ground only) | Mud Pit: heavy slow |
-| Air + Fire | Flame | Rapid fire that burns | — |
+| Air + Fire | Flame | A flame beam (20 HP/s, range 150) that sets walkers ablaze; can't hit flyers | — |
 | Air + Earth | Dust | — | Dust Cloud: slows (flyers too) and **blinds** walkers for 1.5 s |
 | Fire + Aether | Sunbeam | Long-range laser: locks onto one minion and burns it for 30 damage per second | Sunspot: burns, flyers too |
 | Fire + Earth | Sand | **Sand Mage Tower**: a sandstorm around it (range 95) does 3 damage per second to every minion inside, flyers too, and blinds them for 1 s; no shots. Add Earth for Gravel or Fire for Glass | Sandstone Block: a tough block |
@@ -119,7 +128,7 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
 | Air + Aether | Mirage | Mirage Mage Tower: unfinished, does not attack; add Air to make Vertigo | Mirage Field: blinds walkers for 2.5 s, no damage |
 | Mirage + Aether | Illusion | — | Illusion Pool: in home defence only, summons 2 Shade Illusions next to itself each wave (20 energy, no Lodge needed; at most 2 pools work). A Shade Illusion is a see-through Aether Shade: 40 HP, 6 damage, costs 10 |
 | Mirage + Air | Vertigo | Vertigo Mage Tower: fast weak shots (5 damage, 0.45 s, range 170, hits flyers); each hit has a 20% chance to turn the minion around toward its spawn for 1.5 s | Vertigo Field: turns each walker around once for 2 s |
-| Mirage + Water, or Water Spring + Air | Shimmerpool | Unfinished tower (does not attack; add Fire or Aether) | Shimmerpool (block, 300 HP): a decoy; walkers within 2 cells attack it instead of their target |
+| Mirage + Water, or Water Spring + Air | Shimmerpool | Unfinished tower (does not attack; add Fire or Aether) | Shimmerpool (block, 120 HP): a decoy; walkers within 2 cells attack it instead of their target |
 | Grass + Air (or Dust + Aether, or Mirage + Earth) | Pollen | — | Like Dust, but reaches 1 cell around the tile (3x3) |
 | Grass + Water (or Water Spring + Earth, or Mud + Aether) | Moss | **Moss Mage Tower** (Spore shots): 5 damage every 0.7 s, range 160, ground only; each hit slows the minion 30% for 1.5 s and makes it take 20% more damage from everything for 2.5 s. Build it as Water → Earth (Mud) → Aether | Tiles using Water or Grass within 2 cells cost 30% less |
 | Grass + Fire (or Sand + Aether, or Sunbeam + Earth) | Cactus | Cactus Mage Tower: thorns (8 damage, 0.8 s, range 140, ground only); each hit adds a bleed stack (3 HP/s per stack, up to 4, 3.2 s) | Barrier (150 HP); minions that hit it take 8 damage |

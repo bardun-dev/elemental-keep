@@ -450,7 +450,7 @@ EL.Structures = {
     if (!(amount > 0)) return;
     b.hp -= amount;
     if (b.hp <= 0) {
-      if (!scene.isRaid && b.kind !== 'core') this.wreck(scene, b); else this.destroy(scene, b);
+      if (!scene.isRaid) this.wreck(scene, b); else this.destroy(scene, b);
     }
   },
 

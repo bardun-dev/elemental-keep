@@ -17,7 +17,7 @@ EL.GameScene = class extends Phaser.Scene {
       spawnQueue: [], spawnTimer: 0, spawnInterval: 1000, hpScale: 1, wellTimer: 0, conduitTimer: 0,
       wavesDone: {}, waveId: (EL.WAVE_LIST && EL.WAVE_LIST[0] && EL.WAVE_LIST[0].id) || null,
       pick: null, selected: null, cursor: { c: 8, r: 5 }, core: null, over: false,
-      army: ((EL.SUMMON && EL.SUMMON.defaultArmy) || []).slice(), allies: [], raidsWon: {}, moving: null,   // v18: object being moved (V)
+      army: ((EL.SUMMON && EL.SUMMON.defaultArmy) || []).slice(), allies: [], raidsWon: {}, waveStars: {}, raidStars: {}, trophies: 0, moving: null,   // v18: object being moved (V)
       summoner: { energy: 0, timer: 0, idx: 0 }
     };
     this.isRaid = false;
@@ -268,14 +268,12 @@ EL.GameScene = class extends Phaser.Scene {
   endRaid(result) {
     const s = this.state, t = result.target;
     this.scene.wake();
-    let msg = result.won ? 'Raid won: ' + t.name : 'Raid failed: ' + t.name;
-    if (result.won && t.id && t.reward && !s.raidsWon[t.id]) {
-      // v14: Elemental Power is never a reward; raids pay Matter only.
-      // v16: the cap limits new Matter but never deletes Matter already held.
-      if (EL.Structures.gainMatter) EL.Structures.gainMatter(this, t.reward.matter || 0);
-      else { s.matter += t.reward.matter || 0; if (EL.Structures.matterCap) s.matter = Math.min(s.matter, EL.Structures.matterCap(this)); }
-      msg += '\n+' + (t.reward.matter || 0) + ' Matter';
-    } else if (result.won && t.id && s.raidsWon[t.id]) msg += '\n(already won: no reward)';
+    // v50: 1+ stars is a victory; the reward is paid in thirds for stars earned for the first time on this base.
+    let msg = (result.won ? 'Raid won: ' : 'Raid failed: ') + t.name;
+    if (EL.Stars) {
+      const res = EL.Stars.award(this, 'raid', t.id && !t.imported ? t.id : null, result.stars || [], t.id && !t.imported ? t.reward : null);
+      msg += '\n' + res.text;
+    }
     // v49: Matter stolen by your thieves is kept whether the raid is won or lost (the storage cap applies).
     // Each base can only be robbed of its stock once per game, across all raids (lost ones too), so replays can't farm it.
     let loot = Math.max(0, result.loot || 0);

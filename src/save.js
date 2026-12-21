@@ -6,14 +6,14 @@ window.EL = window.EL || {};
 
 EL.Save = {
   KEY: 'elemental-siege-save-v1',   // from the game's first name; kept so existing saves still load
-  DEFAULTS: { best: 0, bestWave: 0, games: 0, kills: 0, raidsWon: {} },
+  DEFAULTS: { best: 0, bestWave: 0, games: 0, kills: 0, raidsWon: {}, trophiesBest: 0 },
 
   load() {
     let data = {};
     try { data = JSON.parse(localStorage.getItem(this.KEY)) || {}; } catch (e) { data = {}; }
     const out = Object.assign({}, this.DEFAULTS, data && typeof data === 'object' ? data : {});
     // v16: a corrupted save must not put NaN or strings into the numbers.
-    for (const k of ['best', 'bestWave', 'games', 'kills']) {
+    for (const k of ['best', 'bestWave', 'games', 'kills', 'trophiesBest']) {
       if (typeof out[k] !== 'number' || !isFinite(out[k]) || out[k] < 0) out[k] = this.DEFAULTS[k];
     }
     if (!out.raidsWon || typeof out.raidsWon !== 'object' || Array.isArray(out.raidsWon)) out.raidsWon = {};

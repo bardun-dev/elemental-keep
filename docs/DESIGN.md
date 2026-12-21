@@ -747,6 +747,54 @@ All tile-only (`tower: null`), all unlock 0.
   (balance-designer). Added to the defence energy (home) **and** to the raid attack energy (lead, RaidScene).
 - Lodge screen shows the bonus ("Energy 100 + 6 from Grass/Wheat").
 
+## v50: Stars and Trophies, Flame beam, weaker Shimmerpool (user's requests, 2026-12-21)
+**Counted base** = the side's buildings (`structures` whose kind is not `'block'`; Core included). Barriers (block tiles) and terrain tiles are
+never counted. Raid: % destroyed = dead / count at raid start. Home: % kept = not wrecked / count at wave start.
+
+**Raid stars** (attacking):
+1. The enemy Core is destroyed.
+2. At least `EL.STARS.raidDestroyPct` (0.75) of the counted base is destroyed.
+3. All the base's resources are stolen: banked loot (thieves that escaped) >= the raid's total stock (sum of Cistern stocks + Core stock at the start).
+   The stock is **always full** in every raid now (the v49 "won base -> 0 stock" rule is dropped); the per-base, per-game payout cap stays.
+- **The raid goes on after the Core falls** (user). It ends on: retreat (confirm as today), defeat (no energy for any minion and none alive),
+  or the whole counted base destroyed with no thief still carrying loot.
+
+**Wave stars** (defending), computed when the wave ends:
+1. The Core is not wrecked.
+2. More than 0% of the counted base is not wrecked.
+3. Nothing was stolen this wave (no thief escaped with Matter) **and** all Cisterns and the Core are not wrecked (user's choice).
+- **Home Core wrecks** like other buildings (no longer `endGame` on destroy) and repairs between waves; while wrecked it doesn't shoot and raiders
+  pick other targets. A wave ends when all raiders are gone **or** every counted building is wrecked. **0 stars = game over**; 1+ = victory.
+
+**Victory** = 1+ stars (waves: counts as cleared, `wavesDone`; raids: `raidsWon[id] = true`, keeps the raid locks working).
+**Rewards** (user: per star, new stars only): a wave/base reward (Matter and score) is split in thirds; each star earned for the first time on that
+wave/base (`state.waveStars[id]`, `state.raidStars[id]` = best) pays its third. Replays pay only improvements. Imported bases: no reward, stars shown.
+**Trophy**: a wave/base whose best is 3 stars; `state.trophies` = their count (this game). Save record `trophiesBest` (most in one game). Display only.
+
+**Module `src/stars.js`** (lead): `EL.Stars.count(scene)`, `raidStars(raidScene)` -> {core, pct, loot, stock, stars:[b,b,b]}, `waveStars(scene)`,
+`award(homeScene, kind 'wave'|'raid', id, stars, reward)` -> { newStars, matter, score, trophy, text } (updates best, pays thirds with gainMatter,
+counts trophies, writes the save record).
+
+**Other owners**
+- enemy-engineer: `waves.js` end conditions + `EL.Stars.waveStars` / `award` (replaces the first-clear reward) + game over on 0 stars;
+  `state.waveStolen` (reset at wave start, + carry on a home escape); `state.waveBase` = counted buildings at wave start. `minions.js`: raid stock
+  always full (drop the raidsWon check).
+- base-builder: `structures.js` home Core -> `wreck` (raid Core still destroyed, `onEnemyCoreDestroyed` only records); Core repair between waves;
+  `save.js` `trophiesBest`; data: **Shimmerpool hp 300 -> 120**; **Flame tower -> beam**: `beam` 20 (dps), range 150, **`hitsAir` false**,
+  `airBonus` 1, keeps burn 6 / 2500.
+- combat-engineer: beams apply the form's `burn`/`burnTime` (refresh, like a hit) so Flame still burns; a beam never locks a flyer when
+  `hitsAir` is false (already so).
+- balance-designer: `EL.STARS = { raidDestroyPct: 0.75 }`; rebalance after the lead's simulations.
+- art-director: `ui_star` (gold, ~28 px), `ui_star_empty`, `ui_trophy` (~24 px).
+- **Lead's tests and rebalance (2026-12-21).** Waves: a clean wave gives 3 stars + Trophy; a fully wrecked base ends the game; wave numbers
+  unchanged (star 1 = the old win, the Core surviving, so the difficulty scale still holds; losing only the Core is now survivable). Raids, 70% energy
+  at random, 4 runs per Core: Steam/Sand/Grass/Water Spring win r2a 16/16, r3a 12/16, r3b 13/16 (mostly Core + 75% = 2 stars); Mirage armies
+  (random) are weak as before. Thief-heavy Mirage armies steal everything on r2a and r3a (3/4 also took the Core on r3a). Only Air-family Cores have
+  thieves, so others top out at 2 stars: **raid rewards x1.5** (r2a 90 -> 135, r3a 140 -> 210, r3b 150 -> 225), so 2 stars pays the old full reward.
+  Bug fixed in testing: destroyed buildings leave the list, so % destroyed counts what still stands against the size at the start.
+- ui-engineer: raid HUD live line (Core ✓/✗, "% destroyed", "Stolen x / y"); raid and wave result panels with 3 stars (+ "Trophy!");
+  stars on the wave list and the Lodge raid list (best); trophy count in the top bar.
+
 ## v49: Shimmerpool Core, Mirror, Fata Morgana, Will-o'-the-wisp, Hypnosis, Fire Ghost, Shimmerpool research (user's requests, 2026-12-21)
 **Core.** `EL.CORE_TYPES_L4` gets `'shimmerpool'` (and it leaves `CORE_TYPES_L4_OLD`). Shimmerpool = Mirage + Water (Air + Aether + Water).
 Same-sum alternate added: **Water Spring + Air** (`shimmerpool.alt = [['spring','air']]`), so a Mirage Core + Water **or** a Water Spring Core + Air

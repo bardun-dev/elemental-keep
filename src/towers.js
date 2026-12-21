@@ -21,6 +21,7 @@ EL.Towers = {
       range: d.inert ? 0 : (d.range || 0),
       rate: Math.max(50, d.rate || 1000),
       burn: d.burn || 0,
+      burnTime: d.burnTime || 0,
       bleed: d.bleed || 0,
       filter: d.filter || 0,
       filterTime: d.filterTime || 0,
@@ -107,6 +108,15 @@ EL.Towers = {
     if (st.filter > 0) EL.Combat.filter(scene, t, st.filter, st.filterTime);
     if (st.poison > 0) EL.Combat.poison(scene, t, st.poison, st.poisonTime, st.poisonMiss);
     EL.Minions.damage(scene, t, st.beam * dt / 1000 * m * (t.flying ? (f.airBonus || 1) : 1), true);
+    // Burn: same fields a normal hit sets (Combat.apply), refreshed at most every 250 ms.
+    if (st.burn > 0) {
+      b.beamBurnT = (b.beamBurnT || 0) - dt;
+      if (b.beamBurnT <= 0) {
+        b.beamBurnT = 250;
+        t.burnDps = t.burnT > 0 ? Math.max(t.burnDps || 0, st.burn) : st.burn;
+        t.burnT = st.burnTime || 0;
+      }
+    }
     this.beamLine(scene, b, t);
   },
 
@@ -159,7 +169,7 @@ EL.Towers = {
   // The Core's weak built-in arcane bolt (works at every level, infused or not).
   coreFire(scene, dt) {
     const c = scene.state.core;
-    if (!c || c.dead) return;
+    if (!c || c.dead || c.wrecked) return;   // v50: a wrecked home Core doesn't shoot
     const a = (EL.STRUCTURES && EL.STRUCTURES.core && EL.STRUCTURES.core.attack) ||
       { damage: 6, rate: 1000, range: 170, projSpeed: 450 };
     c.cd = (c.cd || 0) - dt;

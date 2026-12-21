@@ -373,6 +373,9 @@ EL.SUMMON = {
   raidCoreStock: 60
 };
 
+// v50: Stars. A raid earns a star when at least this share of the enemy's counted base (not barriers/terrain) is destroyed.
+EL.STARS = { raidDestroyPct: 0.75 };
+
 // ---- Raid bases (v11) -------------------------------------------------------
 // v2 layouts: dc/dr are offsets from the Core's top-left cell (converted from the old 20x13 grid, Core at c 8, r 4).
 // The Core is 4x4 (dc 0..3, dr 0..3, implicit). Pieces overlap neither the Core nor each other.
@@ -380,13 +383,13 @@ EL.SUMMON = {
 EL.RAID_BASES = [
   // v38: three EASY bases (see DESIGN.md "Raid base difficulty scale"), locked by home Core level (core) and won bases (needs).
   // Sprout Hamlet: a lone un-infused tower and two tiles; enemy Core level 1 (1 tower, base elements only). Easy (lead sim 2026-12-17, every Core type, 70% random): un-infused watchtower; theme comes from tiles and the Core's element.
-  { id: 'r2a', name: 'Sprout Hamlet', core: 2, needs: [], reward: { matter: 90 },
+  { id: 'r2a', name: 'Sprout Hamlet', core: 2, needs: [], reward: { matter: 135 },   // v50: x1.5 (paid in thirds per star; 2 stars = the old full reward)
     layout: { v: 2, name: 'Sprout Hamlet',
       core: { level: 1, element: null },
       structures: [ { t: 'mage', dc: -3, dr: 1, lv: 1, el: null } ],
       tiles: [ { el: 'water', dc: -2, dr: -1 }, { el: 'earth', dc: 5, dr: 4 } ] } },
   // Cinder Farmstead: fire theme; enemy Core level 2 (fire). v46, two Lodges = 200 energy: Easy (lead sim 2026-12-19, 70% random): a Fire tower; 47/50 wins at 70%, 18/25 at 50%.
-  { id: 'r3a', name: 'Cinder Farmstead', core: 3, needs: ['r2a'], reward: { matter: 140 },
+  { id: 'r3a', name: 'Cinder Farmstead', core: 3, needs: ['r2a'], reward: { matter: 210 },   // v50: x1.5
     layout: { v: 2, name: 'Cinder Farmstead',
       core: { level: 2, element: 'fire', line: ['fire'] },
       structures: [
@@ -396,7 +399,7 @@ EL.RAID_BASES = [
         { t: 'generator', dc: -2, dr: 4, lv: 1 } ],
       tiles: [ { el: 'fire', dc: -1, dr: 5 }, { el: 'fire', dc: 5, dr: -1 }, { el: 'earth', dc: 6, dr: 2 } ] } },
   // Brook Watch: water theme; enemy Core level 2 (water). v46, two Lodges = 200 energy: Easy (lead sim 2026-12-19, 70% random): a Water tower and an un-infused one; 59/60 wins at 70%, 21/25 at 50%.
-  { id: 'r3b', name: 'Brook Watch', core: 3, needs: ['r2a'], reward: { matter: 150 },
+  { id: 'r3b', name: 'Brook Watch', core: 3, needs: ['r2a'], reward: { matter: 225 },   // v50: x1.5
     layout: { v: 2, name: 'Brook Watch',
       core: { level: 2, element: 'water', line: ['water'] },
       structures: [

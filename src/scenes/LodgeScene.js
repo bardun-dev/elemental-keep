@@ -314,7 +314,9 @@ window.EL = window.EL || {};
         const won = !t.imported && this.st.raidsWon && this.st.raidsWon[t.id];
         const lock = won ? '' : this.lockOf(t);
         this.dynText(556, y - 7, t.name, 15, lock ? '#8a8a8a' : '#ffffff', true, 0);
+        const bs = (this.st.raidStars && this.st.raidStars[t.id]) | 0;
         this.dynText(556, y + 9, 'Core Lv ' + lv + (t.imported ? '  (imported)' : ''), 11, GREY, false, 0);
+        if (!t.imported && t.id) this.dynText(700, y + 9, '\u2605'.repeat(bs) + '\u2606'.repeat(3 - bs) + (bs >= 3 ? ' Trophy' : ''), 12, bs > 0 ? GOLD : GREY, true, 0);
         let rw, rc = GOLD;
         if (lock) { rw = lock; rc = '#8a8a8a'; }
         else if (t.imported) { rw = 'no reward'; rc = GREY; }
