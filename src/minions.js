@@ -7,6 +7,23 @@ EL.Minions = {
   // v31: structure that works / can be targeted (not dead, not a wreck).
   up(b) { return !!b && (EL.Structures && EL.Structures.isUp ? EL.Structures.isUp(b) : (!b.dead && !b.wrecked)); },
 
+  // v52: a floating structure (Sky Cistern, def.flying) that a walker ignores completely.
+  floatsOver(e, b) { const d = b && b.type && EL.STRUCTURES && EL.STRUCTURES[b.type]; return !!(d && d.flying && !(e && e.flying)); },
+
+  // v52: blast every living raider within radius away from (x,y) by dist px (bosses half); walls and the Core stop them.
+  pushAway(scene, x, y, radius, dist) {
+    for (const m of scene.state.minions.slice()) {
+      if (m.dead || Math.hypot(m.x - x, m.y - y) > radius) continue;
+      const cfg = EL.PUSH || { bossMult: 0.3 };
+      const k = m.def && m.def.boss ? 0.5 : 1;
+      let ux = m.x - x, uy = m.y - y; const len = Math.hypot(ux, uy);
+      if (len < 0.001) { const a = Math.random() * Math.PI * 2; ux = Math.cos(a); uy = Math.sin(a); } else { ux /= len; uy /= len; }
+      const d = dist * k, steps = Math.max(1, Math.ceil(d / 12));
+      for (let i = 0; i < steps; i++) if (this.moveBy(scene, m, ux * d / steps, uy * d / steps)) break;
+      m.target = null; m.brk = null; m.path = null;
+    }
+  },
+
   spawn(scene, type, hpScale) {
     const d = EL.MINIONS[type];
     const R = this.ring(scene);
@@ -78,8 +95,8 @@ EL.Minions = {
     // earth blocks are obstacles only, never a primary target
     // v49: blocks with tile.fakeAs ('tower' / 'cistern') count as that kind (Mirror, Fata Morgana)
     const kindOf = b => b.kind === 'block' ? ((this.tileDef(b) || {}).fakeAs || 'block') : b.kind;
-    const all = scene.state.structures.filter(b => this.up(b) && kindOf(b) !== 'block');
-    const want = { defense: 'tower', resource: ['cistern', 'conduit', 'generator'], core: 'core', hall: 'core' }[e.def.target];
+    const all = scene.state.structures.filter(b => this.up(b) && kindOf(b) !== 'block' && !this.floatsOver(e, b));
+    const want = { defense: 'tower', tower: 'tower', resource: ['cistern', 'conduit', 'generator'], core: 'core', hall: 'core' }[e.def.target];
     const wants = Array.isArray(want) ? want : [want];
     let cands = [];
     if (e.def.target === 'resource') {
@@ -603,11 +620,11 @@ EL.Minions = {
       const td = this.tileDef(t), rng = td.trapRange || 0;
       let hit = false;
       if (rng > 0) {
-        for (const e of s.minions) if (!e.dead && Math.hypot(e.x - t.x, e.y - t.y) <= rng) { hit = true; break; }
+        for (const e of s.minions) if (!e.dead && !(e.flying && td.trapFlyers === false) && Math.hypot(e.x - t.x, e.y - t.y) <= rng) { hit = true; break; }
       } else {
         // range 0: only a living minion whose centre is inside the trap's own cell (flyers passing over count)
         for (const e of s.minions) {
-          if (e.dead) continue;
+          if (e.dead || (e.flying && td.trapFlyers === false)) continue;
           const c = Math.floor((e.x - EL.GRID_X) / EL.TILE), r = Math.floor((e.y - EL.GRID_Y) / EL.TILE);
           if (c === t.c && r === t.r) { hit = true; break; }
         }
@@ -616,10 +633,11 @@ EL.Minions = {
       s.trapUsed[key] = true;
       const rad = td.trapRadius || 96;
       for (const e of s.minions.slice()) {
-        if (!e.dead && Math.hypot(e.x - t.x, e.y - t.y) <= rad) this.damage(scene, e, td.trapDamage);
+        if (!e.dead && !(e.flying && td.trapFlyers === false) && Math.hypot(e.x - t.x, e.y - t.y) <= rad) this.damage(scene, e, td.trapDamage);
       }
-      if (scene.textures && scene.textures.exists('fx_geyser')) {
-        const p = scene.add.image(t.x, t.y, 'fx_geyser').setDepth(t.y + 3000).setAlpha(0.9).setScale(0.5);
+      const fxk = td.trapFlyers === false && scene.textures && scene.textures.exists('fx_hydrogen') ? 'fx_hydrogen' : 'fx_geyser';
+      if (scene.textures && scene.textures.exists(fxk)) {
+        const p = scene.add.image(t.x, t.y, fxk).setDepth(t.y + 3000).setAlpha(0.9).setScale(0.5);
         scene.tweens.add({ targets: p, alpha: 0, scale: Math.max(1, rad / 40), duration: 600, onComplete: () => p.destroy() });
       }
     }
@@ -843,11 +861,11 @@ EL.Minions = {
               const bt = this.tileDef(t);
               dmg *= this.mult(bt && bt.resist, e.element);
             }
-            if (e.def.steal > 0 && !scene.isRaid && (t.kind === 'cistern' || (t.kind === 'core' && !s.structures.some(b => this.up(b) && b.kind === 'cistern'))) && !(e.carry > 0)) {
+            if (e.def.steal > 0 && !scene.isRaid && (t.kind === 'cistern' || (t.kind === 'core' && !s.structures.some(b => this.up(b) && b.kind === 'cistern' && !this.floatsOver(e, b)))) && !(e.carry > 0)) {
               const take = Math.floor(Math.min(e.def.steal, s.matter));
               if (take > 0) { e.carry = take; s.matter -= take; e.target = null; }
             }
-            if (e.def.steal > 0 && scene.isRaid && !(e.carry > 0) && (t.kind === 'cistern' || (t.kind === 'core' && !s.structures.some(b => this.up(b) && b.kind === 'cistern')))) {
+            if (e.def.steal > 0 && scene.isRaid && !(e.carry > 0) && (t.kind === 'cistern' || (t.kind === 'core' && !s.structures.some(b => this.up(b) && b.kind === 'cistern' && !this.floatsOver(e, b))))) {
               if (t.stock === undefined) {
                 const S = EL.SUMMON || {};
                 const cs = S.raidCisternStock || [80, 160];
@@ -885,7 +903,7 @@ EL.Minions = {
             const bd = b && b.kind === 'block' ? this.tileDef(b) : null;
             const passes = !!(bd && Array.isArray(bd.passBy) && bd.passBy.includes(e.element));   // walks through
             // smash through whatever is in the way; flyers only stop for blocks that block flyers (Tree)
-            if (this.up(b) && b !== t && !passes && (!e.flying || (bd && bd.blocksFlyers))) { e.brk = b; blocked = true; }
+            if (this.up(b) && b !== t && !passes && !this.floatsOver(e, b) && (!e.flying || (bd && bd.blocksFlyers))) { e.brk = b; blocked = true; }
             if (blocked && bd) {
               this.damage(scene, e, this.blockDps(bd, e) * dt / 1000, true); if (e.dead) continue;
               this.tilePush(scene, e, bd, b.x, b.y, dt);

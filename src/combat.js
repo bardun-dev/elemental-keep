@@ -39,10 +39,12 @@ EL.Combat = {
   hit(scene, p) {
     p.dead = true;
     p.sprite.destroy();
-    const color = EL.ELEMENT_COLORS[p.element] || 0xffffff;
+    const isBall = p.element === 'fireball';
+    const color = EL.ELEMENT_COLORS[p.element] || (isBall ? 0xff7a2a : 0xffffff);
     let first = null;
     if (p.splash) {
       this.ring(scene, p.tx, p.ty, p.splash, color);
+      if (isBall) this.explosion(scene, p.tx, p.ty, p.splash, color);
       let bd = Infinity;
       for (const e of scene.state.minions) {
         if (e.dead || (p.groundOnly && e.flying)) continue;
@@ -173,6 +175,21 @@ EL.Combat = {
         duration: 300 + Math.random() * 250, onComplete: () => sp.destroy()
       });
     }
+  },
+
+  // Big expanding, fading blast (Fireball): fx_fireball sprite when it exists, plus sparks.
+  explosion(scene, x, y, r, color) {
+    if (scene.textures.exists('fx_fireball')) {
+      const img = scene.add.image(x, y, 'fx_fireball').setDepth(4600).setAlpha(0.95);
+      const base = Math.max(1, img.width || 64);
+      const full = (r * 2.2) / base;
+      img.setScale(full * 0.3);
+      scene.tweens.add({
+        targets: img, scale: full, alpha: 0, duration: 420, ease: 'Quad.easeOut',
+        onComplete: () => img.destroy()
+      });
+    }
+    this.burst(scene, x, y, color, 14);
   },
 
   ring(scene, x, y, r, color) { scene.state.rings.push({ x, y, r, color, life: 260 }); },

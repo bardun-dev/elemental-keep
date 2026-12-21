@@ -747,6 +747,61 @@ All tile-only (`tower: null`), all unlock 0.
   (balance-designer). Added to the defence energy (home) **and** to the raid attack energy (lead, RaidScene).
 - Lodge screen shows the bonus ("Energy 100 + 6 from Grass/Wheat").
 
+## v52: Gas Core (level 4), Helium, Electricity, Fireball, Hydrogen, Hot Air Balloon, Gas research (user's requests, 2026-12-21)
+
+### Gas Core
+- `gas` moves from `EL.CORE_TYPES_L4_OLD` to `EL.CORE_TYPES_L4` (balance-designer). Made like the others: a level 3 **Steam** Core + **Air**
+  (`EL.Tech.combine('steam','air') === 'gas'`), Matter only. Gas keeps its tower (poison cloud) and its Gas Vent tile.
+- art-director: a level 4 Gas Core look if Cores have per-type art (check how `core_<type>_<lv>` is made; follow Shimmerpool).
+
+### New tier 4 elements (base-builder writes them in custom-elements.js, numbers below are the lead's)
+| id | Recipe | Alternates (same Tier 1 sum, all unused) | Form |
+|---|---|---|---|
+| `helium` (Helium, #f6d8ff) | Gas + Air | Splash + Flame | Tile **Helium Mine** (terrain, power 22, hp 80): discount 0.3, radius 2, `discountFor: ['gas']`, towers and tiles (`discountTiles: false`). Gas, Helium, Electricity, Fireball and Hydrogen all have Gas in their lineage. Power 12, no tower. |
+| `electricity` (existing) | Gas + Earth (`recipe` was null; drop its `"tier": 3`) | Clay + Air, Steam + Dust (user removed Splash + Sand and Mud + Flame) | Tower, rebalanced for the longer, dearer path: damage 20, rate 500 (40 DPS, was 36), range 130 (was 115), `chain: 1`, chainRange 70, hp 220, hits flyers. Power 20 (was 55: now it is only the last step). No tile. |
+| `fireball` (Fireball, #ff7a2a) | Gas + Fire | Steam + Flame | Tower: damage 75, rate 2400, splash 80, range 175, projSpeed 360, hitsAir true, burn 4 / 2000 ms, hp 240. A big fiery explosion. Power 20, no tile. |
+| `hydrogen` (Hydrogen, #cfe9ff) | Gas + Water | Mist + Air, Steam + Splash | Tile **Hydrogen Well** (terrain, power 24, hp 60): a trap like Geyser, `trapDamage: 200`, `trapRadius: 96`, new **`trapFlyers: false`**: flyers neither set it off nor take its damage. Once per wave. Power 12, no tower. |
+- 2+2 alternates are made by moving one tile onto another (v51). The Core rule is unchanged: they are allowed on a level 4 Gas Core.
+
+### Hot Air Balloon (the Gas Core's minion; base-builder adds it as `gas.minion`)
+- `{ id: 'balloon', name: 'Hot Air Balloon', target: 'defense' (towers; the recipe sanitiser only knows any/defense/resource/core), flying: true, hp: 260, speed: 28, damage: 14, rate: 1400, size: 20,
+  score: 40, summonCost: 30, steal: 0 }`: very slow, very sturdy, goes for towers. Summoned in raids with a level 4 Gas Core.
+- enemy-engineer: check that `target: 'tower'` + flying works (head for the nearest tower, then other buildings), and the "Needs a level 4 Gas Core" text.
+- art-director: `enemy_balloon` (a patched balloon with a small basket and a flame), about 34 x 44.
+
+### Gas Core research (balance-designer, `EL.RESEARCH.gas`; base-builder/enemy-engineer apply the effects)
+- **Light Feet** (`lightfeet`, 250): "Your minions are 20% faster" -> `{ allySpeedMult: 1.2 }` (key already exists).
+- **Gas Storage** (`gasstorage`, 250): "Cisterns store 40% less; unlocks the Sky Cistern" -> `{ cisternStoreMult: 0.6, unlockStructure: 'skycistern' }`.
+  The multiplier applies to the normal Cistern only.
+- **Volatile Materials** (`volatile`, 300): "When one of your buildings is destroyed, it blasts enemy minions within 2 cells away" ->
+  `{ deathPush: 1 }` with `EL.VOLATILE = { radius: 96, push: 110 }` (px; bosses half).
+
+### Sky Cistern (balance-designer config, base-builder logic, art-director `skycistern`, ui-engineer build bar, lead key J)
+- `EL.STRUCTURES.skycistern`: name 'Sky Cistern', **kind 'cistern'** (so storage, theft, stars and the raid stock count it), `flying: true`,
+  size 1, matter 50, hp 150, store 70 per level, upgradeMatter [40], limit [0, 0, 0, 3], maxLevelByCore [1, 1, 1, 2],
+  `research: 'gasstorage'` (can't be built until researched; the build bar shows "Research Gas Storage"). Appended to
+  `EL.STRUCTURE_ORDER`, so it is the 12th pick, key **J** (`EL.PICK_KEYS = '1234567890kj'`).
+- **Flying:** it floats. Walkers walk under it (it never blocks paths) and never target or hit it; flyers (Gust Wisps, Fire Ghosts,
+  balloons...) can attack it and thieves steal from it as from any Cistern. Its sprite has a soft shadow, drawn a little above the ground.
+- Its limit is separate from the normal Cistern's.
+
+### Owners
+- balance-designer: config.js (Core list, research, Sky Cistern, STRUCTURE_ORDER, EL.VOLATILE).
+- base-builder: custom-elements.js (four elements, Electricity, `gas.minion`), structures.js (Sky Cistern rules, `cisternStoreMult`,
+  research gate, Volatile push on destroy/wreck via `EL.Minions.pushAway`), research/basecode/save if needed.
+- enemy-engineer: minions.js/pathing: `trapFlyers`, `EL.Minions.pushAway(scene, x, y, radius, dist)`, walkers ignore and pass under
+  `flying` structures, Hot Air Balloon behaviour, summoner text.
+- combat-engineer: the Fireball explosion (big burst, hits flyers) and Electricity's chain, checked against the stats above.
+- art-director: Helium Mine, Hydrogen Well, Fireball tower + projectile + `fx_fireball`, `fx_hydrogen`, `enemy_balloon`, `skycistern`, Gas Core.
+- ui-engineer: the J slot (locked text), info lines ("walkers only" for `trapFlyers: false`, "Floats: walkers can't reach it").
+- lead: PICK_KEYS, tests, docs.
+- **Lead's tests (2026-12-21):** Steam Core + Air = level 4 Gas Core; Helium/Hydrogen tiles and Fireball/Electricity towers all made; a Gas tile
+  next to a Helium Mine costs 4 instead of 6. Sky Cistern refused before Gas Storage, built after; Matter cap 950 -> 890 with the research
+  (normal Cistern 150 -> 90) -> 960 with a Sky Cistern. Hydrogen Well: a flyer over it does nothing, a walker sets it off for 200. Fireball
+  hits flyers. A walker next to a Sky Cistern goes for a tower and never hurts it. Volatile: a destroyed Generator pushed a golem 110 px.
+  Balloon: summonable only with a Gas Core. Fixes: Dev Mode tower damage cap 60 -> 100 (it clamped Fireball's 75); balloon target
+  'tower' -> 'defense' (the sanitiser turned 'tower' into 'any'). base-builder also taught techtree.js's tile sanitiser `trapFlyers`.
+
 ## v51: Combine tiles by moving one onto another; new alternate recipes (user's requests, 2026-12-21)
 
 ### Move-to-combine

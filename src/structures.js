@@ -149,11 +149,39 @@ EL.Structures = {
     return typeof r === 'number' ? r : 0;
   },
   towerLimit(scene) { return this.coreLevelDef(scene).towers; },
+  // v52: research "cisternStoreMult" (Gas Storage) scales only the normal Cistern's store, at home.
+  storeOf(scene, b) {
+    let st = (b.def && b.def.store) || 0;
+    if (b.type === 'cistern' && scene && !scene.isRaid && EL.Research && EL.Research.value) {
+      const m = EL.Research.value(scene, 'cisternStoreMult', 1);
+      if (typeof m === 'number' && isFinite(m) && m >= 0) st *= m;
+    }
+    return st;
+  },
+  // v52: a structure that needs research (def.research) is locked until it is done. Returns a reason or ''.
+  researchLock(scene, d) {
+    if (!d || !d.research) return '';
+    const home = scene.isRaid && scene.home ? scene.home : scene;
+    let done = false;
+    try { const st = home.state; done = !!(st && st.research && st.research[d.research]); } catch (e) { done = false; }
+    if (done) return '';
+    let nm = d.research;
+    try { const all = EL.RESEARCH || {}; for (const k in all) for (const o of all[k]) if (o.id === d.research) nm = o.name; } catch (e) { /* name only */ }
+    return 'Research ' + nm + ' first';
+  },
+  // v52 Volatile Materials: a home building that is destroyed or wrecked blasts nearby enemy minions away (once).
+  volatilePush(scene, b) {
+    if (!scene || scene.isRaid || !b || b._pushed || b.kind === 'block' || b.kind === 'terrain') return;
+    if (!EL.Research || !EL.Research.value || !(EL.Research.value(scene, 'deathPush', 0) > 0)) return;
+    b._pushed = true;
+    const V = EL.VOLATILE || { radius: 96, push: 110 };
+    try { if (EL.Minions && EL.Minions.pushAway) EL.Minions.pushAway(scene, b.x, b.y, V.radius, V.push); } catch (e) { /* cosmetic */ }
+  },
   // Core level cap plus the storage of every living Cistern (store * level).
   matterCap(scene, except) {
     let cap = this.coreLevelDef(scene).matterCap || 0;
     for (const b of scene.state.structures) {
-      if (b.kind === 'cistern' && !b.dead && b !== except) cap += (b.def.store || 0) * b.level;
+      if (b.kind === 'cistern' && !b.dead && b !== except) cap += this.storeOf(scene, b) * b.level;
     }
     return cap;
   },
@@ -311,6 +339,7 @@ EL.Structures = {
     const s = scene.state, d = this.def(type);
     if (!d) return 'Unknown structure';
     if (!free && !this.isUnlocked(scene, type)) return 'Unlocks after wave ' + d.unlock;
+    if (!free) { const rl = this.researchLock(scene, d); if (rl) return rl; }
     if (!free && d.kind === 'tower' && this.towerCount(scene) >= this.towerLimit(scene)) return 'Tower limit reached';
     if (!free && d.kind !== 'tower') {
       const lim = this.limit(scene, type);
@@ -477,6 +506,7 @@ EL.Structures = {
 
   // v31: at home a building drops to 0 HP and stays as a grey wreck that repairs between waves.
   wreck(scene, b) {
+    this.volatilePush(scene, b);
     b.hp = 0;
     b.wrecked = true;
     b.flashT = 0;
@@ -487,6 +517,7 @@ EL.Structures = {
   },
 
   destroy(scene, b) {
+    this.volatilePush(scene, b);
     EL.Combat.burst(scene, b.x, b.y, b.element && EL.ELEMENT_COLORS && EL.ELEMENT_COLORS[b.element] !== undefined ? EL.ELEMENT_COLORS[b.element] : 0x9a948a, b.kind === 'core' ? 40 : 12);
     scene.cameras.main.shake(b.kind === 'core' ? 500 : 120, b.kind === 'core' ? 0.012 : 0.004);
     this.remove(scene, b);

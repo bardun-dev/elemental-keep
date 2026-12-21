@@ -9,7 +9,7 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
 | | What | Paid with |
 |---|---|---|
 | **Elements** | Water, Air, Earth, Fire, Aether, plus compound elements made from two of them (Steam, Splash, Mud, Flame, Dust, Sunbeam, Sand, Grass, Water Spring, Mirage, and any you create in Dev Mode). Infused into a structure; Water, Air, Earth and Fire can also be placed as tiles. | **Elemental Power**: a budget, never a reward. You start with 100 and get more only by building/upgrading Elemental Conduits. Removing a placed element tile refunds its full cost |
-| **Structures** | Elemental Core, Mage Tower, Elemental Cistern, Elemental Conduit, Elemental Generator, Summoner's Lodge, Wizard's Library. Placed and upgraded. | **Elemental Matter**: trickles in between waves only (no Matter during waves), pays wave and raid rewards, capped by Core level plus Cisterns |
+| **Structures** | Elemental Core, Mage Tower, Elemental Cistern, Elemental Conduit, Elemental Generator, Summoner's Lodge, Wizard's Library, Sky Cistern (Gas Core research). Placed and upgraded. | **Elemental Matter**: trickles in between waves only (no Matter during waves), pays wave and raid rewards, capped by Core level plus Cisterns |
 | **Minions** | The raiders. They come only when you call the wave. | — |
 
 - A **Mage Tower** fires only a weak bolt (3 damage per second) until you infuse an element into it. It becomes a Water, Air,
@@ -24,8 +24,8 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
   Core's **type** (80 Matter). For level 3 (180 Matter, no Power) click it with a second base
   element: the two combine into its new type, as in a tower. An Earth Core + Aether becomes a Grass Core, + Fire Sand;
   Water + Aether makes Water Spring, Water + Fire Steam; Air + Aether makes Mirage. Both families become available. For **level 4** (320 Matter) click a level 3 Core with a third base element: the type becomes a tier 3
-  compound. Four level 4 Cores exist so far: **Wheat** (Grass + Aether), **Gravel** (Sand + Earth), **Hot Spring**
-  (Water Spring + Fire, or Steam + Aether) and **Shimmerpool** (Mirage + Water, or Water Spring + Air). A level 4 Core keeps every recipe and minion its level 3 type had.
+  compound. Five level 4 Cores exist so far: **Wheat** (Grass + Aether), **Gravel** (Sand + Earth), **Hot Spring**
+  (Water Spring + Fire, or Steam + Aether), **Shimmerpool** (Mirage + Water, or Water Spring + Air) and **Gas** (Steam + Air). A level 4 Core keeps every recipe and minion its level 3 type had.
   The Core's level (1 / 2 / 3 / 4) sets the limits:
   Mage Towers 1 / 2 / 3 / 4, Cisterns 1 / 2 / 2 / 3, Conduits 0 / 2 / 5 / 6, Generators 1 / 2 / 3 / 4, Summoner's Lodges 0 / 1 / 2 / 2,
   Wizard's Library 0 / 0 / 0 / 1. The Core fires a weak bolt at minions near it.
@@ -43,7 +43,7 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
 - **Wizard's Library** (2x2, from a level 4 Core, one per base; build it with the **K** key). Select it and press **R**
   (or Research) to open its research screen: one-time upgrades for this game, bought with Matter between waves (keys 1–9). Research you
   have done stays for the rest of the game, even if the Library is sold or wrecked.
-  Each Core type has its own list; so far the **Wheat**, **Gravel**, **Hot Spring** and **Shimmerpool** Cores have research. Wheat:
+  Each Core type has its own list; so far the **Wheat**, **Gravel**, **Hot Spring**, **Shimmerpool** and **Gas** Cores have research. Wheat:
   - **Abundant food** (250 Matter): +20% energy for your Summoners (defence, raids and tile energy).
   - **An apple a day** (250 Matter): your minions regain 2% of their health every second.
   - **Natural materials** (300 Matter): your structures and barriers (not the Core) regain 1% of their health every second, even during waves.
@@ -59,6 +59,13 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
   - **Illusionism** (250 Matter): your minions dodge 15% more hits.
   - **Confusing Architecture** (250 Matter): enemy minions miss 15% of their attacks on your buildings.
   - **Psychic Energy** (300 Matter): Conduits grant 20% more Power (also the ones already built).
+  Gas:
+  - **Light Feet** (250 Matter): +20% speed for your minions.
+  - **Gas Storage** (250 Matter): normal Cisterns store 40% less (90 per level), and you can build up to 3 **Sky Cisterns** (key **J**, 1x1,
+    50 Matter, 150 HP, 70 Matter storage per level, level 2 at Core 4). A Sky Cistern floats: walkers walk under it and can't attack it;
+    flyers can, and thieves steal from it.
+  - **Volatile Materials** (300 Matter): when one of your buildings is destroyed or wrecked, it blasts enemy minions within 2 cells
+    110 px away (bosses half).
 - Every structure, and every block tile (Earth Block, Gravel Block, Shimmerpool...), repairs itself between waves.
 - **Summoner's Lodge** (2x2, from a level 2 Core). Its Summoner calls the minions of your **army**, a list you
   choose in the Lodge screen; each minion type costs energy (slime 10, wisp 12, imp 15, golem 30).
@@ -109,7 +116,7 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
 | Steam + Aether | Hot Spring | — | Alternate recipe (see Water Spring + Fire) |
 | Steam + Water | Mist | — | Blinds walkers **and flyers** within 2 cells for 1.25 s, light slow |
 | Steam + Air, Flame + Water, or Splash + Fire | Gas | Gas Mage Tower: no shots; a large, weak poison cloud (range 200) does 3 HP/s to every minion inside, flyers too. The poison lasts 2 s after leaving, and poisoned minions miss 10% of their attacks | Gas Vent: the same poison within 2 cells (5x5), flyers too. Poison doesn't stack: the strongest source counts |
-| — (no recipe) | Electricity | 18 damage every 0.5 s (the highest damage per second), hits flyers, but short range (115). Its recipe was removed, so it can't be made now; old Electricity towers and Cores still work | — |
+| Gas + Earth, Clay + Air, or Steam + Dust (tier 4, Gas Core) | Electricity | Electricity Mage Tower: 20 damage every 0.5 s (40 per second), hits flyers, short range (130); each bolt jumps to a second foe within 70 px for 75% | — |
 | Steam + Earth, Mud + Fire, or Sand + Water | Clay | Clay shards that make minions **bleed**: 3 HP/s per stack, one stack per hit up to 5, 3 s | Clay Pit (from a Sand tile + Water): slows walkers 25%; each second on it adds a bleed stack (2 HP/s, up to 3), which lasts 3 s after they leave |
 | Sand + Earth | Gravel | A heavier Earth: lobbed splash 38, splash 72, range 210, 400 HP, ground only | Gravel Block: 280 HP, resists Water and Air, Air minions can't pass |
 | Gravel + Fire (tier 4, Gravel Core) | Coal | Coal Mage Tower: 16 damage every 0.7 s, range 160, hits flyers; sets minions burning (5 HP/s for 2 s) | — (tower only) |
@@ -147,11 +154,15 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
 | Shimmerpool + Earth (tier 4, Shimmerpool Core) | Mirror | — | A fake tower (block): looks like one of your infused Mage Towers, raiders treat it as a tower; shoots 12 damage every 0.7 s, range 160, hits flyers; any hit destroys it |
 | Shimmerpool + Air, or Vertigo + Water (tier 4, Shimmerpool Core) | Fata Morgana | — | A phantom Cistern (block, 60 HP): raiders treat it as a Cistern; thieves get no Matter from it |
 | Shimmerpool + Fire, Gas + Aether, Hot Spring + Air, Steam + Mirage, Splash + Sunbeam, or Flame + Water Spring (tier 4, Shimmerpool or Hot Spring Core) | Will-o'-the-wisp | Will-o'-the-wisp Mage Tower: 5 damage every 0.3 s, range 130, hits flyers | Shimmerpool elements (and everything made from Shimmerpool) within 1 cell cost 30% less Power |
+| Gas + Air, or Splash + Flame (tier 4, Gas Core) | Helium | — | Helium Mine (80 HP): Gas-family elements (Gas, Helium, Electricity, Fireball, Hydrogen) cost 30% less within 2 cells, towers and tiles |
+| Gas + Fire, or Steam + Flame (tier 4, Gas Core) | Fireball | Fireball Mage Tower: a big explosion, 75 damage every 2.4 s in an 80 px area, range 175, burns (4 HP/s, 2 s), hits flyers | — |
+| Gas + Water, Mist + Air, or Steam + Splash (tier 4, Gas Core) | Hydrogen | — | Hydrogen Well (60 HP): a trap; when a walker steps on it, it explodes once per wave for 200 damage to walkers within 2 cells. Flyers don't set it off and aren't hit |
 | Shimmerpool + Aether, Illusion + Water, or Spiritual Gateway + Air (tier 4, Shimmerpool Core) | Hypnosis | Hypnosis Mage Tower: 6 damage every 1.1 s, range 150, hits flyers; a hit **hypnotizes** for 2.5 s | Hypnotizes walkers that step on it for 3 s |
 
 **Hypnosis:** a hypnotized raider attacks the nearest other raider (within about 4 cells) instead of your buildings; bosses for half as long; afterwards it can't be hypnotized again for 3 s.
 
 A level 4 Hot Spring Core unlocks the **Steam Naiad** (30 energy): 150 HP, quick, heads for the Core, and dodges 30% of tower hits and minion attacks (burning, bleeding, poison and clouds still hurt it).
+A level 4 Gas Core unlocks the **Hot Air Balloon** (30 energy): a very slow (28) but sturdy (260 HP) flyer that goes for towers.
 A level 4 Shimmerpool Core unlocks the **Fire Ghost** (20 energy): a fast, fragile flyer (45 HP) that steals Matter from Cisterns like the Gust Wisp (40 per theft, then flees), and burns what it passes: raiders within reach take 4 HP/s for 2 s, and buildings under it 10 HP/s.
 
 A level 4 Gravel Core unlocks the **Pebble Swarm** for the Lodge: one summon (20 energy) brings 4 slow, sturdy pebbles (24 HP, 6 damage each) that go for towers first.
@@ -180,7 +191,7 @@ and select things to read their info. Build, upgrade, sell and move between wave
 |---|---|---|
 | Main menu: Play / Dev Mode | Enter / D | Play / Dev Mode buttons |
 | Back to the main menu | M | Menu button (top bar) |
-| Pick a structure | 1–5, K (Wizard's Library) | Tap it under "Structures" |
+| Pick a structure | 1–5, K (Wizard's Library), J (Sky Cistern) | Tap it under "Structures" |
 | Pick an element | 6–9, 0 | Tap it under "Elements" |
 | Build / infuse / place element tile / select | Enter (move with arrows or WASD) | Tap a tile or a structure |
 | Upgrade / sell | U / X | Upgrade / Sell buttons |

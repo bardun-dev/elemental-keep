@@ -186,8 +186,20 @@ EL.RESEARCH = {
       effect: { structureMiss: 0.15 } },
     { id: 'psychic', name: 'Psychic Energy', desc: 'Conduits grant 20% more Power', matter: 300,
       effect: { conduitPowerMult: 1.2 } }
+  ],
+  // v52 Gas Core research
+  gas: [
+    { id: 'lightfeet', name: 'Light Feet', desc: 'Your minions are 20% faster', matter: 250,
+      effect: { allySpeedMult: 1.2 } },
+    { id: 'gasstorage', name: 'Gas Storage', desc: 'Cisterns store 40% less; unlocks the Sky Cistern', matter: 250,
+      effect: { cisternStoreMult: 0.6, unlockStructure: 'skycistern' } },
+    { id: 'volatile', name: 'Volatile Materials',
+      desc: 'When one of your buildings is destroyed, it blasts enemy minions within 2 cells away', matter: 300,
+      effect: { deathPush: 1 } }
   ]
 };
+// v52 Volatile Materials: radius and push distance in px when a friendly building is destroyed (bosses are pushed half as far).
+EL.VOLATILE = { radius: 96, push: 110 };
 // v49 Hypnosis: immune = ms of immunity after it ends; bossMult = bosses are hypnotised for that share of the time; range = px a hypnotised minion looks for a victim
 EL.HYPNO = { immune: 3000, bossMult: 0.5, range: 200 };
 // v17: compounds allowed on a level-2 Core to make it level 3 (costs levels[2].matter EM, no Power).
@@ -196,10 +208,10 @@ EL.CORE_TYPES_L3 = ['grass', 'spring', 'sand', 'steam', 'mirage'];
 // v34: tier 3 compounds a level 3 Core may take to become level 4 (Core type + a base element, EL.Tech.combine; matter only).
 // Only ids that exist in custom-elements.js count; unknown ids are ignored by the logic.
 // v48: only finished level 4 Cores can be made (user's choice); add a type here when it gets its content.
-EL.CORE_TYPES_L4 = ['wheat', 'gravel', 'hotspring', 'shimmerpool'];   // v49: shimmerpool finished
+EL.CORE_TYPES_L4 = ['wheat', 'gravel', 'hotspring', 'shimmerpool', 'gas'];   // v49: shimmerpool finished; v52: gas finished
 // v48: types that used to be possible; base codes holding one still load (like legacy Dust Cores), they just can't be made.
 EL.CORE_TYPES_L4_OLD = ['pollen', 'moss', 'cactus', 'river', 'gateway', 'glass', 'clay',
-  'electricity', 'mist', 'illusion', 'vertigo', 'gas'];   // v49: shimmerpool moved to CORE_TYPES_L4
+  'electricity', 'mist', 'illusion', 'vertigo'];   // v49: shimmerpool moved to CORE_TYPES_L4; v52: gas too
 // v8 Blindness: blinded minions wander in random directions.
 EL.BLIND = {
   turn: 500,     // ms between random heading changes while blind
@@ -328,7 +340,15 @@ EL.STRUCTURES.library = {
   matter: 150, hp: 450, unlock: 0, upgradeMatter: [], limit: [0, 0, 0, 1], maxLevelByCore: [1, 1, 1, 1],
   desc: 'Researches techs for your Core type (coming soon)'
 };
-EL.STRUCTURE_ORDER = ['mage', 'cistern', 'conduit', 'generator', 'lodge', 'library'];
+// v52 Sky Cistern: floats (walkers pass under it and never hit it; flyers and thieves can). Locked until Gas Storage is researched.
+// Storage 70/level is below the normal Cistern's 150 x 0.6 = 90 (Gas Storage), the price of being out of walkers' reach.
+EL.STRUCTURES.skycistern = {
+  name: 'Sky Cistern', category: 'structure', kind: 'cistern', texture: 'skycistern', size: 1, flying: true,
+  matter: 50, hp: 150, store: 70, unlock: 0, upgradeMatter: [40], limit: [0, 0, 0, 3], maxLevelByCore: [1, 1, 1, 2],
+  research: 'gasstorage',
+  desc: '+70 Matter storage per level. Floats out of walkers\' reach; flyers and thieves can still get it'
+};
+EL.STRUCTURE_ORDER = ['mage', 'cistern', 'conduit', 'generator', 'lodge', 'library', 'skycistern'];
 
 // ---- Summoner (v11) ---------------------------------------------------------
 // Costs follow minion strength (hp x damage, speed). Attack energy is ~5x defence energy so raids are worth it.
@@ -426,7 +446,7 @@ EL.MAGE_FORMS = {
 EL.TECH_LIMITS = {
   power:      { min: 10,  max: 200,  step: 5,   default: 60 },    // EP cost to infuse
   unlock:     { min: 0,   max: 20,   step: 1,   default: 0 },     // waves cleared
-  damage:     { min: 1,   max: 60,   step: 1,   default: 12 },
+  damage:     { min: 1,   max: 100,  step: 1,   default: 12 },
   range:      { min: 80,  max: 300,  step: 5,   default: 160 },
   rate:       { min: 200, max: 3000, step: 50,  default: 800 },   // ms between shots
   projSpeed:  { min: 150, max: 800,  step: 10,  default: 450 },

@@ -309,6 +309,7 @@ EL.Tech = (function () {
       push: tclamp('push', t.push),
       pushDir: normDir(t.pushDir),
       pushFlyers: t.pushFlyers === undefined ? true : !!t.pushFlyers,
+      trapFlyers: t.trapFlyers === undefined ? true : !!t.trapFlyers,
       blind: tclamp('blind', t.blind),
       blindFlyers: !!t.blindFlyers,
       poisonFlyers: !!t.poisonFlyers,
@@ -656,7 +657,7 @@ EL.Tech = (function () {
     if (k === 'summonOnly') return '';
     if (k === 'burstCooldown' || k === 'shotRate') return 1000;
     if (k === 'fakeAs') return '';
-    if (k === 'pushFlyers') return true;
+    if (k === 'pushFlyers' || k === 'trapFlyers') return true;
     if (k === 'discountFor') return 'water';
     if (k === 'passBy') return [];
     if (TILE_MAPS.indexOf(k) >= 0) return {};
@@ -725,7 +726,7 @@ EL.Tech = (function () {
         const v = idList(t.passBy).filter(x => ids.indexOf(x) >= 0);
         if (!same(v, snapTile(s, 'passBy'))) out.passBy = v;
       }
-      for (const k of TILE_BOOL.concat(['pushFlyers'])) {
+      for (const k of TILE_BOOL.concat(['pushFlyers', 'trapFlyers'])) {
         if (t[k] !== undefined && !!t[k] !== snapTile(s, k)) out[k] = !!t[k];
       }
       if (t.pushDir !== undefined && t.pushDir !== snapTile(s, 'pushDir')) out.pushDir = t.pushDir;
@@ -915,6 +916,7 @@ EL.Tech = (function () {
       tile.pushDir = normDir(tile.pushDir);
       tile.summonOnly = normSummonOnly(tile.summonOnly);
       if (tile.pushFlyers === undefined) tile.pushFlyers = true;
+      if (tile.trapFlyers === undefined) tile.trapFlyers = true;
     }
     return {
       id, name: (EL.ELEMENT_DEFS[id] && EL.ELEMENT_DEFS[id].name) || id, base: true,

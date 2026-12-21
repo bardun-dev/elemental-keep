@@ -20,7 +20,7 @@ EL.Pathing = {
     const cfg = this.cfg();
     let cost = 1;
     const b = scene.state.grid[r] && scene.state.grid[r][c];
-    if (EL.Minions.up(b) && b !== t) {
+    if (EL.Minions.up(b) && b !== t && !EL.Minions.floatsOver(e, b)) {
       if (b.kind === 'core') return Infinity;
       const M = EL.Minions;
       const bd = b.kind === 'block' ? M.tileDef(b) : null;

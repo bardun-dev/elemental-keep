@@ -44,7 +44,15 @@ window.EL = window.EL || {};
     if (h.zoomTxt && scene.cameras && scene.cameras.main) h.zoomTxt.setText('x' + scene.cameras.main.zoom.toFixed(1));
   }
 
-  const SW_BG = 55;
+  let SW_BG = 55;
+  // research name for a locked structure (def.research), '' when usable
+  function researchLock(scene, type) {
+    const d = EL.STRUCTURES[type], id = d && d.research;
+    if (!id || (scene.state.research && scene.state.research[id])) return '';
+    let nm = id;
+    for (const k in (EL.RESEARCH || {})) { const o = (EL.RESEARCH[k] || []).find(x => x && x.id === id); if (o) { nm = o.name || id; break; } }
+    return nm;
+  }
   const structOrder = () => EL.STRUCTURE_ORDER || [];
   const elemOrder = () => EL.ELEMENT_ORDER || EL.ELEMENTS || [];
   const elDef = el => (EL.ELEMENT_DEFS && EL.ELEMENT_DEFS[el]) || {};
@@ -89,7 +97,9 @@ window.EL = window.EL || {};
       // bottom bar: two groups of slots
       const nS = structOrder().length;
       h.slots = [];
-      const SW = 58, X0 = 5, GAP = 8, Y = 729;
+      const X0 = 5, GAP = 8, Y = 729;
+      const SW = Math.min(58, Math.floor((676 - X0 - GAP) / Math.max(1, nS + elemOrder().length)));
+      SW_BG = SW - 3;
       const keys = EL.PICK_KEYS || '1234567890-=';
       const keyOf = (cat, type) => { const pk = scene.picks || []; const i = pk.findIndex(p => p.cat === cat && p.type === type); return i >= 0 && i < keys.length ? keys[i] : ''; };
       scene.add.text(X0 + 2, 684, 'Structures (EM)', style(11, TEAL, true)).setDepth(D);
@@ -155,6 +165,8 @@ window.EL = window.EL || {};
       let unlocked, need;
       if (cat === 'element') { unlocked = true; need = 0; }
       else { unlocked = EL.Structures.isUnlocked(scene, type); need = EL.STRUCTURES[type].unlock; }
+      const rl = cat === 'element' ? '' : researchLock(scene, type);
+      if (rl) { EL.Hud.banner(scene, 'Research ' + rl + ' first'); return; }
       if (!unlocked) {
         EL.Hud.banner(scene, 'Unlocks after wave ' + need);
         return;
@@ -269,25 +281,35 @@ window.EL = window.EL || {};
         const isEl = sl.cat === 'element';
         const picked = s.pick && s.pick.cat === sl.cat && s.pick.type === sl.type;
         sl.bg.setTexture(picked ? 'btnSel' : 'btn').setDisplaySize(SW_BG, 60);
+        const rLock = isEl ? '' : researchLock(scene, sl.type);
+        if (rLock) {
+          sl.icon.setAlpha(0.25);
+          sl.lock.setVisible(true);
+          const cy = sl.bg.y;
+          sl.cost.setText('Research').setColor(GREY).setX(sl.icon.x).setY(cy + 10).setFontSize(10);
+          sl.cost2.setText(rLock.length > 9 ? rLock.replace(/ .*/, '') : rLock).setColor(GREY).setX(sl.icon.x).setY(cy + 21).setFontSize(10).setVisible(true);
+          sl.sep.setVisible(false);
+          continue;
+        }
         const unlocked = isEl ? true : S.isUnlocked(scene, sl.type);
         if (!unlocked) {
           const need = EL.STRUCTURES[sl.type].unlock;
           sl.icon.setAlpha(0.25);
           sl.lock.setVisible(true);
-          sl.cost.setText('Wave ' + need).setColor(GREY).setX(sl.icon.x);
+          sl.cost.setText('Wave ' + need).setColor(GREY).setX(sl.icon.x).setY(sl.bg.y + 20).setFontSize(13);
           sl.cost2.setVisible(false); sl.sep.setVisible(false);
           continue;
         }
         sl.lock.setVisible(false);
         if (!isEl && EL.Hud.limitMax(scene, sl.type) === 0) {
           sl.icon.setAlpha(0.25);
-          sl.cost.setText('Core Lv ' + EL.Hud.minCoreLevel(sl.type)).setColor(GREY).setX(sl.icon.x).setFontSize(11);
+          sl.cost.setText('Core Lv ' + EL.Hud.minCoreLevel(sl.type)).setColor(GREY).setX(sl.icon.x).setY(sl.bg.y + 20).setFontSize(11);
           sl.cost2.setVisible(false); sl.sep.setVisible(false);
           continue;
         }
         if (!isEl && EL.Hud.atLimit(scene, sl.type)) {
           sl.icon.setAlpha(0.25);
-          sl.cost.setText('Limit').setColor(GREY).setX(sl.icon.x).setFontSize(13);
+          sl.cost.setText('Limit').setColor(GREY).setX(sl.icon.x).setY(sl.bg.y + 20).setFontSize(13);
           sl.cost2.setVisible(false); sl.sep.setVisible(false);
           continue;
         }
@@ -356,7 +378,7 @@ window.EL = window.EL || {};
         if (td.trapDamage > 0) {
           const spent = s.trapUsed && s.trapUsed[b.c + ',' + b.r];
           const tr = Math.round(td.trapRange || 0);
-          lines.push('Erupts once per wave ' + (tr > 0 ? 'when a minion is within ' + tr + ' px' : 'when a minion steps on it') + ': ' + Math.round(td.trapDamage) + ' damage within ' + Math.round(td.trapRadius || 0) + ' px, flyers too' + (spent ? ' (spent until next wave)' : ''));
+          lines.push('Erupts once per wave ' + (tr > 0 ? 'when a minion is within ' + tr + ' px' : 'when a minion steps on it') + ': ' + Math.round(td.trapDamage) + ' damage within ' + Math.round(td.trapRadius || 0) + ' px, ' + (td.trapFlyers === false ? 'walkers only' : 'flyers too') + (spent ? ' (spent until next wave)' : ''));
         }
         if (td.discountNeedsFlow && td.discount > 0) lines.push('While flowing: water elements within ' + (td.discountRadius || 1) + ' cell' + ((td.discountRadius || 1) === 1 ? '' : 's') + ' cost ' + Math.round(td.discount * 100) + '% less');
         if (td.shield > 0) lines.push('Shields touching structures: +' + Math.round(td.shield));
@@ -377,6 +399,7 @@ window.EL = window.EL || {};
         const name = b.form ? b.form.name : unattuned ? 'Mage Tower (no element)' : b.def.name;
         h.title.setText(name + (b.kind === 'tower' ? '' : '  Lv ' + b.level));
         const lines = ['HP ' + Math.ceil(b.hp) + ' / ' + b.maxHp];
+        if (b.def && b.def.flying) lines.push("Floats: walkers can't reach it");
         if (b.maxShield > 0) lines.push('Shield ' + Math.round(b.shield || 0) + '/' + Math.round(b.maxShield));
         if (b.wrecked) lines.push('Wrecked: repairs between waves (' + Math.floor(Math.max(0, b.hp) / Math.max(1, b.maxHp) * 100) + '%)');
         if (b.kind === 'tower') {
