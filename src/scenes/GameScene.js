@@ -5,7 +5,13 @@
 window.EL = window.EL || {};
 
 EL.GameScene = class extends Phaser.Scene {
-  constructor() { super('Game'); }
+  constructor(key) { super(key || 'Game'); }
+
+  // v63: what differs in the secondary base (EL.PortalScene overrides these).
+  coreType() { return 'core'; }
+  structureOrder() { return EL.STRUCTURE_ORDER; }
+  elementOrder() { return EL.ELEMENT_ORDER; }
+  welcome() { return 'Build Mage Towers, infuse them with elements,\nthen call the wave with Space'; }
 
   create() {
     const grid = [], terrain = [];
@@ -21,15 +27,17 @@ EL.GameScene = class extends Phaser.Scene {
       summoner: { energy: 0, timer: 0, idx: 0 }
     };
     this.isRaid = false;
+    this.isPortal = !!this.isPortal;   // v63: PortalScene sets it before calling this
     this.paused = false;
+    this.events.once('shutdown', () => this.closePortalBase());
     this.best = EL.Save.load().best;
 
     // Keys (EL.PICK_KEYS): the first five structures 1-5, the elements 6-0, then further structures
     // (v34: Wizard's Library = K) so the element keys never move.
     EL.PICK_KEYS = '1234567890kjo';   // v34: K = Wizard's Library; v52: J = Sky Cistern; v56: O = Elemental Portal ('-' and '=' zoom the map)
-    const st = EL.STRUCTURE_ORDER.map(t => ({ cat: 'structure', type: t }));
+    const st = this.structureOrder().map(t => ({ cat: 'structure', type: t }));
     this.picks = st.slice(0, 5)
-      .concat(EL.ELEMENT_ORDER.map(t => ({ cat: 'element', type: t })))
+      .concat(this.elementOrder().map(t => ({ cat: 'element', type: t })))
       .concat(st.slice(5));
 
     this.cameras.main.setBackgroundColor('#0d1020');
@@ -46,14 +54,14 @@ EL.GameScene = class extends Phaser.Scene {
       stroke: '#1a1208', strokeThickness: 4 }).setOrigin(0.5, 1).setDepth(4003).setVisible(false);
 
     // Centre the Core on the grid, whatever its size.
-    const hs = EL.STRUCTURES.core.size || 1;
-    this.state.core = EL.Structures.place(this, 'core', Math.floor((EL.COLS - hs) / 2), Math.floor((EL.ROWS - hs) / 2), true);
+    const ct = this.coreType(), hs = EL.STRUCTURES[ct].size || 1;
+    this.state.core = EL.Structures.place(this, ct, Math.floor((EL.COLS - hs) / 2), Math.floor((EL.ROWS - hs) / 2), true);
     const core = this.state.core;
     this.state.cursor = { c: core.c + core.size, r: core.r + Math.floor(core.size / 2) };
     EL.View.hud(this, () => EL.Hud.create(this));
     this.centerOnCore();
     this.setupInput();
-    EL.Hud.banner(this, 'Build Mage Towers, infuse them with elements,\nthen call the wave with Space');
+    EL.Hud.banner(this, this.welcome());
   }
 
   setupInput() {
@@ -103,7 +111,7 @@ EL.GameScene = class extends Phaser.Scene {
     if (s.over) return;
     const k = ev.key.toLowerCase();
     if (k === 'p') { this.togglePause(); return; }
-    if (k === 'm') { this.scene.start('Title'); return; } // back to the main menu (abandons the run)
+    if (k === 'm') { this.toMenu(); return; } // back to the main menu (abandons the run)
     if (this.paused) return;
     const idx = EL.PICK_KEYS.slice(0, this.picks.length).indexOf(k);   // 0 = the 10th pick (v14), K the 11th (v34)
     if (idx >= 0 && k.length === 1) {
@@ -130,6 +138,43 @@ EL.GameScene = class extends Phaser.Scene {
     else if (k === 'x') this.trySell();
     else if (k === 'v') this.startMove();
     else if (k === 'r') this.openResearch();
+    else if (k === 'e') this.usePortal();
+  }
+
+  toMenu() { this.scene.start('Title'); }
+
+  // ---- v63: the secondary base behind the Elemental Portal (docs/DESIGN.md v63) ----
+  portal() { return this.state.structures.find(b => b.kind === 'portal' && !b.dead) || null; }
+
+  // '' when the player can go through the Portal now, else why not.
+  portalReason() {
+    const p = this.portal();
+    if (!p) return 'Build an Elemental Portal first (level 5 Core)';
+    if (this.locked()) return 'Auto-battle: wait for the wave to end';
+    if (p.wrecked) return 'Your Portal is wrecked: it repairs between waves';
+    return '';
+  }
+
+  usePortal() {
+    if (this.state.over || this.paused) return;
+    const why = this.portalReason();
+    if (why) { this.say(why); return; }
+    this.state.pick = null; this.state.moving = null;
+    this.scene.sleep();
+    if (this.portalBase) this.scene.wake('Portal');
+    else { this.scene.launch('Portal', { home: this }); this.portalBase = this.scene.get('Portal'); }
+  }
+
+  // The secondary base keeps producing while the player is here and the Portal stands.
+  tickOtherBase(dt) {
+    const o = this.portalBase, p = o && o.state && this.portal();
+    if (p && !p.wrecked) EL.Structures.update(o, dt);
+  }
+
+  // The run ends (menu, game over, new game): the secondary base goes with it.
+  closePortalBase() {
+    if (this.portalBase) this.scene.stop('Portal');
+    this.portalBase = null;
   }
 
   // v36: the Wizard's Library research screen (EL.ResearchScene, docs/DESIGN.md v36). Viewing is allowed during a
@@ -335,6 +380,7 @@ EL.GameScene = class extends Phaser.Scene {
     EL.Towers.update(this, dt);
     EL.Combat.update(this, dt);
     EL.Structures.update(this, dt);
+    this.tickOtherBase(dt);
     if (EL.Summoner) EL.Summoner.update(this, dt);
     if (this.state.over) return;
 

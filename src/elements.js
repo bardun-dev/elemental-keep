@@ -11,7 +11,15 @@ EL.Elements = {
   },
 
   // true, or a reason: base elements always; compounds need a level 2+ Core whose type is in the recipe ancestry.
-  allowed(scene, el) { return this.allowedFor(scene && scene.state && scene.state.core, el); },
+  allowed(scene, el) { return this.portalRefusal(scene, el) || this.allowedFor(scene && scene.state && scene.state.core, el); },
+
+  // v63: why a secondary base cannot use `el` ('' when it can, and always '' elsewhere).
+  portalRefusal(scene, el) {
+    const d = scene && scene.isPortal ? this.def(el) : null;
+    if (!d) return '';
+    if (d.compound) return 'Only base elements in this base for now';
+    return EL.PORTAL_BASE.elements.indexOf(el) < 0 ? d.name + ' cannot be used in this base yet' : '';
+  },
 
   // v37: the same rules judged against any Core-like { level, element, line, dead } (base code import uses it).
   allowedFor(core, el) {
@@ -56,6 +64,9 @@ EL.Elements = {
     const d = this.def(el);
     if (!d) return 'Unknown element';
     if (!b || b.dead) return 'Pick a Mage Tower or the Core';
+    if (b.kind === 'core' && b.def && b.def.portalOnly) return 'The Portal Core cannot be infused';   // v63
+    const no = this.portalRefusal(scene, el);
+    if (no) return no;
     if (b.kind === 'tower') {
       if (b.form && b.element) {
         // Already infused: combine with the new element via the tech tree.
@@ -63,6 +74,8 @@ EL.Elements = {
         const c = EL.Tech && EL.Tech.combine ? EL.Tech.combine(have, el) : null;
         const hn = (this.def(have) || {}).name || have;
         if (!c || !this.def(c)) return 'No recipe for ' + hn + ' + ' + d.name;
+        const noC = this.portalRefusal(scene, c);
+        if (noC) return noC;
         // v23: Clay's Sand + Water recipe works on the map only; a Sand tower + Water makes nothing.
         if (this.tileOnlyPair(have, el)) return hn + ' + ' + d.name + ' makes ' + this.def(c).name + ' on the map only';
         const cd = this.def(c);
@@ -345,7 +358,7 @@ EL.Elements = {
     } else {
       const d = this.def(el);
       if (!d) return 'Unknown element';
-      if (!EL.MAGE_FORMS[el]) return d.name + ' cannot go in a tower';
+      if (!EL.MAGE_FORMS[el]) return this.portalRefusal(scene, el) || d.name + ' cannot go in a tower';
       const al = this.allowed(scene, el);
       p = al !== true ? al : { target: el, d };
     }
@@ -631,6 +644,8 @@ EL.Elements = {
     const hn = (hd && hd.name) || have;
     const c = EL.Tech && EL.Tech.combine ? EL.Tech.combine(have, el) : null;
     const cd = c ? this.def(c) : null;
+    const no = this.portalRefusal(scene, el) || (cd ? this.portalRefusal(scene, c) : '');   // v63
+    if (no) return no;
     if (!cd) return 'No recipe for ' + hn + ' + ' + d.name;
     if (!cd.tile) return cd.name + ' cannot be placed on the map';
     const al = this.allowed(scene, c);

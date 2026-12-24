@@ -21,7 +21,7 @@ argument. Modules talk only through `EL.*` functions and `scene.state`.
 | `src/towers.js`, `src/combat.js` | combat-engineer | Targeting, projectiles, damage, slow/burn, effects (infused towers only) |
 | `src/minions.js`, `src/waves.js` | enemy-engineer | Minion AI and targeting, wave composition, player-called waves |
 | `src/hud.js`, `src/scenes/MenuScenes.js`, `src/scenes/DevScene.js` | ui-engineer | HUD, build bar, info panel, Title and Game Over screens |
-| `src/scenes/GameScene.js`, `src/main.js`, `index.html` | lead | Wiring, input, update loop, script order |
+| `src/scenes/GameScene.js`, `src/scenes/PortalScene.js` (secondary base), `src/main.js`, `index.html` | lead | Wiring, input, update loop, script order |
 | `tools/*` | qa-tester | Check, build and serve scripts |
 
 **Edit only the files your role owns.** If you need a change in someone else's file, add a

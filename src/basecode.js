@@ -126,7 +126,7 @@ EL.BaseCode = (function () {
       const p = pos(s);
       if (!p) continue;
       const d = own(EL.STRUCTURES, s.t) ? EL.STRUCTURES[s.t] : null;
-      if (!d || d.kind === 'core' || d.kind === 'block' || d.kind === 'terrain') continue;
+      if (!d || d.portalOnly || d.kind === 'core' || d.kind === 'block' || d.kind === 'terrain') continue;   // v63: portalOnly = secondary base
       const n = d.size || 1;
       if (!free(p.dc, p.dr, n)) continue;
       if (d.kind === 'tower') {

@@ -55,7 +55,8 @@ EL.View = {
     };
 
     // Ground: one tiling sprite for the whole world, plus a border.
-    const tex = scene.textures.exists('ground') ? 'ground' : 'tile0';
+    const own = scene.groundTex && scene.textures.exists(scene.groundTex) ? scene.groundTex : null;   // v63: secondary base ground
+    const tex = own || (scene.textures.exists('ground') ? 'ground' : 'tile0');
     scene.add.tileSprite(EL.GRID_X, EL.GRID_Y, WW, WH, tex).setOrigin(0).setDepth(-10);
     scene.add.graphics().setDepth(-9).lineStyle(6, 0x5a4a8a, 1).strokeRect(EL.GRID_X - 3, EL.GRID_Y - 3, WW + 6, WH + 6);
 

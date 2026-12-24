@@ -97,8 +97,16 @@ window.EL = window.EL || {};
     for (const k in (EL.RESEARCH || {})) { const o = (EL.RESEARCH[k] || []).find(x => x && x.id === id); if (o) { nm = o.name || id; break; } }
     return nm;
   }
-  const structOrder = () => EL.STRUCTURE_ORDER || [];
-  const elemOrder = () => EL.ELEMENT_ORDER || EL.ELEMENTS || [];
+  // v63: each base has its own build bar (the secondary base: EL.PORTAL_BASE)
+  const structOrder = scene => (scene && scene.structureOrder ? scene.structureOrder() : EL.STRUCTURE_ORDER) || [];
+  const elemOrder = scene => (scene && scene.elementOrder ? scene.elementOrder() : EL.ELEMENT_ORDER || EL.ELEMENTS) || [];
+  const baseName = () => (EL.PORTAL_BASE && EL.PORTAL_BASE.name) || 'Secondary Base';
+  // the pick keys in words, for n slots: '1-9, 0, K'
+  function keyText(n) {
+    const keys = EL.PICK_KEYS || '1234567890-=';
+    if (n <= 9) return '1-' + n;
+    return ['1-9'].concat(keys.slice(9, n).toUpperCase().split('')).join(', ');
+  }
   const elDef = el => (EL.ELEMENT_DEFS && EL.ELEMENT_DEFS[el]) || {};
   const elName = el => elDef(el).name || (EL.ELEMENT_NAMES && EL.ELEMENT_NAMES[el]) || String(el);
   const elCost = el => elDef(el).power || 0;
@@ -130,22 +138,29 @@ window.EL = window.EL || {};
       h.trophyTxt = scene.add.text(335, 33, '', style(11, GOLD, true)).setDepth(D).setVisible(false);
 
       h.score.setX(558);
-      h.menuBtn = button(scene, 704, 24, 'btnSmall', 'Menu [M]', 12, () => scene.scene.start('Title'));
+      h.menuBtn = button(scene, 704, 24, 'btnSmall', 'Menu [M]', 12, () => { if (scene.toMenu) scene.toMenu(); else scene.scene.start('Title'); });
       h.menuBtn.bg.setDisplaySize(68, 28);
       h.waveBtn = button(scene, 878, 24, 'btnWave', '', 12, () => { if (EL.Waves && EL.Waves.call) EL.Waves.call(scene); });
       h.waveBtn.bg.setDisplaySize(176, 40);
       h.waveBtn.txt.setAlign('center');
       h.nextBtn = button(scene, 995, 24, 'btnSmall', 'Next [N]', 10, () => EL.Hud.nextWave(scene));
       h.nextBtn.bg.setDisplaySize(52, 40);
+      // v63: the secondary base has no waves or score: its name, and the way back where the wave button is
+      if (scene.isPortal) {
+        [h.wave, h.score, h.waveBtn.bg, h.waveBtn.txt, h.nextBtn.bg, h.nextBtn.txt].forEach(o => o.setVisible(false));
+        h.baseName = scene.add.text(486, 15, baseName(), style(16, '#bfa8ff', true)).setDepth(D);
+        h.homeBtn = button(scene, 878, 24, 'btnWave', 'Main base [E]', 15, () => scene.usePortal());
+        h.homeBtn.bg.setDisplaySize(176, 40);
+      }
 
       // bottom bar: two groups of slots
-      const nS = structOrder().length;
+      const nS = structOrder(scene).length;
       h.slots = [];
       const X0 = 5, GAP = 8, Y = 729;
-      const SW = Math.min(58, Math.floor((676 - X0 - GAP) / Math.max(1, nS + elemOrder().length)));
+      const SW = Math.min(58, Math.floor((676 - X0 - GAP) / Math.max(1, nS + elemOrder(scene).length)));
       SW_BG = SW - 3;
       const keys = EL.PICK_KEYS || '1234567890-=';
-      const keyOf = (cat, type) => { const pk = scene.picks || []; const i = pk.findIndex(p => p.cat === cat && p.type === type); return i >= 0 && i < keys.length ? keys[i] : ''; };
+      const keyOf = (cat, type) => { const pk = scene.picks || []; const i = pk.findIndex(p => p.cat === cat && p.type === type); return i >= 0 && i < keys.length ? keys[i].toUpperCase() : ''; };
       scene.add.text(X0 + 2, 684, 'Structures (EM)', style(11, TEAL, true)).setDepth(D);
       scene.add.text(X0 + nS * SW + GAP + 2, 684, 'Elements (EP)', style(11, GOLD, true)).setDepth(D);
       const mk = (cat, type, i, keyNo, x) => {
@@ -164,26 +179,30 @@ window.EL = window.EL || {};
         const sep = scene.add.text(x, Y + 20, '|', style(12, GREY, true)).setOrigin(0.5).setDepth(D + 2).setVisible(false);
         h.slots.push({ cat, type, bg, icon, key, cost, cost2, sep, lock, sc });
       };
-      structOrder().forEach((t, i) => mk('structure', t, i, i + 1, X0 + SW / 2 + i * SW));
-      elemOrder().forEach((t, i) => mk('element', t, i, nS + i + 1, X0 + nS * SW + GAP + SW / 2 + i * SW));
+      structOrder(scene).forEach((t, i) => mk('structure', t, i, i + 1, X0 + SW / 2 + i * SW));
+      elemOrder(scene).forEach((t, i) => mk('element', t, i, nS + i + 1, X0 + nS * SW + GAP + SW / 2 + i * SW));
 
       // info panel
       h.title = scene.add.text(696, 691, '', style(15, '#ffffff', true)).setDepth(D);
       h.info = scene.add.text(696, 711, '', style(12, '#c9d0ee')).setDepth(D).setLineSpacing(1).setWordWrapWidth(214);
-      h.upBtn = button(scene, 962, 709, 'btnSmall', '', 12, () => scene.tryUpgrade());
-      h.sellBtn = button(scene, 962, 751, 'btnSmall', '', 12, () => scene.trySell());
-      h.moveBtn = button(scene, 962, 727, 'btnSmall', 'Move [V]', 12, () => {
+      h.upBtn = button(scene, 962, 706, 'btnSmall', '', 12, () => scene.tryUpgrade());
+      h.sellBtn = button(scene, 962, 752, 'btnSmall', '', 12, () => scene.trySell());
+      h.moveBtn = button(scene, 962, 729, 'btnSmall', 'Move [V]', 12, () => {
         if (scene.state.moving) { if (scene.cancelMove) scene.cancelMove(); }
         else if (scene.startMove) scene.startMove();
       });
       [h.upBtn, h.moveBtn, h.sellBtn].forEach(bt => bt.bg.setDisplaySize(104, 22));
       h.moveBtn.bg.setVisible(false); h.moveBtn.txt.setVisible(false);
+      // v63: through the Elemental Portal, or back from the Portal Core (takes the Upgrade button's place)
+      h.portalBtn = button(scene, 962, 706, 'btnSmall', '', 12, () => { if (scene.usePortal) scene.usePortal(); });
+      h.portalBtn.bg.setDisplaySize(104, 22);
+      h.portalBtn.bg.setVisible(false); h.portalBtn.txt.setVisible(false);
       h.auto = scene.add.text(EL.W / 2, 686, 'Auto-battle', style(11, GOLD, true)).setOrigin(0.5, 0).setDepth(D + 2).setVisible(false);
       h.allies = scene.add.text(474, 33, '', style(11, GREEN, true)).setDepth(D);
       h.lodgeBtn = button(scene, 800, 754, 'btnSmall', 'Summon / Raid [L]', 11, () => { if (scene.openLodge) scene.openLodge(); });
       h.lodgeBtn.bg.setDisplaySize(190, 22);
       h.lodgeBtn.bg.setVisible(false); h.lodgeBtn.txt.setVisible(false);
-      h.researchBtn = button(scene, 962, 709, 'btnSmall', 'Research [R]', 12, () => { if (scene.openResearch) scene.openResearch(); });
+      h.researchBtn = button(scene, 962, 706, 'btnSmall', 'Research [R]', 12, () => { if (scene.openResearch) scene.openResearch(); });
       h.researchBtn.bg.setDisplaySize(104, 22);
       h.researchBtn.bg.setVisible(false); h.researchBtn.txt.setVisible(false);
       h.title.setInteractive({ useHandCursor: true });
@@ -221,7 +240,7 @@ window.EL = window.EL || {};
     },
 
     nextWave(scene) {
-      if (EL.Waves && EL.Waves.next && scene.state.phase === 'build') EL.Waves.next(scene);
+      if (!scene.isPortal && EL.Waves && EL.Waves.next && scene.state.phase === 'build') EL.Waves.next(scene);
     },
 
     // the wave def currently selected (or running)
@@ -308,10 +327,13 @@ window.EL = window.EL || {};
       h.coreBar.fillStyle(k > 0.5 ? 0x5fe08a : k > 0.25 ? 0xffc94d : 0xff5a4d, 1);
       if (k > 0) h.coreBar.fillRoundedRect(742, 17, 40 * k, 16, 5);
 
-      const wi = EL.Hud.waveInfo(scene);
+      const home = !scene.isPortal;   // v63: no waves in the secondary base
+      const wi = home ? EL.Hud.waveInfo(scene) : null;
       const tm = building ? null : countdown('wave', s.timeLeft);
       h.waveBtn.txt.setColor(tm && tm.warn ? RED : '#ffffff');
-      if (building) {
+      if (!home) {
+        // the wave buttons are hidden
+      } else if (building) {
         const nm = wi.name.length > 15 ? wi.name.slice(0, 14) + '.' : wi.name;
         h.waveBtn.txt.setText(wi.ok ? 'Call: ' + nm + ' [Space]\n' + wi.sub : wi.sub);
         h.waveBtn.bg.setAlpha(wi.ok ? 1 : 0.45);
@@ -359,7 +381,7 @@ window.EL = window.EL || {};
         sl.lock.setVisible(false);
         if (!isEl && EL.Hud.limitMax(scene, sl.type) === 0) {
           sl.icon.setAlpha(0.25);
-          sl.cost.setText('Core Lv ' + EL.Hud.minCoreLevel(sl.type)).setColor(GREY).setX(sl.icon.x).setY(sl.bg.y + 20).setFontSize(11);
+          sl.cost.setText(scene.isPortal ? 'Not here' : 'Core Lv ' + EL.Hud.minCoreLevel(sl.type)).setColor(GREY).setX(sl.icon.x).setY(sl.bg.y + 20).setFontSize(11);
           sl.cost2.setVisible(false); sl.sep.setVisible(false);
           continue;
         }
@@ -397,8 +419,11 @@ window.EL = window.EL || {};
       const isCore = !!b && b.kind === 'core';
       const isTile = !!b && b.category === 'element';
       let upMax = false;
-      if (b && !isTile && b.kind !== 'tower') { try { const ui = upInfo(scene, b); upMax = !!ui.max || (b.kind === 'library' && !b.wrecked && !!ui.blocked); } catch (e) { upMax = false; } }
-      const showUp = !!b && !isTile && b.kind !== 'tower' && !upMax, showSell = !!b && !isCore;
+      if (b && !isTile && b.kind !== 'tower') { try { const ui = upInfo(scene, b); upMax = !!ui.max || (b.kind === 'library' && !b.wrecked && !!ui.blocked) || (!!scene.isPortal && !!ui.blocked); } catch (e) { upMax = false; } }
+      const isPortalB = !!b && !isTile && b.kind === 'portal';
+      const isPortalCore = isCore && !!scene.isPortal;
+      const isCrafter = !!b && !isTile && b.kind === 'crafter';
+      const showUp = !!b && !isTile && b.kind !== 'tower' && !upMax && !isPortalB && !isPortalCore && !isCrafter, showSell = !!b && !isCore;
       h.upBtn.bg.setVisible(showUp); h.upBtn.txt.setVisible(showUp);
       h.sellBtn.bg.setVisible(showSell); h.sellBtn.txt.setVisible(showSell);
       const locked = !!(scene.locked && scene.locked());
@@ -413,14 +438,18 @@ window.EL = window.EL || {};
       h.moveBtn.bg.setAlpha(mv ? 1 : dis); h.moveBtn.txt.setAlpha(mv ? 1 : dis);
       if (locked) for (const sl of h.slots) { sl.bg.setAlpha(0.4); sl.icon.setAlpha(0.35); }
       else for (const sl of h.slots) sl.bg.setAlpha(1);
-      const isLodge = !!b && b.kind === 'lodge';
+      const isLodge = !!b && b.kind === 'lodge' && !scene.isPortal;
+      const showPortal = isPortalB || isPortalCore;
+      const why = isPortalB && scene.portalReason ? scene.portalReason() : '';
+      h.portalBtn.bg.setVisible(showPortal).setAlpha(why ? 0.4 : 1);
+      h.portalBtn.txt.setVisible(showPortal).setAlpha(why ? 0.5 : 1).setText(isPortalCore ? 'Main base [E]' : 'Enter [E]');
       h.lodgeBtn.bg.setVisible(isLodge).setAlpha(building ? 1 : 0.45);
       h.lodgeBtn.txt.setVisible(isLodge);
       const isLib = !!b && b.kind === 'library';
       h.researchBtn.bg.setVisible(isLib); h.researchBtn.txt.setVisible(isLib);
       // the upgrade button takes the Research button's place, so Research moves below the text
       const libLow = isLib && showUp;
-      h.researchBtn.bg.setPosition(libLow ? 800 : 962, libLow ? 754 : 709).setDisplaySize(libLow ? 190 : 104, 22);
+      h.researchBtn.bg.setPosition(libLow ? 800 : 962, libLow ? 754 : 706).setDisplaySize(libLow ? 190 : 104, 22);
       h.researchBtn.txt.setPosition(h.researchBtn.bg.x, h.researchBtn.bg.y);
 
       if (isTile) {
@@ -463,15 +492,16 @@ window.EL = window.EL || {};
         const lines = ['HP ' + Math.ceil(b.hp) + ' / ' + b.maxHp];
         if (b.def && b.def.flying) lines.push("Floats: walkers can't reach it");
         if (b.maxShield > 0) lines.push('Shield ' + Math.round(b.shield || 0) + '/' + Math.round(b.maxShield));
-        if (b.wrecked) lines.push('Wrecked: repairs between waves (' + Math.floor(Math.max(0, b.hp) / Math.max(1, b.maxHp) * 100) + '%)');
+        if (b.wrecked && !isPortalB) lines.push('Wrecked: repairs between waves (' + Math.floor(Math.max(0, b.hp) / Math.max(1, b.maxHp) * 100) + '%)');
         if (b.kind === 'tower') {
           if (b.form) {
             let st = null;
             try { st = EL.Towers.stats(b); } catch (e) { st = null; }
             const fe = b.form.element || b.element, fd = elDef(fe);
+            const next = el => scene.isPortal ? '' : EL.Hud.inertNext(el);   // v63: no compounds there
             if (b.form.inert) {
               lines.push('Unfinished — does not attack');
-              const nx = EL.Hud.inertNext(fe);
+              const nx = next(fe);
               if (nx) lines.push('Can become: ' + nx);
             } else if (st && st.cloud) {
               const cAir = b.form.hitsAir != null ? b.form.hitsAir : st.hitsAir;
@@ -481,17 +511,17 @@ window.EL = window.EL || {};
               if (st.auraBlind > 0) lines.push('Blinds for ' + (st.auraBlind / 1000) + ' s' + (cAir ? '' : ' (not flyers)'));
             } else if (st && st.beam > 0) {
               lines.push('Beam ' + Math.round(st.beam) + '/s  Range ' + Math.round(st.range));
-              const nx = fd.compound ? '' : EL.Hud.inertNext(fe);
+              const nx = fd.compound ? '' : next(fe);
               if (nx) lines.push('Can become: ' + nx);
             } else if (st && st.aura > 0) {
               lines.push('Sandstorm: ' + st.aura + ' dmg/s to all foes within ' + Math.round(st.range));
               if (st.auraBlind > 0) lines.push('Blinds for ' + (st.auraBlind / 1000) + ' s' + ((b.form.hitsAir != null ? b.form.hitsAir : st.hitsAir) ? '' : ' (not flyers)'));
               lines.push('Range ' + Math.round(st.range));
-              const nx = EL.Hud.inertNext(fe);
+              const nx = next(fe);
               if (nx) lines.push('Can become: ' + nx);
             } else if (st) {
               lines.push('Damage ' + Math.round(st.damage) + '  Range ' + Math.round(st.range));
-              const nx = fd.compound ? '' : EL.Hud.inertNext(fe);
+              const nx = fd.compound ? '' : next(fe);
               if (nx) lines.push('Can become: ' + nx);
             }
             if (fd.compound && fd.recipe) lines.push('Recipe: ' + elName(fd.recipe[0]) + ' + ' + elName(fd.recipe[1]));
@@ -516,6 +546,15 @@ window.EL = window.EL || {};
             if (wa) lines.push('Weak bolt: Damage ' + Math.round(wa.damage) + '  Range ' + Math.round(wa.range));
             lines.push('Pick an element and click this tower to make it stronger');
           }
+        } else if (isPortalCore) {
+          lines.push('Leads back to your main base.');
+          lines.push('Stays at level 1 for now.');
+        } else if (isPortalB) {
+          lines.push(why || 'Leads to your secondary base.');
+        } else if (isCrafter) {
+          lines.push('No function yet. Later: fuses elements into special resources for both bases.');
+        } else if (b.kind === 'lodge' && scene.isPortal) {
+          lines.push('It has nothing to do here yet.');
         } else if (isCore) {
           const u0 = upInfo(scene, b);
           lines.push('Tower limit ' + S.towerLimit(scene));
@@ -563,7 +602,7 @@ window.EL = window.EL || {};
               '  Raid ' + lodgeEnergy(s, b, 'attack') + (tot > 0 ? ' (all ' + ls.length + ': ' + tot + ')' : '') + ' energy');
             lines.push('Army: ' + EL.Hud.armyText(s.army || SM.defaultArmy || []));
           } else {
-            lines.push(EL.Hud.structDesc(b.type || b.def.kind, b.def));
+            lines.push(EL.Hud.structDesc(b.type || b.def.kind, b.def, scene));
             if (lt) lines.push(lt);
           }
           const uiN = S.upgradeInfo(scene, b) || {}, canUp = !uiN.max && !uiN.blocked;
@@ -587,7 +626,7 @@ window.EL = window.EL || {};
         else ut = (u.matter != null && isFinite(u.matter) ? u.matter : 0) + ' EM [U]';
         if (b.kind === 'library' && b.wrecked) { /* the Wrecked line says it already */ }
         else if (u.blocked && b.kind === 'library') lines.push('Level ' + (b.level + 1) + ': ' + u.blocked.charAt(0).toLowerCase() + u.blocked.slice(1));
-        else if (u.blocked && b.kind !== 'lodge') lines.push(u.blocked);
+        else if (u.blocked && b.kind !== 'lodge' && !scene.isPortal && !isPortalB) lines.push(u.blocked);
         h.info.setText(lines.join('\n'));
         h.upBtn.txt.setText(ut);
         h.upBtn.txt.setColor(u.matter != null && s.matter < u.matter ? RED : '#ffffff');
@@ -611,7 +650,7 @@ window.EL = window.EL || {};
         const d = EL.STRUCTURES[s.pick.type];
         h.title.setText(stName(scene, s.pick.type) + '  ' + stCost(d) + ' EM');
         const lt = EL.Hud.limitText(scene, s.pick.type);
-        h.info.setText(EL.Hud.structDesc(s.pick.type, d) + (lt ? '\n' + lt : '') + '\nClick an empty tile or Enter to build');
+        h.info.setText(EL.Hud.structDesc(s.pick.type, d, scene) + (lt ? '\n' + lt : '') + '\nClick an empty tile or Enter to build');
       } else if (s.pick && s.pick.cat === 'element') {
         const el = s.pick.type;
         const tile = elDef(el).tile;
@@ -619,7 +658,10 @@ window.EL = window.EL || {};
         const cur0 = s.cursor && S.at(scene, s.cursor.c, s.cursor.r);
         const warn = EL.Hud.allowedReason(scene, el);
         const curCore = s.cursor && S.at(scene, s.cursor.c, s.cursor.r);
-        if (curCore && curCore.kind === 'core') {
+        if (curCore && curCore.kind === 'core' && scene.isPortal) {
+          h.title.setText(elName(el) + ' on the Portal Core');
+          h.info.setText('The Portal Core cannot take an element.');
+        } else if (curCore && curCore.kind === 'core') {
           const uc = upInfo(scene, curCore);
           h.title.setText(elName(el) + ' on the Core');
           h.info.setText(uc.element && uc.matter != null ? 'Set Core type to ' + elName(el) + ': ' + uc.matter + ' Matter' :
@@ -635,26 +677,30 @@ window.EL = window.EL || {};
           const dt = EL.Hud.discText(ecs.tile.discount > 0 ? ecs.tile : ec);
           const pt = [dt,EL.Hud.pushText(tile), EL.Hud.blindText(tile), EL.Hud.fakeText(tile), EL.Hud.hypnoText(tile), tile.poison > 0 ? (tile.poisonFlyers ? 'Poisons flyers too' : 'Poisons walkers') : ''].filter(Boolean).join(' â€¢ ');
           h.info.setText(cut(EL.Hud.matchText(el), 38) + '\n' + cut(tile.desc || '', 38) +
-            (pt ? '\n' + pt : '') + '\nStructure (tower/Core): add - empty cell: tile');
+            (pt ? '\n' + pt : '') + (scene.isPortal ? '\nMage Tower: add - empty cell: tile' : '\nStructure (tower/Core): add - empty cell: tile'));
         } else {
           const ec = EL.Hud.elCosts(scene, el, curCore).st;
           h.title.setText(elName(el) + ' - structure ' + ec.power + ' EP' + (ec.discount > 0 ? '  ' + EL.Hud.discText(ec) : ''));
-          let more = '\nClick a Mage Tower or the Core to infuse';
+          let more = scene.isPortal ? '\nClick a Mage Tower to infuse' : '\nClick a Mage Tower or the Core to infuse';
           const cur = s.cursor && S.at(scene, s.cursor.c, s.cursor.r);
           if (cur && cur.kind === 'tower' && cur.form) {
             more = '\n' + EL.Hud.towerCombineText(scene, cur.form.element || cur.element, el, cur); combineWarn = EL.Hud.lastCombineWarn;
           }
           h.info.setText(EL.Hud.matchText(el) + more);
         }
+      } else if (scene.isPortal) {
+        const n = structOrder(scene).length + elemOrder(scene).length;
+        h.title.setText(baseName());
+        h.info.setText('Nothing attacks here. Pick with ' + keyText(n) + ' or tap, then click a tile. E: main base.');
       } else {
         h.title.setText(wi.ok ? 'Wave: ' + wi.name + ' (click: next)' : 'No wave available');
-        h.info.setText(wi.sub + '\nElements (EP) are infused into Structures (EM).\nPick 1-' + (structOrder().length + elemOrder().length) + ' (' + ((EL.PICK_KEYS || '1234567890-=').slice(0, structOrder().length + elemOrder().length)) + '), then click a tile. Space calls the wave.');
+        h.info.setText(wi.sub + '\nElements (EP) are infused into Structures (EM).\nPick with ' + keyText(structOrder(scene).length + elemOrder(scene).length) + ', then click a tile. Space calls the wave.');
       }
       const pk = s.pick && s.pick.cat === 'element' ? s.pick.type : null;
       const wn = pk && EL.Hud.allowedReason(scene, pk);
       if (wn && h.info.text.indexOf(wn) < 0) h.info.setText(h.info.text + '\n' + wn);
       h.info.setColor(wn || combineWarn ? WARN : '#c9d0ee');
-      for (const bt of [h.upBtn, h.sellBtn, h.moveBtn]) {
+      for (const bt of [h.upBtn, h.sellBtn, h.moveBtn, h.portalBtn]) {
         if (!bt.txt.visible) continue;
         let fs = 12; bt.txt.setFontSize(fs);
         while (bt.txt.width > 100 && fs > 7) { fs--; bt.txt.setFontSize(fs); }
@@ -691,7 +737,10 @@ window.EL = window.EL || {};
     limitOf(scene, type) {
       const S = EL.Structures;
       const sd = EL.STRUCTURES && EL.STRUCTURES[type];
-      if (S && sd && sd.kind === 'tower' && S.towerCount && S.towerLimit) return { n: S.towerCount(scene), max: S.towerLimit(scene) };
+      if (S && sd && sd.kind === 'tower' && S.towerCount && S.towerLimit) {
+        const own = S.limit ? S.limit(scene, type) : null, tl = S.towerLimit(scene);
+        return { n: S.towerCount(scene), max: own == null ? tl : Math.min(own, tl) };
+      }
       if (!S || !S.limit || !S.count) return null;
       const max = S.limit(scene, type);
       if (max == null) return null;
@@ -711,13 +760,15 @@ window.EL = window.EL || {};
     },
 
     // description lines for a structure type (no Power/s wording)
-    structDesc(type, d) {
+    structDesc(type, d, scene) {
+      const away = !!(scene && scene.isPortal);   // v63: one level, no raiders
+      if (away && type === 'lodge') return 'It has nothing to do here yet.';
       if (type === 'conduit') {
         const g = d.grant && d.grant[0];
-        return '+' + (g || 0) + ' Power when built; each upgrade grants more Power';
+        return '+' + (g || 0) + ' Power when built' + (away ? '' : '; each upgrade grants more Power');
       }
+      if (away && type === 'cistern') return '+' + (d.store || 0) + ' Matter storage';
       if (type === 'cistern') return '+' + (d.store || 0) + ' Matter storage per level\nGust Wisps and Fire Ghosts steal Matter from it\n(or from the Core if no Cistern), in raids too';
-      if (type === 'portal') return 'Does nothing yet. Later: a gateway to a second base with extra bonuses.';
       return d.desc || '';
     },
 
@@ -817,6 +868,7 @@ window.EL = window.EL || {};
       H.lastCombineWarn = true;
       const c = EL.Tech && EL.Tech.combine ? EL.Tech.combine(have, add) : null;
       if (!c || !EL.ELEMENT_DEFS[c]) return 'No recipe for ' + elName(have) + ' + ' + elName(add);
+      if (scene.isPortal) return 'Compounds cannot be made in this base yet';
       const al = E && E.allowed ? E.allowed(scene, c) : true;
       if (al !== true) return String(al);
       let name;

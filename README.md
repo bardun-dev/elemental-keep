@@ -72,8 +72,13 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
   - **An apple a day level 2** (400 Matter, after An apple a day): your minions regain 4% of their health every second instead of 2%.
   - **Homestead** (450 Matter): your Summoner's Lodges become **Homesteads**, also the ones you build later. They give more Summoner
     energy: 130 / 200 in raids (a Lodge gives 100 / 150) and 30 / 45 per wave at home (20 / 30), at level 1 / 2.
-- **Elemental Portal** (3x3, key **O**): needs a level 5 Core (Farm). For now it does nothing; later it
-  will open a second base with extra bonuses.
+- **Elemental Portal** (3x3, key **O**): needs a level 5 Core (Farm), 300 Matter. Press **E** (or "Enter") to go through it to your
+  **secondary base**. Its **Portal Core** is also the way back: press **E** there too.
+  - It starts with its own 120 Matter and 100 Power, separate from the main base. Both bases keep producing Matter while you are in the other one.
+  - It stays at level 1 for now and has its own limits: 1 Mage Tower, 1 Cistern, 1 Generator, 1 Summoner's Lodge, 2 Conduits and 1 **Crafter**
+    (2x2, key **K**, 120 Matter), all at level 1. You can use the five base elements there, but not make compounds.
+  - The Crafter does nothing yet. Later it will fuse elements into special resources for both bases.
+  - No waves, raids or research there for now. If you sell the Portal, the base is kept: build a new Portal to go back to it.
 - Every structure, and every block tile (Earth Block, Gravel Block, Shimmerpool...), repairs itself between waves.
 - **Summoner's Lodge** (2x2, from a level 2 Core). Its Summoner calls the minions of your **army**, a list you
   choose in the Lodge screen; each minion type costs energy (slime 10, wisp 12, imp 15, golem 30).
@@ -218,6 +223,7 @@ and select things to read their info. Build, upgrade, sell and move between wave
 | Recipe book | B | Recipes button (top left) |
 | Lodge screen: army, raid targets, base codes | L (Lodge built) | Summon / Raid button |
 | Raid: pick a minion / summon / retreat | 1–n / Enter / R twice | Army buttons / tap the violet zone / Retreat twice |
+| Go through the Elemental Portal, both ways | E | Enter / Main base button |
 | Choose a wave | N | Next button, or tap the wave name |
 | Call the chosen wave | Space | Call button |
 | Zoom in / out | + / - | Mouse wheel, pinch, or the + / - buttons (top right) |

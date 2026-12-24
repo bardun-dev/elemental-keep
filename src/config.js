@@ -363,11 +363,31 @@ EL.STRUCTURES.skycistern = {
   research: 'gasstorage',
   desc: '+70 Matter storage per level. Floats out of walkers\' reach; flyers and thieves can still get it'
 };
-// v56 Elemental Portal: 3x3, Core 5 only. Does nothing yet (later: a secondary base with extra bonuses). Cost and HP are placeholders.
+// v56 Elemental Portal: 3x3, Core 5 only. v63: leads to the secondary base (EL.PORTAL_BASE). Cost and HP are placeholders.
 EL.STRUCTURES.portal = {
   name: 'Elemental Portal', category: 'structure', kind: 'portal', texture: 'portal', size: 3,
   matter: 300, hp: 800, unlock: 0, upgradeMatter: [], limit: [0, 0, 0, 0, 1], maxLevelByCore: [1, 1, 1, 1, 1],
-  desc: 'A gateway to a second base (coming soon)'
+  desc: 'A gateway to your secondary base [E]'
+};
+// v63 secondary base. Portal Core: its Core, also the Portal back. One level for now (user). Numbers = the normal Core at level 1.
+EL.STRUCTURES.portalcore = {
+  name: 'Portal Core', category: 'structure', kind: 'core', texture: 'portalcore', size: 4, hp: 2400, unlock: 0, portalOnly: true,
+  desc: 'The heart of this base and the way back to your main base [E]',
+  levels: [{ hp: 2400, towers: 1, matterCap: 300 }]
+};
+// v63 Crafter: 2x2, secondary bases only. No function yet (later: fuses elements into special resources for both bases). Price and HP are first guesses.
+EL.STRUCTURES.crafter = {
+  name: 'Crafter', category: 'structure', kind: 'crafter', texture: 'crafter', size: 2, portalOnly: true,
+  matter: 120, hp: 350, unlock: 0, upgradeMatter: [],
+  desc: 'Will fuse elements into special resources (coming soon)'
+};
+// v63: what every secondary base has in common, by Portal Core level (index 0 = level 1; the only level for now). limits: max count of each structure;
+// what is not listed cannot be built there. Structures stay at maxLevel.
+EL.PORTAL_BASE = {
+  name: 'Secondary Base', core: 'portalcore', startMatter: 120, startPower: 100, matterRate: [4.5],
+  structures: ['mage', 'cistern', 'conduit', 'generator', 'lodge', 'crafter'],
+  elements: ['water', 'air', 'earth', 'fire', 'aether'],
+  levels: [{ maxLevel: 1, limits: { mage: 1, cistern: 1, conduit: 2, generator: 1, lodge: 1, crafter: 1 } }]
 };
 EL.STRUCTURE_ORDER = ['mage', 'cistern', 'conduit', 'generator', 'lodge', 'library', 'skycistern', 'portal'];
 

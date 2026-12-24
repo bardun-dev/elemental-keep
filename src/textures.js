@@ -970,6 +970,21 @@ window.EL = window.EL || {};
       }
     });
 
+    // v63: ground of a secondary base: the same checker in dusky violet and teal
+    const dusk = [[0x39334f, 0x423b5b, 0x524a6e], [0x2f3d4d, 0x374859, 0x46596b]];
+    make(scene, 'ground_portal', T * 2, T * 2, g => {
+      for (let cy = 0; cy < 2; cy++) for (let cx = 0; cx < 2; cx++) {
+        const i = (cx + cy) % 2, p = dusk[i], ox = cx * T, oy = cy * T;
+        g.fillStyle(p[0], 1); g.fillRect(ox, oy, T, T);
+        g.fillStyle(p[1], 1); g.fillRect(ox + 1, oy + 1, T - 2, T - 2);
+        g.fillStyle(p[2], 1);
+        for (let k = 0; k < 6; k++) {                                   // pebbles instead of grass blades
+          const x = (k * 17 + i * 9) % 40 + 4, y = (k * 29 + i * 13) % 40 + 4;
+          g.fillRect(ox + x, oy + y + 1, 4, 2); g.fillRect(ox + x + 1, oy + y, 2, 4);
+        }
+      }
+    });
+
     // --- HUD icons (white, 24x24) ---
     const lens = g => { g.lineStyle(3, 0xffffff, 1); g.strokeCircle(10, 10, 7); g.lineBetween(15, 15, 21, 21); };
     make(scene, 'icon_zoom_in', 24, 24, g => {
@@ -1382,6 +1397,60 @@ window.EL = window.EL || {};
       g.fillStyle(0x8a90a3, 1); g.fillRoundedRect(52, 115, 40, 9, 3);
       g.fillStyle(0x5fe0c8, 1); g.fillRect(60, 118, 24, 2);
     });
+    // v63: Crafter (2x2): open forge under a copper roof, big crucible, five element basins
+    make(scene, 'crafter', T * 2, T * 2, g => {
+      const ec = EL.ELEMENT_COLORS || {};
+      const cols = [['water', 0x3fa9f5], ['air', 0xe8f8ff], ['earth', 0xb07a43], ['fire', 0xff5a2a], ['aether', 0xc77dff]].map(e => {
+        const c = ec[e[0]] || e[1];
+        return typeof c === 'string' ? parseInt(c.replace('#', ''), 16) || e[1] : c;
+      });
+      g.fillStyle(0x000000, 0.3); g.fillEllipse(48, 87, 86, 12);
+      // chimney behind the roof, with smoke
+      g.fillStyle(0x4a4f5e, 1); g.fillRect(66, 8, 18, 34);
+      g.fillStyle(0x6c7287, 1); g.fillRect(66, 8, 12, 34);
+      g.fillStyle(0x30343f, 1); g.fillRect(63, 5, 24, 6);
+      g.fillStyle(cols[4], 0.8); g.fillCircle(62, 6, 4);
+      g.fillStyle(cols[0], 0.6); g.fillCircle(55, 4, 3);
+      // dark workshop interior and stone floor
+      g.fillStyle(0x241a1c, 1); g.fillRect(14, 36, 68, 38);
+      g.fillStyle(0xff8a2a, 0.18); g.fillEllipse(48, 58, 58, 36);
+      g.fillStyle(0x4a4f5e, 1); g.fillRoundedRect(5, 68, 86, 20, 5);
+      g.fillStyle(0x6c7287, 1); g.fillRoundedRect(5, 68, 86, 15, 5);
+      // timber posts
+      [10, 76].forEach(x => {
+        g.fillStyle(0x4a2c18, 1); g.fillRect(x, 36, 10, 38);
+        g.fillStyle(0x8a5a32, 1); g.fillRect(x + 1, 36, 5, 37);
+        g.fillStyle(0x30343f, 1); g.fillRect(x - 1, 46, 12, 3); g.fillRect(x - 1, 65, 12, 3);
+      });
+      // copper roof, lit from the upper left
+      g.fillStyle(0x6a3018, 1); g.fillTriangle(2, 42, 18, 14, 18, 42); g.fillTriangle(94, 42, 78, 14, 78, 42); g.fillRect(18, 14, 60, 28);
+      g.fillStyle(0xc0703a, 1); g.fillTriangle(5, 39, 19, 16, 19, 39); g.fillTriangle(91, 39, 77, 16, 77, 39); g.fillRect(19, 16, 58, 23);
+      g.fillStyle(0xe89a58, 1); g.fillTriangle(5, 39, 19, 16, 19, 39); g.fillRect(19, 16, 29, 23);
+      g.fillStyle(0xf8c088, 1); g.fillRect(19, 16, 58, 3);
+      g.lineStyle(1.5, 0x8a4424, 1);
+      [28, 38, 48, 58, 68].forEach(x => g.lineBetween(x, 19, x, 39));
+      g.fillStyle(0x4a2010, 1); g.fillRect(2, 39, 92, 4);
+      // crucible on iron legs over a fire
+      g.fillStyle(0xff5a2a, 1); g.fillTriangle(34, 76, 62, 76, 48, 62);
+      g.fillStyle(0xffd060, 1); g.fillTriangle(40, 76, 56, 76, 48, 67);
+      g.fillStyle(0x15161c, 1); g.fillTriangle(30, 62, 40, 66, 30, 78); g.fillTriangle(66, 62, 56, 66, 66, 78);
+      g.fillStyle(0x23262f, 1); g.fillEllipse(48, 60, 42, 26);
+      g.fillStyle(0x4a4f5e, 1); g.fillEllipse(43, 59, 22, 16);
+      g.fillStyle(0x9aa1b8, 1); g.fillEllipse(48, 52, 44, 13);
+      g.fillStyle(0x23262f, 1); g.fillEllipse(48, 52, 36, 9);
+      g.fillStyle(0xffd966, 1); g.fillEllipse(48, 52.5, 32, 7);
+      g.fillStyle(0xffffff, 0.95); g.fillEllipse(44, 51.5, 12, 3);
+      g.fillStyle(0xfff3b0, 1); g.fillCircle(40, 44, 2); g.fillCircle(54, 41, 2.5); g.fillCircle(48, 47, 1.5);
+      // five element basins along the front, fed by a copper pipe
+      g.fillStyle(0x6a3018, 1); g.fillRect(14, 74, 68, 4);
+      g.fillStyle(0xe89a58, 1); g.fillRect(14, 74, 68, 1.5);
+      cols.forEach((c, i) => {
+        const x = 16 + i * 16;
+        g.fillStyle(0x23262f, 1); g.fillCircle(x, 80, 7.5);
+        g.fillStyle(c, 1); g.fillCircle(x, 80, 5.5);
+        g.fillStyle(0xffffff, 0.7); g.fillCircle(x - 2, 78, 1.6);
+      });
+    });
     // v9: Elemental Cistern (stores Matter)
     make(scene, 'cistern', T * 2, T * 2, g => {
       g.fillStyle(0x000000, 0.3); g.fillEllipse(48, 86, 88, 14);
@@ -1512,6 +1581,89 @@ window.EL = window.EL || {};
       });
     };
     make(scene, 'core', 192, 192, coreDraw);
+    // v63: Portal Core (4x4): the Core's square fortress built around the Portal's ring and vortex
+    make(scene, 'portalcore', 192, 192, g => {
+      g.fillStyle(0x000000, 0.3); g.fillEllipse(96, 176, 184, 28);
+      // keep body, stone courses and battlements, as on the Core
+      g.fillStyle(0x4a4e5c, 1); g.fillRoundedRect(14, 44, 164, 130, 14);
+      g.fillStyle(0x7b8195, 1); g.fillRoundedRect(18, 32, 156, 122, 14);
+      g.lineStyle(1, 0x646a7d, 0.8);
+      for (let row = 0; row < 8; row++) {
+        const y = 52 + row * 14;
+        g.lineBetween(26, y, 166, y);
+        for (let x = 26 + (row % 2) * 14; x < 166; x += 28) g.lineBetween(x, y, x, y + 14);
+      }
+      g.fillStyle(0x9aa1b6, 1); g.fillRoundedRect(28, 36, 136, 14, 5);
+      for (let x = 30; x < 160; x += 20) {
+        g.fillStyle(0x4a4e5c, 1); g.fillRect(x, 22, 14, 18);
+        g.fillStyle(0x9aa1b6, 1); g.fillRect(x, 20, 14, 16);
+        g.fillStyle(0xc99bff, 1); g.fillRect(x, 20, 14, 4);
+      }
+      g.lineStyle(3, 0x6c3fc0, 0.9); g.strokeRoundedRect(18, 32, 156, 122, 14);
+      // ring gate
+      const cx = 96, cy = 88;
+      g.fillStyle(0x30343f, 1); g.fillCircle(cx, cy + 4, 60);
+      g.fillStyle(0x4a4f5e, 1); g.fillCircle(cx, cy + 1, 60);
+      g.fillStyle(0x6c7287, 1); g.fillCircle(cx, cy, 58);
+      g.lineStyle(3, 0x9aa1b6, 1); g.strokeCircle(cx, cy, 56);
+      g.lineStyle(2, 0x4a4f5e, 1);
+      for (let k = 0; k < 16; k++) {
+        const a = k * Math.PI / 8 + Math.PI / 16;
+        g.lineBetween(cx + Math.cos(a) * 44, cy + Math.sin(a) * 44, cx + Math.cos(a) * 57, cy + Math.sin(a) * 57);
+      }
+      // energy vortex
+      g.fillStyle(0x30343f, 1); g.fillCircle(cx, cy, 45);
+      g.fillStyle(0x3a1870, 1); g.fillCircle(cx, cy, 42);
+      g.fillStyle(0x6c2fc0, 0.75); g.fillEllipse(cx - 2, cy + 1, 74, 70);
+      g.fillStyle(0x7a5ae0, 0.6); g.fillEllipse(cx + 3, cy - 2, 58, 54);
+      g.fillStyle(0x3f8fd0, 0.6); g.fillEllipse(cx - 1, cy + 1, 44, 40);
+      g.fillStyle(0x2fd0c0, 0.7); g.fillEllipse(cx, cy, 30, 28);
+      for (let arm = 0; arm < 4; arm++) {
+        const pt = i => {
+          const t = i / 16, a = arm * Math.PI / 2 + t * 3.4, r = 6 + 33 * t;
+          return [cx + Math.cos(a) * r, cy + Math.sin(a) * r];
+        };
+        for (let i = 0; i < 16; i++) {
+          const p = pt(i), q = pt(i + 1);
+          g.lineStyle(5 - i * 0.22, i < 6 ? 0xbffff2 : i < 11 ? 0x8fd8ff : 0xd9b8ff, 0.95 - i * 0.025);
+          g.lineBetween(p[0], p[1], q[0], q[1]);
+        }
+      }
+      // the Core's crystal floating in the vortex
+      g.fillStyle(0xbffff2, 0.35); g.fillCircle(cx, cy, 20);
+      g.fillStyle(0x30343f, 1); g.fillTriangle(cx - 15, cy, cx + 15, cy, cx, cy - 29); g.fillTriangle(cx - 15, cy, cx + 15, cy, cx, cy + 29);
+      g.fillStyle(0xeafffa, 1); g.fillTriangle(cx - 12, cy, cx + 12, cy, cx, cy - 25); g.fillTriangle(cx - 12, cy, cx + 12, cy, cx, cy + 25);
+      g.fillStyle(0x8fd8ff, 1); g.fillTriangle(cx, cy, cx + 12, cy, cx, cy - 25); g.fillTriangle(cx, cy, cx + 12, cy, cx, cy + 25);
+      g.fillStyle(0xffffff, 0.9); g.fillTriangle(cx - 6, cy - 6, cx - 2, cy - 17, cx - 1, cy - 6);
+      // five element gems on the ring
+      EL.ELEMENTS.forEach((el, i) => {
+        const a = -Math.PI / 2 + i * Math.PI * 2 / 5;
+        const x = cx + Math.cos(a) * 51, y = cy + Math.sin(a) * 51;
+        g.fillStyle(0x23262f, 1); g.fillCircle(x, y, 9.5);
+        g.fillStyle(EL.ELEMENT_COLORS[el], 1); g.fillCircle(x, y, 7);
+        g.fillStyle(0xffffff, 0.8); g.fillCircle(x - 2, y - 2, 1.8);
+      });
+      // stone steps up to the ring, where the Core has its gate
+      [[72, 141, 48], [63, 152, 66], [54, 163, 84]].forEach(s => {
+        g.fillStyle(0x4a4f5e, 1); g.fillRoundedRect(s[0], s[1], s[2], 13, 4);
+        g.fillStyle(0x8a90a3, 1); g.fillRoundedRect(s[0], s[1], s[2], 8, 3);
+        g.fillStyle(0xb9bfd2, 1); g.fillRect(s[0] + 4, s[1] + 1, s[2] - 8, 2);
+      });
+      g.fillStyle(0x5fe0c8, 1); g.fillRect(84, 146, 24, 2);
+      // teal runes on the side walls
+      [27, 165].forEach(x => { g.fillStyle(0x5fe0c8, 1); g.fillRect(x - 2, 74, 4, 12); g.fillRect(x - 2, 94, 4, 12); });
+      // corner turrets with the Portal's violet spires
+      [[26, 40], [166, 40], [26, 142], [166, 142]].forEach(([x, y]) => {
+        g.fillStyle(0x3a3e4b, 1); g.fillCircle(x, y + 6, 22);
+        g.fillStyle(0x6d7284, 1); g.fillCircle(x, y, 21);
+        g.fillStyle(0x8a90a3, 1); g.fillCircle(x - 2, y - 2, 15);
+        g.fillStyle(0x6c3fc0, 1); g.fillTriangle(x - 13, y + 2, x + 13, y + 2, x, y - 34);
+        g.fillStyle(0xc99bff, 1); g.fillTriangle(x - 13, y + 2, x, y + 2, x, y - 34);
+        g.fillStyle(0x5fe0c8, 1); g.fillRect(x - 13, y + 1, 26, 3);
+        g.fillStyle(0xbffff2, 1); g.fillCircle(x, y - 34, 3);
+        g.fillStyle(0x1c1e26, 1); g.fillRect(x - 2, y + 8, 4, 8);
+      });
+    });
     make(scene, 'tower_mage', T, T, g => {
       plinth(g, 0xffd34d);
       // round turret

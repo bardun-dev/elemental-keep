@@ -157,18 +157,30 @@ EL.Structures = {
 
   // ---- helpers -------------------------------------------------------------
   coreLevel(scene) { const c = scene.state.core; return c && !c.dead ? c.level : 1; },
+  // v63: the living Core's own def (the Portal Core has its own levels).
   coreLevelDef(scene) {
-    const c = EL.STRUCTURES.core, lv = this.coreLevel(scene);
-    return c.levels[Math.min(lv, c.levels.length) - 1];
+    const core = scene.state.core, lv = this.coreLevel(scene);
+    const d = core && !core.dead && core.def && core.def.levels ? core.def
+      : EL.STRUCTURES[scene.isPortal ? EL.PORTAL_BASE.core : 'core'];
+    return d.levels[Math.min(lv, d.levels.length) - 1];
+  },
+  // v63: the secondary base's EL.PORTAL_BASE entry for its Portal Core level (limits, maxLevel); null elsewhere.
+  portalLevel(scene) {
+    if (!scene || !scene.isPortal || !scene.state || !EL.PORTAL_BASE) return null;
+    const l = EL.PORTAL_BASE.levels;
+    return l[Math.min(this.coreLevel(scene), l.length) - 1] || null;
   },
   towerCount(scene) { return scene.state.structures.filter(b => b.kind === 'tower' && !b.dead).length; },
   // v22: EL.MATTER_RATE is an array by Core level (a plain number still works).
   matterRate(scene) {
-    const r = EL.MATTER_RATE;
+    const r = scene.isPortal ? EL.PORTAL_BASE.matterRate : EL.MATTER_RATE;
     if (Array.isArray(r)) return r[Math.min(this.coreLevel(scene), r.length) - 1] || 0;
     return typeof r === 'number' ? r : 0;
   },
-  towerLimit(scene) { return this.coreLevelDef(scene).towers; },
+  towerLimit(scene) {
+    const p = this.portalLevel(scene);
+    return p ? p.limits.mage || 0 : this.coreLevelDef(scene).towers;
+  },
   // v52: research "cisternStoreMult" (Gas Storage) scales only the normal Cistern's store, at home.
   storeOf(scene, b) {
     let st = (b.def && b.def.store) || 0;
@@ -236,6 +248,8 @@ EL.Structures = {
   // Max living count of `type` at the current Core level (undefined = no limit).
   limit(scene, type) {
     const d = this.def(type);
+    const p = this.portalLevel(scene);
+    if (p) return d && d.kind === 'core' ? undefined : p.limits[type] || 0;   // v63: what is not listed cannot be built
     if (!d || !Array.isArray(d.limit) || !d.limit.length) return undefined;
     return d.limit[Math.min(this.coreLevel(scene), d.limit.length) - 1];
   },
@@ -249,7 +263,11 @@ EL.Structures = {
   grantFor(d, level) {
     return Array.isArray(d.grant) ? (d.grant[Math.min(level, d.grant.length) - 1] || 0) : 0;
   },
-  maxLevel(b) { return b.kind === 'core' ? this.coreMaxLevel(b.def) : EL.MAX_LEVEL; },
+  maxLevel(b) {
+    if (b.kind === 'core') return this.coreMaxLevel(b.def);
+    const p = this.portalLevel(b.scene);   // v63
+    return p ? Math.min(EL.MAX_LEVEL, p.maxLevel) : EL.MAX_LEVEL;
+  },
   // v56: level 5 exists for the Core only while there is a level 5 type to pick.
   coreMaxLevel(def) {
     const d = def || EL.STRUCTURES.core;
@@ -391,6 +409,9 @@ EL.Structures = {
   place(scene, type, c, r, free) {
     const s = scene.state, d = this.def(type);
     if (!d) return 'Unknown structure';
+    // v63: each kind of base has its own structures.
+    if (d.portalOnly && !scene.isPortal) return 'Only in a secondary base';
+    if (!free && scene.isPortal && EL.PORTAL_BASE.structures.indexOf(type) < 0) return 'Only in your main base';
     if (!free && !this.isUnlocked(scene, type)) return 'Unlocks after wave ' + d.unlock;
     if (!free) { const rl = this.researchLock(scene, d); if (rl) return rl; }
     if (!free && d.kind === 'tower' && this.towerCount(scene) >= this.towerLimit(scene)) return 'Tower limit reached';
@@ -439,7 +460,7 @@ EL.Structures = {
 
   // v17: the Core sprite shows its type and level (art-director's EL.makeCoreTexture).
   refreshCore(scene, b) {
-    if (!b || b.kind !== 'core' || !b.sprite || !EL.makeCoreTexture) return;
+    if (!b || b.kind !== 'core' || (b.def && b.def.portalOnly) || !b.sprite || !EL.makeCoreTexture) return;   // v63: the Portal Core keeps its art
     try { const key = EL.makeCoreTexture(scene, b.element || null, b.level); if (key) b.sprite.setTexture(key); } catch (e) { /* keep old texture */ }
   },
 
@@ -453,9 +474,12 @@ EL.Structures = {
     if (scene && scene.isRaid) return { blocked: 'Not while raiding' };
     if (b.wrecked) return { blocked: 'Repair it first' };
     if (b.kind === 'block') return { blocked: 'Elements cannot be upgraded' };
-    if (b.kind !== 'core' && b.kind !== 'tower' && b.def.maxLevelByCore) {
+    const sc = scene || b.scene || null;
+    // v63: in a secondary base nothing goes above its maxLevel, and no main-base Core would change that.
+    const pl = this.portalLevel(sc);
+    if (pl && b.kind !== 'tower' && b.level >= pl.maxLevel) return { max: true };
+    if (!pl && b.kind !== 'core' && b.kind !== 'tower' && b.def.maxLevelByCore) {
       const by = b.def.maxLevelByCore;
-      const sc = scene || b.scene || null;
       const cl = sc && sc.state ? this.coreLevel(sc) : 1;
       const cap = Math.min(EL.MAX_LEVEL, by[Math.min(cl, by.length) - 1] || EL.MAX_LEVEL);
       if (b.level >= cap) {
@@ -489,7 +513,7 @@ EL.Structures = {
     if (scene.isRaid) return 'Not while raiding';
     const s = scene.state;
     const info = this.upgradeInfo(scene, b);
-    if (info.max) return 'Already at max level';
+    if (info.max) return scene.isPortal ? 'Top level for now' : 'Already at max level';
     if (info.element) {
       if (b.level >= 2) {
         const l = EL.Elements && EL.Elements.coreUpgradeList ? EL.Elements.coreUpgradeList(b) : '';

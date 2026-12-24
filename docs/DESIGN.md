@@ -747,6 +747,31 @@ All tile-only (`tower: null`), all unlock 0.
   (balance-designer). Added to the defence energy (home) **and** to the raid attack energy (lead, RaidScene).
 - Lodge screen shows the bonus ("Energy 100 + 6 from Grass/Wheat").
 
+## v63: Secondary bases through the Elemental Portal (user's request, 2026-12-24)
+The Elemental Portal opens a **secondary base** with a special Core, the **Portal Core**, that is also the Portal back to the main base. User's answers:
+**no waves there for now**, and **its own Matter and Power**.
+
+**Data** (`config.js`): `EL.STRUCTURES.portalcore` (kind `core`, 4x4, one level), `EL.STRUCTURES.crafter` (kind `crafter`, 2x2, no function yet) and
+`EL.PORTAL_BASE` = what every secondary base has in common at each level (only level 1 exists): `structures` (its build bar), `elements` (the base five),
+`limits`. Later kinds of secondary base add to this table. Level 1 limits (user): 1 Mage Tower, 1 Cistern, 1 Generator, 1 Lodge, 2 Conduits, 1 Crafter,
+all at most level 1. Prices of the usual structures are the same; Crafter price, HP and Portal Core numbers are first guesses.
+
+**Rules**
+- `scene.isPortal` is true in the secondary base (`EL.PortalScene`, key 'Portal', extends `EL.GameScene`; `scene.home` = the main GameScene). All rules read
+  `scene.state` as usual, so Matter, Power, limits and tiles are separate. Research of the main base does not apply there.
+- `scene.usePortal()` goes through, in both directions (key **E**, the info panel button, and in the secondary base also the top bar button);
+  `scene.portalReason()` = '' or why not (no Portal, wrecked, wave running). It is created on the first visit and kept until the run ends.
+- Selling the Portal keeps the secondary base; a new Portal leads to the same one.
+- Both bases keep producing Matter in whichever one the player is (the secondary one only while the Portal stands and the game is not paused or raiding).
+- The Portal Core cannot be upgraded, infused, sold or lost for now. Compounds cannot be made there (they need a level 2 Core).
+- No waves (Space, N), raids (L) or research (R) there: a short message says so.
+- The Crafter exists only in secondary bases; the Library, Sky Cistern and Portal only in the main base. Base codes and raid layouts refuse `crafter` and
+  `portalcore`.
+- Lost with the run, like everything else in a run (the game saves records only).
+
+**Owners**: base-builder: structures.js, elements.js, basecode.js. ui-engineer: hud.js, RecipeScene, MenuScenes. art-director: `portalcore` (192x192), `crafter` (96x96),
+`ground_portal`. lead: config numbers, PortalScene, GameScene, view, main, index.html.
+
 ## v62: Peasant, the Farm minion (user's request, 2026-12-24)
 "A tanky minion that can absorb the damage that nearby friendly minions around it take."
 

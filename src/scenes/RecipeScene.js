@@ -65,7 +65,8 @@ window.EL = window.EL || {};
         EL.ELEMENT_DEFS && EL.ELEMENT_DEFS[d.id] && EL.ELEMENT_DEFS[d.id].compound);
       const byTier = {};
       list.forEach(d => {
-        const r = EL.Elements.allowed(this.home, d.id);
+        // v63: the secondary base cannot make any compound yet
+        const r = this.home.isPortal ? 'Cannot be made in this base yet' : EL.Elements.allowed(this.home, d.id);
         const t = this.tierOf(d.id, 0);
         (byTier[t] = byTier[t] || []).push({ id: d.id, recipe: d.recipe, alt: d.alt, reason: r === true ? '' : String(r), tier: t });
       });
@@ -127,7 +128,10 @@ window.EL = window.EL || {};
       const n = this.rows.length;
       const recs = this.rows.filter(r => !r.head);
       const avail = recs.filter(r => !r.reason).length;
-      this.dynText(EL.W / 2, 76, this.coreLine() + '   |   ' + avail + ' of ' + recs.length + ' recipes available   |   Power ' + Math.floor(this.home.state.power) + ' EP  |  you pay for the element you add',
+      const power = 'Power ' + Math.floor(this.home.state.power) + ' EP';
+      this.dynText(EL.W / 2, 76, this.home.isPortal
+        ? 'Compounds cannot be made in a secondary base yet   |   ' + power
+        : this.coreLine() + '   |   ' + avail + ' of ' + recs.length + ' recipes available   |   ' + power + '  |  you pay for the element you add',
         14, GOLD, true);
 
       for (let k = 0; k < ROWS; k++) {
