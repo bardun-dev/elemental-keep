@@ -915,6 +915,13 @@ window.EL = window.EL || {};
     dodgeText(m) {
       return m && m.dodge > 0 ? 'Dodges ' + Math.round(m.dodge * 100) + '% of hits' : '';
     },
+    // 'Takes all damage for friends within 2 cells' for anything with guard > 0 (48 px = 1 cell), else ''
+    guardText(m) {
+      if (!m || !(m.guard > 0) || !(m.guardRadius > 0)) return '';
+      const n = Math.round(m.guardRadius / 48 * 10) / 10;
+      return (m.guard >= 1 ? 'Takes all damage' : 'Takes ' + Math.round(m.guard * 100) + '% of the damage') +
+        ' for friends within ' + n + (n === 1 ? ' cell' : ' cells');
+    },
     minionDef(id) {
       if (EL.MINIONS && EL.MINIONS[id]) return EL.MINIONS[id];
       for (const k in (EL.ELEMENT_DEFS || {})) { const m = EL.ELEMENT_DEFS[k].minion; if (m && m.id === id) return m; }

@@ -747,6 +747,32 @@ All tile-only (`tower: null`), all unlock 0.
   (balance-designer). Added to the defence energy (home) **and** to the raid attack energy (lead, RaidScene).
 - Lodge screen shows the bonus ("Energy 100 + 6 from Grass/Wheat").
 
+## v62: Peasant, the Farm minion (user's request, 2026-12-24)
+"A tanky minion that can absorb the damage that nearby friendly minions around it take."
+
+`farm.minion` = `{ id: 'peasant', name: 'Peasant', target: 'any', flying: false, boss: false, hp: 360, speed: 40, damage: 8, rate: 1100, size: 17,
+score: 40, steal: 0, summonCost: 35, evade: 0, group: 1, dodge: 0, guard: 1, guardRadius: 96 }`. Numbers are first guesses. Only a Farm Core can summon it.
+
+**New minion fields** (Dev Mode editable): **`guard`** 0-1 = share of the damage taken by friendly minions within **`guardRadius`** px (0-240) that this
+minion takes instead (1 = all of it).
+
+**Rules**
+- Works on both sides: raiders guard raiders (`EL.Minions.damage`), home allies guard allies (`EL.Summoner.damageAlly`), in raids and at home.
+- Every kind of damage counts (hits, splash, burn, bleed, poison, tiles, thorns). Dodges and misses are rolled before, on the original target; the
+  damage is worked out for the original target (matchups, filter) and moved as is: the guard's own filter does not raise it again.
+- Only the nearest living guard in range takes it. A guard never takes damage for another guard, so nothing chains.
+- A guard takes no more than its HP left; the rest hits the original target.
+- Only damage moves; slow, blind, burn and other effects stay on the target. A hypnotised minion neither guards nor is guarded.
+- When it absorbs, a small `fx_guard` pulse shows on the guard, at most once per 300 ms per guard.
+
+**Owners**: base-builder: data in custom-elements.js, field in techtree.js. enemy-engineer: minions.js, summoner.js. art-director: `enemy_peasant` (about
+34 x 40), `fx_guard` (48x48). ui-engineer: `EL.Hud.guardText(def)`, Lodge screen, Dev Mode minion form. lead: `TECH_MINION_LIMITS`, README, tests.
+No waves use it yet (there are no level 5 waves).
+
+**Also fixed**: previewing an element in Dev Mode removed its minion's hand-drawn picture (it became a slime or a generic blob until a reload).
+`make()` now records every `enemy_` texture it draws; `EL.hasDrawnMinion(id)` keeps previews and the generic generator away from them, so there is no
+skip list to maintain any more.
+
 ## v61: Farm Core (level 5), Library level 2 research, Homestead (user's request, 2026-12-24)
 The first level 5 Core: `EL.CORE_TYPES_L5 = ['farm']`. Farm already exists (Wheat + Earth, tier 4), so a level 4 **Wheat** Core + Earth
 becomes a Farm Core. **No recipe needs a Farm Core yet, and it has no minion** (user's choice, for now). Other level 4 Cores still top out at level 4.

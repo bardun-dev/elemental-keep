@@ -664,5 +664,7 @@ EL.TECH_MINION_LIMITS = {
   trailBurn:     { min: 0, max: 20,   step: 0.5, default: 0 },     // burn dps applied
   trailBurnTime: { min: 0, max: 6000, step: 250, default: 0 },     // ms the burn lasts
   trailRadius:   { min: 0, max: 80,   step: 2,   default: 0 },     // px around the minion
+  guard:         { min: 0, max: 1,    step: 0.05, default: 0 },    // v62: share of nearby friendly minions' damage it takes instead
+  guardRadius:   { min: 0, max: 240,  step: 8,   default: 0 },     // px
   trailDps:      { min: 0, max: 40,   step: 1,   default: 0 }      // direct dps to things under the trail
 };

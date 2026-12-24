@@ -879,8 +879,10 @@ EL.Minions = {
             if (!missed && t.kind === 'block') {
               const bt = this.tileDef(t);
               if (bt && bt.thorns > 0) {
+                const hp = e.hp;
                 this.damage(scene, e, bt.thorns);
-                if (EL.Combat && EL.Combat.floatText) EL.Combat.floatText(scene, e.x, e.y - 14, '-' + Math.round(bt.thorns), '#9be07a');
+                const lost = Math.min(bt.thorns, hp - e.hp);   // v62: a guard may take some or all of it
+                if (lost > 0 && EL.Combat && EL.Combat.floatText) EL.Combat.floatText(scene, e.x, e.y - 14, '-' + Math.round(lost), '#9be07a');
                 if (e.dead) continue;
               }
             }
@@ -945,9 +947,45 @@ EL.Minions = {
   damage(scene, e, amount, quiet) {
     if (e.dead) return;
     if (e.filterT > 0) amount *= 1 + (e.filterAmt || 0);
-    e.hp -= amount;
+    const left = this.guarded(scene, scene.state.minions, e, amount, quiet);
+    if (left !== amount && !(left > 0)) return;   // a guard took it all
+    e.hp -= left;
     if (!quiet) e.flashT = 70;
     if (e.hp <= 0) this.kill(scene, e);
+  },
+
+  // v62: the nearest living guard (def.guard) of `list` whose guardRadius reaches the victim takes that share of the damage,
+  // up to its HP left. Moved damage is final: no filter, no second guard. Guards and hypnotised minions are never guarded,
+  // hypnotised ones never guard. Returns what is left for the victim. Runs per hit: no allocations.
+  guarded(scene, list, victim, amount, quiet) {
+    if (!list || !(amount > 0) || victim.hypnoT > 0 || (victim.def && victim.def.guard > 0)) return amount;
+    let g = null, best = Infinity;
+    for (let i = 0; i < list.length; i++) {
+      const m = list[i], d = m.def;
+      if (!d || !(d.guard > 0) || m.dead || m.hypnoT > 0 || m === victim) continue;
+      const dx = m.x - victim.x, dy = m.y - victim.y, q = dx * dx + dy * dy, r = d.guardRadius || 0;
+      if (r > 0 && q <= r * r && q < best) { best = q; g = m; }
+    }
+    if (!g) return amount;
+    const moved = Math.min(amount * Math.min(1, g.def.guard), g.hp);
+    if (!(moved > 0)) return amount;
+    g.hp -= moved;
+    if (!quiet) g.flashT = 70;
+    this.guardPulse(scene, g);
+    if (g.hp <= 0) {
+      if (g.ally) EL.Summoner.killAlly(scene, g); else this.kill(scene, g);
+    }
+    return amount - moved;
+  },
+
+  // v62: small fx_guard pulse on an absorbing guard, at most once per 300 ms per guard.
+  guardPulse(scene, g) {
+    const now = scene.time ? scene.time.now : Date.now();
+    if (g.guardFxAt != null && now - g.guardFxAt < 300) return;
+    if (!scene.textures || !scene.textures.exists('fx_guard')) return;
+    g.guardFxAt = now;
+    const p = scene.add.image(g.x, g.y - (g.flying ? 18 : 0), 'fx_guard').setDepth(g.y + 3000).setAlpha(0.9).setScale(0.6);
+    scene.tweens.add({ targets: p, alpha: 0, scale: 1.3, duration: 300, onComplete: () => p.destroy() });
   },
 
   // Run for the nearest map edge carrying stolen Matter. Returns true when it escaped (removed).

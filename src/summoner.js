@@ -294,12 +294,17 @@ EL.Summoner = {
 
   damageAlly(scene, a, amount) {
     if (a.dead) return;
-    a.hp -= amount;
+    const left = EL.Minions.guarded(scene, scene.state.allies, a, amount);   // v62: an ally guard may take it
+    if (left !== amount && !(left > 0)) return;
+    a.hp -= left;
     a.flashT = 70;
-    if (a.hp <= 0) {
-      if (EL.Combat && EL.Combat.burst) EL.Combat.burst(scene, a.x, a.y, 0x8dffa0, 6);
-      this.cleanup(a);
-    }
+    if (a.hp <= 0) this.killAlly(scene, a);
+  },
+
+  // An ally dies (its own hp ran out, directly or while guarding).
+  killAlly(scene, a) {
+    if (EL.Combat && EL.Combat.burst) EL.Combat.burst(scene, a.x, a.y, 0x8dffa0, 6);
+    this.cleanup(a);
   },
 
   updateAllies(scene, dt) {

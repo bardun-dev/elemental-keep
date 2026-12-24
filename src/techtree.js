@@ -153,7 +153,9 @@ EL.Tech = (function () {
     trailBurn: { min: 0, max: 20, step: 0.5, default: 0 },
     trailBurnTime: { min: 0, max: 6000, step: 250, default: 0 },
     trailRadius: { min: 0, max: 80, step: 2, default: 0 },
-    trailDps: { min: 0, max: 40, step: 1, default: 0 }
+    trailDps: { min: 0, max: 40, step: 1, default: 0 },
+    guard: { min: 0, max: 1, step: 0.05, default: 0 },
+    guardRadius: { min: 0, max: 240, step: 8, default: 0 }
   };
   const MINION_NUM = Object.keys(MINION_FALLBACK);
   const MINION_TARGETS = ['any', 'defense', 'resource', 'core'];
@@ -1095,7 +1097,7 @@ EL.Tech = (function () {
         const builtin = builtinMinionIds.indexOf(m.id) >= 0;
         if (sc && typeof EL.makeMinionTexture === 'function') {
           const have = sc.textures && sc.textures.exists && sc.textures.exists(tid);
-          if (!have || (!builtin && minionSig[m.id] !== undefined && minionSig[m.id] !== sig)) {
+          if (!have || (!builtin && !(EL.hasDrawnMinion && EL.hasDrawnMinion(m.id)) && minionSig[m.id] !== undefined && minionSig[m.id] !== sig)) {
             try {
               if (have && sc.textures.remove) sc.textures.remove(tid);
               EL.makeMinionTexture(sc, m.id, col, m.size, !!m.flying);

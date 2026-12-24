@@ -212,6 +212,23 @@ window.EL = window.EL || {};
     }
 
     // ------------------------------------------------------------ drawing
+    // trait note of an army row, kept between the minion's name (left) and its energy label (right)
+    armyNote(t, y, left, right) {
+      const H = EL.Hud;
+      if (!H) return;
+      const d = H.minionDef ? H.minionDef(t) : (EL.MINIONS || {})[t];
+      let own = H.evadeText ? H.evadeText(d) : '';
+      if (!own && H.trailText) own = H.trailText(d).split(', ')[0].replace('Burns enemies it passes: ', 'Burns foes: ');
+      const guard = H.guardText ? H.guardText(d) : '';
+      const join = g => [own, g].filter(Boolean).join('; ');
+      let str = join(guard);
+      if (!str) return;
+      const room = right - left, n = this.dynText(0, y, str, 12, GREY, true, 0);
+      if (guard && n.width > room) { str = join(guard.replace(/^Takes .* for friends/, 'Guards friends')); n.setText(str); }
+      if (n.width > room) n.setScale(room / n.width);
+      n.x = Math.max(left, Math.min(300, right - n.displayWidth));
+    }
+
     redraw() {
       this.dyn.forEach(o => o.destroy()); this.dyn = [];
       const SM = EL.SUMMON || {}, max = SM.armySlots || 6;
@@ -230,9 +247,9 @@ window.EL = window.EL || {};
           if (this.textures.exists(tex)) {
             const ic = this.add.image(50, y, tex); ic.setScale(Math.min(1, 24 / Math.max(ic.width, ic.height, 1))); this.dyn.push(ic);
           }
-          this.dynText(74, y, (i + 1) + '. ' + this.mname(t), 16, '#ffffff', true, 0);
-          { let ev = EL.Hud && EL.Hud.evadeText ? EL.Hud.evadeText((EL.MINIONS || {})[t]) : ''; if (!ev && EL.Hud && EL.Hud.trailText) ev = EL.Hud.trailText(EL.Hud.minionDef(t)).split(', ')[0].replace('Burns enemies it passes: ', 'Burns foes: '); if (ev) this.dynText(300, y, ev, 12, GREY, true, 0); }
-          this.dynText(500, y, this.cost(t) + ' energy', 14, VIOLET, true, 1);
+          const nameT = this.dynText(74, y, (i + 1) + '. ' + this.mname(t), 16, '#ffffff', true, 0);
+          const costT = this.dynText(500, y, this.cost(t) + ' energy', 14, VIOLET, true, 1);
+          this.armyNote(t, y, 74 + nameT.width + 10, 500 - costT.width - 10);
         } else this.dynText(74, y, (i + 1) + '. (empty)', 14, GREY, false, 0);
       }
       const rowsEnd = 140 + max * 34;
@@ -270,8 +287,9 @@ window.EL = window.EL || {};
           for (const t of ln.slice(1)) { const id = byEl(t); if (id) names.push(this.mname(id)); }
           if (names.length) line4 = ((cd && cd.name) || core.element) + ' Core: ' + names.join(' + ') + ' unlocked';
         }
-        const line = line4 ? line4 : cm ? (((cd && cd.name) || core.element) + ' Core: ' + this.mname(cmId) + ' unlocked' + (cm.evade > 0 ? ' (' + EL.Hud.evadeText(cm) + ')' : '')) : 'Level 3 Cores unlock a minion';
-        this.dynText(272, 600, line, 12, GREY, true);
+        const line = line4 ? line4 : cm ? (((cd && cd.name) || core.element) + ' Core: ' + this.mname(cmId) + ' unlocked' + (cm.evade > 0 ? ' (' + EL.Hud.evadeText(cm) + ')' : '') + (cm.guard > 0 && EL.Hud.guardText(cm) ? ' (' + EL.Hud.guardText(cm) + ')' : '')) : 'Level 3 Cores unlock a minion';
+        const lineT = this.dynText(272, 600, line, 12, GREY, true);
+        if (lineT.width > 496) lineT.setScale(496 / lineT.width);
       }
       const total = this.army.reduce((n, t) => n + this.cost(t), 0), en = this.raidEnergy();
       this.dynText(272, 620, 'Army cost ' + total + '   |   Raid energy ' + en + (this.tileBonus() > 0 ? ' (incl. ' + this.tileBonus() + ' from tiles)' : '') + (total > en ? '  (too many)' : ''),

@@ -7,7 +7,12 @@ window.EL = window.EL || {};
   const T = 48;
   let coreDraw = null;
 
+  // Minions with a hand-drawn picture: EL.makeMinionTexture and the previews leave these alone.
+  const drawnMinions = new Set();
+  EL.hasDrawnMinion = id => drawnMinions.has(id);
+
   function make(scene, key, w, h, draw) {
+    if (key.startsWith('enemy_')) drawnMinions.add(key.slice(6));
     if (scene.textures.exists(key)) return;
     const g = scene.add.graphics();
     draw(g, w, h);
@@ -1660,6 +1665,59 @@ window.EL = window.EL || {};
       g.fillStyle(0x6a4020, 1); g.fillRect(9, 14, 2, 3); g.fillRect(16, 14, 2, 3);           // feet
     });
 
+    // v62 Peasant (Farm minion): stocky tank with straw hat, barrel-lid shield and pitchfork, faces right
+    make(scene, 'enemy_peasant', 34, 40, g => {
+      g.fillStyle(0x000000, 0.22); g.fillEllipse(17, 37.5, 28, 4);
+      // pitchfork, held behind
+      g.lineStyle(4, 0x3a2410, 1); g.lineBetween(5, 9, 5, 38);
+      g.lineStyle(2, 0xb87840, 1); g.lineBetween(5, 9, 5, 37);
+      g.fillStyle(0x3a2410, 1); g.fillRect(0, 7, 11, 4); g.fillRect(0, 0, 3, 8); g.fillRect(4, 0, 3, 8); g.fillRect(8, 0, 3, 8);
+      g.fillStyle(0xdfe3ea, 1); g.fillRect(1, 8, 9, 2); g.fillRect(1, 1, 1, 7); g.fillRect(5, 1, 1, 7); g.fillRect(9, 1, 1, 7);
+      // boots
+      g.fillStyle(0x3a2410, 1); g.fillRoundedRect(8, 31, 8, 8, 2); g.fillRoundedRect(19, 31, 8, 8, 2);
+      g.fillStyle(0x6e3f1f, 1); g.fillRect(9, 33, 6, 4); g.fillRect(20, 33, 6, 4);
+      // broad shoulders and tunic
+      g.fillStyle(0x3a2410, 1); g.fillRoundedRect(5, 17, 25, 18, 7);
+      g.fillStyle(0xd9b54a, 1); g.fillRoundedRect(6, 18, 23, 16, 6);
+      g.fillStyle(0xe8c84a, 1); g.fillRoundedRect(8, 18, 19, 5, 2.5);
+      g.fillStyle(0x6e3f1f, 1); g.fillRect(6, 29, 23, 3);
+      g.fillStyle(0x3a2410, 1); g.fillCircle(6, 23, 3.8);                  // hand on the fork
+      g.fillStyle(0xf0c090, 1); g.fillCircle(6, 23, 2.6);
+      // head
+      g.fillStyle(0x3a2410, 1); g.fillCircle(17, 13.5, 7.5);
+      g.fillStyle(0xf0c090, 1); g.fillCircle(17, 13.5, 6.4);
+      g.fillStyle(0x2a1808, 1); g.fillCircle(18, 12.8, 1.2); g.fillCircle(22, 12.8, 1.2);
+      g.fillStyle(0xe8806a, 0.8); g.fillCircle(15, 15.5, 1.4);
+      g.lineStyle(1, 0x6e3f1f, 1); g.beginPath(); g.arc(20, 14.8, 2.2, 0.4, 2.7); g.strokePath();
+      // straw hat
+      g.fillStyle(0x3a2410, 1); g.fillRoundedRect(9, 0, 16, 10, 5); g.fillEllipse(17, 9, 26, 7);
+      g.fillStyle(0xe8c84a, 1); g.fillRoundedRect(10, 1, 14, 9, 4.5); g.fillEllipse(17, 9, 24, 5);
+      g.fillStyle(0xf6dc72, 1); g.fillRoundedRect(12, 2, 8, 3, 1.5);
+      g.fillStyle(0x8a4a2a, 1); g.fillRect(10, 6, 14, 2);
+      // barrel-lid shield in front
+      g.fillStyle(0x3a2410, 1); g.fillCircle(23, 28, 10.5);
+      g.fillStyle(0x8b92a3, 1); g.fillCircle(23, 28, 9.4);
+      g.fillStyle(0xa86c34, 1); g.fillCircle(23, 28, 7.4);
+      g.fillStyle(0xc48a48, 1); g.fillRect(20, 21.5, 3, 13);
+      g.lineStyle(1, 0x5a3418, 1); g.lineBetween(19.5, 22, 19.5, 34); g.lineBetween(26.5, 22, 26.5, 34);
+      g.fillStyle(0x3a2410, 1); g.fillCircle(23, 28, 3);
+      g.fillStyle(0xdfe3ea, 1); g.fillCircle(23, 28, 2);
+      g.fillStyle(0xffffff, 1); g.fillCircle(22.4, 27.4, 0.8);
+    });
+    // v62 Peasant damage absorb: soft golden ring and shield pulse, mostly transparent
+    make(scene, 'fx_guard', 48, 48, g => {
+      g.fillStyle(0xffd34d, 0.12); g.fillCircle(24, 24, 22);
+      g.lineStyle(4, 0xffd34d, 0.35); g.strokeCircle(24, 24, 21);
+      g.lineStyle(1.5, 0xfff3b0, 0.85); g.strokeCircle(24, 24, 21);
+      const shield = () => {
+        g.beginPath(); g.moveTo(24, 9); g.lineTo(36, 14); g.lineTo(34, 29); g.lineTo(24, 39);
+        g.lineTo(14, 29); g.lineTo(12, 14); g.closePath();
+      };
+      g.fillStyle(0xffe08a, 0.2); shield(); g.fillPath();
+      g.lineStyle(4, 0xffd34d, 0.35); shield(); g.strokePath();
+      g.lineStyle(1.5, 0xfff3b0, 0.9); shield(); g.strokePath();
+    });
+
     // v40 Pebble Swarm (Gravel minion): one pebble, the swarm is 4 of them
     make(scene, 'enemy_pebbles', 14, 14, g => {
       g.fillStyle(0x000000, 0.2); g.fillEllipse(7, 12.5, 10, 2.4);
@@ -1712,7 +1770,7 @@ window.EL = window.EL || {};
 
   // Generic minion texture 'enemy_<id>' (never overwrites the hand-drawn built-ins).
   EL.makeMinionTexture = function (scene, id, color, size, flying) {
-    if (['slime', 'wisp', 'imp', 'golem', 'shade', 'grass', 'spring', 'sand', 'steam', 'dust', 'mirage', 'illusion', 'mice'].indexOf(id) >= 0) return;
+    if (EL.hasDrawnMinion(id)) return;
     const col = typeof color === 'string' ? parseInt(color.replace('#', ''), 16) : (color | 0);
     const mix = (c, t, a) => {
       const r = (c >> 16) & 255, gg = (c >> 8) & 255, b = c & 255;

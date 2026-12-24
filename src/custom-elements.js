@@ -1985,7 +1985,26 @@ EL.CUSTOM_ELEMENTS = [
       "confuseTime": 0,
       "lure": 0
     },
-    "minion": null
+    "minion": {
+      "id": "peasant",
+      "name": "Peasant",
+      "target": "any",
+      "flying": false,
+      "boss": false,
+      "hp": 360,
+      "speed": 40,
+      "damage": 8,
+      "rate": 1100,
+      "size": 17,
+      "score": 40,
+      "steal": 0,
+      "summonCost": 35,
+      "evade": 0,
+      "group": 1,
+      "dodge": 0,
+      "guard": 1,
+      "guardRadius": 96
+    }
   },
   {
     "id": "thornbush",

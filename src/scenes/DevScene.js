@@ -1060,7 +1060,8 @@ window.EL = window.EL || {};
       const L = EL.TECH_MINION_LIMITS || {};
       const d = { hp: [10, 5000, 5, 60], speed: [10, 200, 1, 40], damage: [1, 300, 1, 10], rate: [200, 3000, 50, 800],
         size: [8, 40, 1, 14], score: [0, 500, 1, 10], steal: [0, 100, 1, 0], summonCost: [1, 200, 1, 10], evade: [0, 0.6, 0.05, 0], dodge: [0, 0.9, 0.05, 0], group: [1, 5, 1, 1],
-        trailBurn: [0, 20, 1, 0], trailBurnTime: [0, 6000, 250, 0], trailRadius: [0, 80, 2, 0], trailDps: [0, 40, 1, 0] };
+        trailBurn: [0, 20, 1, 0], trailBurnTime: [0, 6000, 250, 0], trailRadius: [0, 80, 2, 0], trailDps: [0, 40, 1, 0],
+        guard: [0, 1, 0.05, 0], guardRadius: [0, 240, 8, 0] };
       const out = {};
       Object.keys(d).forEach(k => { out[k] = Object.assign({ min: d[k][0], max: d[k][1], step: d[k][2], default: d[k][3] }, L[k] || {}); });
       return out;
@@ -1094,10 +1095,15 @@ window.EL = window.EL || {};
       let r = mk('div', { className: 'row' }); r.appendChild(field('Minion id' + (base ? ' (fixed)' : ''), mf.id)); r.appendChild(field('Minion name', mf.name)); inner.appendChild(r);
       mf.nums = {};
       const grid = mk('div', { className: 'stats' });
+      const labels = { group: 'Group (minions per summon)', guard: 'Guard: share of friends\' damage it takes', guardRadius: 'Guard radius in px (48 = 1 cell)' };
+      const tips = { guard: 'Share of the damage nearby friendly minions take that this minion takes instead: 1 = all, 0.6 = 60%, 0 = no guard.',
+        guardRadius: 'Friends this close (px) are guarded. 48 px = 1 cell. 0 = no guard.' };
       Object.keys(L).forEach(k => {
         const inp = num(m[k] != null ? m[k] : L[k].default, L[k].min, L[k].max, L[k].step);
         inp._orig = m[k] != null ? m[k] : undefined;
-        mf.nums[k] = inp; grid.appendChild(field((k === 'group' ? 'Group (minions per summon)' : k) + ' ('+ L[k].min + '..' + L[k].max + ')', inp));
+        mf.nums[k] = inp; const w = field((labels[k] || k) + ' ('+ L[k].min + '..' + L[k].max + ')', inp);
+        if (tips[k]) w.title = tips[k];
+        grid.appendChild(w);
       });
       inner.appendChild(grid);
       mf.target = mk('select');
@@ -1661,7 +1667,7 @@ window.EL = window.EL || {};
           const mid = (d.minion && d.minion.id) || (bm && bm.id) || id;
           mkey = 'enemy_' + mid;
           const builtIn = (EL.ELEMENTS || []).some(e => { const b = this.baseMinionOf(e); return b && b.id === mid; }) && isBase(id);
-          if (!builtIn && EL.makeMinionTexture) {
+          if (!builtIn && EL.makeMinionTexture && !(EL.hasDrawnMinion && EL.hasDrawnMinion(mid))) {
             try {
               if (this.textures.exists(mkey)) this.textures.remove(mkey);
               EL.makeMinionTexture(this, mid, colorNum(d), m.size || 14, !!m.flying);
