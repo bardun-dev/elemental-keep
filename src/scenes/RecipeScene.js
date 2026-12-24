@@ -87,6 +87,14 @@ window.EL = window.EL || {};
       return 1 + Math.max(this.tierOf(d.recipe[0], depth + 1), this.tierOf(d.recipe[1], depth + 1));
     }
 
+    // every base element that goes into `id`, repeats included: Wheat -> Earth, Aether, Aether
+    // (EL.Tech.ancestry lists each base element once, so it can't be used here)
+    baseParts(id, depth) {
+      const d = EL.ELEMENT_DEFS && EL.ELEMENT_DEFS[id];
+      if (!d || !d.compound || !d.recipe || d.recipe.length !== 2 || depth > 8) return [id];
+      return this.baseParts(d.recipe[0], depth + 1).concat(this.baseParts(d.recipe[1], depth + 1));
+    }
+
     coreLine() {
       const c = this.home.state.core;
       if (!c) return 'No Core';
@@ -152,11 +160,10 @@ window.EL = window.EL || {};
         const pairs = [r.recipe].concat(r.alt || []);
         let rt = this.name(C) + ' = ' + pairs.map(p => this.name(p[0]) + ' + ' + this.name(p[1])).join(', or ');
         const compound = pairs.some(p => p.some(x => EL.ELEMENT_DEFS[x] && EL.ELEMENT_DEFS[x].compound));
-        if (compound && EL.Tech && EL.Tech.ancestry) {
-          try { const an = EL.Tech.ancestry(C); if (an && an.length) rt += ' (' + an.map(x => this.name(x)).join(' + ') + ')'; } catch (e) { /* skip */ }
-        }
+        if (compound) rt += ' (' + this.baseParts(C, 0).map(x => this.name(x)).join(' + ') + ')';
         const nt = this.dynText(236, y - 14, rt, 17, on ? this.color(C) : GREY, true, 0);
         if (nt.width > 440) nt.setFontSize(Math.max(10, Math.floor(17 * 440 / nt.width)));
+        if (nt.width > 530) nt.setFontSize(11).setWordWrapWidth(530);   // many alternatives: two lines, clear of the right column
 
         const d = EL.ELEMENT_DEFS[C], tile = d.tile, tower = !!(EL.MAGE_FORMS && EL.MAGE_FORMS[C]);
         const kind = tower && tile ? 'Tower and map' : tower ? 'Tower' : tile ? 'Map' : '-';
