@@ -139,8 +139,9 @@ EL.Elements = {
 
   // Best discount aura in range of `target` for element `el`.
   // target: { c, r } cell, a structure/tower (size footprint) or a tile. Returns { power, base, discount, source, sourceName }.
+  // `skip` (v59): a tile to leave out of the discount scan (the one being dragged into the tower).
   // Tower/Core targets pay the element's `power`; cells and tiles pay its tile power.
-  cost(scene, el, target, resultId) {
+  cost(scene, el, target, resultId, skip) {
     const d = this.def(el);
     const tileCost = !target || (target.kind !== 'tower' && target.kind !== 'core');
     let base = d ? ((tileCost && d.tile) ? d.tile.power : d.power) : 0;
@@ -155,7 +156,7 @@ EL.Elements = {
     if (resultId && resultId !== el && EL.Tech && EL.Tech.lineage) lin = lin.concat(EL.Tech.lineage(resultId));
     const n = target.size || 1;
     const scan = (a) => {
-      if (!a || a.dead || a.wrecked || a === target || a.category !== 'element') return;
+      if (!a || a.dead || a.wrecked || a === target || a === skip || a.category !== 'element') return;
       const ad = this.def(a.type), td = ad && ad.tile;
       if (!td || !(td.discount > 0)) return;
       if (td.discountTiles && !tileCost) return;   // v17: tile-only aura (Moss)
@@ -287,30 +288,101 @@ EL.Elements = {
       const pay = this.cost(scene, added, b, b.form && el !== added ? el : undefined);
       s.power -= pay.power;
       b.spentPower = (b.spentPower || 0) + pay.power;
-      if (pay.discount > 0) EL.Combat.floatText(scene, b.x, b.y - 40, '-' + Math.round(pay.discount * 100) + '% (' + pay.sourceName + ')', '#7fe3ff');
+      this.discountText(scene, b, pay);
     }
-    if (b.kind === 'core') b.line = this.coreLine(b).concat([el]).slice(0, (p.level || 2) - 1);   // v34: before the type changes
-    b.element = el;
     if (b.kind === 'tower') {
-      const form = EL.MAGE_FORMS[el];
-      const combining = !!b.form;
-      const ratio = b.maxHp > 0 ? Math.min(1, b.hp / b.maxHp) : 1;
-      b.form = form;
-      b.sprite.setTexture(form.texture);
-      const fhp = Math.round(form.hp * EL.Structures.hpMult(scene));
-      b.maxHp = fhp;
-      b.hp = combining ? Math.max(1, Math.round(fhp * ratio)) : fhp;
+      this.intoTower(scene, b, el, d);
     } else {
+      b.line = this.coreLine(b).concat([el]).slice(0, (p.level || 2) - 1);   // v34: before the type changes
+      b.element = el;
       b.level = p.level || 2;
       b.maxHp = b.hp = EL.Structures.hpFor(b, scene);
       EL.Structures.refreshCore(scene, b);
       scene.tweens.add({ targets: b.sprite, scale: 1.04, duration: 200, ease: 'Back.Out' });
+      this.infusedFx(scene, b, el, d.name + ' Core');
     }
-    EL.Structures.bumpLayout(s);   // hp changed
-    const col = EL.ELEMENT_COLORS[el] !== undefined ? EL.ELEMENT_COLORS[el] : 0xffffff;
-    EL.Combat.burst(scene, b.x, b.y, col, 24);
-    const hex = '#' + col.toString(16).padStart(6, '0');
-    EL.Combat.floatText(scene, b.x, b.y - 24, b.kind === 'core' ? d.name + ' Core' : (b.form.name || d.name), hex);
+    return true;
+  },
+
+  discountText(scene, b, pay) {
+    if (pay.discount > 0) EL.Combat.floatText(scene, b.x, b.y - 40, '-' + Math.round(pay.discount * 100) + '% (' + pay.sourceName + ')', '#7fe3ff');
+  },
+
+  // The tower takes element `el` (no payment): form, texture, HP (kept as a ratio when combining) and effects.
+  intoTower(scene, b, el, d) {
+    const form = EL.MAGE_FORMS[el];
+    const combining = !!b.form;
+    const ratio = b.maxHp > 0 ? Math.min(1, b.hp / b.maxHp) : 1;
+    b.element = el;
+    b.form = form;
+    b.sprite.setTexture(form.texture);
+    const fhp = Math.round(form.hp * EL.Structures.hpMult(scene));
+    b.maxHp = fhp;
+    b.hp = combining ? Math.max(1, Math.round(fhp * ratio)) : fhp;
+    this.infusedFx(scene, b, el, form.name || d.name);
+  },
+
+  infusedFx(scene, b, el, label) {
+    EL.Structures.bumpLayout(scene.state);   // hp changed
+    const ch = this.colorHex(el);
+    EL.Combat.burst(scene, b.x, b.y, ch.col, 24);
+    EL.Combat.floatText(scene, b.x, b.y - 24, label, ch.hex);
+  },
+
+  // ---- v59: drag an element tile onto a Mage Tower ------------------------------
+  // What dropping tile `moved` on `tower` would do: { target, d, price, credit, pay, discount, sourceName } or a reason.
+  // `price` is the tower price, `credit` what the tile cost, `pay` their difference (negative: given back).
+  // The player's Power is not checked here.
+  planTower(scene, moved, tower) {
+    if (!moved || (moved.kind !== 'terrain' && moved.kind !== 'block') || moved.category !== 'element') return 'Pick an element tile';
+    if (!tower || tower.kind !== 'tower') return 'Pick a Mage Tower';
+    if (moved.dead || moved.wrecked || tower.dead || tower.wrecked) return 'Repair it first';
+    const el = moved.type;
+    const infused = !!(tower.form && tower.element);
+    let p;
+    if (infused) {
+      p = this.plan(scene, el, tower);
+    } else {
+      const d = this.def(el);
+      if (!d) return 'Unknown element';
+      if (!EL.MAGE_FORMS[el]) return d.name + ' cannot go in a tower';
+      const al = this.allowed(scene, el);
+      p = al !== true ? al : { target: el, d };
+    }
+    if (typeof p === 'string') return p;
+    const c = this.cost(scene, el, tower, infused && p.target !== el ? p.target : undefined, moved);
+    const price = c.power, credit = moved.spentPower || 0;
+    // A fractional credit rounds in the player's favour.
+    const pay = Number.isInteger(credit) ? price - credit : Math.floor(price - credit);
+    return { target: p.target, d: p.d, price, credit, pay, discount: c.discount, sourceName: c.sourceName };
+  },
+
+  // Uses up the tile and infuses the tower. Returns true or a reason (then nothing has changed).
+  tileToTower(scene, moved, tower) {
+    const s = scene.state;
+    if (scene.isRaid) return 'Not while raiding';
+    if (s.phase !== 'build') return 'Auto-battle: wait for the wave to end';
+    const p = this.planTower(scene, moved, tower);
+    if (typeof p === 'string') return p;
+    if (p.pay > 0 && s.power < p.pay) return 'Not enough power';
+    const wasSelected = s.selected === moved;
+    // Remove the tile without a refund (its cost is the credit).
+    if (moved.kind === 'block') {
+      EL.Structures.remove(scene, moved);
+    } else {
+      moved.dead = true;
+      if (s.terrain && s.terrain[moved.r] && s.terrain[moved.r][moved.c] === moved) s.terrain[moved.r][moved.c] = null;
+      this.dropTile(s, moved);
+      if (moved.sprite) moved.sprite.destroy();
+      this.reflowAll(scene);
+    }
+    if (p.pay > 0) s.power -= p.pay;
+    else if (p.pay < 0) EL.Structures.gainPower(scene, -p.pay);
+    tower.spentPower = (tower.spentPower || 0) + p.price;
+    if (wasSelected) s.selected = tower;
+    this.discountText(scene, tower, p);
+    if (p.pay) EL.Combat.floatText(scene, tower.x, tower.y - 8, (p.pay > 0 ? '-' + p.pay : '+' + (-p.pay)) + ' EP', this.colorHex(p.target).hex);
+    this.intoTower(scene, tower, p.target, p.d);
     return true;
   },
 

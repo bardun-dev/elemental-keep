@@ -127,10 +127,10 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
 | Gas + Earth, Clay + Air, or Steam + Dust (tier 4, Gas Core) | Electricity | Electricity Mage Tower: 20 damage every 0.5 s (40 per second), hits flyers, short range (130); each bolt jumps to a second foe within 70 px for 75% | — |
 | Steam + Earth, Mud + Fire, or Sand + Water | Clay | Clay shards that make minions **bleed**: 3 HP/s per stack, one stack per hit up to 5, 3 s | Clay Pit (from a Sand tile + Water): slows walkers 25%; each second on it adds a bleed stack (2 HP/s, up to 3), which lasts 3 s after they leave |
 | Sand + Earth | Gravel | A heavier Earth: lobbed splash 38, splash 72, range 210, 400 HP, ground only | Gravel Block: 280 HP, resists Water and Air, Air minions can't pass |
-| Gravel + Fire (tier 4, Gravel Core) | Coal | Coal Mage Tower: 16 damage every 0.7 s, range 160, hits flyers; sets minions burning (5 HP/s for 2 s) | — (tower only) |
+| Gravel + Fire, or Sand + Sand (tier 4, Gravel Core) | Coal | Coal Mage Tower: 16 damage every 0.7 s, range 160, hits flyers; sets minions burning (5 HP/s for 2 s) | — (tower only) |
 | Gravel + Earth (tier 4, Gravel Core) | Stone | Stone Mage Tower: slow heavy hits (70 damage every 2.4 s, range 170, ground only) | Stone Block (350 HP): every structure it touches, the Core included, gets a 60 shield that soaks damage before health and refills between waves |
 | Gravel + Aether (tier 4, Gravel Core) | Regolith | Regolith Mage Tower: a permanent dust cloud (range 150) that does 6 damage per second to every minion inside, flyers too | Regolith: when a walker steps on it, a dust burst hits every walker within 1 cell for 4 damage and makes them bleed (4 HP/s for 3 s); recharges in 1.2 s |
-| Gravel + Water (tier 4, Gravel Core) | Water Purifier | Purifier Mage Tower: weak shots (6 damage, 0.7 s, range 160, hits flyers) that **filter** the minion: it takes 25% more damage from everything for 3 s | Water Purifier: walkers crossing it are filtered for 4 s |
+| Gravel + Water, or Clay + Earth (tier 4, Gravel Core) | Water Purifier | Purifier Mage Tower: weak shots (6 damage, 0.7 s, range 160, hits flyers) that **filter** the minion: it takes 25% more damage from everything for 3 s | Water Purifier: walkers crossing it are filtered for 4 s |
 | Sand + Fire | Glass | Like Clay with lighter hits and deeper cuts: 5 damage, bleed 5 HP/s per stack up to 5, 3 s | Glass Shards: each second on it adds a bleed stack (4 HP/s, up to 3), no slow |
 | Air + Water | Splash | Small splash that slows; nudges the target it hits | Splash Puddle: slows and pushes away (ground only) |
 | Water + Earth | Mud | Splash with a strong slow (ground only) | Mud Pit: heavy slow |
@@ -149,23 +149,27 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
 | Grass + Fire (or Sand + Aether, or Sunbeam + Earth) | Cactus | Cactus Mage Tower: thorns (8 damage, 0.8 s, range 140, ground only); each hit adds a bleed stack (3 HP/s per stack, up to 4, 3.2 s) | Barrier (150 HP); minions that hit it take 8 damage |
 | Grass + Aether | Wheat | — | +3 Summoner energy per tile. A level 4 Wheat Core unlocks **Field Mice** for the Lodge: one summon (15 energy) brings 3 fast, fragile mice (14 HP, 4 damage each) |
 | Wheat + Earth (tier 4, Wheat Core) | Farm | — | A stronger Wheat Field: +6 Summoner energy per tile |
-| Wheat + Fire (tier 4, Wheat Core) | Thorn Bush | — | Barrier (260 HP); minions that hit it take 16 damage |
-| Wheat + Water (tier 4, Wheat Core) | Overgrowth | — | Slows walkers 35%; each time one steps on it, 30% chance to blind it for 1 s |
-| Wheat + Air (tier 4, Wheat Core) | Tree | — | Barrier (900 HP) that also stops flyers: they must break it to pass |
+| Wheat + Fire, or Cactus + Aether (tier 4, Wheat Core) | Thorn Bush | — | Barrier (260 HP); minions that hit it take 16 damage |
+| Wheat + Water, or Moss + Aether (tier 4, Wheat Core) | Overgrowth | — | Slows walkers 35%; each time one steps on it, 30% chance to blind it for 1 s |
+| Wheat + Air, or Pollen + Aether (tier 4, Wheat Core) | Tree | — | Barrier (900 HP) that also stops flyers: they must break it to pass |
 | Water Spring + Fire | Hot Spring | — | Heals your summoned minions within 2 cells by 4 HP/s (several don't add up) |
 | Water Spring + Water | River | — | Slows walkers 40%. Next to a Water Spring or a flowing River it flows away from it and carries walkers along constantly (40 px/s), around bends too; walkers going against the current are slowed to a third of their pace; a row of Rivers starts flowing when a Spring touches it. While it flows, water elements placed or infused within 1 cell cost 15% less |
-| Hot Spring + Fire (tier 4, Hot Spring Core) | Sulfur Lake | — | Poisons walkers on it (12 HP/s, they miss 25% of attacks) and within 1 cell around it (4 HP/s); the poison lasts 3 s after they leave; not flyers |
-| Hot Spring + Water, or River + Fire (tier 4, Hot Spring Core) | Boiling River | — | A River (flows, slows, carries walkers, gives the flowing discount) that also burns walkers on it for 10 HP/s |
+| Hot Spring + Fire, or Steam + Sunbeam (tier 4, Hot Spring Core) | Sulfur Lake | — | Poisons walkers on it (12 HP/s, they miss 25% of attacks) and within 1 cell around it (4 HP/s); the poison lasts 3 s after they leave; not flyers |
+| Hot Spring + Water, River + Fire, or Steam + Water Spring (tier 4, Hot Spring Core) | Boiling River | — | A River (flows, slows, carries walkers, gives the flowing discount) that also burns walkers on it for 10 HP/s |
 | Hot Spring + Earth, Clay + Aether, or Moss + Fire (tier 4, Hot Spring Core) | Sulfur | Sulfur Mage Tower: 16 damage every 0.8 s, range 160, hits flyers; **poisons**: 4 HP/s for 4 s, and a poisoned minion misses 25% of its attacks. Build it as Fire → Steam → Clay → Aether on a Hot Spring Core from the Steam line, or Water → Mud → Moss → Fire on one from the Water Spring line (or a Moss Core) | — (tower only) |
 | Hot Spring + Aether, Spiritual Gateway + Fire, or Sunbeam + Water Spring (tier 4, Hot Spring Core) | Geyser | — | A trap: when a minion (flyers too) steps onto its tile it erupts once for 120 damage to every minion within 2 cells, flyers included; then it's spent until the next wave |
 | Water Spring + Aether | Spiritual Gateway | — | Summons your army next to itself during home waves: 15 energy per wave, works without a Lodge; at most 2 Gateways summon |
 | Shimmerpool + Earth (tier 4, Shimmerpool Core) | Mirror | — | A fake tower (block): looks like one of your infused Mage Towers, raiders treat it as a tower; shoots 12 damage every 0.7 s, range 160, hits flyers; any hit destroys it |
-| Shimmerpool + Air, or Vertigo + Water (tier 4, Shimmerpool Core) | Fata Morgana | — | A phantom Cistern (block, 60 HP): raiders treat it as a Cistern; thieves get no Matter from it |
+| Shimmerpool + Air, Vertigo + Water, or Splash + Mirage (tier 4, Shimmerpool Core) | Fata Morgana | — | A phantom Cistern (block, 60 HP): raiders treat it as a Cistern; thieves get no Matter from it |
 | Shimmerpool + Fire, Gas + Aether, Hot Spring + Air, Steam + Mirage, Splash + Sunbeam, or Flame + Water Spring (tier 4, Shimmerpool or Hot Spring Core) | Will-o'-the-wisp | Will-o'-the-wisp Mage Tower: 5 damage every 0.3 s, range 130, hits flyers | Shimmerpool elements (and everything made from Shimmerpool) within 1 cell cost 30% less Power |
-| Gas + Air, or Splash + Flame (tier 4, Gas Core) | Helium | — | Helium Mine (80 HP): Gas-family elements (Gas, Helium, Electricity, Fireball, Hydrogen) cost 30% less within 2 cells, towers and tiles |
+| Gas + Air (tier 4, Gas Core) | Helium | — | Helium Mine (80 HP): Gas-family elements (Gas, Helium, Electricity, Fireball, Hydrogen) cost 30% less within 2 cells, towers and tiles |
 | Gas + Fire, or Steam + Flame (tier 4, Gas Core) | Fireball | Fireball Mage Tower: a big explosion, 75 damage every 2.4 s in an 80 px area, range 175, burns (4 HP/s, 2 s), hits flyers | — |
 | Gas + Water, Mist + Air, or Steam + Splash (tier 4, Gas Core) | Hydrogen | — | Hydrogen Well (60 HP): a trap; when a walker steps on it, it explodes once per wave for 200 damage to walkers within 2 cells. Flyers don't set it off and aren't hit |
-| Shimmerpool + Aether, Illusion + Water, or Spiritual Gateway + Air (tier 4, Shimmerpool Core) | Hypnosis | Hypnosis Mage Tower: 6 damage every 1.1 s, range 150, hits flyers; a hit **hypnotizes** for 2.5 s | Hypnotizes walkers that step on it for 3 s |
+| Shimmerpool + Aether, Illusion + Water, Spiritual Gateway + Air, or Mirage + Water Spring (tier 4, Shimmerpool Core) | Hypnosis | Hypnosis Mage Tower: 6 damage every 1.1 s, range 150, hits flyers; a hit **hypnotizes** for 2.5 s | Hypnotizes walkers that step on it for 3 s |
+
+**Tiles into towers:** select an element tile, press Move (V) and choose a Mage Tower to put that element in it, compounds too.
+You pay the element's tower price minus what you paid for the tile, or get the difference back if the tile cost more. A Sand tile
+(16 EP) on a Sand tower (23 EP) makes Coal for 7 EP.
 
 **Hypnosis:** a hypnotized raider attacks the nearest other raider (within about 4 cells) instead of your buildings; bosses for half as long; afterwards it can't be hypnotized again for 3 s.
 
@@ -204,7 +208,7 @@ and select things to read their info. Build, upgrade, sell and move between wave
 | Build / infuse / place element tile / select | Enter (move with arrows or WASD) | Tap a tile or a structure |
 | Upgrade / sell | U / X | Upgrade / Sell buttons |
 | Move the selected structure or tile | V, then tap the new spot (Q cancels) | Move button, then tap |
-| Combine two element tiles | Move one onto the other: a gold cell and "Combine: X" show the result (free; the new tile keeps both tiles' Power for refunds). Recipes of two compounds (e.g. Steam + Mirage) can only be made this way | Same, with the Move button |
+| Combine two element tiles | Move one onto the other: a gold cell and "Combine: X" show the result (free; the new tile keeps both tiles' Power for refunds). Recipes of two compounds (e.g. Steam + Mirage) need this, or a tile moved onto a Mage Tower | Same, with the Move button |
 | Recipe book | B | Recipes button (top left) |
 | Lodge screen: army, raid targets, base codes | L (Lodge built) | Summon / Raid button |
 | Raid: pick a minion / summon / retreat | 1–n / Enter / R twice | Army buttons / tap the violet zone / Retreat twice |
@@ -328,6 +332,7 @@ src/scenes/             Boot, Title (main menu), Game, Game Over, Dev (tech tree
 tools/check.mjs         quality gate (syntax, banned Phaser 3 APIs, no external assets)
 tools/build.mjs         bundles everything into dist/elemental-keep.html
 tools/serve.mjs         local web server
+tools/recipes.mjs       finds free alternate recipes: node tools/recipes.mjs [element | a+b]
 CLAUDE.md               rules every AI agent follows
 docs/DESIGN.md          the design contract (categories, currencies, module APIs)
 docs/TASKS.md           task board, one lane per agent

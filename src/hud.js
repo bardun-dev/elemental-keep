@@ -633,7 +633,10 @@ window.EL = window.EL || {};
           (mv.form ? mv.form.name : (mv.def && mv.def.name) || 'structure');
         h.title.setText('Moving ' + mn);
         const mvTile = mv.category === 'element' && (mv.kind === 'terrain' || mv.kind === 'block');
-        h.info.setText('Moving ' + mn + ': tap a free spot (Q cancels)' + (mvTile ? '\nDrop it on another element tile to combine them' : '')).setColor('#c9d0ee');
+        const over = mvTile && s.cursor ? S.at(scene, s.cursor.c, s.cursor.r) : null;
+        const tt = over && over.kind === 'tower' ? EL.Hud.tileToTowerText(scene, mv, over) : null;
+        if (tt) h.info.setText(tt.text).setColor(tt.warn ? WARN : '#c9d0ee');
+        else h.info.setText('Moving ' + mn + ': tap a free spot (Q cancels)' + (mvTile ? '\nDrop it on an element tile or a Mage Tower to combine them' : '')).setColor('#c9d0ee');
       }
       EL.Hud.fitInfo(h);
     },
@@ -827,6 +830,23 @@ window.EL = window.EL || {};
     tileCombineText(scene, el, tile) { return EL.Hud.combineLine(scene, tile.type, el, tile, true); },
 
     towerCombineText(scene, have, add, b) { return EL.Hud.combineLine(scene, have, add, b, false); },
+
+    // { text, warn } for dragging element tile `moved` onto Mage Tower `tower`, or null without the API
+    tileToTowerText(scene, moved, tower) {
+      const E = EL.Elements;
+      if (!E || !E.planTower) return null;
+      const p = E.planTower(scene, moved, tower);
+      if (!p) return null;
+      if (typeof p === 'string') return { text: p, warn: true };
+      const f = EL.MAGE_FORMS && EL.MAGE_FORMS[p.target];
+      const lines = [((f && f.name) || (elName(p.target) + ' Mage Tower')) + ': tower price ' + p.price + ' EP',
+        '- ' + p.credit + ' EP paid for the tile = ' + (p.pay > 0 ? p.pay + ' EP' : p.pay < 0 ? -p.pay + ' EP back' : 'free')];
+      const dt = EL.Hud.discText({ discount: p.discount, source: p.sourceName });
+      if (dt) lines.push(dt);
+      const short = p.pay > scene.state.power;
+      if (short) lines.push('Not enough power');
+      return { text: lines.join('\n'), warn: short };
+    },
 
     // 'Pushes 30px away' for anything with push > 0, else ''
     pushText(o) {

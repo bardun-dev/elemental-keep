@@ -747,6 +747,57 @@ All tile-only (`tower: null`), all unlock 0.
   (balance-designer). Added to the defence energy (home) **and** to the raid attack energy (lead, RaidScene).
 - Lodge screen shows the bonus ("Energy 100 + 6 from Grass/Wheat").
 
+## v59: Drag an element tile onto a Mage Tower (user's request, 2026-12-24)
+
+In Move mode (V) an element tile (terrain or block) can be dropped on a **Mage Tower**. The tile is used up and its element goes into the tower.
+
+- **Price (the user's point: tiles and towers have different price lists).** The tower must end up costing the same as without the tile:
+  `price` = the element's **tower** price on that tower (`EL.Elements.cost(scene, moved.type, tower, result)`, tower-side discounts included);
+  `credit` = what was really paid for the tile (`moved.spentPower`, so a discounted tile gives a smaller credit); `pay = price - credit`.
+  - `pay > 0`: the player pays it ("Not enough power" if they can't). `pay < 0`: the difference is given back (`Structures.gainPower`).
+  - The tower's `spentPower` grows by the full `price`, so selling it refunds what it cost in total. It is the same as selling the
+    tile (100% refund) and infusing the tower. Example: Water tile 7, tower price 10 -> pay 3.
+  - The tile that is being used up never discounts its own drag (a Water Spring next to the tower).
+- **Infused tower:** needs a recipe tower element + tile element (`EL.Tech.combine`), the same Core rule and the same refusals as picking an
+  element (`plan`): no recipe, map-only pair, no tower form, Core not allowed.
+- **Empty tower:** takes the tile's element, compounds too (a Steam tile makes a Steam tower for Steam's tower price), if it has a tower form
+  and the Core allows it. Picking compounds stays impossible; this is only for tiles.
+- Build phase only, not in raids, not when the tower or tile is wrecked. The Core and other structures don't take tiles.
+- This makes Coal = Sand + Sand, Electricity = Steam + Dust, Fireball = Steam + Flame, Will-o'-the-wisp = Flame + Water Spring and Sulfur = Hot Spring + Earth
+  possible. **Helium = Splash + Flame is removed** (Flame has no tile, Helium has no tower).
+
+**API (base-builder):** `EL.Elements.planTower(scene, moved, tower)` -> `{ target, d, price, credit, pay, discount, sourceName }` or a reason (it does
+not check the player's Power); `EL.Elements.tileToTower(scene, moved, tower)` -> `true` or a reason. `Structures.canMove` / `move` use them when the
+cell holds a tower and the moved thing is an element tile. After it, `state.selected` is the tower (also in `GameScene.finishMove`).
+**Lead:** the move ghost shows "Combine: Coal (7 EP)", "(free)" or "(+2 EP back)", or the reason in red. **ui-engineer:** the same in the info panel.
+
+**Lead's tests (2026-12-24, browser, real keys and taps):** Coal 46, Electricity 44, Fireball 43, Will-o'-the-wisp 48 and Sulfur 49 EP in total, each equal to its
+recipe price; Water and Steam tiles into empty towers 10 and 21; selling gives back exactly what was paid. Next to a Water Spring (30% off) a Water tile
+is free to drop and a Steam tile gives 3 EP back; a dragged Water Spring does not discount itself. Refused with nothing lost: too little Power, wrecked tower, no
+recipe, Sand + Water (map only), Grass (no tower form), Core, Cistern, during a wave. Tile-on-tile, plain moves and picks unchanged.
+
+## v58: Nine more alternate recipes (user's request, 2026-12-24)
+
+Same base elements as the main recipe, found with `tools/recipes.mjs`. Added to `alt` in `custom-elements.js` (base-builder); no Core is
+unlocked by them, and main recipes, prices of the main path and existing alternates do not change.
+
+| Element | New alternate |
+|---|---|
+| `thornbush` | `cactus` + `aether` |
+| `overgrowth` | `moss` + `aether` |
+| `tree` | `pollen` + `aether` |
+| `coal` | `sand` + `sand` |
+| `purifier` | `clay` + `earth` |
+| `sulfurlake` | `steam` + `sunbeam` |
+| `boilingriver` | `steam` + `spring` (keeps `river` + `fire`) |
+| `fatamorgana` | `splash` + `mirage` (keeps `vertigo` + `water`) |
+| `hypnosis` | `mirage` + `spring` (keeps its two) |
+
+**Lead's tests (2026-12-24, browser):** eight of nine work: all as map tiles (in both orders where both are tiles), Water Purifier also as a tower (Clay tower + Earth).
+**Known problem:** towers only take base elements and Coal has no tile, so **players cannot make Sand + Sand**. Five older recipes have the same
+problem: Electricity = Steam + Dust, Fireball = Steam + Flame, Helium = Splash + Flame, Will-o'-the-wisp = Flame + Water Spring, and Sulfur's
+main recipe Hot Spring + Earth (Clay + Aether works). `tools/recipes.mjs` lists such recipes. **Solved in v59.**
+
 ## v57: Research tab in Dev Mode (user's request, 2026-12-24)
 
 Dev Mode gets two tabs in its header: **Elements [1]** (everything as before) and **Research [2]**, a tree of the research each Core can do.

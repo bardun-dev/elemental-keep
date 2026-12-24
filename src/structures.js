@@ -72,7 +72,15 @@ EL.Structures = {
     return null;
   },
 
-  // v18: moving. true, or a short reason. `c, r` = new top-left cell. Build phase only, free.
+  // v59: the Mage Tower at cell (c, r) when `obj` is an element tile (else null).
+  towerTarget(scene, obj, c, r) {
+    if (!obj || (obj.kind !== 'terrain' && obj.kind !== 'block') || obj.category !== 'element') return null;
+    const g = this.at(scene, c, r);
+    return g && !g.dead && g.kind === 'tower' && EL.Elements && EL.Elements.planTower ? g : null;
+  },
+
+  // v18: moving. true, or a short reason. `c, r` = new top-left cell. Build phase only, free
+  // (v59: an element tile dropped on a Mage Tower pays or returns the price difference).
   canMove(scene, obj, c, r) {
     const s = scene.state;
     if (!obj || obj.dead) return 'Nothing to move';
@@ -84,6 +92,12 @@ EL.Structures = {
     if (mt) {
       const p = EL.Elements.planMerge(scene, obj, mt);
       return typeof p === 'string' ? p : true;
+    }
+    const tw = this.towerTarget(scene, obj, c, r);
+    if (tw) {
+      const p = EL.Elements.planTower(scene, obj, tw);
+      if (typeof p === 'string') return p;
+      return p.pay > 0 && s.power < p.pay ? 'Not enough power' : true;
     }
     for (let dr = 0; dr < n; dr++) for (let dc = 0; dc < n; dc++) {
       const cc = c + dc, rr = r + dr;
@@ -104,6 +118,12 @@ EL.Structures = {
     if (mt) {
       const res = EL.Elements.mergeTiles(scene, obj, mt);
       return typeof res === 'string' ? res : true;
+    }
+    const tw = this.towerTarget(scene, obj, c, r);
+    if (tw) {
+      const res = EL.Elements.tileToTower(scene, obj, tw);
+      if (res === true) scene.state.selected = tw;
+      return res;
     }
     const s = scene.state, n = obj.size || 1, T = EL.TILE;
     if (obj.kind === 'terrain') {

@@ -94,7 +94,8 @@ EL.GameScene = class extends Phaser.Scene {
     if (!b || b.dead) { s.moving = null; return; }
     const res = EL.Structures.move(this, b, c, r);
     if (typeof res === 'string') { this.say(res); return; }
-    s.moving = null; s.selected = b;
+    s.moving = null;
+    if (!b.dead) s.selected = b;   // v59: a tile used up on a tile or tower leaves the result selected
   }
 
   onKey(ev) {
@@ -405,9 +406,14 @@ EL.GameScene = class extends Phaser.Scene {
     if (!E.planMerge || mv.category !== 'element' || (mv.kind !== 'terrain' && mv.kind !== 'block') || !S.inGrid(c, r)) return;
     const st = S.at(this, c, r), tr = E.terrainAt ? E.terrainAt(this, c, r) : null;
     const isEl = o => o && o !== mv && !o.dead && o.category === 'element' && (o.kind === 'terrain' || o.kind === 'block');
-    const other = isEl(st) ? st : isEl(tr) ? tr : null;
+    const tower = st && !st.dead && st.kind === 'tower' && E.planTower ? st : null;   // v59: onto a Mage Tower
+    const other = tower || (isEl(st) ? st : isEl(tr) ? tr : null);
     if (!other) return;
-    const p = E.planMerge(this, mv, other);
+    let p = tower ? E.planTower(this, mv, tower) : E.planMerge(this, mv, other), price = '';
+    if (tower && typeof p !== 'string') {
+      if (p.pay > this.state.power) p = 'Not enough power (' + p.pay + ' EP)';
+      else price = p.pay > 0 ? ' (' + p.pay + ' EP)' : p.pay < 0 ? ' (+' + (-p.pay) + ' EP back)' : ' (free)';
+    }
     const cx = x + T / 2;
     if (typeof p === 'string') {
       this.combineLabel.setText(p).setColor('#ff8a7a').setPosition(cx, y - 18).setVisible(true);
@@ -419,7 +425,7 @@ EL.GameScene = class extends Phaser.Scene {
     g.lineStyle(2, 0xffe9a0, 0.4 + 0.5 * pulse); g.strokeCircle(cx, y + T / 2, T * (0.45 + 0.15 * pulse));
     this.ghost.clearTint();
     this.combineIcon.setPosition(x + T - 4, y + 4).setScale(1 + 0.15 * pulse).setVisible(true);
-    this.combineLabel.setText('Combine: ' + ((p.d && p.d.name) || p.target)).setColor('#ffd34d').setPosition(cx, y - 18).setVisible(true);
+    this.combineLabel.setText((tower && !tower.form ? 'Infuse: ' : 'Combine: ') + ((p.d && p.d.name) || p.target) + price).setColor('#ffd34d').setPosition(cx, y - 18).setVisible(true);
   }
 
   drawCursor() {
