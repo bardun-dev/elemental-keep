@@ -1230,6 +1230,57 @@ window.EL = window.EL || {};
       g.fillRect(22, 48, 2, 7); g.fillRect(25, 50, 4, 2); g.fillRect(68, 48, 2, 7); g.fillRect(66, 52, 4, 2);
       g.fillStyle(0x7dffb0, 1); g.fillCircle(24, 64, 2); g.fillCircle(72, 64, 2);
     });
+    // v61: Homestead (upgraded Lodge, same footprint): thatched timber farmhouse, silo, wheat
+    make(scene, 'homestead', T * 2, T * 2, g => {
+      g.fillStyle(0x000000, 0.3); g.fillEllipse(48, 87, 86, 12);
+      // summoning circle on the ground
+      g.lineStyle(2, 0x9b5de5, 0.9); g.strokeEllipse(48, 80, 76, 14);
+      g.lineStyle(1, 0x7dffb0, 0.9); g.strokeEllipse(48, 80, 56, 9);
+      g.fillStyle(0x7dffb0, 1); g.fillRect(46, 85, 4, 2);
+      // silo wing
+      g.fillStyle(0x6e2f22, 1); g.fillRoundedRect(66, 32, 21, 46, 3);
+      g.fillStyle(0xa84a30, 1); g.fillRect(69, 33, 13, 44);
+      g.fillStyle(0x4a2418, 1); g.fillRect(66, 46, 21, 2); g.fillRect(66, 60, 21, 2);
+      g.fillStyle(0x8a6a1e, 1); g.fillTriangle(63, 35, 90, 35, 76.5, 14);
+      g.fillStyle(0xd9b54a, 1); g.fillTriangle(63, 35, 76.5, 35, 76.5, 14);
+      g.fillStyle(0xf6e08a, 1); g.fillCircle(76.5, 15, 2.5);
+      // timber walls
+      g.fillStyle(0x6e3f1f, 1); g.fillRoundedRect(14, 46, 54, 32, 3);
+      g.fillStyle(0xb87840, 1); g.fillRect(16, 48, 50, 27);
+      g.fillStyle(0x6e3f1f, 1);
+      g.fillRect(16, 61, 50, 1.5); g.fillRect(16, 48, 3, 28); g.fillRect(63, 48, 3, 28); g.fillRect(40, 48, 3, 28);
+      // thatched roof
+      g.fillStyle(0x8a6a1e, 1); g.fillTriangle(4, 53, 76, 53, 40, 13);
+      g.fillStyle(0xe8c84a, 1); g.fillTriangle(6, 50, 74, 50, 40, 12);
+      g.fillStyle(0xf6dc72, 1); g.fillTriangle(6, 50, 40, 50, 40, 12);
+      g.lineStyle(1.5, 0xb8902c, 0.9);
+      [12, 22, 32, 48, 58, 68].forEach(x => g.lineBetween(40 + (x - 40) * 0.3, 24, x, 49));
+      g.fillStyle(0xd9b54a, 1);
+      for (let x = 6; x < 72; x += 6) g.fillTriangle(x, 49, x + 8, 49, x + 4, 56);
+      g.lineStyle(3, 0x9a7422, 1); g.lineBetween(5, 50, 40, 11); g.lineBetween(40, 11, 75, 50);
+      // summoning rune on the gable
+      g.fillStyle(0x3a2266, 1); g.fillCircle(40, 35, 8);
+      g.fillStyle(0x7dffb0, 1); g.fillTriangle(35, 35, 45, 35, 40, 28.5); g.fillTriangle(35, 35, 45, 35, 40, 41.5);
+      // doorway with green glow
+      g.fillStyle(0x7dffb0, 0.4); g.fillRoundedRect(19, 54, 22, 25, 8);
+      g.fillStyle(0x1c1530, 1); g.fillRoundedRect(22, 57, 16, 21, 6);
+      g.fillStyle(0x7dffb0, 0.9); g.fillRoundedRect(25, 62, 10, 16, 4);
+      // warm window
+      g.fillStyle(0xffd966, 0.35); g.fillRoundedRect(44, 53, 18, 18, 4);
+      g.fillStyle(0x4a2a14, 1); g.fillRect(46, 55, 14, 14);
+      g.fillStyle(0xffd966, 1); g.fillRect(48, 57, 10, 10);
+      g.fillStyle(0xfff3b0, 1); g.fillRect(48, 57, 4, 4);
+      g.fillStyle(0x4a2a14, 1); g.fillRect(52.5, 57, 1.5, 10); g.fillRect(48, 61.5, 10, 1.5);
+      // wheat sheaves: [centre x, foot y]
+      [[11, 84], [70, 85], [86, 83]].forEach(p => {
+        const x = p[0], y = p[1];
+        g.lineStyle(2, 0xb8902c, 1);
+        [-7, -3.5, 0, 3.5, 7].forEach(d => g.lineBetween(x - d * 0.4, y, x + d, y - 17));
+        g.fillStyle(0xf6dc72, 1);
+        [-7, -3.5, 0, 3.5, 7].forEach(d => g.fillEllipse(x + d, y - (d ? 18 : 21), 4, 8));
+        g.fillStyle(0x8a4a2a, 1); g.fillRect(x - 4, y - 9, 8, 3);
+      });
+    });
     // v34: Wizard's Library (2x2): stone hall with a dome, glowing bookshelf window
     make(scene, 'library', T * 2, T * 2, g => {
       g.fillStyle(0x000000, 0.3); g.fillEllipse(48, 87, 86, 12);

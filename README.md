@@ -26,9 +26,11 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
   Water + Aether makes Water Spring, Water + Fire Steam; Air + Aether makes Mirage. Both families become available. For **level 4** (320 Matter) click a level 3 Core with a third base element: the type becomes a tier 3
   compound. Five level 4 Cores exist so far: **Wheat** (Grass + Aether), **Gravel** (Sand + Earth), **Hot Spring**
   (Water Spring + Fire, or Steam + Aether), **Shimmerpool** (Mirage + Water, or Water Spring + Air) and **Gas** (Steam + Air). A level 4 Core keeps every recipe and minion its level 3 type had.
-  The Core's level (1 / 2 / 3 / 4) sets the limits:
-  Mage Towers 1 / 2 / 3 / 4, Cisterns 1 / 2 / 2 / 3, Conduits 0 / 2 / 5 / 6, Generators 1 / 2 / 3 / 4, Summoner's Lodges 0 / 1 / 2 / 2,
-  Wizard's Library 0 / 0 / 0 / 1. The Core fires a weak bolt at minions near it.
+  One level 5 Core exists: **Farm** (a Wheat Core + Earth, 500 Matter). It keeps everything a Wheat Core has, allows more and higher-level
+  buildings and opens its own research; it has no recipes or minion of its own yet.
+  The Core's level (1 / 2 / 3 / 4 / 5) sets the limits:
+  Mage Towers 1 / 2 / 3 / 4 / 5, Cisterns 1 / 2 / 2 / 3 / 3, Conduits 0 / 2 / 5 / 6 / 8, Generators 1 / 2 / 3 / 4 / 6, Summoner's Lodges 0 / 1 / 2 / 2 / 3,
+  Wizard's Library 0 / 0 / 0 / 1 / 1. The Core fires a weak bolt at minions near it.
 - **Core type and compounds:** base elements are always available. A compound can only be made if the Core's
   type is in its recipe (a Water Core allows Steam, Splash, Mud and Water Spring; a level 1 Core allows none).
   **Tier 3** recipes (made from a compound) need a level 3 Core of that compound: Mist and Gas need a Steam Core, Gravel a
@@ -43,7 +45,7 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
 - **Wizard's Library** (2x2, from a level 4 Core, one per base; build it with the **K** key). Select it and press **R**
   (or Research) to open its research screen: one-time upgrades for this game, bought with Matter between waves (keys 1–9). Research you
   have done stays for the rest of the game, even if the Library is sold or wrecked.
-  Each Core type has its own list; so far the **Wheat**, **Gravel**, **Hot Spring**, **Shimmerpool** and **Gas** Cores have research. Wheat:
+  Each Core type has its own list; so far the **Wheat**, **Gravel**, **Hot Spring**, **Shimmerpool**, **Gas** and **Farm** Cores have research. Wheat:
   - **Abundant food** (250 Matter): +20% energy for your Summoners (defence, raids and tile energy).
   - **An apple a day** (250 Matter): your minions regain 2% of their health every second.
   - **Natural materials** (300 Matter): your structures and barriers (not the Core) regain 1% of their health every second, even during waves.
@@ -66,7 +68,11 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
     flyers can, and thieves steal from it.
   - **Volatile Materials** (300 Matter): when one of your buildings is destroyed or wrecked, it blasts enemy minions within 2 cells
     110 px away (bosses half). It works again after the building has been repaired.
-- **Elemental Portal** (3x3, key **O**): shown in the build bar but locked: it needs a level 5 Core, and none exists yet. For now it does nothing; later it
+  Farm (level 5 Core; needs the Library at level 2, 200 Matter). A Farm Core also keeps the Wheat research:
+  - **An apple a day level 2** (400 Matter, after An apple a day): your minions regain 4% of their health every second instead of 2%.
+  - **Homestead** (450 Matter): your Summoner's Lodges become **Homesteads**, also the ones you build later. They give more Summoner
+    energy: 130 / 200 in raids (a Lodge gives 100 / 150) and 30 / 45 per wave at home (20 / 30), at level 1 / 2.
+- **Elemental Portal** (3x3, key **O**): needs a level 5 Core (Farm). For now it does nothing; later it
   will open a second base with extra bonuses.
 - Every structure, and every block tile (Earth Block, Gravel Block, Shimmerpool...), repairs itself between waves.
 - **Summoner's Lodge** (2x2, from a level 2 Core). Its Summoner calls the minions of your **army**, a list you

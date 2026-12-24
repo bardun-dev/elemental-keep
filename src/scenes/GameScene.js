@@ -235,7 +235,7 @@ EL.GameScene = class extends Phaser.Scene {
     const s = this.state;
     if (!this.livingLodge()) {
       const wrecked = s.structures.some(b => b.kind === 'lodge' && !b.dead && b.wrecked);
-      this.say(wrecked ? 'Your Lodge is wrecked: it repairs between waves' : "Build a Summoner's Lodge first");
+      this.say(wrecked ? 'Your ' + (EL.Structures.isHomestead && EL.Structures.isHomestead(this) ? 'Homestead' : 'Lodge') + ' is wrecked: it repairs between waves' : "Build a Summoner's Lodge first");
       return;
     }
     if (this.locked()) return this.refuseLocked();
@@ -486,7 +486,7 @@ EL.GameScene = class extends Phaser.Scene {
       const max = d.kind === 'tower' ? S.towerLimit(this) : (S.limit ? S.limit(this, pick.type) : null);
       const have = d.kind === 'tower' ? S.towerCount(this) : (S.count ? S.count(this, pick.type) : 0);
       const ok = free && S.isUnlocked(this, pick.type) && s.matter >= d.matter && (max == null || have < max);
-      this.ghost.setTexture(d.texture).setScale(1).setPosition(x + n * T / 2, y + n * T / 2 - 4).setVisible(free);
+      this.ghost.setTexture(S.textureFor ? S.textureFor(this, pick.type) : d.texture).setScale(1).setPosition(x + n * T / 2, y + n * T / 2 - 4).setVisible(free);
       if (ok) this.ghost.clearTint(); else this.ghost.setTint(0xff6a5a);
       // Outline every cell of the footprint: white when buildable, red where the cell is taken or off the map
       // (and every cell red when the structure can't be built here for another reason).

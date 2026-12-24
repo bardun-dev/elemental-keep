@@ -159,12 +159,24 @@ EL.Summoner = {
 
   lvl(arr, l) { return (arr && arr[Math.min(l.level || 1, arr.length) - 1]) || 0; },
 
+  // v61: energy of one Lodge at its level, before tiles and research multipliers; kind 'attack' | 'defence'.
+  // `state` is the home state: with the Homestead research its Lodges use the homestead arrays.
+  lodgeEnergy(state, lodge, kind) {
+    if (!lodge) return 0;
+    const c = this.cfg(), def = kind === 'defence';
+    let arr = def ? c.defenceEnergy : c.attackEnergy;
+    if (state && EL.Research && EL.Research.value({ state, isRaid: false }, 'homestead', 0) > 0) {
+      arr = (def ? c.homesteadDefence : c.homesteadAttack) || arr;
+    }
+    return this.lvl(arr, lodge);
+  },
+
   // Energy for a raid: best Lodge + secondLodgeRaidShare (1 = full) of every further Lodge at its own level + tile energy.
   raidEnergy(state) {
     const c = this.cfg(), ls = this.lodges(state);
     if (!ls.length) return 0;
-    let e = this.lvl(c.attackEnergy, ls[0]);
-    for (let i = 1; i < ls.length; i++) e += (c.secondLodgeRaidShare || 0) * this.lvl(c.attackEnergy, ls[i]);
+    let e = this.lodgeEnergy(state, ls[0], 'attack');
+    for (let i = 1; i < ls.length; i++) e += (c.secondLodgeRaidShare || 0) * this.lodgeEnergy(state, ls[i], 'attack');
     return Math.round((e + this.tileEnergy(state)) * this.energyMult({ state, isRaid: false }));
   },
 
@@ -178,12 +190,12 @@ EL.Summoner = {
 
   startDefence(scene) {
     if (scene.isRaid) return;
-    const s = this.init(scene), c = this.cfg();
+    const s = this.init(scene);
     this.cleanArmy(scene);
     this.clearAllies(scene);
     this.startGateways(scene);
     const ls = this.lodges(s), te = this.tileEnergy(s), em = this.energyMult(scene), fd = this.firstDelay();
-    ls.forEach((l, i) => { l.sumEnergy = Math.round((this.lvl(c.defenceEnergy, l) + (i === 0 ? te : 0)) * em); l.sumTimer = fd; l.sumIdx = 0; });
+    ls.forEach((l, i) => { l.sumEnergy = Math.round((this.lodgeEnergy(s, l, 'defence') + (i === 0 ? te : 0)) * em); l.sumTimer = fd; l.sumIdx = 0; });
     for (const b of s.structures) if (b.kind === 'lodge' && !EL.Minions.up(b)) b.sumEnergy = 0;
     s.summoner.energy = ls.reduce((a, l) => a + l.sumEnergy, 0);
     s.summoner.timer = fd;

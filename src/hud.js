@@ -68,6 +68,27 @@ window.EL = window.EL || {};
     if (b.kind === 'core' && b.level === 4 && u.element && !(u.choices && u.choices.length) && !(u.upgrades && u.upgrades.length)) return { max: true };
     return u;
   }
+  // v61: after the Homestead research the player's Lodge has another name and picture
+  const isHs = scene => !!(EL.Structures.isHomestead && EL.Structures.isHomestead(scene));
+  // t = a structure type or a structure object
+  function stName(scene, t) {
+    if (EL.Structures.displayName) return EL.Structures.displayName(scene, t);
+    const type = typeof t === 'string' ? t : t.type;
+    if (type === 'lodge' && isHs(scene)) return 'Homestead';
+    const d = (typeof t === 'string' ? EL.STRUCTURES[t] : t.def) || {};
+    return d.name || type;
+  }
+  function stTex(scene, type) {
+    const own = (EL.STRUCTURES[type] && EL.STRUCTURES[type].texture) || type;
+    const tex = EL.Structures.textureFor ? EL.Structures.textureFor(scene, type) : type === 'lodge' && isHs(scene) ? 'homestead' : own;
+    return tex && scene.textures.exists(tex) ? tex : own;
+  }
+  // energy of one Lodge before tiles and research (kind: 'attack' | 'defence')
+  function lodgeEnergy(state, lodge, kind) {
+    if (EL.Summoner && EL.Summoner.lodgeEnergy) return EL.Summoner.lodgeEnergy(state, lodge, kind) || 0;
+    const a = (EL.SUMMON || {})[kind + 'Energy'];
+    return (a && a[Math.max(0, (lodge.level || 1) - 1)]) || 0;
+  }
   // research name for a locked structure (def.research), '' when usable
   function researchLock(scene, type) {
     const d = EL.STRUCTURES[type], id = d && d.research;
@@ -307,6 +328,13 @@ window.EL = window.EL || {};
       const curTarget = s.cursor ? (S.at(scene, s.cursor.c, s.cursor.r) || { c: s.cursor.c, r: s.cursor.r }) : null;
       for (const sl of h.slots) {
         const isEl = sl.cat === 'element';
+        if (!isEl && sl.type === 'lodge') {   // v61: the picture changes as soon as Homestead is researched
+          const tx = stTex(scene, sl.type);
+          if (sl.icon.texture.key !== tx) {
+            sl.icon.setTexture(tx).setScale(1);
+            sl.icon.setScale(Math.min(1, 34 / Math.max(sl.icon.width, sl.icon.height, 1)));
+          }
+        }
         const picked = s.pick && s.pick.cat === sl.cat && s.pick.type === sl.type;
         sl.bg.setTexture(picked ? 'btnSel' : 'btn').setDisplaySize(SW_BG, 60);
         const rLock = isEl ? '' : researchLock(scene, sl.type);
@@ -430,7 +458,7 @@ window.EL = window.EL || {};
         h.sellBtn.txt.setText('Remove +' + refund + ' EP [X]');
       } else if (b) {
         const unattuned = b.kind === 'tower' && !b.form;
-        const name = b.form ? b.form.name : unattuned ? 'Mage Tower (no element)' : b.def.name;
+        const name = b.form ? b.form.name : unattuned ? 'Mage Tower (no element)' : stName(scene, b);
         h.title.setText(name + (b.kind === 'tower' ? '' : '  Lv ' + b.level));
         const lines = ['HP ' + Math.ceil(b.hp) + ' / ' + b.maxHp];
         if (b.def && b.def.flying) lines.push("Floats: walkers can't reach it");
@@ -499,6 +527,9 @@ window.EL = window.EL || {};
             if (cu && cu.length) lines.push('Level ' + (b.level + 1) + ': add ' + EL.Hud.listOr(cu.map(c => elName(c.el) + ' (' + elName(c.result) + ')')) + mt);
             else if (!u0.choices.length || b.level >= 5) lines.push(b.level >= 5 ? 'Top level: this Core cannot be upgraded further' : 'This ' + (b.element ? elName(b.element) : '') + ' Core has no level ' + (b.level + 1) + ' type');
             else lines.push('Level ' + (b.level + 1) + ': drop ' + EL.Hud.listOr(u0.choices.map(elName)) + ' on the Core' + (u0.matter != null ? ' (' + u0.matter + ' EM)' : ''));
+          } else if (u0.max && b.level >= 4) {
+            lines.push('Type: ' + (b.element ? elName(b.element) : 'none'));
+            lines.push(b.level >= 5 || !b.element ? 'Top level: this Core cannot be upgraded further' : 'Top level for a ' + elName(b.element) + ' Core');
           } else if (b.level <= 1 || u0.element) {
             lines.push('Level 2: pick an element and click the Core to set its type' + (u0.matter != null ? ' - ' + u0.matter + ' Matter' : ''));
           } else lines.push('Type: ' + (b.element ? elName(b.element) : 'none'));
@@ -513,25 +544,24 @@ window.EL = window.EL || {};
               const opts = (EL.Research && EL.Research.list && EL.Research.list(scene)) || [];
               opts.forEach(o => { if (s.research && s.research[o.id]) done.push(o.name || o.id); });
             } catch (e) { /* ignore */ }
-            lines.push('Research for ' + ct + ' Cores [R]');
             const lu = S.upgradeInfo(scene, b) || {}, tight = !lu.max && !lu.blocked;   // v56: the upgrade button leaves less room
-            lines.push(done.length ? 'Researched: ' + (tight ? done.length : done.join(', ')) : 'No research yet');
+            let total = done.length;
+            try { total = EL.Research.list(scene).length; } catch (e) { /* ignore */ }
+            // with the upgrade button shown, Research [R] sits below the text: only two or three lines fit
+            if (!libLow) lines.push('Research for ' + ct + ' Cores [R]');
+            const names = done.join(', ');   // up to five: too long for the panel, so count them then
+            lines.push(!done.length ? 'No research yet' : 'Researched: ' + (tight || names.length > 48 ? done.length + ' of ' + total : names));
           } else if (b.kind === 'lodge') {
-            const SM = EL.SUMMON || {}, i = Math.max(0, (b.level || 1) - 1);
+            const SM = EL.SUMMON || {};
             let te = 0;
             try { te = (EL.Summoner && EL.Summoner.tileEnergy && Math.round(EL.Summoner.tileEnergy(s))) || 0; } catch (e) { te = 0; }
-            lines.push('Defence energy ' + ((SM.defenceEnergy && SM.defenceEnergy[i]) || 0) + (te > 0 ? ' + ' + te + ' (tiles)' : '') +
-              '  Raid energy ' + ((SM.attackEnergy && SM.attackEnergy[i]) || 0));
-            { const ls = (EL.Summoner && EL.Summoner.lodges) ? EL.Summoner.lodges(s) : [];
-              if (ls.length > 1) { let tot = 0; try { tot = EL.Summoner.raidEnergy(s); } catch (e) { tot = 0; } if (tot > 0) lines.push(ls.length + ' Lodges: total raid energy ' + tot); } }
+            // v61: three lines fit above the Summon / Raid button, so all Lodges' raid total goes on the energy line.
+            const ls = (EL.Summoner && EL.Summoner.lodges) ? EL.Summoner.lodges(s) : [];
+            let tot = 0;
+            if (ls.length > 1) { try { tot = EL.Summoner.raidEnergy(s); } catch (e) { tot = 0; } }
+            lines.push('Defence ' + lodgeEnergy(s, b, 'defence') + (te > 0 ? ' + ' + te + ' (tiles)' : '') +
+              '  Raid ' + lodgeEnergy(s, b, 'attack') + (tot > 0 ? ' (all ' + ls.length + ': ' + tot + ')' : '') + ' energy');
             lines.push('Army: ' + EL.Hud.armyText(s.army || SM.defaultArmy || []));
-            { const seen = {}; (s.army || SM.defaultArmy || []).forEach(t => {
-              if (seen[t]) return; seen[t] = 1;
-              const dt = EL.Hud.dodgeText(EL.Hud.minionDef(t));
-              if (dt) lines.push(((EL.Hud.minionDef(t) || {}).name || t) + ': ' + dt);
-              const tt = EL.Hud.trailText(EL.Hud.minionDef(t));
-              if (tt) lines.push(((EL.Hud.minionDef(t) || {}).name || t) + ': ' + tt);
-            }); }
           } else {
             lines.push(EL.Hud.structDesc(b.type || b.def.kind, b.def));
             if (lt) lines.push(lt);
@@ -555,7 +585,8 @@ window.EL = window.EL || {};
         else if (u.element) ut = (u.matter != null ? u.matter + ' EM: ' : '') + 'pick type [U]';
         else if (u.blocked) ut = 'Locked';
         else ut = (u.matter != null && isFinite(u.matter) ? u.matter : 0) + ' EM [U]';
-        if (u.blocked && b.kind === 'library' && !b.wrecked) lines.push('Level ' + (b.level + 1) + ': ' + u.blocked.charAt(0).toLowerCase() + u.blocked.slice(1));
+        if (b.kind === 'library' && b.wrecked) { /* the Wrecked line says it already */ }
+        else if (u.blocked && b.kind === 'library') lines.push('Level ' + (b.level + 1) + ': ' + u.blocked.charAt(0).toLowerCase() + u.blocked.slice(1));
         else if (u.blocked && b.kind !== 'lodge') lines.push(u.blocked);
         h.info.setText(lines.join('\n'));
         h.upBtn.txt.setText(ut);
@@ -578,7 +609,7 @@ window.EL = window.EL || {};
         }
       } else if (s.pick && s.pick.cat === 'structure') {
         const d = EL.STRUCTURES[s.pick.type];
-        h.title.setText(d.name + '  ' + stCost(d) + ' EM');
+        h.title.setText(stName(scene, s.pick.type) + '  ' + stCost(d) + ' EM');
         const lt = EL.Hud.limitText(scene, s.pick.type);
         h.info.setText(EL.Hud.structDesc(s.pick.type, d) + (lt ? '\n' + lt : '') + '\nClick an empty tile or Enter to build');
       } else if (s.pick && s.pick.cat === 'element') {
@@ -630,7 +661,7 @@ window.EL = window.EL || {};
       }
       if (mv) {
         const mn = mv.category === 'element' ? ((elDef(mv.type).tile || {}).name || elName(mv.type)) :
-          (mv.form ? mv.form.name : (mv.def && mv.def.name) || 'structure');
+          (mv.form ? mv.form.name : mv.def ? stName(scene, mv) : 'structure');
         h.title.setText('Moving ' + mn);
         const mvTile = mv.category === 'element' && (mv.kind === 'terrain' || mv.kind === 'block');
         const over = mvTile && s.cursor ? S.at(scene, s.cursor.c, s.cursor.r) : null;
@@ -670,7 +701,7 @@ window.EL = window.EL || {};
     limitText(scene, type) {
       const l = EL.Hud.limitOf(scene, type);
       const d = EL.STRUCTURES[type] || {};
-      const nm = type === 'mage' ? 'Towers' : (d.name || type).replace('Elemental ', '') + 's';
+      const nm = type === 'mage' ? 'Towers' : type === 'lodge' && isHs(scene) ? 'Homesteads' : (d.name || type).replace('Elemental ', '') + 's';
       return l ? nm + ' ' + l.n + '/' + l.max : '';
     },
 
@@ -705,7 +736,8 @@ window.EL = window.EL || {};
       if (h.info.height > 52) h.info.setFontSize(10);
       if (h.info.height > 52) { h.info.setFontSize(9).setLineSpacing(0); }
       else h.info.setLineSpacing(1);
-      if ((h.lodgeBtn && h.lodgeBtn.bg.visible) || (h.researchBtn && h.researchBtn.bg.visible && h.researchBtn.bg.y > 720)) h.info.setFontSize(10);
+      if (h.lodgeBtn && h.lodgeBtn.bg.visible) h.info.setFontSize(9).setLineSpacing(0);
+      else if ((h.researchBtn && h.researchBtn.bg.visible && h.researchBtn.bg.y > 720)) h.info.setFontSize(10);
     },
 
     combineText(have, add, scene, target) {

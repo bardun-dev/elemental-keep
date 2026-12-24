@@ -38,7 +38,19 @@ window.EL = window.EL || {};
   const structName = id => { const s = EL.STRUCTURES && EL.STRUCTURES[id]; return (s && s.name) || id; };
   const pct = v => Math.round(v * 100) + '%';
   const change = v => (v >= 1 ? '+' : '-') + pct(Math.abs(v - 1)) + ' (x' + v + ')';
+  const findResearch = id => {
+    for (const k of Object.keys(EL.RESEARCH || {})) { const o = researchOf(k).find(x => x.id === id); if (o) return o; }
+    return null;
+  };
+  const researchName = id => { const o = findResearch(id); return (o && o.name) || id; };
+  const byLevel = a => (a || []).join(' / ');
   const EFFECTS = {
+    homestead: () => {
+      const S = EL.SUMMON || {};
+      return 'Lodge -> Homestead: every Lodge of yours gets a new name and picture and more energy. By Lodge level 1 / 2 / 3, raid energy ' +
+        byLevel(S.homesteadAttack) + ' (Lodge ' + byLevel(S.attackEnergy) + '), defence energy per wave ' +
+        byLevel(S.homesteadDefence) + ' (Lodge ' + byLevel(S.defenceEnergy) + '). HP, price and limits stay the same';
+    },
     summonEnergyMult: v => 'Summoner energy ' + change(v),
     allyRegen: v => 'Your minions regenerate ' + pct(v) + ' of their health per second',
     structureRegen: v => 'Your structures and barriers regenerate ' + pct(v) + ' of their health per second',
@@ -439,6 +451,8 @@ window.EL = window.EL || {};
       const hasL5 = data.levels[5].length > 0;
       const lvs = hasL5 ? [2, 3, 4, 5] : [2, 3, 4];
       const step = hasL5 ? 74 : 88, x0 = hasL5 ? 36 : 38;
+      // v61: with a level 5 row the cards are packed tighter, so every row still fits without scrolling
+      const cardMin = hasL5 ? 23 : CARD_H, gap = hasL5 ? 2 : CARD_GAP, pad = hasL5 ? 7 : 8, rowMin = hasL5 ? 80 : RES_ROW;
       const colX = {}; lvs.forEach((lv, i) => { colX[lv] = x0 + i * step; });
       const cardX = colX[lvs[lvs.length - 1]] + (hasL5 ? 42 : 48), cardW = RES_W - 4 - cardX;
 
@@ -449,10 +463,10 @@ window.EL = window.EL || {};
           const kept = it.owner !== row.id ? ' (' + nameOf(it.owner) + ')' : '';
           const name = text(0, 0, (it.o.name || it.o.id) + kept, { fontSize: '12px', color: '#e8ecff',
             wordWrap: { width: cardW - cost.width - 26, useAdvancedWrap: true } }).setOrigin(0, 0.5);
-          return { it, cost, name, h: Math.max(CARD_H, Math.ceil(name.height) + 8) };
+          return { it, cost, name, h: Math.max(cardMin, Math.ceil(name.height) + pad) };
         });
-        const stack = cards.reduce((s, c) => s + c.h + CARD_GAP, -CARD_GAP);
-        return { row, cards, stack, h: Math.max(RES_ROW, stack + 8) };
+        const stack = cards.reduce((s, c) => s + c.h + gap, -gap);
+        return { row, cards, stack, h: Math.max(rowMin, stack + pad) };
       });
       // rows stretch when a node column needs more height than they give
       let total = rows.reduce((s, r) => s + r.h, 0);
@@ -479,7 +493,7 @@ window.EL = window.EL || {};
           const key = 'r:' + r.row.id + ':' + c.it.o.id;
           pos[key] = { x: cardX + cardW / 2, y: cy + c.h / 2, col: lvs.length, card: c, row: r.row, o: c.it.o, owner: c.it.owner,
             mx: cardW / 2 + 8, my: c.h / 2 + 12 };
-          cy += c.h + CARD_GAP;
+          cy += c.h + gap;
         });
       });
 
@@ -605,7 +619,9 @@ window.EL = window.EL || {};
         if (!row || !row.items.length) { note('No research yet'); return; }
         row.items.forEach(it => {
           link((it.o.name || it.o.id) + ' - ' + it.o.matter + ' Matter', 'r:' + p.id + ':' + it.o.id);
-          note((it.o.desc || '') + (it.owner !== p.id ? ' (kept from the ' + nameOf(it.owner) + ' Core)' : ''));
+          note((it.o.desc || '') + (it.owner !== p.id ? ' (kept from the ' + nameOf(it.owner) + ' Core)' : '') +
+            (it.o.library > 1 ? '. Needs a level ' + it.o.library + ' Library' : '') +
+            (it.o.needs ? '. Research ' + researchName(it.o.needs) + ' first' : ''));
         });
         return;
       }
@@ -624,7 +640,16 @@ window.EL = window.EL || {};
       }
       head('Needs');
       line('A level ' + ownerLv + ' ' + nameOf(owner) + ' Core' + (keepers.length ? ' (or a level 5 Core grown from it)' : '') +
-        " and a Wizard's Library");
+        " and a Wizard's Library" + (o.library > 1 ? ' upgraded to level ' + o.library : ''));
+      if (o.needs) line(researchName(o.needs) + ' must be researched first');
+      if (o.replaces) {
+        head('Replaces');
+        line(researchName(o.replaces) + ': once this is researched, that effect no longer counts. This one takes its place; the two do not add up');
+      }
+      Object.keys(EL.RESEARCH || {}).forEach(k => researchOf(k).filter(x => x.replaces === o.id).forEach(x => {
+        head('Replaced by');
+        line(x.name + ' (' + nameOf(k) + ' Core): once that is researched, this effect no longer counts');
+      }));
       head('Effect');
       const fx = o.effect || {};
       Object.keys(fx).filter(k => k !== 'unlockStructure').forEach(k => line(effectText(k, fx[k])));
@@ -632,6 +657,7 @@ window.EL = window.EL || {};
       const S = EL.STRUCTURES || {};
       const unlocks = Object.keys(S).filter(k => S[k] && (S[k].research === o.id || fx.unlockStructure === k)).map(structName);
       if (fx.unlockStructure && !S[fx.unlockStructure]) unlocks.push(fx.unlockStructure);
+      if (fx.homestead) unlocks.push('Homestead (takes the place of the Lodge)');
       line(unlocks.length ? unlocks.join(', ') : 'Nothing');
     }
 

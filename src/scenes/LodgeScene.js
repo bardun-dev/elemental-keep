@@ -32,7 +32,7 @@ window.EL = window.EL || {};
       const g = this.add.graphics();
       g.fillStyle(0x0b0d1a, 0.94); g.fillRect(0, 0, EL.W, EL.H);
       g.fillStyle(0x1a1e36, 1); g.fillRoundedRect(16, 70, 512, 580, 12); g.fillRoundedRect(536, 70, 472, 580, 12);
-      this.fxt(EL.W / 2, 34, "Summoner's Lodge", 34, '#ffffff', true);
+      this.fxt(EL.W / 2, 34, this.homestead() ? 'Homestead' : "Summoner's Lodge", 34, '#ffffff', true);
       this.fxt(272, 90, 'Army', 18, TEAL, true);
       this.fxt(772, 90, 'Targets', 18, VIOLET, true);
 
@@ -97,13 +97,16 @@ window.EL = window.EL || {};
       if (m && m.summonCost > 0) return m.summonCost;
       return ((EL.SUMMON && EL.SUMMON.cost) || {})[t] || 0;
     }
-    lodgeLevel() {
-      const l = (this.st.structures || []).find(b => b.kind === 'lodge' && !b.dead);
-      return l ? l.level || 1 : 1;
+    homestead() { return !!(EL.Structures && EL.Structures.isHomestead && EL.Structures.isHomestead(this.home)); }
+    // raid energy of one Lodge, before tiles and research
+    attackOf(lodge) {
+      if (EL.Summoner && EL.Summoner.lodgeEnergy) return EL.Summoner.lodgeEnergy(this.st, lodge, 'attack') || 0;
+      const a = EL.SUMMON && EL.SUMMON.attackEnergy;
+      return (a && a[((lodge && lodge.level) || 1) - 1]) || 0;
     }
     baseEnergy() {
-      const a = EL.SUMMON && EL.SUMMON.attackEnergy;
-      return (a && a[this.lodgeLevel() - 1]) || 0;
+      const ls = (this.st.structures || []).filter(b => b.kind === 'lodge' && !b.dead);
+      return ls.reduce((m, l) => Math.max(m, this.attackOf(l)), 0);
     }
     tileBonus() {
       try { return (EL.Summoner && EL.Summoner.tileEnergy && Math.round(EL.Summoner.tileEnergy(this.st))) || 0; } catch (e) { return 0; }
@@ -277,12 +280,14 @@ window.EL = window.EL || {};
         let add = 0, mult = 1;
         try {
           const S = EL.Summoner, ls = S.lodges(this.st), c = S.cfg();
-          for (const l of ls.slice(1)) add += (c.secondLodgeRaidShare || 0) * S.lvl(c.attackEnergy, l);
+          for (const l of ls.slice(1)) add += (c.secondLodgeRaidShare || 0) * this.attackOf(l);
           add = Math.round(add);
           mult = S.energyMult({ state: this.st, isRaid: false }) || 1;
         } catch (e) { add = 0; }
         const mt = Math.abs(mult - 1) > 0.001 ? ', research x' + Math.round(mult * 100) / 100 : '';
-        this.dynText(272, 587, this.lodgeCount() + ' Lodges: ' + (this.lodgeCount() > 2 ? 'the others add +' : 'second Lodge +') + add + ' energy (full)' + mt + '; raid energy ' + en, 12, GREY, true);
+        const one = this.homestead() ? 'Homestead' : 'Lodge';
+        const t = this.dynText(272, 587, this.lodgeCount() + ' ' + one + 's: ' + (this.lodgeCount() > 2 ? 'the others add +' : 'second ' + one + ' +') + add + ' energy (full)' + mt + '; raid energy ' + en, 12, GREY, true);
+        if (t.width > 496) t.setScale(496 / t.width);
       }
       let gw = 0, il = 0;
       (this.st.structures || []).forEach(b => {

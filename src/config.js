@@ -196,6 +196,14 @@ EL.RESEARCH = {
     { id: 'volatile', name: 'Volatile Materials',
       desc: 'When one of your buildings is destroyed, it blasts enemy minions within 2 cells away', matter: 300,
       effect: { deathPush: 1 } }
+  ],
+  // v61 Farm Core (level 5) research. library = Library level needed; needs = research to do first;
+  // replaces = that research stops counting (this one takes its place).
+  farm: [
+    { id: 'apple2', name: 'An apple a day level 2', desc: 'Your minions regain 4% of their health every second (instead of 2%)', matter: 400,
+      library: 2, needs: 'apple', replaces: 'apple', effect: { allyRegen: 0.04 } },
+    { id: 'homestead', name: 'Homestead', desc: "Your Summoner's Lodges become Homesteads, which give more Summoner energy", matter: 450,
+      library: 2, effect: { homestead: 1 } }
   ]
 };
 // v52 Volatile Materials: radius and push distance in px when a friendly building is destroyed (bosses are pushed half as far).
@@ -212,10 +220,10 @@ EL.CORE_TYPES_L4 = ['wheat', 'gravel', 'hotspring', 'shimmerpool', 'gas'];   // 
 // v48: types that used to be possible; base codes holding one still load (like legacy Dust Cores), they just can't be made.
 EL.CORE_TYPES_L4_OLD = ['pollen', 'moss', 'cactus', 'river', 'gateway', 'glass', 'clay',
   'electricity', 'mist', 'illusion', 'vertigo'];   // v49: shimmerpool moved to CORE_TYPES_L4; v52: gas too
-// v56: compounds a level 4 Core may take to become level 5. Empty = no level 5 Core can be reached (level 4 is the top).
+// v56: compounds a level 4 Core may take to become level 5 (v61: Farm = Wheat Core + Earth). Empty = level 4 is the top.
 // To add one: create a tier 4 compound whose recipe contains a level 4 type, then put its id in this list.
 // Optional: EL.RESEARCH[id], a minion, waves with core: 5.
-EL.CORE_TYPES_L5 = [];
+EL.CORE_TYPES_L5 = ['farm'];
 // v8 Blindness: blinded minions wander in random directions.
 EL.BLIND = {
   turn: 500,     // ms between random heading changes while blind
@@ -344,8 +352,8 @@ EL.STRUCTURES.lodge = {
 // v34 Wizard's Library (placeholder): 2x2, from Core 4 (limit 1); researches techs for the Core type later. Does nothing yet.
 EL.STRUCTURES.library = {
   name: "Wizard's Library", category: 'structure', kind: 'library', texture: 'library', size: 2,
-  matter: 150, hp: 450, unlock: 0, upgradeMatter: [200], limit: [0, 0, 0, 1, 1], maxLevelByCore: [1, 1, 1, 1, 2],   // v56: level 2 at Core 5 (placeholder price, gives nothing yet)
-  desc: 'Researches techs for your Core type (coming soon)'
+  matter: 150, hp: 450, unlock: 0, upgradeMatter: [200], limit: [0, 0, 0, 1, 1], maxLevelByCore: [1, 1, 1, 1, 2],   // v56: level 2 at Core 5 (placeholder price; v61: opens the Farm research)
+  desc: 'Researches techs for your Core type [R]'
 };
 // v52 Sky Cistern: floats (walkers pass under it and never hit it; flyers and thieves can). Locked until Gas Storage is researched.
 // Storage 70/level is below the normal Cistern's 150 x 0.6 = 90 (Gas Storage), the price of being out of walkers' reach.
@@ -374,6 +382,9 @@ EL.SUMMON = {
   cost: { slime: 10, wisp: 14, imp: 15, golem: 30, shade: 25 },   // LEGACY fallback: per-minion summonCost in EL.MINIONS is authoritative; there is no boss any more
   attackEnergy: [100, 150, 240],     // raid pool by Lodge level
   defenceEnergy: [20, 30, 40],       // per defence wave by Lodge level
+  // v61: the same two for a Homestead (Farm Core research): about +30% in raids, +50% at home. First guesses.
+  homesteadAttack: [130, 200, 310],
+  homesteadDefence: [30, 45, 60],
   // v17: max Summoner energy from tiles (Grass +1, Wheat +3 per tile), added at home and in raids.
   // 30 is about one defence wave's worth at Lodge 2, and under a third of a Lodge-1 raid pool: a bonus, not a rival.
   // v37: cap raised 30 -> 90 (user request) so Wheat/Farm tiles keep paying off past ~10 Wheat tiles.

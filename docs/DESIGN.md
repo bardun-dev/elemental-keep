@@ -747,6 +747,38 @@ All tile-only (`tower: null`), all unlock 0.
   (balance-designer). Added to the defence energy (home) **and** to the raid attack energy (lead, RaidScene).
 - Lodge screen shows the bonus ("Energy 100 + 6 from Grass/Wheat").
 
+## v61: Farm Core (level 5), Library level 2 research, Homestead (user's request, 2026-12-24)
+The first level 5 Core: `EL.CORE_TYPES_L5 = ['farm']`. Farm already exists (Wheat + Earth, tier 4), so a level 4 **Wheat** Core + Earth
+becomes a Farm Core. **No recipe needs a Farm Core yet, and it has no minion** (user's choice, for now). Other level 4 Cores still top out at level 4.
+
+**Research** (`EL.RESEARCH.farm`; the Farm Core also keeps Wheat's three). New optional option fields:
+- `library: 2` = needs a Library of that level (missing = 1).
+- `needs: 'id'` = that research must be done first.
+- `replaces: 'id'` = once done, that research's effect no longer counts (this one takes its place).
+
+| id | Name | Effect | Matter |
+|---|---|---|---|
+| `apple2` | An apple a day level 2 | Your minions regain 4% of their health per second instead of 2% (`allyRegen 0.04`, needs and replaces `apple`) | 400 |
+| `homestead` | Homestead | Lodges become Homesteads (`homestead: 1`) | 450 |
+
+**Homestead**: every Lodge of the player (kind stays `lodge`), standing or built later, is a Homestead: own name and picture, and energy by
+level from `EL.SUMMON.homesteadAttack` [130, 200, 310] / `homesteadDefence` [30, 45, 60] in place of `attackEnergy` / `defenceEnergy`
+[100, 150, 240] / [20, 30, 40]. HP, price, limits and levels are the Lodge's. Lodges of an enemy base in a raid stay Lodges. All numbers are first guesses.
+
+**API**
+- base-builder, research.js: `status` reasons in this order after the Library checks: `'Needs a level 2 Library'`, `'Research An apple a day first'`; `value` skips replaced ones.
+- base-builder, structures.js: `EL.Structures.isHomestead(scene)` (false when `scene.isRaid`); `displayName(scene, typeOrStructure)` and
+  `textureFor(scene, type)` (Homestead or the def's own); `place` uses `textureFor`; `applyHomestead(scene)` re-textures standing Lodges, called by `EL.Research.research`.
+- enemy-engineer, summoner.js: `EL.Summoner.lodgeEnergy(state, lodge, 'attack' | 'defence')` = energy of one Lodge before tiles and research
+  multipliers (`state` = the home state); `raidEnergy` and `startDefence` use it.
+- art-director: texture `homestead` (96x96, same footprint as `lodge`).
+- ui-engineer: name, picture and energy everywhere the player's Lodge is shown; Research screen; Dev Mode Research tab; no "coming soon" text.
+- lead: config.js, build ghost, tests.
+
+**Lead's tests (2026-12-24, browser).** Earth, Aether, Aether, Earth on the Core gives a Farm Core for 500 Matter (refused at 499). Two level 2 Lodges:
+raid energy 300, 360 (Abundant food), 480 (Homestead); three: 720. Defence per Lodge 30 -> 45 before the multiplier. Standing, wrecked and new
+Lodges change picture; the enemy's stay Lodges in a raid. A Farm Core base code round-trips. The other level 4 Cores say "Top level".
+
 ## v60: Adversary-test fixes (user's request, 2026-12-24)
 1. **Imported loot** (lead, `GameScene.endRaid`): an imported base is recognised by its cleaned layout without the name, not by
    its name. On top of the per-base cap, all imported bases together pay at most `EL.SUMMON.importedLootMax` (540) Matter per game

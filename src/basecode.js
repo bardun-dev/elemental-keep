@@ -49,7 +49,7 @@ EL.BaseCode = (function () {
     return (Array.isArray(EL.CORE_TYPES_L4) && EL.CORE_TYPES_L4.indexOf(id) >= 0) ||
       (Array.isArray(EL.CORE_TYPES_L4_OLD) && EL.CORE_TYPES_L4_OLD.indexOf(id) >= 0);
   }
-  // v56: level 5 types (none yet).
+  // v56: level 5 types (v61: Farm).
   function l5ok(id) { return Array.isArray(EL.CORE_TYPES_L5) && EL.CORE_TYPES_L5.indexOf(id) >= 0; }
   // Validate and clean a layout (v1 or v2). Returns a new v2 layout (never throws). Invalid entries are dropped.
   function sanitize(src) {

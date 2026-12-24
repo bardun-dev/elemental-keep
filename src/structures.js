@@ -257,6 +257,33 @@ EL.Structures = {
     return open ? d.levels.length : Math.min(4, d.levels.length);
   },
 
+  // ---- v61: Homestead research (the player's Lodges only; enemy Lodges in a raid stay Lodges) ----
+  isHomestead(scene) {
+    if (!scene || scene.isRaid || !EL.Research || !EL.Research.value) return false;
+    return EL.Research.value(scene, 'homestead', 0) > 0;
+  },
+  // Name of a structure type id or placed structure as the player should read it.
+  displayName(scene, typeOrStructure) {
+    const d = typeof typeOrStructure === 'string' ? this.def(typeOrStructure) : typeOrStructure && typeOrStructure.def;
+    if (!d) return '';
+    return d.kind === 'lodge' && this.isHomestead(scene) ? 'Homestead' : d.name;
+  },
+  textureFor(scene, type) {
+    const d = this.def(type);
+    if (!d) return undefined;
+    if (d.kind === 'lodge' && this.isHomestead(scene) && scene.textures && scene.textures.exists('homestead')) return 'homestead';
+    return d.texture;
+  },
+  // Re-textures standing (and wrecked) Lodges; setTexture keeps their scale, tint and alpha.
+  applyHomestead(scene) {
+    const s = scene && scene.state;
+    if (!s || scene.isRaid) return;
+    for (const b of s.structures) {
+      if (b.dead || b.kind !== 'lodge' || !b.sprite) continue;
+      b.sprite.setTexture(this.textureFor(scene, b.type));
+    }
+  },
+
   // v49 Psychic Energy: research "conduitPowerMult" (home only).
   conduitMult(scene) {
     if (!scene || scene.isRaid || !EL.Research || !EL.Research.value) return 1;
@@ -370,7 +397,7 @@ EL.Structures = {
     if (!free && d.kind !== 'tower') {
       const lim = this.limit(scene, type);
       if (lim === 0) return 'Needs a level ' + this.minCoreLevel(type) + ' Core';
-      if (lim !== undefined && this.count(scene, type) >= lim) return (d.name || type) + ' limit reached (' + lim + ')';
+      if (lim !== undefined && this.count(scene, type) >= lim) return (this.displayName(scene, type) || type) + ' limit reached (' + lim + ')';
     }
     if (!this.canPlace(scene, type, c, r)) return 'Tile is taken';
     const cost = d.kind === 'core' ? 0 : (d.matter || 0);
@@ -387,7 +414,7 @@ EL.Structures = {
       spentMatter: free ? 0 : cost, spentPower: 0, dead: false, flashT: 0
     };
     Object.defineProperty(b, 'scene', { value: scene, enumerable: false, writable: true, configurable: true });
-    b.sprite = scene.add.image(x, y - (n === 1 ? 4 : 6), d.texture).setDepth(y);
+    b.sprite = scene.add.image(x, y - (n === 1 ? 4 : 6), this.textureFor(scene, type)).setDepth(y);
     for (let dr = 0; dr < n; dr++) for (let dc = 0; dc < n; dc++) s.grid[r + dr][c + dc] = b;
     s.structures.push(b);
     this.bumpLayout(s);
@@ -416,6 +443,11 @@ EL.Structures = {
     try { const key = EL.makeCoreTexture(scene, b.element || null, b.level); if (key) b.sprite.setTexture(key); } catch (e) { /* keep old texture */ }
   },
 
+  // v61: true for a level 4 Core whose type has no level 5 compound.
+  coreAtTop(b) {
+    return !!b && !b.dead && b.level === 4 && !!EL.Elements && !!EL.Elements.coreChoices && !EL.Elements.coreChoices(b).length;
+  },
+
   upgradeInfo(scene, b) {
     if (!b || b.dead) return { max: true };
     if (scene && scene.isRaid) return { blocked: 'Not while raiding' };
@@ -427,11 +459,13 @@ EL.Structures = {
       const cl = sc && sc.state ? this.coreLevel(sc) : 1;
       const cap = Math.min(EL.MAX_LEVEL, by[Math.min(cl, by.length) - 1] || EL.MAX_LEVEL);
       if (b.level >= cap) {
-        for (let i = cl; i < Math.min(by.length, this.coreMaxLevel()); i++) if (by[i] > b.level) return { blocked: 'Needs a level ' + (i + 1) + ' Core' };
+        // v61: a level 4 Core with no level 5 choice never gets further, so don't ask for level 5.
+        const top = sc && sc.state && this.coreAtTop(sc.state.core) ? 4 : this.coreMaxLevel();
+        for (let i = cl; i < Math.min(by.length, top); i++) if (by[i] > b.level) return { blocked: 'Needs a level ' + (i + 1) + ' Core' };
         return { max: true };
       }
     }
-    if (b.level >= this.maxLevel(b)) return { max: true };
+    if (b.level >= this.maxLevel(b) || (b.kind === 'core' && this.coreAtTop(b))) return { max: true };
     if (b.kind === 'core') {
       if (b.level === 1) return { element: true, matter: b.def.levels[1].matter };
       // v17: level 2 -> 3 is a type choice too (a compound dropped on the Core), paid in Matter only.
