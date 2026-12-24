@@ -217,6 +217,7 @@ EL.GameScene = class extends Phaser.Scene {
     if (!b) return;
     const res = b.kind === 'terrain' ? EL.Elements.removeTile(this, b) : EL.Structures.sell(this, b);
     if (typeof res === 'string') this.say(res);
+    else if (this.state.moving === b) this.state.moving = null;   // v60: it is gone, so the move ends too
   }
 
   // v46: stays readable for EL.messageTime(msg); a new message replaces the old one.
@@ -281,15 +282,23 @@ EL.GameScene = class extends Phaser.Scene {
     }
     // v49: Matter stolen by your thieves is kept whether the raid is won or lost (the storage cap applies).
     // Each base can only be robbed of its stock once per game, across all raids (lost ones too), so replays can't farm it.
-    let loot = Math.max(0, result.loot || 0);
+    // v60: imported bases are recognised by their layout (a new name is not a new base) and share one cap per game.
+    let loot = Math.max(0, result.loot || 0), capped = false;
     if (loot > 0) {
-      const key = t.id || ('imported:' + ((t.layout && t.layout.name) || t.name || '?'));
+      const own = !!t.id && !t.imported;
+      const key = own ? t.id : 'imported:' + JSON.stringify(Object.assign({}, t.layout, { name: '' }));
       if (!s.raidLooted) s.raidLooted = {};
       const SM = EL.SUMMON || {}, cs = SM.raidCisternStock || [80, 160];
       const pieces = (t.layout && t.layout.structures) || [];
       const total = pieces.filter(p => p.t === 'cistern').reduce((a, p) => a + (cs[Math.min(Math.max(1, p.lv || 1), cs.length) - 1] || 0), 0)
         + (SM.raidCoreStock == null ? 60 : SM.raidCoreStock);
       loot = Math.min(loot, Math.max(0, total - (s.raidLooted[key] || 0)));
+      if (!own) {
+        const left = Math.max(0, (SM.importedLootMax == null ? 540 : SM.importedLootMax) - (s.importedLoot || 0));
+        capped = loot > left;
+        loot = Math.min(loot, left);
+        s.importedLoot = (s.importedLoot || 0) + loot;
+      }
       s.raidLooted[key] = (s.raidLooted[key] || 0) + loot;
     }
     if (loot > 0) {
@@ -297,8 +306,8 @@ EL.GameScene = class extends Phaser.Scene {
       if (EL.Structures.gainMatter) EL.Structures.gainMatter(this, loot);
       else { s.matter += loot; if (EL.Structures.matterCap) s.matter = Math.min(s.matter, EL.Structures.matterCap(this)); }
       const got = Math.max(0, Math.round(s.matter - m0));
-      msg += '\n+' + got + ' Matter stolen' + (got < loot ? ' (storage full)' : '');
-    } else if (result.loot > 0) msg += '\n(this base has already been looted)';
+      msg += '\n+' + got + ' Matter stolen' + (got < loot ? ' (storage full)' : '') + (capped ? '\n(limit for imported bases reached)' : '');
+    } else if (result.loot > 0) msg += capped ? '\n(limit for imported bases reached: no Matter)' : '\n(this base has already been looted)';
     if (result.won && t.id) s.raidsWon[t.id] = true;
     EL.Hud.banner(this, msg);
   }

@@ -747,6 +747,22 @@ All tile-only (`tower: null`), all unlock 0.
   (balance-designer). Added to the defence energy (home) **and** to the raid attack energy (lead, RaidScene).
 - Lodge screen shows the bonus ("Energy 100 + 6 from Grass/Wheat").
 
+## v60: Adversary-test fixes (user's request, 2026-12-24)
+1. **Imported loot** (lead, `GameScene.endRaid`): an imported base is recognised by its cleaned layout without the name, not by
+   its name. On top of the per-base cap, all imported bases together pay at most `EL.SUMMON.importedLootMax` (540) Matter per game
+   (`state.importedLoot` = paid so far). Built-in bases are unchanged.
+2. **Volatile Materials** (base-builder): `b._pushed` is cleared when a wrecked building finishes repairing, so it blasts again the
+   next time it is wrecked (still once per wreck).
+3. **Base code length** (base-builder): every base the Lodge exports must import again. The limits are named constants (400 structures,
+   4000 tiles); `encode` writes no more than those, and the length limit is computed
+   from the longest current ids (`maxLen()`, Dev Mode ids can be long). Format stays `EK2:`; old codes load.
+4. **Selling while moving** (lead, `GameScene.trySell`): selling the thing being moved ends the move.
+5. **Towers in base codes** (base-builder): `sanitize` keeps a tower's element only if `Elements.allowedFor(coreLike, el)` is true, as for
+   tiles; otherwise the tower stays, un-infused. Built-in raid bases must come out unchanged.
+6. **Dev server reach** (qa-tester, `tools/serve.mjs`): listens on this computer only (127.0.0.1 and ::1) and answers 404 for any path
+   with a part starting with a dot (`.git`, `.claude`).
+7. **Dev server crash** (qa-tester): a malformed address gets a 400 and the server keeps running.
+
 ## v59: Drag an element tile onto a Mage Tower (user's request, 2026-12-24)
 
 In Move mode (V) an element tile (terrain or block) can be dropped on a **Mage Tower**. The tile is used up and its element goes into the tower.

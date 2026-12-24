@@ -65,7 +65,7 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
     50 Matter, 150 HP, 70 Matter storage per level, level 2 at Core 4). A Sky Cistern floats: walkers walk under it and can't attack it;
     flyers can, and thieves steal from it.
   - **Volatile Materials** (300 Matter): when one of your buildings is destroyed or wrecked, it blasts enemy minions within 2 cells
-    110 px away (bosses half).
+    110 px away (bosses half). It works again after the building has been repaired.
 - **Elemental Portal** (3x3, key **O**): shown in the build bar but locked: it needs a level 5 Core, and none exists yet. For now it does nothing; later it
   will open a second base with extra bonuses.
 - Every structure, and every block tile (Earth Block, Gravel Block, Shimmerpool...), repairs itself between waves.
@@ -81,7 +81,7 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
     easy, and each pays a Matter reward (135, 210, 225), in thirds per star. With a level 4 Core four more open:
     **Quarry Hold** (Gravel Core, moderate, after Cinder Farmstead, 300), **Geyser Baths** (Hot Spring Core, moderate, after Brook Watch, 330),
     **Mirage Citadel** (Shimmerpool Core with Mirror decoys and Hypnosis, hard, after Quarry Hold, 420) and **Gas Refinery** (Gas Core with a
-    Fireball tower and a Hydrogen Well, hard, after Geyser Baths, 450). Moderate bases need all your raid energy; hard ones need a plan. Locked bases show what they need in the Lodge. You can also export your own base as a code and import a friend's code to raid it (no reward).
+    Fireball tower and a Hydrogen Well, hard, after Geyser Baths, 450). Moderate bases need all your raid energy; hard ones need a plan. Locked bases show what they need in the Lodge. You can also export your own base as a code and import a friend's code to raid it (no reward, but your thieves can steal up to 540 Matter per game from imported bases in total).
     **Thieves** (Gust Wisp, Fire Ghost) rob the raided base: they fly to its Cisterns (80 Matter each, 160 at level 2; the Core's 60 if no Cistern is up),
     take 40 and fly back to the map edge. Matter they escape with is yours even if the raid is lost; a thief shot down drops it. Each base can only be
     robbed of its stock once per game (across all raids); in every raid the base starts full, so the stealing star can always be earned.
@@ -292,7 +292,7 @@ later changes to the game's other values still reach it. **Export** gives the sa
 ```
 node tools/serve.mjs
 ```
-then open http://localhost:8080/. (Opening `index.html` straight from disk also works in most browsers.)
+then open http://localhost:8080/. The server only answers this computer, not other devices on your network. (Opening `index.html` straight from disk also works in most browsers.)
 
 ## Publish on GitHub Pages
 

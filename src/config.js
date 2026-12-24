@@ -403,7 +403,9 @@ EL.SUMMON = {
   // v49: Matter a raid-base Cistern (by its level) / Core (no Cistern left) holds for the player's thieves (steal > 0).
   // 0 once the base was won, so replays cannot farm it. Loot is on top of the base's reward.matter.
   raidCisternStock: [80, 160],
-  raidCoreStock: 60
+  raidCoreStock: 60,
+  // v60: most Matter all imported bases together can give in one game (they can be edited freely, so they must not be a farm).
+  importedLootMax: 540
 };
 
 // v50: Stars. A raid earns a star when at least this share of the enemy's counted base (not barriers/terrain) is destroyed.

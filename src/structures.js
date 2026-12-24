@@ -621,7 +621,7 @@ EL.Structures = {
         if (b.wrecked) {
           const wf = typeof EL.WRECK_REGEN === 'number' ? EL.WRECK_REGEN : 0.1;
           b.hp = Math.min(b.maxHp, b.hp + wf * b.maxHp * dt / 1000);
-          if (b.hp >= b.maxHp) { b.wrecked = false; b.sprite.clearTint(); b.sprite.setAlpha(1); }
+          if (b.hp >= b.maxHp) { b.wrecked = false; b._pushed = false; b.sprite.clearTint(); b.sprite.setAlpha(1); }
           continue;
         }
         let rate = frac * b.maxHp;

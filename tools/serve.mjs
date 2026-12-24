@@ -7,7 +7,7 @@
 //                        writes src/custom-elements.js in the same format as EL.Tech.exportText()
 import { createServer } from 'node:http';
 import { readFile, writeFile, rename, unlink } from 'node:fs/promises';
-import { join, extname, dirname, normalize } from 'node:path';
+import { join, extname, dirname, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -152,14 +152,79 @@ async function handleDev(req, res, pathOnly) {
   return reject(404, 'Unknown dev endpoint');
 }
 
-createServer(async (req, res) => {
-  if (req.url.split('?')[0].startsWith('/__dev/')) { await handleDev(req, res, req.url.split('?')[0]); return; }
-  const path = normalize(decodeURIComponent(req.url.split('?')[0])).replace(/^([\\/]\.\.)+/, '');
-  const file = join(root, path.endsWith('/') || path.endsWith('\\') ? join(path, 'index.html') : path);
-  if (!file.startsWith(root)) { res.writeHead(403).end(); return; }
+function sendText(res, status, text) {
+  res.writeHead(status, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
+  res.end(text);
+}
+
+// Static files. Every segment is checked after decoding, with both / and \ as separators.
+// A segment starting with "." (.git, .claude, ..) or a Windows 8.3 short name (GIT~1) gets 404.
+async function handleStatic(req, res) {
+  const rawPath = req.url.split('?')[0];
+  let decoded;
+  try { decoded = decodeURIComponent(rawPath); } catch { return sendText(res, 400, 'Bad request: malformed URL'); }
+  if (decoded.includes('\0')) return sendText(res, 400, 'Bad request: NUL byte in URL');
+  const segments = decoded.split(/[\\/]+/).filter((s) => s !== '');
+  if (segments.some((s) => s.startsWith('.') || /~\d/.test(s))) return sendText(res, 404, 'Not found');
+  const wantsIndex = segments.length === 0 || /[\\/]$/.test(decoded);
+  const file = resolve(root, ...segments, wantsIndex ? 'index.html' : '');
+  if (!file.startsWith(root + sep)) return sendText(res, 403, 'Forbidden');
   try {
     const body = await readFile(file);
     res.writeHead(200, { 'Content-Type': (types[extname(file)] || 'application/octet-stream') + '; charset=utf-8', 'Cache-Control': 'no-store' });
     res.end(body);
-  } catch { res.writeHead(404).end('Not found'); }
-}).listen(port, () => console.log(`Serving on http://localhost:${port}/`));
+  } catch { sendText(res, 404, 'Not found'); }
+}
+
+async function handleRequest(req, res) {
+  const pathOnly = req.url.split('?')[0];
+  if (pathOnly.startsWith('/__dev/')) return handleDev(req, res, pathOnly);
+  return handleStatic(req, res);
+}
+
+// Nothing a request does may end the process: any failure becomes a 500 and the server keeps running.
+const handler = (req, res) => {
+  Promise.resolve().then(() => handleRequest(req, res)).catch((e) => {
+    console.error('[' + new Date().toISOString() + '] request error on ' + req.method + ' ' + req.url + ': ' + (e && e.message));
+    if (!res.headersSent) sendText(res, 500, 'Server error');
+    else res.end();
+  });
+};
+process.on('unhandledRejection', (e) => console.error('[unhandled rejection] ' + (e && e.stack || e)));
+
+// Loopback only: 127.0.0.1 is required; ::1 is added when IPv6 is available.
+function listenOn(host) {
+  const srv = createServer(handler);
+  return new Promise((resolveListen, rejectListen) => {
+    srv.once('error', rejectListen);
+    srv.listen(port, host, () => {
+      srv.removeListener('error', rejectListen);
+      srv.on('error', (e) => console.error('[server ' + host + '] ' + e.message));
+      resolveListen(srv);
+    });
+  });
+}
+
+function failAndExit(host, e) {
+  if (e.code === 'EADDRINUSE') {
+    console.error('Port ' + port + ' is already in use on ' + host + '. Stop the other server, or pick another port: node tools/serve.mjs <port>');
+  } else {
+    console.error('Could not listen on ' + host + ':' + port + ': ' + (e.code || '') + ' ' + e.message);
+  }
+  process.exit(1);
+}
+
+const servers = [];
+try {
+  servers.push(await listenOn('127.0.0.1'));
+} catch (e) { failAndExit('127.0.0.1', e); }
+try {
+  servers.push(await listenOn('::1'));
+} catch (e) {
+  if (e.code === 'EADDRINUSE') {
+    for (const s of servers) s.close();
+    failAndExit('::1', e);
+  }
+  console.log('IPv6 loopback (::1) not available (' + (e.code || e.message) + '); serving on 127.0.0.1 only.');
+}
+console.log(`Serving on http://localhost:${port}/ (loopback only: ${servers.length === 2 ? '127.0.0.1 and ::1' : '127.0.0.1'})`);

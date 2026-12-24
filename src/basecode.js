@@ -9,7 +9,9 @@ EL.BaseCode = (function () {
   const PREFIX = 'EK2:';
   const OLD_PREFIX = 'EK1:';
   const OLD_CORE = { c: 8, r: 4 };
-  const MAX_LEN = 30000;
+  // v60: the most a code holds. encode writes no more than this and decode reads no more.
+  const MAX_STRUCTURES = 400;
+  const MAX_TILES = 4000;
 
   function b64enc(str) {
     const utf8 = unescape(encodeURIComponent(str));
@@ -19,6 +21,16 @@ EL.BaseCode = (function () {
   function b64dec(b64) {
     const bin = typeof atob === 'function' ? atob(b64) : Buffer.from(b64, 'base64').toString('binary');
     return decodeURIComponent(escape(bin));
+  }
+
+  // v60: longest code a full base of that size can make. Measured from the current ids, because Dev Mode
+  // elements have no id length limit. 45 / 32 = the other characters of one structure / tile entry
+  // (dc and dr up to 4 characters each); 1000 covers the header (name, Core line).
+  function maxLen() {
+    const longest = (map) => Object.keys(map || {}).reduce((n, id) => Math.max(n, id.length), 0);
+    const el = longest(EL.ELEMENT_DEFS), st = longest(EL.STRUCTURES);
+    const json = 1000 + 5 * el + MAX_STRUCTURES * (45 + st + el) + MAX_TILES * (32 + el);
+    return PREFIX.length + Math.ceil(json * 1.1 / 3) * 4;   // base64, 10% margin
   }
 
   function isInt(n) { return typeof n === 'number' && isFinite(n) && Math.floor(n) === n; }
@@ -99,9 +111,16 @@ EL.BaseCode = (function () {
     };
     const take = (dc, dr, n) => { for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) used.add(key(cc.c + dc + x, cc.r + dr + y)); };
 
+    // Element rules against this Core, judged once per element (a full base has thousands of tiles).
+    const verdict = Object.create(null);
+    const allowed = (el) => {
+      if (!(el in verdict)) verdict[el] = !(EL.Elements && EL.Elements.allowedFor) || EL.Elements.allowedFor(coreLike, el) === true;
+      return verdict[el];
+    };
+
     const counts = Object.create(null);
     let towers = 0;
-    const list = Array.isArray(L.structures) ? L.structures.slice(0, 400) : [];
+    const list = Array.isArray(L.structures) ? L.structures.slice(0, MAX_STRUCTURES) : [];
     for (const s of list) {
       if (!s || typeof s !== 'object') continue;
       const p = pos(s);
@@ -117,7 +136,7 @@ EL.BaseCode = (function () {
         if (lim !== undefined && (counts[s.t] || 0) >= lim) continue;
       }
       let el = null;
-      if (d.kind === 'tower' && own(EL.ELEMENT_DEFS, s.el) && own(EL.MAGE_FORMS, s.el)) el = s.el;
+      if (d.kind === 'tower' && own(EL.ELEMENT_DEFS, s.el) && own(EL.MAGE_FORMS, s.el) && allowed(s.el)) el = s.el;   // v60
       const maxLv = EL.MAX_LEVEL || 3;
       let slv = isInt(s.lv) ? Math.min(maxLv, Math.max(1, s.lv)) : 1;
       if (d.kind === 'tower') slv = 1;   // v28: towers have one level
@@ -126,14 +145,14 @@ EL.BaseCode = (function () {
       if (d.kind === 'tower') towers++; else counts[s.t] = (counts[s.t] || 0) + 1;
       out.structures.push({ t: s.t, dc: p.dc, dr: p.dr, lv: slv, el });
     }
-    const tl = Array.isArray(L.tiles) ? L.tiles.slice(0, 4000) : [];
+    const tl = Array.isArray(L.tiles) ? L.tiles.slice(0, MAX_TILES) : [];
     for (const t of tl) {
       if (!t || typeof t !== 'object') continue;
       const p = pos(t);
       if (!p) continue;
       const d = own(EL.ELEMENT_DEFS, t.el) ? EL.ELEMENT_DEFS[t.el] : null;
       if (!d || !d.tile || !free(p.dc, p.dr, 1)) continue;
-      if (EL.Elements && EL.Elements.allowedFor && EL.Elements.allowedFor(coreLike, t.el) !== true) continue;
+      if (!allowed(t.el)) continue;
       take(p.dc, p.dr, 1);
       out.tiles.push({ el: t.el, dc: p.dc, dr: p.dr });
     }
@@ -160,7 +179,12 @@ EL.BaseCode = (function () {
 
     // "EK2:" + base64(JSON) of the home base.
     encode(state) {
-      try { return PREFIX + b64enc(JSON.stringify(this.layoutOf(state))); } catch (e) { return ''; }
+      try {
+        const lay = this.layoutOf(state);
+        lay.structures = lay.structures.slice(0, MAX_STRUCTURES);
+        lay.tiles = lay.tiles.slice(0, MAX_TILES);
+        return PREFIX + b64enc(JSON.stringify(lay));
+      } catch (e) { return ''; }
     },
 
     // Code string -> clean layout, or a short reason string.
@@ -168,7 +192,7 @@ EL.BaseCode = (function () {
       if (typeof str !== 'string') return 'Not a base code';
       let s = str.replace(/\s+/g, '');
       if (!s) return 'Empty code';
-      if (s.length > MAX_LEN) return 'Code is too long';
+      if (s.length > maxLen()) return 'Code is too long';
       let ver = 0;
       if (s.indexOf(PREFIX) === 0) ver = 2; else if (s.indexOf(OLD_PREFIX) === 0) ver = 1;
       if (!ver) return 'Not a base code (should start with EK2:)';
