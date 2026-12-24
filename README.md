@@ -9,7 +9,7 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
 | | What | Paid with |
 |---|---|---|
 | **Elements** | Water, Air, Earth, Fire, Aether, plus compound elements made from two of them (Steam, Splash, Mud, Flame, Dust, Sunbeam, Sand, Grass, Water Spring, Mirage, and any you create in Dev Mode). Infused into a structure; Water, Air, Earth and Fire can also be placed as tiles. | **Elemental Power**: a budget, never a reward. You start with 100 and get more only by building/upgrading Elemental Conduits. Removing a placed element tile refunds its full cost |
-| **Structures** | Elemental Core, Mage Tower, Elemental Cistern, Elemental Conduit, Elemental Generator, Summoner's Lodge, Wizard's Library, Sky Cistern (Gas Core research). Placed and upgraded. | **Elemental Matter**: trickles in between waves only (no Matter during waves), pays wave and raid rewards, capped by Core level plus Cisterns |
+| **Structures** | Elemental Core, Mage Tower, Elemental Cistern, Elemental Conduit, Elemental Generator, Summoner's Lodge, Crafter. Placed and upgraded. | **Elemental Matter**: trickles in between waves only (no Matter during waves), pays wave and raid rewards, capped by Core level plus Cisterns |
 | **Minions** | The raiders. They come only when you call the wave. | — |
 
 - A **Mage Tower** fires only a weak bolt (3 damage per second) until you infuse an element into it. It becomes a Water, Air,
@@ -27,10 +27,10 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
   compound. Five level 4 Cores exist so far: **Wheat** (Grass + Aether), **Gravel** (Sand + Earth), **Hot Spring**
   (Water Spring + Fire, or Steam + Aether), **Shimmerpool** (Mirage + Water, or Water Spring + Air) and **Gas** (Steam + Air). A level 4 Core keeps every recipe and minion its level 3 type had.
   One level 5 Core exists: **Farm** (a Wheat Core + Earth, 500 Matter). It keeps everything a Wheat Core has, allows more and higher-level
-  buildings and opens its own research; its minion is the Peasant. It has no recipes of its own yet.
+  buildings and opens the Farm Portal; its minion is the Peasant. It has no recipes of its own yet.
   The Core's level (1 / 2 / 3 / 4 / 5) sets the limits:
   Mage Towers 1 / 2 / 3 / 4 / 5, Cisterns 1 / 2 / 2 / 3 / 3, Conduits 0 / 2 / 5 / 6 / 8, Generators 1 / 2 / 3 / 4 / 6, Summoner's Lodges 0 / 1 / 2 / 2 / 3,
-  Wizard's Library 0 / 0 / 0 / 1 / 1. The Core fires a weak bolt at minions near it.
+  Crafter 0 / 0 / 0 / 1 / 1. The Core fires a weak bolt at minions near it.
 - **Core type and compounds:** base elements are always available. A compound can only be made if the Core's
   type is in its recipe (a Water Core allows Steam, Splash, Mud and Water Spring; a level 1 Core allows none).
   **Tier 3** recipes (made from a compound) need a level 3 Core of that compound: Mist and Gas need a Steam Core, Gravel a
@@ -42,43 +42,53 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
   way to grow your income (all Generators built at level 1: 6 / 7 / 8.5 per second; 11.5 with all three at level 2).
 - **Elemental Conduit** gives a fixed lump of Power when built (+30) and on its level 2 upgrade (+25), which needs a level 4 Core. Selling one
   takes that Power back; minions can destroy it.
-- **Wizard's Library** (2x2, from a level 4 Core, one per base; build it with the **K** key). Select it and press **R**
-  (or Research) to open its research screen: one-time upgrades for this game, bought with Matter between waves (keys 1–9). Research you
-  have done stays for the rest of the game, even if the Library is sold or wrecked.
-  Each Core type has its own list; so far the **Wheat**, **Gravel**, **Hot Spring**, **Shimmerpool**, **Gas** and **Farm** Cores have research. Wheat:
-  - **Abundant food** (250 Matter): +20% energy for your Summoners (defence, raids and tile energy).
-  - **An apple a day** (250 Matter): your minions regain 2% of their health every second.
-  - **Natural materials** (300 Matter): your structures and barriers (not the Core) regain 1% of their health every second, even during waves.
-  Gravel:
-  - **Strong materials** (300 Matter): +20% health for your structures and barriers, the Core included.
-  - **Sturdy defenses** (250 Matter): shields take 30% less damage.
-  - **Robust minions** (250 Matter): +20% health for your minions, at home and in raids.
-  Hot Spring:
-  - **Abundant Life** (250 Matter): +20% energy for your Summoners.
-  - **Healing Springs** (250 Matter): your minions regain 2% of their health every second.
-  - **Renewed energies** (250 Matter): +20% speed for your minions, at home and in raids.
-  Shimmerpool:
-  - **Illusionism** (250 Matter): your minions dodge 15% more hits.
-  - **Confusing Architecture** (250 Matter): enemy minions miss 15% of their attacks on your buildings.
-  - **Psychic Energy** (300 Matter): Conduits grant 20% more Power (also the ones already built).
-  Gas:
-  - **Light Feet** (250 Matter): +20% speed for your minions.
-  - **Gas Storage** (250 Matter): normal Cisterns store 40% less (90 per level), and you can build up to 3 **Sky Cisterns** (key **J**, 1x1,
-    50 Matter, 150 HP, 70 Matter storage per level, level 2 at Core 4). A Sky Cistern floats: walkers walk under it and can't attack it;
-    flyers can, and thieves steal from it.
-  - **Volatile Materials** (300 Matter): when one of your buildings is destroyed or wrecked, it blasts enemy minions within 2 cells
-    110 px away (bosses half). It works again after the building has been repaired.
-  Farm (level 5 Core; needs the Library at level 2, 200 Matter). A Farm Core also keeps the Wheat research:
-  - **An apple a day level 2** (400 Matter, after An apple a day): your minions regain 4% of their health every second instead of 2%.
-  - **Homestead** (450 Matter): your Summoner's Lodges become **Homesteads**, also the ones you build later. They give more Summoner
-    energy: 130 / 200 in raids (a Lodge gives 100 / 150) and 30 / 45 per wave at home (20 / 30), at level 1 / 2.
-- **Elemental Portal** (3x3, key **O**): needs a level 5 Core (Farm), 300 Matter. Press **E** (or "Enter") to go through it to your
+- **Crafter** (2x2, key **K**, 120 Matter, from a level 4 Core, one per base), for every Core from level 4 (a Farm Core uses the Wheat recipes).
+  Select it and press **C**: it starts with your Core's element; add one base element to see what it makes, change it as you like, then lock it between waves.
+  Only a locked result works, in your bases and in raids. It can't be changed, only lost by selling the Crafter.
+  Wheat +
+  - Water: **Flour**, your minions regain 2% of their health every second.
+  - Air: **Straw**, your buildings have 20% more health.
+  - Earth: **Adobe**, your barrier blocks have 60% more health.
+  - Fire: **Malt**, for 10 s from your first summon in a wave or raid your minions are 50% faster and deal 50% more damage; then they are
+    blind and poisoned for 5 s.
+  - Aether: **Manna**, your Summoners have 25% more energy.
+
+  Gravel +
+  - Water: **Concrete**, your structures have 20% more health.
+  - Air: **Pumice**, your minions are 30% faster but have 15% less health.
+  - Earth: **Bedrock**, your Core has 40% more health.
+  - Fire: **Slag**, when one of your barrier blocks is destroyed, enemies within 2 cells burn for 4 s (10 damage per second).
+  - Aether: **Runestone**, your minions have 20% more health.
+
+  Hot Spring +
+  - Water: **Thermal Bath**, your minions regain 2% of their health every second.
+  - Air: **Sauna**, your minions are 20% faster.
+  - Earth: **Travertine**, your structures (not the Core) regain 1% of their health every second, even during waves.
+  - Fire: **Boiling Water**, enemies that hit your structures burn for 3 s (6 damage per second).
+  - Aether: **Elixir**, each of your minions survives its first deadly hit with 1 health, then nothing can hurt it for 2 s.
+
+  Shimmerpool +
+  - Water: **Moonwater**, your Conduits give 20% more Power (also the ones already built).
+  - Air: **Haze**, enemy minions miss 15% of their attacks on your structures.
+  - Earth: **Opal**, your structures start each wave with a shield worth 15% of their health.
+  - Fire: **Glare**, enemy minions that hit your structures have a 5% chance to be blinded for 0.5 s.
+  - Aether: **Phantom Plasma**, your minions dodge 15% more hits.
+
+  Gas +
+  - Water: **Aerosol**, your Cisterns become **Sky Cisterns**: they store 40% less (90 per level), but they float, so only flying
+    enemies can attack them or steal from them.
+  - Air: **Tailwind**, your minions are 20% faster.
+  - Earth: **Firedamp**, when one of your structures is destroyed or wrecked, it blasts enemy minions within 2 cells away (bosses half as far).
+  - Fire: **Blowtorch**, your towers deal 10% more damage (not burns, bleeding or poison).
+  - Aether: **Nebula**, your towers have 10% more range.
+- **Elemental Portal** (3x3, key **O**): needs a level 5 Core, 300 Matter. Each Core type has its own Portal: a Farm Core
+  builds a **Farm Portal**. Press **E** (or "Enter") to go through it to your
   **secondary base**. Its **Portal Core** is also the way back: press **E** there too.
   - It starts with its own 120 Matter and 100 Power, separate from the main base. Both bases keep producing Matter while you are in the other one.
-  - It stays at level 1 for now and has its own limits: 1 Mage Tower, 1 Cistern, 1 Generator, 1 Summoner's Lodge, 2 Conduits and 1 **Crafter**
-    (2x2, key **K**, 120 Matter), all at level 1. You can use the five base elements there, but not make compounds.
-  - The Crafter does nothing yet. Later it will fuse elements into special resources for both bases.
-  - No waves, raids or research there for now. If you sell the Portal, the base is kept: build a new Portal to go back to it.
+  - It stays at level 1 for now and has its own limits: 1 Mage Tower, 1 Cistern, 1 Generator, 1 Summoner's Lodge and 2 Conduits,
+    all at level 1. You can use the five base elements there, but not make compounds.
+    A Farm Portal's base can also place **Wheat** (key **K**) on the map; it can't be combined there.
+  - No waves or raids there for now. If you sell the Portal, the base is kept: build a new Portal to go back to it.
 - Every structure, and every block tile (Earth Block, Gravel Block, Shimmerpool...), repairs itself between waves.
 - **Summoner's Lodge** (2x2, from a level 2 Core). Its Summoner calls the minions of your **army**, a list you
   choose in the Lodge screen; each minion type costs energy (slime 10, wisp 12, imp 15, golem 30).
@@ -97,7 +107,7 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
     take 40 and fly back to the map edge. Matter they escape with is yours even if the raid is lost; a thief shot down drops it. Each base can only be
     robbed of its stock once per game (across all raids); in every raid the base starts full, so the stealing star can always be earned.
 - **Stars and Trophies.** Every raid and wave gives up to 3 stars; 1 or more is a victory. Only buildings count for the base (Core, towers,
-  Cisterns, Conduits, Generators, Lodges, Library), not barriers or element tiles.
+  Cisterns, Conduits, Generators, Lodges, Crafter), not barriers or element tiles.
   - **Attacking:** 1 star for destroying the Core, 1 for destroying 75% of the base, 1 for stealing all its Matter. The raid goes on after the Core
     falls; it ends when you retreat, run out of time, run out of energy and minions, or the whole base is gone.
   - **Defending:** 1 star if the Core survives, 1 if any building survives, 1 if nothing was stolen and all Cisterns and the Core survive.
@@ -214,7 +224,7 @@ and select things to read their info. Build, upgrade, sell and move between wave
 |---|---|---|
 | Main menu: Play / Dev Mode | Enter / D | Play / Dev Mode buttons |
 | Back to the main menu | M | Menu button (top bar) |
-| Pick a structure | 1–5, K (Wizard's Library), J (Sky Cistern), O (Elemental Portal) | Tap it under "Structures" |
+| Pick a structure | 1–5, K (Crafter), O (Elemental Portal) | Tap it under "Structures" |
 | Pick an element | 6–9, 0 | Tap it under "Elements" |
 | Build / infuse / place element tile / select | Enter (move with arrows or WASD) | Tap a tile or a structure |
 | Upgrade / sell | U / X | Upgrade / Sell buttons |
@@ -224,6 +234,7 @@ and select things to read their info. Build, upgrade, sell and move between wave
 | Lodge screen: army, raid targets, base codes | L (Lodge built) | Summon / Raid button |
 | Raid: pick a minion / summon / retreat | 1–n / Enter / R twice | Army buttons / tap the violet zone / Retreat twice |
 | Go through the Elemental Portal, both ways | E | Enter / Main base button |
+| Open the Crafter | C | Craft button on the Crafter |
 | Choose a wave | N | Next button, or tap the wave name |
 | Call the chosen wave | Space | Call button |
 | Zoom in / out | + / - | Mouse wheel, pinch, or the + / - buttons (top right) |
@@ -262,8 +273,8 @@ Aether Shades head for the Core, and Cinder Imps attack whatever is closest.
 
 ## Dev Mode: create new elements without agents
 
-Dev Mode has two tabs: **Elements [1]**, described below, and **Research [2]**, a view-only tree of the research
-each Core offers and how to reach that Core. Click a Core or a research for its details.
+Dev Mode has two tabs: **Elements [1]**, described below, and **Crafting [2]**, a view-only tree of the Crafter recipes
+each Core offers and how to reach that Core. Click a Core or a recipe for its details.
 
 Main menu → **Dev Mode**. The left side shows the tech tree (base elements, then compounds by tier,
 with lines from each ingredient). The tree opens fitted to its panel; **drag** it (or W / A / D, Shift+arrows) to move

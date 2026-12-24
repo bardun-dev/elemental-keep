@@ -11,12 +11,22 @@ EL.Elements = {
   },
 
   // true, or a reason: base elements always; compounds need a level 2+ Core whose type is in the recipe ancestry.
-  allowed(scene, el) { return this.portalRefusal(scene, el) || this.allowedFor(scene && scene.state && scene.state.core, el); },
+  allowed(scene, el) {
+    if (this.portalExtra(scene, el)) return true;   // v64: as a map tile only (see plan, planTower, planTile)
+    return this.portalRefusal(scene, el) || this.allowedFor(scene && scene.state && scene.state.core, el);
+  },
+
+  // v64: an element the Portal kind adds to its secondary base (Farm: Wheat). It is only a map tile there: no
+  // combining, towers or Core.
+  portalExtra(scene, el) {
+    return !!(scene && scene.isPortal && scene.elementOrder && this.def(el) &&
+      EL.PORTAL_BASE.elements.indexOf(el) < 0 && scene.elementOrder().indexOf(el) >= 0);
+  },
 
   // v63: why a secondary base cannot use `el` ('' when it can, and always '' elsewhere).
   portalRefusal(scene, el) {
     const d = scene && scene.isPortal ? this.def(el) : null;
-    if (!d) return '';
+    if (!d || this.portalExtra(scene, el)) return '';
     if (d.compound) return 'Only base elements in this base for now';
     return EL.PORTAL_BASE.elements.indexOf(el) < 0 ? d.name + ' cannot be used in this base yet' : '';
   },
@@ -64,7 +74,8 @@ EL.Elements = {
     const d = this.def(el);
     if (!d) return 'Unknown element';
     if (!b || b.dead) return 'Pick a Mage Tower or the Core';
-    if (b.kind === 'core' && b.def && b.def.portalOnly) return 'The Portal Core cannot be infused';   // v63
+    if (b.kind === 'core' && b.def && b.def.portalOnly) return 'The ' + EL.Structures.displayName(scene, b) + ' cannot be infused';   // v63
+    if (this.portalExtra(scene, el)) return d.name + ' cannot be infused here';   // v64
     const no = this.portalRefusal(scene, el);
     if (no) return no;
     if (b.kind === 'tower') {
@@ -329,7 +340,7 @@ EL.Elements = {
     b.element = el;
     b.form = form;
     b.sprite.setTexture(form.texture);
-    const fhp = Math.round(form.hp * EL.Structures.hpMult(scene));
+    const fhp = EL.Structures.hpFor(b, scene);
     b.maxHp = fhp;
     b.hp = combining ? Math.max(1, Math.round(fhp * ratio)) : fhp;
     this.infusedFx(scene, b, el, form.name || d.name);
@@ -351,6 +362,7 @@ EL.Elements = {
     if (!tower || tower.kind !== 'tower') return 'Pick a Mage Tower';
     if (moved.dead || moved.wrecked || tower.dead || tower.wrecked) return 'Repair it first';
     const el = moved.type;
+    if (this.portalExtra(scene, el)) return this.def(el).name + ' cannot go in a tower here';   // v64
     const infused = !!(tower.form && tower.element);
     let p;
     if (infused) {
@@ -467,7 +479,7 @@ EL.Elements = {
     const tex = 'tile_' + el;
     let tile;
     if (d.tile.kind === 'block') {
-      const hp = d.tile.hp <= 1 ? 1 : Math.round((d.tile.hp || 80) * EL.Structures.hpMult(scene));   // v49: hp 1 stays 1
+      const hp = d.tile.hp <= 1 ? 1 : Math.round((d.tile.hp || 80) * EL.Structures.hpMult(scene, true));   // v49: hp 1 stays 1
       tile = {
         type: el, category: 'element', kind: 'block', def: d, c, r, size: 1, x, y,
         hp, maxHp: hp, level: 1, element: el, form: null, shield: 0, maxShield: 0,
@@ -642,6 +654,8 @@ EL.Elements = {
     const have = tile.type;
     const hd = this.def(have);
     const hn = (hd && hd.name) || have;
+    if (this.portalExtra(scene, have)) return hn + ' cannot be combined here';   // v64
+    if (this.portalExtra(scene, el)) return d.name + ' cannot be combined here';
     const c = EL.Tech && EL.Tech.combine ? EL.Tech.combine(have, el) : null;
     const cd = c ? this.def(c) : null;
     const no = this.portalRefusal(scene, el) || (cd ? this.portalRefusal(scene, c) : '');   // v63

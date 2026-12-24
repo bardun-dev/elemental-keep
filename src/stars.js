@@ -60,7 +60,7 @@ EL.Stars = {
     const kept = list.filter(up).length;
     const safe = core && list.filter(b => b.kind === 'cistern').every(up);
     const stolen = Math.floor(s.waveStolen || 0);
-    return { core, kept, total, pct: Math.min(1, kept / total), stolen, stars: [core, kept > 0, stolen === 0 && safe] };
+    return { core, kept, total, pct: Math.min(1, kept / total), stolen, stars: [core, list.some(b => up(b) && !b.floating), stolen === 0 && safe] };
   },
 
   n(stars) {

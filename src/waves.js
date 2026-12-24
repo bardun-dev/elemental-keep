@@ -146,7 +146,7 @@ EL.Waves = {
       s.spawnTimer = s.spawnInterval;
     }
     const counted = this.countedBuildings(scene);
-    const wrecked = counted.length > 0 && counted.every(b => b.dead || b.wrecked);
+    const wrecked = counted.length > 0 && counted.every(b => b.dead || b.wrecked || b.floating);   // v69: Sky Cisterns alone can't hold a base
     if ((!s.spawnQueue.length && !s.minions.length) || wrecked) {
       const w = this.def(s.curWave);
       if (s.minions.length) {   // base fully wrecked: remove the remaining raiders cleanly

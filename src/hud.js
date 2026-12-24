@@ -68,39 +68,63 @@ window.EL = window.EL || {};
     if (b.kind === 'core' && b.level === 4 && u.element && !(u.choices && u.choices.length) && !(u.upgrades && u.upgrades.length)) return { max: true };
     return u;
   }
-  // v61: after the Homestead research the player's Lodge has another name and picture
-  const isHs = scene => !!(EL.Structures.isHomestead && EL.Structures.isHomestead(scene));
   // t = a structure type or a structure object
   function stName(scene, t) {
     if (EL.Structures.displayName) return EL.Structures.displayName(scene, t);
-    const type = typeof t === 'string' ? t : t.type;
-    if (type === 'lodge' && isHs(scene)) return 'Homestead';
     const d = (typeof t === 'string' ? EL.STRUCTURES[t] : t.def) || {};
-    return d.name || type;
+    return d.name || (typeof t === 'string' ? t : t.type);
   }
   function stTex(scene, type) {
     const own = (EL.STRUCTURES[type] && EL.STRUCTURES[type].texture) || type;
-    const tex = EL.Structures.textureFor ? EL.Structures.textureFor(scene, type) : type === 'lodge' && isHs(scene) ? 'homestead' : own;
+    const tex = EL.Structures.textureFor ? EL.Structures.textureFor(scene, type) : own;
     return tex && scene.textures.exists(tex) ? tex : own;
-  }
-  // energy of one Lodge before tiles and research (kind: 'attack' | 'defence')
-  function lodgeEnergy(state, lodge, kind) {
-    if (EL.Summoner && EL.Summoner.lodgeEnergy) return EL.Summoner.lodgeEnergy(state, lodge, kind) || 0;
-    const a = (EL.SUMMON || {})[kind + 'Energy'];
-    return (a && a[Math.max(0, (lodge.level || 1) - 1)]) || 0;
-  }
-  // research name for a locked structure (def.research), '' when usable
-  function researchLock(scene, type) {
-    const d = EL.STRUCTURES[type], id = d && d.research;
-    if (!id || (scene.state.research && scene.state.research[id])) return '';
-    let nm = id;
-    for (const k in (EL.RESEARCH || {})) { const o = (EL.RESEARCH[k] || []).find(x => x && x.id === id); if (o) { nm = o.name || id; break; } }
-    return nm;
   }
   // v63: each base has its own build bar (the secondary base: EL.PORTAL_BASE)
   const structOrder = scene => (scene && scene.structureOrder ? scene.structureOrder() : EL.STRUCTURE_ORDER) || [];
   const elemOrder = scene => (scene && scene.elementOrder ? scene.elementOrder() : EL.ELEMENT_ORDER || EL.ELEMENTS) || [];
-  const baseName = () => (EL.PORTAL_BASE && EL.PORTAL_BASE.name) || 'Secondary Base';
+  const baseName = scene => (scene && scene.baseName && scene.baseName()) || (EL.PORTAL_BASE && EL.PORTAL_BASE.name) || 'Secondary Base';
+  // v64: elements the secondary base adds to the base five (Wheat): placed on the map only, never combined
+  const mapOnly = (scene, el) => !!(scene && scene.isPortal && el && elDef(el).compound && elemOrder(scene).indexOf(el) >= 0);
+  const mapOnlyText = el => elName(el) + ": map tile only, can't be combined";
+  const num = v => Math.round(v * 10) / 10;   // one decimal, so a 10% bonus shows on small numbers
+  // v64: a Crafter result in a few words for the panel (the Crafter screen shows the full description)
+  function craftShort(r) {
+    const e = (r && r.effect) || {}, pct = v => Math.round(v * 100) + '%', more = v => (v < 1 ? '-' : '+') + pct(Math.abs(v - 1));
+    if (e.allySpeedMult || e.allyHpMult) {   // v66: Pumice has both, Runestone health only
+      return 'minions ' + [e.allySpeedMult && more(e.allySpeedMult) + ' speed', e.allyHpMult && more(e.allyHpMult) + ' HP'].filter(Boolean).join(', ');
+    }
+    if (e.buildingRegen) return 'buildings regain ' + pct(e.buildingRegen) + ' HP/s';
+    if (e.scald) return 'your attackers burn';
+    if (e.lastStand) return 'minions cheat death once';
+    if (e.coreHpMult) return 'your Core ' + more(e.coreHpMult) + ' HP';
+    if (e.slag) return 'broken barriers burn raiders';
+    if (e.allyRegen) return 'minions regain ' + pct(e.allyRegen) + ' HP/s';
+    if (e.buildingHpMult) return 'buildings ' + more(e.buildingHpMult) + ' HP';
+    if (e.blockHpMult) return 'barrier blocks ' + more(e.blockHpMult) + ' HP';
+    if (e.malt) return 'minion boost, then blind and poison';
+    if (e.energyMult) return 'Summoner energy ' + more(e.energyMult);
+    if (e.conduitPowerMult) return 'Conduits ' + more(e.conduitPowerMult) + ' Power';
+    if (e.structureMiss) return 'raiders miss ' + pct(e.structureMiss);
+    if (e.shieldShare) return 'wave shields, ' + pct(e.shieldShare) + ' HP';
+    if (e.glare) return Math.round(e.glare.chance * 1000) / 10 + '% to blind attackers';
+    if (e.allyDodge) return 'minion dodge ' + more(1 + e.allyDodge);
+    if (e.skyCistern) return 'flying Cisterns';
+    if (e.deathPush) return 'ruins blast raiders';
+    if (e.towerDamageMult) return 'towers ' + more(e.towerDamageMult) + ' damage';
+    if (e.towerRangeMult) return 'towers ' + more(e.towerRangeMult) + ' range';
+    return (r && r.desc) || '';
+  }
+  // v64, v69: slot pictures can change during a game (Core-specific Portals, Sky Cisterns)
+  function syncPictures(scene, h) {
+    for (const sl of h.slots) {
+      if (sl.cat !== 'structure') continue;
+      const tx = stTex(scene, sl.type);
+      if (sl.icon.texture.key !== tx) {
+        sl.icon.setTexture(tx).setScale(1);
+        sl.icon.setScale(Math.min(1, 34 / Math.max(sl.icon.width, sl.icon.height, 1)));
+      }
+    }
+  }
   // the pick keys in words, for n slots: '1-9, 0, K'
   function keyText(n) {
     const keys = EL.PICK_KEYS || '1234567890-=';
@@ -148,7 +172,7 @@ window.EL = window.EL || {};
       // v63: the secondary base has no waves or score: its name, and the way back where the wave button is
       if (scene.isPortal) {
         [h.wave, h.score, h.waveBtn.bg, h.waveBtn.txt, h.nextBtn.bg, h.nextBtn.txt].forEach(o => o.setVisible(false));
-        h.baseName = scene.add.text(486, 15, baseName(), style(16, '#bfa8ff', true)).setDepth(D);
+        h.baseName = scene.add.text(486, 15, baseName(scene), style(16, '#bfa8ff', true)).setDepth(D);
         h.homeBtn = button(scene, 878, 24, 'btnWave', 'Main base [E]', 15, () => scene.usePortal());
         h.homeBtn.bg.setDisplaySize(176, 40);
       }
@@ -166,8 +190,9 @@ window.EL = window.EL || {};
       const mk = (cat, type, i, keyNo, x) => {
         const bg = scene.add.image(x, Y, 'btn').setDepth(D).setInteractive({ useHandCursor: true });
         bg.setDisplaySize(SW_BG, 60);
-        bg.on('pointerdown', (p, lx, ly, ev) => { if (ev && ev.stopPropagation) ev.stopPropagation(); EL.Hud.pick(scene, cat, type); });
-        const tex = cat === 'element' ? 'el_' + type : (EL.STRUCTURES[type] && EL.STRUCTURES[type].texture) || type;
+        const slot = { cat, type };
+        bg.on('pointerdown', (p, lx, ly, ev) => { if (ev && ev.stopPropagation) ev.stopPropagation(); EL.Hud.pick(scene, slot.cat, slot.type); });
+        const tex = cat === 'element' ? 'el_' + type : stTex(scene, type);
         const icon = scene.add.image(x, Y - 7, tex).setDepth(D + 1);
         const sc = Math.min(1, (cat === 'element' ? 28 : 34) / Math.max(icon.width, icon.height, 1));
         icon.setScale(sc);
@@ -177,7 +202,7 @@ window.EL = window.EL || {};
         const lock = scene.add.image(x, Y - 5, 'lock').setDepth(D + 3).setVisible(false);
         const cost2 = scene.add.text(x + 15, Y + 20, '', style(12, GOLD, true)).setOrigin(0.5).setDepth(D + 2).setVisible(false);
         const sep = scene.add.text(x, Y + 20, '|', style(12, GREY, true)).setOrigin(0.5).setDepth(D + 2).setVisible(false);
-        h.slots.push({ cat, type, bg, icon, key, cost, cost2, sep, lock, sc });
+        h.slots.push(Object.assign(slot, { bg, icon, key, cost, cost2, sep, lock, sc }));
       };
       structOrder(scene).forEach((t, i) => mk('structure', t, i, i + 1, X0 + SW / 2 + i * SW));
       elemOrder(scene).forEach((t, i) => mk('element', t, i, nS + i + 1, X0 + nS * SW + GAP + SW / 2 + i * SW));
@@ -202,9 +227,10 @@ window.EL = window.EL || {};
       h.lodgeBtn = button(scene, 800, 754, 'btnSmall', 'Summon / Raid [L]', 11, () => { if (scene.openLodge) scene.openLodge(); });
       h.lodgeBtn.bg.setDisplaySize(190, 22);
       h.lodgeBtn.bg.setVisible(false); h.lodgeBtn.txt.setVisible(false);
-      h.researchBtn = button(scene, 962, 706, 'btnSmall', 'Research [R]', 12, () => { if (scene.openResearch) scene.openResearch(); });
-      h.researchBtn.bg.setDisplaySize(104, 22);
-      h.researchBtn.bg.setVisible(false); h.researchBtn.txt.setVisible(false);
+      // v64: the Crafter screen (takes the Upgrade button's place; the Crafter has no levels)
+      h.craftBtn = button(scene, 962, 706, 'btnSmall', 'Craft [C]', 12, () => { if (scene.openCrafter) scene.openCrafter(); });
+      h.craftBtn.bg.setDisplaySize(104, 22);
+      h.craftBtn.bg.setVisible(false); h.craftBtn.txt.setVisible(false);
       h.title.setInteractive({ useHandCursor: true });
       h.title.on('pointerdown', (p, lx, ly, ev) => {
         if (ev && ev.stopPropagation) ev.stopPropagation();
@@ -228,8 +254,6 @@ window.EL = window.EL || {};
       let unlocked, need;
       if (cat === 'element') { unlocked = true; need = 0; }
       else { unlocked = EL.Structures.isUnlocked(scene, type); need = EL.STRUCTURES[type].unlock; }
-      const rl = cat === 'element' ? '' : researchLock(scene, type);
-      if (rl) { EL.Hud.banner(scene, 'Research ' + rl + ' first'); return; }
       if (!unlocked) {
         EL.Hud.banner(scene, 'Unlocks after wave ' + need);
         return;
@@ -298,6 +322,7 @@ window.EL = window.EL || {};
       const s = scene.state, h = scene.hud;
       const S = EL.Structures;
       zoomUpdate(scene, h);
+      syncPictures(scene, h);
       const cap = S.matterCap(scene);
       const building = s.phase === 'build';
 
@@ -350,25 +375,8 @@ window.EL = window.EL || {};
       const curTarget = s.cursor ? (S.at(scene, s.cursor.c, s.cursor.r) || { c: s.cursor.c, r: s.cursor.r }) : null;
       for (const sl of h.slots) {
         const isEl = sl.cat === 'element';
-        if (!isEl && sl.type === 'lodge') {   // v61: the picture changes as soon as Homestead is researched
-          const tx = stTex(scene, sl.type);
-          if (sl.icon.texture.key !== tx) {
-            sl.icon.setTexture(tx).setScale(1);
-            sl.icon.setScale(Math.min(1, 34 / Math.max(sl.icon.width, sl.icon.height, 1)));
-          }
-        }
         const picked = s.pick && s.pick.cat === sl.cat && s.pick.type === sl.type;
         sl.bg.setTexture(picked ? 'btnSel' : 'btn').setDisplaySize(SW_BG, 60);
-        const rLock = isEl ? '' : researchLock(scene, sl.type);
-        if (rLock) {
-          sl.icon.setAlpha(0.25);
-          sl.lock.setVisible(true);
-          const cy = sl.bg.y;
-          sl.cost.setText('Research').setColor(GREY).setX(sl.icon.x).setY(cy + 10).setFontSize(10);
-          sl.cost2.setText(rLock.length > 9 ? rLock.replace(/ .*/, '') : rLock).setColor(GREY).setX(sl.icon.x).setY(cy + 21).setFontSize(10).setVisible(true);
-          sl.sep.setVisible(false);
-          continue;
-        }
         const unlocked = isEl ? true : S.isUnlocked(scene, sl.type);
         if (!unlocked) {
           const need = EL.STRUCTURES[sl.type].unlock;
@@ -393,12 +401,17 @@ window.EL = window.EL || {};
         }
         const ecs = isEl ? EL.Hud.elCosts(scene, sl.type, curTarget) : null;
         const ec = ecs ? ecs.st : null;
-        const cost = isEl ? ec.power : stCost(EL.STRUCTURES[sl.type]);
+        const only = isEl && mapOnly(scene, sl.type);
+        const cost = only ? ecs.tile && ecs.tile.power : isEl ? ec.power : stCost(EL.STRUCTURES[sl.type]);
         const have = isEl ? s.power : s.matter;
         const ok = have >= cost;
         const tile = isEl ? elDef(sl.type).tile : null;
         const dcol = ec && ec.discount > 0 ? GREEN : GOLD;
-        if (tile) {
+        if (only) {
+          sl.icon.setAlpha(ok ? 1 : 0.45);
+          sl.cost.setText('Tile ' + cost).setColor(ok ? (ecs.tile.discount > 0 ? GREEN : GOLD) : RED).setX(sl.icon.x).setY(sl.bg.y + 16).setFontSize(10);
+          sl.cost2.setVisible(false); sl.sep.setVisible(false);
+        } else if (tile) {
           const tc = ecs.tile.power, tok = have >= tc;
           sl.icon.setAlpha(ok || tok ? 1 : 0.45);
           const cy = sl.bg.y;
@@ -419,12 +432,14 @@ window.EL = window.EL || {};
       const isCore = !!b && b.kind === 'core';
       const isTile = !!b && b.category === 'element';
       let upMax = false;
-      if (b && !isTile && b.kind !== 'tower') { try { const ui = upInfo(scene, b); upMax = !!ui.max || (b.kind === 'library' && !b.wrecked && !!ui.blocked) || (!!scene.isPortal && !!ui.blocked); } catch (e) { upMax = false; } }
+      if (b && !isTile && b.kind !== 'tower') { try { const ui = upInfo(scene, b); upMax = !!ui.max || (!!scene.isPortal && !!ui.blocked); } catch (e) { upMax = false; } }
       const isPortalB = !!b && !isTile && b.kind === 'portal';
       const isPortalCore = isCore && !!scene.isPortal;
       const isCrafter = !!b && !isTile && b.kind === 'crafter';
       const showUp = !!b && !isTile && b.kind !== 'tower' && !upMax && !isPortalB && !isPortalCore && !isCrafter, showSell = !!b && !isCore;
       h.upBtn.bg.setVisible(showUp); h.upBtn.txt.setVisible(showUp);
+      const cDim = isCrafter && b.wrecked ? 0.4 : 1;   // the screen stays closed while wrecked
+      h.craftBtn.bg.setVisible(isCrafter).setAlpha(cDim); h.craftBtn.txt.setVisible(isCrafter).setAlpha(cDim);
       h.sellBtn.bg.setVisible(showSell); h.sellBtn.txt.setVisible(showSell);
       const locked = !!(scene.locked && scene.locked());
       const mv = s.moving || null;
@@ -445,13 +460,6 @@ window.EL = window.EL || {};
       h.portalBtn.txt.setVisible(showPortal).setAlpha(why ? 0.5 : 1).setText(isPortalCore ? 'Main base [E]' : 'Enter [E]');
       h.lodgeBtn.bg.setVisible(isLodge).setAlpha(building ? 1 : 0.45);
       h.lodgeBtn.txt.setVisible(isLodge);
-      const isLib = !!b && b.kind === 'library';
-      h.researchBtn.bg.setVisible(isLib); h.researchBtn.txt.setVisible(isLib);
-      // the upgrade button takes the Research button's place, so Research moves below the text
-      const libLow = isLib && showUp;
-      h.researchBtn.bg.setPosition(libLow ? 800 : 962, libLow ? 754 : 706).setDisplaySize(libLow ? 190 : 104, 22);
-      h.researchBtn.txt.setPosition(h.researchBtn.bg.x, h.researchBtn.bg.y);
-
       if (isTile) {
         const td = elDef(b.type).tile || {};
         h.title.setText(td.name || elName(b.type));
@@ -479,7 +487,8 @@ window.EL = window.EL || {};
         const pt = EL.Hud.pushText(td); if (pt) lines.push(pt);
         const bt = EL.Hud.blindText(td); if (bt) lines.push(bt);
         const xt = EL.Hud.extraText(td, b.type, b); if (xt) lines.push(xt);
-        if (s.pick && s.pick.cat === 'element') { lines.push(EL.Hud.tileCombineText(scene, s.pick.type, b)); combineWarn = EL.Hud.lastCombineWarn; }
+        if (mapOnly(scene, b.type)) lines.push(mapOnlyText(b.type));
+        else if (s.pick && s.pick.cat === 'element') { lines.push(EL.Hud.tileCombineText(scene, s.pick.type, b)); combineWarn = EL.Hud.lastCombineWarn; }
         const refund = Math.floor(b.spentPower || 0);
         const owed = Math.ceil(s.powerDebt || 0);
         lines.push('Remove [X]: +' + refund + ' EP (full refund)' + (owed > 0 ? ', pays debt' : ''));
@@ -489,9 +498,10 @@ window.EL = window.EL || {};
         const unattuned = b.kind === 'tower' && !b.form;
         const name = b.form ? b.form.name : unattuned ? 'Mage Tower (no element)' : stName(scene, b);
         h.title.setText(name + (b.kind === 'tower' ? '' : '  Lv ' + b.level));
-        const lines = ['HP ' + Math.ceil(b.hp) + ' / ' + b.maxHp];
-        if (b.def && b.def.flying) lines.push("Floats: walkers can't reach it");
-        if (b.maxShield > 0) lines.push('Shield ' + Math.round(b.shield || 0) + '/' + Math.round(b.maxShield));
+        // v68: the shield shares the HP line (with Opal every structure has one, and the panel has no line to spare)
+        const lines = ['HP ' + Math.ceil(b.hp) + ' / ' + b.maxHp +
+          (b.maxShield > 0 ? '  Shield ' + Math.round(b.shield || 0) + '/' + Math.round(b.maxShield) : '')];
+        if (b.floating) lines.push('Only flyers can reach it');
         if (b.wrecked && !isPortalB) lines.push('Wrecked: repairs between waves (' + Math.floor(Math.max(0, b.hp) / Math.max(1, b.maxHp) * 100) + '%)');
         if (b.kind === 'tower') {
           if (b.form) {
@@ -510,17 +520,17 @@ window.EL = window.EL || {};
               else lines.push('Cloud: all foes within ' + Math.round(st.range) + (cAir ? ', flyers too' : ''));
               if (st.auraBlind > 0) lines.push('Blinds for ' + (st.auraBlind / 1000) + ' s' + (cAir ? '' : ' (not flyers)'));
             } else if (st && st.beam > 0) {
-              lines.push('Beam ' + Math.round(st.beam) + '/s  Range ' + Math.round(st.range));
+              lines.push('Beam ' + num(st.beam) + '/s  Range ' + Math.round(st.range));
               const nx = fd.compound ? '' : next(fe);
               if (nx) lines.push('Can become: ' + nx);
             } else if (st && st.aura > 0) {
-              lines.push('Sandstorm: ' + st.aura + ' dmg/s to all foes within ' + Math.round(st.range));
+              lines.push('Sandstorm: ' + num(st.aura) + ' dmg/s to all foes within ' + Math.round(st.range));
               if (st.auraBlind > 0) lines.push('Blinds for ' + (st.auraBlind / 1000) + ' s' + ((b.form.hitsAir != null ? b.form.hitsAir : st.hitsAir) ? '' : ' (not flyers)'));
               lines.push('Range ' + Math.round(st.range));
               const nx = next(fe);
               if (nx) lines.push('Can become: ' + nx);
             } else if (st) {
-              lines.push('Damage ' + Math.round(st.damage) + '  Range ' + Math.round(st.range));
+              lines.push('Damage ' + num(st.damage) + '  Range ' + Math.round(st.range));
               const nx = fd.compound ? '' : next(fe);
               if (nx) lines.push('Can become: ' + nx);
             }
@@ -542,8 +552,9 @@ window.EL = window.EL || {};
             if (fd.tile) lines.push('Also placeable on the map');
             if (s.pick && s.pick.cat === 'element') { lines.push(EL.Hud.towerCombineText(scene, fe, s.pick.type, b)); combineWarn = EL.Hud.lastCombineWarn; }
           } else {
-            const wa = (EL.STRUCTURES && EL.STRUCTURES.mage && EL.STRUCTURES.mage.attack) || null;
-            if (wa) lines.push('Weak bolt: Damage ' + Math.round(wa.damage) + '  Range ' + Math.round(wa.range));
+            let wa = null;
+            try { wa = EL.Towers.stats(b); } catch (e) { wa = null; }   // v69: with Blowtorch / Nebula
+            if (wa && wa.damage) lines.push('Weak bolt: Damage ' + num(wa.damage) + '  Range ' + Math.round(wa.range));
             lines.push('Pick an element and click this tower to make it stronger');
           }
         } else if (isPortalCore) {
@@ -552,7 +563,7 @@ window.EL = window.EL || {};
         } else if (isPortalB) {
           lines.push(why || 'Leads to your secondary base.');
         } else if (isCrafter) {
-          lines.push('No function yet. Later: fuses elements into special resources for both bases.');
+          lines.push(...EL.Hud.crafterLines(scene, b));
         } else if (b.kind === 'lodge' && scene.isPortal) {
           lines.push('It has nothing to do here yet.');
         } else if (isCore) {
@@ -575,22 +586,7 @@ window.EL = window.EL || {};
           if (s.pick && s.pick.cat === 'element' && u0.matter != null) lines.push('Choosing ' + elName(s.pick.type) + ': ' + u0.matter + ' Matter');
         } else {
           const lt = EL.Hud.limitText(scene, b.type || b.def.kind);
-          if (b.kind === 'library') {
-            const core = (s.structures || []).find(x => x.kind === 'core' && !x.dead);
-            const ct = core && core.element ? elName(core.element) : 'your';
-            const done = [];
-            try {
-              const opts = (EL.Research && EL.Research.list && EL.Research.list(scene)) || [];
-              opts.forEach(o => { if (s.research && s.research[o.id]) done.push(o.name || o.id); });
-            } catch (e) { /* ignore */ }
-            const lu = S.upgradeInfo(scene, b) || {}, tight = !lu.max && !lu.blocked;   // v56: the upgrade button leaves less room
-            let total = done.length;
-            try { total = EL.Research.list(scene).length; } catch (e) { /* ignore */ }
-            // with the upgrade button shown, Research [R] sits below the text: only two or three lines fit
-            if (!libLow) lines.push('Research for ' + ct + ' Cores [R]');
-            const names = done.join(', ');   // up to five: too long for the panel, so count them then
-            lines.push(!done.length ? 'No research yet' : 'Researched: ' + (tight || names.length > 48 ? done.length + ' of ' + total : names));
-          } else if (b.kind === 'lodge') {
+          if (b.kind === 'lodge') {
             const SM = EL.SUMMON || {};
             let te = 0;
             try { te = (EL.Summoner && EL.Summoner.tileEnergy && Math.round(EL.Summoner.tileEnergy(s))) || 0; } catch (e) { te = 0; }
@@ -598,16 +594,19 @@ window.EL = window.EL || {};
             const ls = (EL.Summoner && EL.Summoner.lodges) ? EL.Summoner.lodges(s) : [];
             let tot = 0;
             if (ls.length > 1) { try { tot = EL.Summoner.raidEnergy(s); } catch (e) { tot = 0; } }
-            lines.push('Defence ' + lodgeEnergy(s, b, 'defence') + (te > 0 ? ' + ' + te + ' (tiles)' : '') +
-              '  Raid ' + lodgeEnergy(s, b, 'attack') + (tot > 0 ? ' (all ' + ls.length + ': ' + tot + ')' : '') + ' energy');
+            // v64: with the Summoner energy multiplier (Manna), like the raid total already has
+            const em = (EL.Summoner && EL.Summoner.energyMult && EL.Summoner.energyMult(scene)) || 1;
+            const def = lodgeEnergy(s, b, 'defence'), dm = Math.round(def * em), tm = Math.round((def + te) * em) - dm;
+            lines.push('Defence ' + dm + (tm > 0 ? ' + ' + tm + ' (tiles)' : '') +
+              '  Raid ' + Math.round(lodgeEnergy(s, b, 'attack') * em) + (tot > 0 ? ' (all ' + ls.length + ': ' + tot + ')' : '') + ' energy');
             lines.push('Army: ' + EL.Hud.armyText(s.army || SM.defaultArmy || []));
           } else {
-            lines.push(EL.Hud.structDesc(b.type || b.def.kind, b.def, scene));
+            lines.push(EL.Hud.structDesc(b.type || b.def.kind, b.def, scene, b));
             if (lt) lines.push(lt);
           }
           const uiN = S.upgradeInfo(scene, b) || {}, canUp = !uiN.max && !uiN.blocked;
           const gr = b.def.grant && b.def.grant[b.level];
-          if (gr && canUp) lines.push('Upgrade: +' + gr + ' Power');
+          if (gr && canUp) lines.push('Upgrade: +' + (b.kind === 'conduit' ? S.grantPreview(scene, b) : gr) + ' Power');
           const mr = b.def.matterRate;
           if (mr && b.kind === 'generator') {
             lines.push('+' + (mr[b.level - 1] || 0) + ' Matter/s (level ' + b.level + ')');
@@ -624,9 +623,7 @@ window.EL = window.EL || {};
         else if (u.element) ut = (u.matter != null ? u.matter + ' EM: ' : '') + 'pick type [U]';
         else if (u.blocked) ut = 'Locked';
         else ut = (u.matter != null && isFinite(u.matter) ? u.matter : 0) + ' EM [U]';
-        if (b.kind === 'library' && b.wrecked) { /* the Wrecked line says it already */ }
-        else if (u.blocked && b.kind === 'library') lines.push('Level ' + (b.level + 1) + ': ' + u.blocked.charAt(0).toLowerCase() + u.blocked.slice(1));
-        else if (u.blocked && b.kind !== 'lodge' && !scene.isPortal && !isPortalB) lines.push(u.blocked);
+        if (u.blocked && b.kind !== 'lodge' && !scene.isPortal && !isPortalB && !isCrafter) lines.push(u.blocked);
         h.info.setText(lines.join('\n'));
         h.upBtn.txt.setText(ut);
         h.upBtn.txt.setColor(u.matter != null && s.matter < u.matter ? RED : '#ffffff');
@@ -658,7 +655,11 @@ window.EL = window.EL || {};
         const cur0 = s.cursor && S.at(scene, s.cursor.c, s.cursor.r);
         const warn = EL.Hud.allowedReason(scene, el);
         const curCore = s.cursor && S.at(scene, s.cursor.c, s.cursor.r);
-        if (curCore && curCore.kind === 'core' && scene.isPortal) {
+        if (mapOnly(scene, el)) {
+          const ec = EL.Hud.elCosts(scene, el, curCore).tile || { power: elDef(el).tile && elDef(el).tile.power };
+          h.title.setText(elName(el) + ' - tile ' + ec.power + ' EP');
+          h.info.setText(mapOnlyText(el) + '\n' + cut((tile && tile.desc) || '', 76) + '\nTap an empty cell or Enter to place');
+        } else if (curCore && curCore.kind === 'core' && scene.isPortal) {
           h.title.setText(elName(el) + ' on the Portal Core');
           h.info.setText('The Portal Core cannot take an element.');
         } else if (curCore && curCore.kind === 'core') {
@@ -675,7 +676,7 @@ window.EL = window.EL || {};
           const ec = ecs.st;
           h.title.setText(elName(el) + ' - tile ' + ecs.tile.power + ' | structure ' + ec.power + ' EP');
           const dt = EL.Hud.discText(ecs.tile.discount > 0 ? ecs.tile : ec);
-          const pt = [dt,EL.Hud.pushText(tile), EL.Hud.blindText(tile), EL.Hud.fakeText(tile), EL.Hud.hypnoText(tile), tile.poison > 0 ? (tile.poisonFlyers ? 'Poisons flyers too' : 'Poisons walkers') : ''].filter(Boolean).join(' â€¢ ');
+          const pt = [dt,EL.Hud.pushText(tile), EL.Hud.blindText(tile), EL.Hud.fakeText(tile), EL.Hud.hypnoText(tile), tile.poison > 0 ? (tile.poisonFlyers ? 'Poisons flyers too' : 'Poisons walkers') : ''].filter(Boolean).join(' \u2022 ');
           h.info.setText(cut(EL.Hud.matchText(el), 38) + '\n' + cut(tile.desc || '', 38) +
             (pt ? '\n' + pt : '') + (scene.isPortal ? '\nMage Tower: add - empty cell: tile' : '\nStructure (tower/Core): add - empty cell: tile'));
         } else {
@@ -690,7 +691,7 @@ window.EL = window.EL || {};
         }
       } else if (scene.isPortal) {
         const n = structOrder(scene).length + elemOrder(scene).length;
-        h.title.setText(baseName());
+        h.title.setText(baseName(scene));
         h.info.setText('Nothing attacks here. Pick with ' + keyText(n) + ' or tap, then click a tile. E: main base.');
       } else {
         h.title.setText(wi.ok ? 'Wave: ' + wi.name + ' (click: next)' : 'No wave available');
@@ -700,7 +701,7 @@ window.EL = window.EL || {};
       const wn = pk && EL.Hud.allowedReason(scene, pk);
       if (wn && h.info.text.indexOf(wn) < 0) h.info.setText(h.info.text + '\n' + wn);
       h.info.setColor(wn || combineWarn ? WARN : '#c9d0ee');
-      for (const bt of [h.upBtn, h.sellBtn, h.moveBtn, h.portalBtn]) {
+      for (const bt of [h.upBtn, h.sellBtn, h.moveBtn, h.portalBtn, h.craftBtn]) {
         if (!bt.txt.visible) continue;
         let fs = 12; bt.txt.setFontSize(fs);
         while (bt.txt.width > 100 && fs > 7) { fs--; bt.txt.setFontSize(fs); }
@@ -711,9 +712,10 @@ window.EL = window.EL || {};
         h.title.setText('Moving ' + mn);
         const mvTile = mv.category === 'element' && (mv.kind === 'terrain' || mv.kind === 'block');
         const over = mvTile && s.cursor ? S.at(scene, s.cursor.c, s.cursor.r) : null;
-        const tt = over && over.kind === 'tower' ? EL.Hud.tileToTowerText(scene, mv, over) : null;
+        const only = mvTile && mapOnly(scene, mv.type);
+        const tt = !only && over && over.kind === 'tower' ? EL.Hud.tileToTowerText(scene, mv, over) : null;
         if (tt) h.info.setText(tt.text).setColor(tt.warn ? WARN : '#c9d0ee');
-        else h.info.setText('Moving ' + mn + ': tap a free spot (Q cancels)' + (mvTile ? '\nDrop it on an element tile or a Mage Tower to combine them' : '')).setColor('#c9d0ee');
+        else h.info.setText('Moving ' + mn + ': tap a free spot (Q cancels)' + (mvTile && !only ? '\nDrop it on an element tile or a Mage Tower to combine them' : '')).setColor('#c9d0ee');
       }
       EL.Hud.fitInfo(h);
     },
@@ -750,7 +752,7 @@ window.EL = window.EL || {};
     limitText(scene, type) {
       const l = EL.Hud.limitOf(scene, type);
       const d = EL.STRUCTURES[type] || {};
-      const nm = type === 'mage' ? 'Towers' : type === 'lodge' && isHs(scene) ? 'Homesteads' : (d.name || type).replace('Elemental ', '') + 's';
+      const nm = type === 'mage' ? 'Towers' : (d.name || type).replace('Elemental ', '').replace(/y$/, 'ie') + 's';
       return l ? nm + ' ' + l.n + '/' + l.max : '';
     },
 
@@ -759,16 +761,33 @@ window.EL = window.EL || {};
       return !!l && l.n >= l.max;
     },
 
+    // v65: the selected Crafter's panel lines: empty, picked or locked, wrecked, or during a wave
+    crafterLines(scene, b) {
+      const C = EL.Crafter, r = C && C.choice(scene);
+      if (!C || !C.recipes(scene).length) return ['Nothing to craft for this Core yet'];
+      const wave = scene.state.phase !== 'build';
+      if (r && C.isLocked(scene)) return [r.name + ' (locked): ' + craftShort(r), b.wrecked ? 'Still working; selling loses it' : 'Selling the Crafter loses it'];
+      if (r) return ['Picked: ' + r.name + ' (not locked)', b.wrecked ? 'Repair it, then lock [C]' : wave ? 'No effect. Lock after the wave' : 'No effect until locked'];
+      if (b.wrecked) return ['Empty: repair it first'];
+      return [wave ? 'Empty: pick now, lock after the wave [C]' : 'Empty: pick what to make [C]'];
+    },
+
     // description lines for a structure type (no Power/s wording)
-    structDesc(type, d, scene) {
+    structDesc(type, d, scene, b) {
       const away = !!(scene && scene.isPortal);   // v63: one level, no raiders
       if (away && type === 'lodge') return 'It has nothing to do here yet.';
       if (type === 'conduit') {
-        const g = d.grant && d.grant[0];
-        return '+' + (g || 0) + ' Power when built' + (away ? '' : '; each upgrade grants more Power');
+        return '+' + EL.Structures.grantPreview(scene) + ' Power when built' + (away ? '' : '; each upgrade grants more Power');
       }
-      if (away && type === 'cistern') return '+' + (d.store || 0) + ' Matter storage';
-      if (type === 'cistern') return '+' + (d.store || 0) + ' Matter storage per level\nGust Wisps and Fire Ghosts steal Matter from it\n(or from the Core if no Cistern), in raids too';
+      if (type === 'cistern') {
+        // one level of a placed Cistern, or of a new one (a Sky Cistern while Aerosol is active)
+        const S = EL.Structures, n = Math.round(S.storeOf(scene, b || type)), floating = S.isSky(scene, b || type);
+        const head = b && b.level > 1 ? '+' + n * b.level + ' Matter storage (' + n + ' per level)' : '+' + n + ' Matter storage' + (away ? '' : ' per level');
+        if (away) return head;
+        // a placed Sky Cistern already says who reaches it
+        if (floating) return head + (b ? '\nFlying thieves still steal from it' : '\nOnly flyers can reach it (thieves too)');
+        return head + '\nGust Wisps and Fire Ghosts steal Matter from it\n(or from the Core if no Cistern), in raids too';
+      }
       return d.desc || '';
     },
 
@@ -788,7 +807,6 @@ window.EL = window.EL || {};
       if (h.info.height > 52) { h.info.setFontSize(9).setLineSpacing(0); }
       else h.info.setLineSpacing(1);
       if (h.lodgeBtn && h.lodgeBtn.bg.visible) h.info.setFontSize(9).setLineSpacing(0);
-      else if ((h.researchBtn && h.researchBtn.bg.visible && h.researchBtn.bg.y > 720)) h.info.setFontSize(10);
     },
 
     combineText(have, add, scene, target) {
@@ -852,7 +870,7 @@ window.EL = window.EL || {};
       const d = EL.STRUCTURES && EL.STRUCTURES[type];
       const lim = d && Array.isArray(d.limit) ? d.limit : null;
       if (lim) { const i = lim.findIndex(n => n > 0); if (i >= 0) return i + 1; }
-      return type === 'library' ? 4 : 2;
+      return type === 'crafter' ? 4 : 2;
     },
 
     // structure limit for the current Core level (number) or null
@@ -867,6 +885,8 @@ window.EL = window.EL || {};
       const H = EL.Hud, E = EL.Elements;
       H.lastCombineWarn = true;
       const c = EL.Tech && EL.Tech.combine ? EL.Tech.combine(have, add) : null;
+      const only = mapOnly(scene, have) ? have : mapOnly(scene, add) ? add : null;
+      if (only) return mapOnlyText(only);
       if (!c || !EL.ELEMENT_DEFS[c]) return 'No recipe for ' + elName(have) + ' + ' + elName(add);
       if (scene.isPortal) return 'Compounds cannot be made in this base yet';
       const al = E && E.allowed ? E.allowed(scene, c) : true;
@@ -1058,7 +1078,7 @@ window.EL = window.EL || {};
       if (td.slow > 0) p.push('Slow ' + Math.round(td.slow * 100) + '%');
       if (td.dps > 0) p.push(td.dps + ' dmg/s');
       if ((td.dps > 0 && td.dpsFlyers) || (td.slow > 0 && td.slowFlyers)) p.push('hits flyers');
-      return p.join(' â€¢ ');
+      return p.join(' \u2022 ');
     },
 
     matchText(el) {

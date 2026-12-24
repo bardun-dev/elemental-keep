@@ -747,6 +747,134 @@ All tile-only (`tower: null`), all unlock 0.
   (balance-designer). Added to the defence energy (home) **and** to the raid attack energy (lead, RaidScene).
 - Lodge screen shows the bonus ("Energy 100 + 6 from Grass/Wheat").
 
+## v69: Gas Cores get the Crafter; the Wizard's Library is gone (user, 2026-12-24)
+Last Core converted (rules: v65). `EL.CRAFTS.gas`. The Library, its research screen, `EL.Research`, `EL.RESEARCH`, the R key and the separate 1x1 Sky Cistern (key J) are removed.
+
+| Gas + | Result | `effect` | Rule |
+|---|---|---|---|
+| Water | Aerosol | `skyCistern` 0.6 | While it is active, EVERY Cistern of the player is a Sky Cistern, in place: same 2x2 tiles, level, limit, price and HP, 60% of the storage (90 per level instead of 150). It floats: walkers neither target nor hit it and walk under it; flyers (thieves too) still reach it. New Cisterns are built as Sky Cisterns. When it stops (Crafter sold) they are normal Cisterns again. User: a full replacement, not a second storage structure |
+| Air | Tailwind | `allySpeedMult` 1.2 | The player's minions are 20% faster, at home and in raids (the old Light Feet) |
+| Earth | Firedamp | `deathPush` 1 | A structure of the player's (not a block) that is destroyed or wrecked blasts enemy minions within 2 cells away (the old Volatile Materials; `EL.VOLATILE`) |
+| Fire | Blowtorch | `towerDamageMult` 1.1 | The player's Mage Towers deal 10% more damage: hits, splash, chains, beams and auras. Not burn, bleed or poison over time, not the Core's bolt, never the towers of a raid base |
+| Aether | Nebula | `towerRangeMult` 1.1 | The player's Mage Towers have 10% more range (not a `minRange`, not the Core's bolt, never the towers of a raid base) |
+
+- **Flags on structures** (base-builder keeps them right; everybody else only reads them): `b.floating` on Cisterns (true / false); `b.dmgMult` and `b.rangeMult` on
+  Mage Towers (1 without a result). Set on place and in the function `EL.Crafter.changed` already calls (`applyHpResearch`); both bases, never in a raid.
+- Sky Cisterns alone can't hold a base: once every other building is wrecked the wave ends, and a floating Cistern doesn't earn the survival star.
+- A Cistern whose storage shrinks does not destroy Matter: as before, Matter above the cap stays and only new Matter is limited.
+- A Mage Tower's shown damage and range, and its range ring, include the result.
+- The Crafter is only buildable when the Core's type has recipes (`EL.Crafter.craft(scene)`); `EL.Crafter.slot` is gone. The K slot is always the Crafter.
+- The raid base Mirage Citadel has a Crafter where its Library stood.
+- Old saves and base codes that hold a `library` or `skycistern` must still load: the structure is skipped.
+
+**Owners**: base-builder: structures.js, save.js, basecode.js. enemy-engineer: minions.js, summoner.js. combat-engineer: towers.js, combat.js. ui-engineer: hud.js, DevScene,
+MenuScenes, LodgeScene, CrafterScene. art-director: `skycistern` redrawn 2x2, `craft_aerosol`, `craft_tailwind`, `craft_firedamp`, `craft_blowtorch`, `craft_nebula`; the `library` texture goes.
+lead: config, crafter.js, GameScene, PortalScene, main, index.html, removing research.js and ResearchScene.js, docs.
+
+## v68: Shimmerpool Cores get the Crafter (user approved the lead's draft with changes, 2026-12-24)
+Fourth Core converted (rules: v65). `EL.CRAFTS.shimmerpool`; the Shimmerpool research (Illusionism, Confusing Architecture, Psychic Energy) is removed. Only Gas still has the Library.
+
+| Shimmerpool + | Result | `effect` | Rule |
+|---|---|---|---|
+| Water | Moonwater | `conduitPowerMult` 1.2 | The player's Conduits grant 20% more Power, standing ones too when the result is locked. When it stops (Crafter sold), the extra is taken back like a sold Conduit's Power (missing Power becomes debt), so selling and rebuilding never gains anything |
+| Air | Haze | `structureMiss` 0.15 | Enemy minions miss 15% of their attacks on the player's structures and blocks (the old Confusing Architecture) |
+| Earth | Opal | `shieldShare` 0.15 | The player's structures (Core included, not blocks) have a shield of 15% of their max HP, refilled between waves; adds to Stone block shields |
+| Fire | Glare | `glare` { chance, time } | When an enemy minion's attack on a player's structure (Core included, not blocks) lands, it has a `chance` to be blinded for `time` ms, by the normal blindness rules: 3 s of immunity afterwards, bosses 40% of the time |
+| Aether | Phantom Plasma | `allyDodge` 0.15 | The player's minions dodge 15% more hits, at home and in raids (the old Illusionism) |
+
+**Glare's balance** (user: not too powerful, a chance only): the lead measures it in waves; it should save about as much structure damage as Haze, not more. Structure damage prevented over the six
+level 3-4 waves against the same 4-tower base (12 seeded runs per wave): Haze 9%, Glare at 5% / 0.5 s 10% (chosen), 3% / 1 s 11%, 5% / 1 s 15%. In separate, smaller runs: 10% / 1.5 s 29%, 20% / 1.5 s 39%,
+always / 2 s (the first draft) 66%. Lost hits count for more than blind time because a blinded minion walks off, stays in tower range and has to come back.
+
+**Owners**: base-builder: structures.js (Moonwater, Opal). enemy-engineer: minions.js (Haze, Glare, Phantom Plasma). ui-engineer: hud.js, DevScene. art-director:
+`craft_moonwater`, `craft_haze`, `craft_opal`, `craft_glare`, `craft_phantomplasma`, `fx_glare`. lead: config, Glare's numbers, docs.
+
+## v67: Hot Spring Cores get the Crafter (user approved the lead's draft, 2026-12-24)
+Third Core converted (rules: v65). `EL.CRAFTS.hotspring`; the Hot Spring research (Abundant Life, Healing Springs, Renewed energies) is removed.
+
+| Hot Spring + | Result | `effect` | Rule |
+|---|---|---|---|
+| Water | Thermal Bath | `allyRegen` 0.02 | The player's minions regain 2% of max HP per second, at home and in raids, like Flour (user, replaces healing on enemy deaths) |
+| Air | Sauna | `allySpeedMult` 1.2 | The player's minions are 20% faster, at home and in raids |
+| Earth | Travertine | `buildingRegen` 0.01 | The player's structures regain 1% of max HP per second, also during waves. Not the Core, not element blocks, not wrecks |
+| Fire | Boiling Water | `scald` { dps 6, time 3000 } | An enemy minion that hits one of the player's structures (Core included, not element blocks) burns: a normal burn (v66 rules). A missed attack does nothing |
+| Aether | Elixir | `lastStand` 2000 | Each of the player's minions survives its first deadly damage with 1 HP, once per minion, at home and in raids, whatever the damage came from (hits, burns, poison, guarding). Then no damage reaches it for 2 s (`lastStand` in ms; user) |
+
+The burn and "not the Core" (like the old Natural materials) are the lead's first guesses.
+
+**Owners**: base-builder: structures.js (Travertine). enemy-engineer: minions.js, summoner.js (Boiling Water, Elixir). ui-engineer: hud.js, DevScene.
+art-director: `craft_thermalbath`, `craft_sauna`, `craft_travertine`, `craft_boilingwater`, `craft_elixir`, `fx_elixir`. lead: config, docs.
+
+## v66: Gravel Cores get the Crafter (user's request, 2026-12-24)
+Second Core converted (rules: v65). `EL.CRAFTS.gravel`; the Gravel research (Strong materials, Sturdy defenses, Robust minions) is removed (Sturdy defenses has no successor).
+
+| Gravel + | Result | `effect` | Rule |
+|---|---|---|---|
+| Water | Concrete | `buildingHpMult` 1.2 | The player's structures (towers and Cores included, not element blocks): +20% max HP, like Straw |
+| Air | Pumice | `allySpeedMult` 1.3, `allyHpMult` 0.85 | The player's minions, at home and in raids: 30% faster, 15% less health |
+| Earth | Bedrock | `coreHpMult` 1.4 | The player's Core only: +40% max HP |
+| Fire | Slag | `slag` | See below |
+| Aether | Runestone | `allyHpMult` 1.2 | The player's minions, at home and in raids: +20% health |
+
+**Slag** (`{ radius, dps, time }`): when one of the player's element blocks is brought to 0 HP by minions, every raider within `radius` px of its centre, flyers included, burns with
+`dps` damage per second for `time` ms: a normal burn (fire matchup; a stronger burn already on it stays; the longer time wins). Not on selling, moving, combining or removing a
+block. A block burns again after it has been repaired. Player bases only. The user's other effect numbers are as given; Concrete's 20% and Slag's are first guesses.
+
+**Owners**: base-builder: structures.js. enemy-engineer: summoner.js, minions.js (burn helper). ui-engineer: hud.js, DevScene. art-director: `craft_concrete`,
+`craft_pumice`, `craft_bedrock`, `craft_slag`, `craft_runestone`, `fx_slag`. lead: config, docs.
+
+## v65: The Crafter replaces the Library, one Core at a time (user's request, 2026-12-24)
+The Library's role goes to the Crafter. Each level 4 Core type gets five Crafter results (its element + each base element), designed one Core at a time.
+**Converted so far: Wheat** (`EL.CRAFTS.wheat`, the five results of v64, unchanged). A level 4 type without an `EL.CRAFTS` entry keeps the Wizard's Library and its
+research until its recipes exist; when the last one is converted, the Library and EL.Research can be deleted.
+
+- **One or the other.** The Crafter is a main base structure from a level 4 Core (limit 1, never in the secondary base). A Core with recipes can build the Crafter and not the
+  Library; a Core without can build the Library and not the Crafter. `EL.Crafter.slot(scene)` = 'crafter' or 'library' says which one the K slot of the build bar
+  holds ('crafter' below Core 4). A level 5 Core keeps the recipes of its level 4 type (Farm: Wheat's).
+- **Same rules as v64** for picking, locking, selling and the effects (both bases and raids). New: locking only between waves; not while the Crafter is wrecked. A wrecked
+  Crafter keeps its result working, as finished research did; sold (or removed), the result is lost.
+- **Secondary base**: no Crafter for now (user). Wheat as a map tile stays.
+- **Removed** (user): all Wheat research (Abundant food, An apple a day, Natural materials) and all Farm research (An apple a day level 2, Homestead). Homesteads leave the
+  game: rules, energy arrays, picture, texts.
+- To convert the next Core: add `EL.CRAFTS[<type>]`, delete `EL.RESEARCH[<type>]`, draw its `craft_<id>` icons, write any new effect.
+
+**Owners**: lead: config, crafter.js, GameScene, PortalScene, summoner.js and textures.js (Homestead removal only). base-builder: structures.js, research.js.
+ui-engineer: hud.js, CrafterScene, LodgeScene, ResearchScene, DevScene.
+
+## v64: Core-specific Portals, Wheat in the Farm base, the Crafter works (user's request, 2026-12-24)
+**Portals follow the Core.** `EL.PORTAL_KINDS[<main Core element>]` says which Portal a Core has: a Farm Core has the **Farm Portal** (name, picture, name of
+its base, Portal Core picture, extra elements, craft recipes). `EL.Crafter.kind(scene)` returns the entry (any scene), or null: then it is the plain
+Elemental Portal of v63, with the base elements only and a Crafter that has nothing to make. The limits of `EL.PORTAL_BASE` stay common to all kinds.
+
+**Wheat in the Farm base** (`kind.elements`): a sixth element in the build bar (key **J**), placed directly as a map tile at Wheat's own tile price. It cannot be
+combined with anything on the map, dragged onto towers or used to make compounds.
+
+**The Crafter** (`src/crafter.js`, key **C** or the panel button opens the screen `EL.CrafterScene`, key 'Crafter'): the first element is fixed (Wheat), the
+second slot takes any of the five base elements. Picking one shows the result and what it does; the player can change it freely until they **lock** it.
+Only a locked result works. Locking is free and final; selling the Crafter removes the result, and a new Crafter starts empty (lead's choice).
+The result works for the whole run, main base, secondary base and raids, as long as the Crafter stands, whether or not the Portal does.
+
+| Wheat + | Result | `effect` | Rule |
+|---|---|---|---|
+| Water | Flour | `allyRegen` 0.02 | The player's minions regain 2% of max HP per second (adds to An apple a day) |
+| Air | Straw | `buildingHpMult` 1.2 | The player's buildings, Cores and towers included, not element blocks: +20% max HP |
+| Earth | Adobe | `blockHpMult` 1.6 | The player's element blocks: +60% max HP (a 1 HP Mirror stays at 1) |
+| Fire | Malt | `malt` | See below |
+| Aether | Manna | `energyMult` 1.25 | +25% Summoner energy, at home and in raids (tile energy included, like the research) |
+
+Numbers are first guesses. **Malt**: the boost lasts `time` ms from the player's first summon of the wave or raid: minions alive in it move and hit harder
+(`speed`, `damage`). When it ends, every minion that had it is blind and poisoned for `after` ms (`poison` = share of max HP per second). Minions summoned
+later get neither. Blindness works as for raiders (they lose their way and their targets).
+
+**API** (`EL.Crafter`, by the lead): `kind(scene)`, `recipes(scene)` (array of `{ with, id, name, icon, desc, effect }`), `base(scene)`, `get(scene)` (the standing
+Crafter of the run or null), `choice(scene)`, `pick(scene, el)`, `lock(scene)` (true or a reason), `isLocked(scene)`, `active(scene)` (locked recipe or null),
+`value(scene, key, fallback)` (effect number of the active result; 0-cost to call), `changed(scene)` (re-applies building HP in both bases). All accept
+the main scene, the secondary base's scene, a raid scene, or `{ state }` of the main base.
+
+**Owners**: base-builder: structures.js, elements.js. enemy-engineer: summoner.js, minions.js. ui-engineer: hud.js, `src/scenes/CrafterScene.js` (new), RecipeScene,
+MenuScenes. art-director: `portal_farm`, `portalcore_farm`, `craft_flour`, `craft_straw`, `craft_adobe`, `craft_malt`, `craft_manna`, `fx_malt`. lead: config,
+crafter.js, GameScene, PortalScene, main, index.html, README.
+
 ## v63: Secondary bases through the Elemental Portal (user's request, 2026-12-24)
 The Elemental Portal opens a **secondary base** with a special Core, the **Portal Core**, that is also the Portal back to the main base. User's answers:
 **no waves there for now**, and **its own Matter and Power**.

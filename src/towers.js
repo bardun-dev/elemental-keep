@@ -3,22 +3,24 @@
 window.EL = window.EL || {};
 
 EL.Towers = {
-  // Stats after upgrades.
+  // Stats after upgrades. b.dmgMult / b.rangeMult (v69 Blowtorch / Nebula; missing = 1) are applied
+  // here and nowhere else: hits, beams, auras and range. Never burn, bleed, poison or minRange.
   stats(b) {
     const d = b && b.form;
+    const dm = (b && b.dmgMult) || 1, rm = (b && b.rangeMult) || 1;
     if (!d) {
       if (!b || b.kind !== 'tower') return null;
       const a = this.plainAttack();
       return {
-        inert: false, damage: a.damage || 0, range: a.range || 0, rate: Math.max(50, a.rate || 1000),
+        inert: false, damage: (a.damage || 0) * dm, range: (a.range || 0) * rm, rate: Math.max(50, a.rate || 1000),
         burn: 0, bleed: 0, filter: 0, filterTime: 0, poison: 0, poisonTime: 0, poisonMiss: 0,
         hypno: 0, confuse: 0, confuseTime: 0, beam: 0, aura: 0, auraBlind: 0, cloud: false
       };
     }
     return {
       inert: !!d.inert,
-      damage: d.damage || 0,
-      range: d.inert ? 0 : (d.range || 0),
+      damage: (d.damage || 0) * dm,
+      range: d.inert ? 0 : (d.range || 0) * rm,
       rate: Math.max(50, d.rate || 1000),
       burn: d.burn || 0,
       burnTime: d.burnTime || 0,
@@ -31,8 +33,8 @@ EL.Towers = {
       confuse: d.confuse || 0,
       confuseTime: d.confuseTime || 0,
       hypno: d.hypno || 0,
-      beam: d.inert ? 0 : (d.beam || 0),
-      aura: d.inert ? 0 : (d.aura || 0),
+      beam: d.inert ? 0 : (d.beam || 0) * dm,
+      aura: d.inert ? 0 : (d.aura || 0) * dm,
       auraBlind: d.inert ? 0 : (d.auraBlind || 0),
       cloud: !d.inert && !!d.cloud
     };

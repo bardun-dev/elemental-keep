@@ -9,5 +9,5 @@ EL.game = new Phaser.Game({
   parent: 'game',
   backgroundColor: '#0d1020',
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
-  scene: [EL.BootScene, EL.TitleScene, EL.GameScene, EL.PortalScene, EL.GameOverScene, EL.DevScene, EL.LodgeScene, EL.RecipeScene, EL.RaidScene].concat(EL.ResearchScene ? [EL.ResearchScene] : [])
+  scene: [EL.BootScene, EL.TitleScene, EL.GameScene, EL.PortalScene, EL.GameOverScene, EL.DevScene, EL.LodgeScene, EL.RecipeScene, EL.CrafterScene, EL.RaidScene]
 });

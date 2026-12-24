@@ -20,7 +20,7 @@ EL.Pathing = {
     const cfg = this.cfg();
     let cost = 1;
     const b = scene.state.grid[r] && scene.state.grid[r][c];
-    if (EL.Minions.up(b) && b !== t && !EL.Minions.floatsOver(e, b)) {
+    if (EL.Minions.up(b) && b !== t && !EL.Minions.ignores(scene, e, b)) {
       if (b.kind === 'core') return Infinity;
       const M = EL.Minions;
       const bd = b.kind === 'block' ? M.tileDef(b) : null;
@@ -59,7 +59,7 @@ EL.Pathing = {
       const dx = Math.max(tc0 - c, 0, c - tc1), dy = Math.max(tr0 - r, 0, r - tr1);
       return Math.max(0, Math.max(dx, dy) - 1);   // goal is any cell touching the footprint
     };
-    const occupied = (c, r) => { const o = scene.state.grid[r] && scene.state.grid[r][c]; return !!EL.Minions.up(o); };
+    const occupied = (c, r) => { const o = scene.state.grid[r] && scene.state.grid[r][c]; return !!EL.Minions.up(o) && !EL.Minions.ignores(scene, e, o); };
     const N = W * H;
     const g = new Float32Array(N).fill(Infinity);
     const from = new Int32Array(N).fill(-1);

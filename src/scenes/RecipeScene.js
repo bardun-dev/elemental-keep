@@ -66,7 +66,8 @@ window.EL = window.EL || {};
       const byTier = {};
       list.forEach(d => {
         // v63: the secondary base cannot make any compound yet
-        const r = this.home.isPortal ? 'Cannot be made in this base yet' : EL.Elements.allowed(this.home, d.id);
+        const placed = this.home.isPortal && this.home.elementOrder && this.home.elementOrder().indexOf(d.id) >= 0;   // v64: Wheat
+        const r = this.home.isPortal ? (placed ? 'Not made here: place it from the build bar' : 'Cannot be made in this base yet') : EL.Elements.allowed(this.home, d.id);
         const t = this.tierOf(d.id, 0);
         (byTier[t] = byTier[t] || []).push({ id: d.id, recipe: d.recipe, alt: d.alt, reason: r === true ? '' : String(r), tier: t });
       });

@@ -64,9 +64,9 @@ window.EL = window.EL || {};
         'Build a Summoner\'s Lodge to command your own minions: they defend, and you can raid other bases.', 18, '#e8ecff');
       const nS = (EL.STRUCTURE_ORDER || []).length, nE = (EL.ELEMENT_ORDER || EL.ELEMENTS).length;
       txt(this, EL.W / 2, 556,
-        'Keys 1-9, 0, K, J, O pick a structure or element  •  Q clears the pick  •  Click / Enter: build, infuse or select\n' +
+        'Keys 1-9, 0, K, O pick a structure or element  •  Q clears the pick  •  Click / Enter: build, infuse or select\n' +
         'U: upgrade  •  X: sell  •  V: move  •  N: next wave  •  Space: call wave  •  B: recipes  •  E: Portal  •  P: pause  •  M: menu\n' +
-        'Arrows / WASD: move cursor  •  Wheel or +/- zoom, drag to pan, H centres on the Core', 16, '#9aa3c7');
+        'Arrows / WASD: move cursor  •  Wheel or +/- zoom, drag to pan, H centres on the Core  •  C: Crafter', 16, '#9aa3c7');
 
       // main menu buttons (tap or key)
       const mkBtn = (x, label, fn) => {

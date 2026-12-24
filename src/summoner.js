@@ -160,15 +160,10 @@ EL.Summoner = {
   lvl(arr, l) { return (arr && arr[Math.min(l.level || 1, arr.length) - 1]) || 0; },
 
   // v61: energy of one Lodge at its level, before tiles and research multipliers; kind 'attack' | 'defence'.
-  // `state` is the home state: with the Homestead research its Lodges use the homestead arrays.
   lodgeEnergy(state, lodge, kind) {
     if (!lodge) return 0;
     const c = this.cfg(), def = kind === 'defence';
-    let arr = def ? c.defenceEnergy : c.attackEnergy;
-    if (state && EL.Research && EL.Research.value({ state, isRaid: false }, 'homestead', 0) > 0) {
-      arr = (def ? c.homesteadDefence : c.homesteadAttack) || arr;
-    }
-    return this.lvl(arr, lodge);
+    return this.lvl(def ? c.defenceEnergy : c.attackEnergy, lodge);
   },
 
   // Energy for a raid: best Lodge + secondLodgeRaidShare (1 = full) of every further Lodge at its own level + tile energy.
@@ -180,12 +175,56 @@ EL.Summoner = {
     return Math.round((e + this.tileEnergy(state)) * this.energyMult({ state, isRaid: false }));
   },
 
-  // Research multiplier on summoner energy (home scene; raids pass the home state wrapped in a scene-like object).
+  // Multiplier on summoner energy, from the Crafter (Manna). Raids pass the home state wrapped in a scene-like object.
   energyMult(homeScene) {
-    return EL.Research ? EL.Research.value(homeScene, 'summonEnergyMult', 1) : 1;
+    return EL.Crafter ? EL.Crafter.value(homeScene, 'energyMult', 1) : 1;
   },
+  // v66: multipliers on the player's minions' health and speed, from the Crafter (Pumice, Runestone, Sauna, Tailwind).
+  allyHpMult(homeScene) {
+    return EL.Crafter ? EL.Crafter.value(homeScene, 'allyHpMult', 1) : 1;
+  },
+  allySpeedMult(homeScene) {
+    return EL.Crafter ? EL.Crafter.value(homeScene, 'allySpeedMult', 1) : 1;
+  },
+  // Share of max HP per second: from the Crafter (Flour).
   allyRegen(homeScene) {
-    return EL.Research ? EL.Research.value(homeScene, 'allyRegen', 0) : 0;
+    return EL.Crafter ? EL.Crafter.value(homeScene, 'allyRegen', 0) : 0;
+  },
+
+  // v64 Malt. state.malt = the clock of this wave / raid, started by the first summon; it keeps the effect numbers
+  // and runs on game time (maltTick). Called for every minion the player summons, after its Crafter multipliers.
+  maltSummon(scene, m) {
+    const s = scene.state;
+    if (!s.malt) {
+      const fx = EL.Crafter && EL.Crafter.value(scene, 'malt', null);
+      if (!fx) return;
+      s.malt = { fx, t: 0, over: false };
+    }
+    if (s.malt.over) return;
+    m.maltBase = m.speed;                        // restored as is when the boost ends
+    m.speed = m.speed * (s.malt.fx.speed || 1);
+    m.dmgMul = s.malt.fx.damage || 1;
+    if (scene.textures.exists('fx_malt')) {
+      const p = m.maltFx = scene.add.image(m.x, m.y - m.size - 6, 'fx_malt').setDepth(m.y + 3200);
+      scene.tweens.add({ targets: p, alpha: 0, duration: 900, onComplete: () => { p.destroy(); if (m.maltFx === p) m.maltFx = null; } });
+    }
+  },
+
+  // `list` = the player's minions here: home allies or raid minions. At the end of the boost each one that had it
+  // loses it and gets blindness (EL.Minions.blind rules) and a normal poison.
+  maltTick(scene, list, dt) {
+    const k = scene.state.malt;
+    if (!k || k.over) return;
+    k.t += dt;
+    if (k.t < (k.fx.time || 0)) return;
+    k.over = true;
+    for (const m of list) {
+      if (m.dead || m.maltBase == null) continue;
+      m.speed = m.maltBase;
+      m.maltBase = null; m.dmgMul = 0;
+      EL.Minions.blind(scene, m, k.fx.after);
+      EL.Minions.poison(scene, m, (k.fx.poison || 0) * m.maxHp, k.fx.after, 0);
+    }
   },
 
   startDefence(scene) {
@@ -206,6 +245,7 @@ EL.Summoner = {
     const s = scene.state;
     for (const a of (s.allies || [])) this.cleanup(a);
     s.allies = [];
+    s.malt = null;
   },
 
   cleanup(a) {
@@ -213,7 +253,9 @@ EL.Summoner = {
     if (a.sprite) a.sprite.destroy();
     if (a.shadow) a.shadow.destroy();
     if (a.marker) a.marker.destroy();
-    a.sprite = a.shadow = a.marker = null;
+    if (a.blindFx) a.blindFx.destroy();
+    if (a.maltFx) a.maltFx.destroy();
+    a.sprite = a.shadow = a.marker = a.blindFx = a.maltFx = null;
   },
 
   // Summon the next affordable army type next to the Lodge.
@@ -270,12 +312,12 @@ EL.Summoner = {
     if (!raw) return null;
     const d = Object.assign({ flying: false, steal: 0, target: 'any', size: 14, speed: 40, hp: 10, damage: 1, rate: 1000, element: 'water' }, raw);
     const hs = scene.isRaid && scene.home && scene.home.state ? { state: scene.home.state } : scene;
-    const hpMult = (c.allyHpMult || 1) * (EL.Research ? EL.Research.value(hs, 'allyHpMult', 1) : 1);
+    const hpMult = (c.allyHpMult || 1) * this.allyHpMult(hs);
     const a = {
       type, def: d, element: d.element, ally: true, x, y,
       hp: d.hp * hpMult, maxHp: d.hp * hpMult,
       damage: d.damage * (c.allyDamageMult || 1),
-      speed: d.speed * (EL.Research ? EL.Research.value(hs, 'allySpeedMult', 1) : 1), size: d.size, flying: !!d.flying, evade: d.evade || 0, cd: 0, bob: Math.random() * 6, dead: false, flashT: 0
+      speed: d.speed * this.allySpeedMult(hs), size: d.size, flying: !!d.flying, evade: d.evade || 0, cd: 0, bob: Math.random() * 6, dead: false, flashT: 0
     };
     a.shadow = scene.add.image(x, y + d.size * 0.6, 'shadow').setScale(d.size / 14, 1).setDepth(y - 1);
     a.sprite = scene.add.image(x, y, scene.textures.exists('enemy_' + type) ? 'enemy_' + type : 'enemy_slime').setDepth(y).setTint(0xa8ffb0);
@@ -286,19 +328,20 @@ EL.Summoner = {
       scene.tweens.add({ targets: ring, alpha: 0, scale: 1.8, duration: 450, onComplete: () => ring.destroy() });
     }
     s.allies.push(a);
+    this.maltSummon(scene, a);
     return a;
   },
 
   // v43: true when the ally dodges an attack (def.dodge).
   dodged(scene, a) { return EL.Minions.dodgeRoll(scene, a); },
 
-  damageAlly(scene, a, amount) {
-    if (a.dead) return;
-    const left = EL.Minions.guarded(scene, scene.state.allies, a, amount);   // v62: an ally guard may take it
+  damageAlly(scene, a, amount, quiet) {
+    if (a.dead || a.safeT > 0) return;   // safeT: saved by the Elixir a moment ago
+    const left = EL.Minions.guarded(scene, scene.state.allies, a, amount, quiet);   // v62: an ally guard may take it
     if (left !== amount && !(left > 0)) return;
     a.hp -= left;
-    a.flashT = 70;
-    if (a.hp <= 0) this.killAlly(scene, a);
+    if (!quiet) a.flashT = 70;
+    if (a.hp <= 0 && !EL.Minions.lastStand(scene, a)) this.killAlly(scene, a);
   },
 
   // An ally dies (its own hp ran out, directly or while guarding).
@@ -311,21 +354,36 @@ EL.Summoner = {
     const s = scene.state;
     for (const a of s.allies) {
       if (a.dead) continue;
+      if (a.safeT > 0) a.safeT -= dt;   // v67: Elixir
+      // v64: poison and blindness after Malt (a blind ally wanders and attacks nothing)
+      if (a.poisonT > 0) {
+        a.poisonT -= dt;
+        this.damageAlly(scene, a, (a.poisonDps || 0) * dt / 1000, true);
+        if (a.dead) continue;
+        if (a.poisonT <= 0) { a.poisonT = 0; a.poisonDps = 0; }
+      }
+      let blind = false;
+      if (a.blindT > 0) {
+        a.blindT -= dt;
+        if (a.blindT <= 0) a.blindT = 0;
+        else { blind = true; EL.Minions.blindWalk(scene, a, dt, 1, EL.BLIND || { turn: 500 }, true); }
+        EL.Minions.blindIcon(scene, a);
+      }
       let t = null, bd = Infinity;
-      for (const m of s.minions) {
+      if (!blind) for (const m of s.minions) {
         if (m.dead) continue;
         const d = Math.hypot(m.x - a.x, m.y - a.y);
         if (d < bd) { bd = d; t = m; }
       }
       // v49: Fire Ghost trail: burns raiders near it (burn refreshed every 250 ms)
-      if (a.def.trailBurn > 0) {
+      if (a.def.trailBurn > 0 && !blind) {
         a.trailT = (a.trailT || 0) - dt;
         if (a.trailT <= 0) {
           a.trailT = 250;
-          const rad = a.def.trailRadius || 26, bt = a.def.trailBurnTime || 2000;
+          const rad = a.def.trailRadius || 26, bt = a.def.trailBurnTime || 2000, burn = a.def.trailBurn * (a.dmgMul || 1);
           for (const m of s.minions) {
             if (m.dead || Math.hypot(m.x - a.x, m.y - a.y) > rad + m.size * 0.5) continue;
-            m.burnDps = m.burnT > 0 ? Math.max(m.burnDps || 0, a.def.trailBurn) : a.def.trailBurn;
+            m.burnDps = m.burnT > 0 ? Math.max(m.burnDps || 0, burn) : burn;
             m.burnT = Math.max(m.burnT || 0, bt);
           }
           EL.Minions.trailPuff(scene, a);
@@ -337,7 +395,7 @@ EL.Summoner = {
           a.cd -= dt;
           if (a.cd <= 0) {
             a.cd = a.def.rate;
-            if (!EL.Minions.dodgeRoll(scene, t)) EL.Minions.damage(scene, t, a.damage);
+            if (!EL.Minions.dodgeRoll(scene, t)) EL.Minions.damage(scene, t, a.damage * (a.dmgMul || 1));
             scene.tweens.add({ targets: a.sprite, scale: 1.2, duration: 80, yoyo: true });
           }
         } else {
@@ -353,7 +411,10 @@ EL.Summoner = {
       a.sprite.setPosition(a.x, a.y - lift).setDepth(a.y + (a.flying ? 2000 : 0));
       a.shadow.setPosition(a.x, a.y + a.size * 0.6).setDepth(a.y - 1);
       if (a.marker) a.marker.setPosition(a.x, a.y - lift - a.size - 8).setDepth(a.y + 3000);
-      if (a.flashT > 0) { a.flashT -= dt; a.sprite.setTint(0xffffff); } else a.sprite.setTint(0xa8ffb0);
+      if (a.blindFx) a.blindFx.setPosition(a.x, a.y - lift - a.size - 20).setDepth(a.y + 3000);
+      if (a.maltFx) a.maltFx.setPosition(a.x, a.y - lift - a.size - 6).setDepth(a.y + 3200);
+      if (a.flashT > 0) { a.flashT -= dt; a.sprite.setTint(0xffffff); }
+      else a.sprite.setTint(a.safeT > 0 ? 0xffe04a : a.blindGrey ? 0x999999 : a.poisonT > 0 ? 0x86d444 : a.dmgMul ? 0xffd070 : 0xa8ffb0);
     }
     s.allies = s.allies.filter(a => !a.dead);
   },
@@ -461,6 +522,7 @@ EL.Summoner = {
     const s = this.init(scene);
     if (scene.isRaid) {
       if (s.raid && s.raid.deployCd > 0) s.raid.deployCd -= dt;
+      this.maltTick(scene, s.minions || [], dt);
       const rg = scene.home && scene.home.state ? this.allyRegen({ state: scene.home.state }) : 0;
       if (rg > 0) for (const m of s.minions || []) if (!m.dead && m.hp < m.maxHp) m.hp = Math.min(m.maxHp, m.hp + rg * m.maxHp * dt / 1000);
       return;
@@ -468,6 +530,7 @@ EL.Summoner = {
     const rg = this.allyRegen(scene);
     if (rg > 0) for (const a of s.allies) if (!a.dead && a.hp < a.maxHp) a.hp = Math.min(a.maxHp, a.hp + rg * a.maxHp * dt / 1000);
     if (s.phase !== 'wave') { if (s.allies.length) this.clearAllies(scene); return; }
+    this.maltTick(scene, s.allies, dt);
     this.updateGateways(scene, dt);
     this.healAllies(scene, dt);
     const sm = s.summoner, iv = this.cfg().interval || 2500;
@@ -536,10 +599,11 @@ EL.Summoner = {
       const mi = EL.Minions.spawnAt(scene, type, o.x, o.y, 1);
       if (mi) {
         const hs = scene.home && scene.home.state ? { state: scene.home.state } : scene;
-        const k = EL.Research ? EL.Research.value(hs, 'allyHpMult', 1) : 1;
+        const k = this.allyHpMult(hs);
         if (k !== 1) { mi.maxHp *= k; mi.hp = mi.maxHp; }
-        const ks = EL.Research ? EL.Research.value(hs, 'allySpeedMult', 1) : 1;
+        const ks = this.allySpeedMult(hs);
         if (ks !== 1) mi.speed *= ks;
+        this.maltSummon(scene, mi);
       }
       if (!m) m = mi;
     }

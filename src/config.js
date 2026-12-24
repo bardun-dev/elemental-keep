@@ -149,64 +149,7 @@ EL.TECH_TILE_LIMITS = {
   shotRange:     { min: 0,   max: 300,  step: 5,   default: 0 },    // px
   hypno:         { min: 0,   max: 8000, step: 250, default: 0 }     // ms a walker on the tile attacks other enemy minions
 };
-// v36 Wizard's Library research, by Core type. Lasts for the current game. Effects: *Mult keys multiply, others add.
-EL.RESEARCH = {
-  wheat: [
-    { id: 'abundant', name: 'Abundant food', desc: '+20% energy for your Summoners', matter: 250,
-      effect: { summonEnergyMult: 1.2 } },
-    { id: 'apple', name: 'An apple a day', desc: 'Your minions regain 2% of their health every second', matter: 250,
-      effect: { allyRegen: 0.02 } },
-    { id: 'natural', name: 'Natural materials',
-      desc: 'Your structures and barriers regain 1% of their health every second, even during waves', matter: 300,
-      effect: { structureRegen: 0.01 } }
-  ],
-  // v40 Gravel Core research
-  gravel: [
-    { id: 'strong', name: 'Strong materials', desc: '+20% health for your structures and barriers', matter: 300,
-      effect: { structureHpMult: 1.2 } },
-    { id: 'sturdy', name: 'Sturdy defenses', desc: 'Shields take 30% less damage', matter: 250,
-      effect: { shieldDamageMult: 0.7 } },
-    { id: 'robust', name: 'Robust minions', desc: '+20% health for your minions', matter: 250,
-      effect: { allyHpMult: 1.2 } }
-  ],
-  // v43 Hot Spring Core research (ids unique across all Core types)
-  hotspring: [
-    { id: 'life', name: 'Abundant Life', desc: '+20% energy for your Summoners', matter: 250,
-      effect: { summonEnergyMult: 1.2 } },
-    { id: 'healing', name: 'Healing Springs', desc: 'Your minions regain 2% of their health every second', matter: 250,
-      effect: { allyRegen: 0.02 } },
-    { id: 'renewed', name: 'Renewed energies', desc: '+20% speed for your minions', matter: 250,
-      effect: { allySpeedMult: 1.2 } }
-  ],
-  // v49 Shimmerpool Core research (additive keys add, *Mult keys multiply in EL.Research.value)
-  shimmerpool: [
-    { id: 'illusionism', name: 'Illusionism', desc: 'Your minions dodge 15% more hits', matter: 250,
-      effect: { allyDodge: 0.15 } },
-    { id: 'confusing', name: 'Confusing Architecture', desc: 'Enemy minions miss 15% of their attacks on your buildings', matter: 250,
-      effect: { structureMiss: 0.15 } },
-    { id: 'psychic', name: 'Psychic Energy', desc: 'Conduits grant 20% more Power', matter: 300,
-      effect: { conduitPowerMult: 1.2 } }
-  ],
-  // v52 Gas Core research
-  gas: [
-    { id: 'lightfeet', name: 'Light Feet', desc: 'Your minions are 20% faster', matter: 250,
-      effect: { allySpeedMult: 1.2 } },
-    { id: 'gasstorage', name: 'Gas Storage', desc: 'Cisterns store 40% less; unlocks the Sky Cistern', matter: 250,
-      effect: { cisternStoreMult: 0.6, unlockStructure: 'skycistern' } },
-    { id: 'volatile', name: 'Volatile Materials',
-      desc: 'When one of your buildings is destroyed, it blasts enemy minions within 2 cells away', matter: 300,
-      effect: { deathPush: 1 } }
-  ],
-  // v61 Farm Core (level 5) research. library = Library level needed; needs = research to do first;
-  // replaces = that research stops counting (this one takes its place).
-  farm: [
-    { id: 'apple2', name: 'An apple a day level 2', desc: 'Your minions regain 4% of their health every second (instead of 2%)', matter: 400,
-      library: 2, needs: 'apple', replaces: 'apple', effect: { allyRegen: 0.04 } },
-    { id: 'homestead', name: 'Homestead', desc: "Your Summoner's Lodges become Homesteads, which give more Summoner energy", matter: 450,
-      library: 2, effect: { homestead: 1 } }
-  ]
-};
-// v52 Volatile Materials: radius and push distance in px when a friendly building is destroyed (bosses are pushed half as far).
+// v52, v69 Firedamp: radius and push distance in px when a friendly building is destroyed (bosses are pushed half as far).
 EL.VOLATILE = { radius: 96, push: 110 };
 // v49 Hypnosis: immune = ms of immunity after it ends; bossMult = bosses are hypnotised for that share of the time; range = px a hypnotised minion looks for a victim
 EL.HYPNO = { immune: 3000, bossMult: 0.5, range: 200 };
@@ -222,7 +165,7 @@ EL.CORE_TYPES_L4_OLD = ['pollen', 'moss', 'cactus', 'river', 'gateway', 'glass',
   'electricity', 'mist', 'illusion', 'vertigo'];   // v49: shimmerpool moved to CORE_TYPES_L4; v52: gas too
 // v56: compounds a level 4 Core may take to become level 5 (v61: Farm = Wheat Core + Earth). Empty = level 4 is the top.
 // To add one: create a tier 4 compound whose recipe contains a level 4 type, then put its id in this list.
-// Optional: EL.RESEARCH[id], a minion, waves with core: 5.
+// Optional: a minion, waves with core: 5.
 EL.CORE_TYPES_L5 = ['farm'];
 // v8 Blindness: blinded minions wander in random directions.
 EL.BLIND = {
@@ -301,7 +244,7 @@ EL.STRUCTURES = {
       { hp: 3200, towers: 2, matterCap: 400, matter: 80 },
       { hp: 4000, towers: 3, matterCap: 600, matter: 180 }, // tower limit lowered 6 -> 3 on request
       // v34: level 4 = a third element (Matter only). +800 HP like each step before; 320 EM ~ 80 s of Core trickle, a bit
-      // under double the 180 of level 3 because it also unlocks the 4th tower, Library and Conduit/Lodge upgrades.
+      // under double the 180 of level 3 because it also unlocks the 4th tower, Crafter and Conduit/Lodge upgrades.
       { hp: 4800, towers: 4, matterCap: 800, matter: 320 },
       // v56: level 5 (needs a type in EL.CORE_TYPES_L5). towers 5 is the user's number; hp, cap and price are placeholders.
       { hp: 5600, towers: 5, matterCap: 1000, matter: 500 }
@@ -349,20 +292,6 @@ EL.STRUCTURES.lodge = {
   maxLevelByCore: [1, 1, 1, 2, 2],   // v34: Lodge level 2 from Core 4 (uses EL.SUMMON level 2 energies)
   desc: 'Summons your army: defends automatically, raids other bases [L]'
 };
-// v34 Wizard's Library (placeholder): 2x2, from Core 4 (limit 1); researches techs for the Core type later. Does nothing yet.
-EL.STRUCTURES.library = {
-  name: "Wizard's Library", category: 'structure', kind: 'library', texture: 'library', size: 2,
-  matter: 150, hp: 450, unlock: 0, upgradeMatter: [200], limit: [0, 0, 0, 1, 1], maxLevelByCore: [1, 1, 1, 1, 2],   // v56: level 2 at Core 5 (placeholder price; v61: opens the Farm research)
-  desc: 'Researches techs for your Core type [R]'
-};
-// v52 Sky Cistern: floats (walkers pass under it and never hit it; flyers and thieves can). Locked until Gas Storage is researched.
-// Storage 70/level is below the normal Cistern's 150 x 0.6 = 90 (Gas Storage), the price of being out of walkers' reach.
-EL.STRUCTURES.skycistern = {
-  name: 'Sky Cistern', category: 'structure', kind: 'cistern', texture: 'skycistern', size: 1, flying: true,
-  matter: 50, hp: 150, store: 70, unlock: 0, upgradeMatter: [40], limit: [0, 0, 0, 3], maxLevelByCore: [1, 1, 1, 2],
-  research: 'gasstorage',
-  desc: '+70 Matter storage per level. Floats out of walkers\' reach; flyers and thieves can still get it'
-};
 // v56 Elemental Portal: 3x3, Core 5 only. v63: leads to the secondary base (EL.PORTAL_BASE). Cost and HP are placeholders.
 EL.STRUCTURES.portal = {
   name: 'Elemental Portal', category: 'structure', kind: 'portal', texture: 'portal', size: 3,
@@ -375,21 +304,95 @@ EL.STRUCTURES.portalcore = {
   desc: 'The heart of this base and the way back to your main base [E]',
   levels: [{ hp: 2400, towers: 1, matterCap: 300 }]
 };
-// v63 Crafter: 2x2, secondary bases only. No function yet (later: fuses elements into special resources for both bases). Price and HP are first guesses.
+// v65 Crafter: 2x2, main base, from Core 4, for Core types in EL.CRAFTS. Price and HP are first guesses.
 EL.STRUCTURES.crafter = {
-  name: 'Crafter', category: 'structure', kind: 'crafter', texture: 'crafter', size: 2, portalOnly: true,
-  matter: 120, hp: 350, unlock: 0, upgradeMatter: [],
-  desc: 'Will fuse elements into special resources (coming soon)'
+  name: 'Crafter', category: 'structure', kind: 'crafter', texture: 'crafter', size: 2,
+  matter: 120, hp: 350, unlock: 0, upgradeMatter: [], limit: [0, 0, 0, 1, 1], maxLevelByCore: [1, 1, 1, 1, 1],
+  desc: 'Fuses elements into a resource that helps all your bases [C]'
 };
 // v63: what every secondary base has in common, by Portal Core level (index 0 = level 1; the only level for now). limits: max count of each structure;
 // what is not listed cannot be built there. Structures stay at maxLevel.
 EL.PORTAL_BASE = {
   name: 'Secondary Base', core: 'portalcore', startMatter: 120, startPower: 100, matterRate: [4.5],
-  structures: ['mage', 'cistern', 'conduit', 'generator', 'lodge', 'crafter'],
+  structures: ['mage', 'cistern', 'conduit', 'generator', 'lodge'],
   elements: ['water', 'air', 'earth', 'fire', 'aether'],
-  levels: [{ maxLevel: 1, limits: { mage: 1, cistern: 1, conduit: 2, generator: 1, lodge: 1, crafter: 1 } }]
+  levels: [{ maxLevel: 1, limits: { mage: 1, cistern: 1, conduit: 2, generator: 1, lodge: 1 } }]
 };
-EL.STRUCTURE_ORDER = ['mage', 'cistern', 'conduit', 'generator', 'lodge', 'library', 'skycistern', 'portal'];
+// v64: the Portal of each level 5 Core type: names, pictures and extra elements (besides PORTAL_BASE.elements).
+EL.PORTAL_KINDS = {
+  farm: {
+    name: 'Farm Portal', baseName: 'Farm Portal Base', coreName: 'Farm Portal Core', texture: 'portal_farm', coreTexture: 'portalcore_farm',
+    elements: ['wheat']
+  }
+};
+// v65: what the Crafter makes, by level 4 Core type: `base` + one base element (docs/DESIGN.md v65). All effect numbers are first guesses. malt: time/after in ms, poison = share of max HP per second.
+EL.CRAFTS = {
+  wheat: { base: 'wheat', results: [
+    { with: 'water', id: 'flour', name: 'Flour', icon: 'craft_flour', effect: { allyRegen: 0.02 },
+      desc: 'Your minions regain 2% of their health every second' },
+    { with: 'air', id: 'straw', name: 'Straw', icon: 'craft_straw', effect: { buildingHpMult: 1.2 },
+      desc: 'Your buildings have 20% more health' },
+    { with: 'earth', id: 'adobe', name: 'Adobe', icon: 'craft_adobe', effect: { blockHpMult: 1.6 },
+      desc: 'Your barrier blocks have 60% more health' },
+    { with: 'fire', id: 'malt', name: 'Malt', icon: 'craft_malt', effect: { malt: { time: 10000, speed: 1.5, damage: 1.5, after: 5000, poison: 0.025 } },
+      desc: 'For 10 s from your first summon in a wave or raid, your minions are 50% faster and deal 50% more damage. Then they are blind and poisoned for 5 s' },
+    { with: 'aether', id: 'manna', name: 'Manna', icon: 'craft_manna', effect: { energyMult: 1.25 },
+      desc: 'Your Summoners have 25% more energy in waves and raids' }
+  ] },
+  // v66. slag: radius in px (48 = 1 cell) around a destroyed block, burn damage per second, burn time in ms.
+  gravel: { base: 'gravel', results: [
+    { with: 'water', id: 'concrete', name: 'Concrete', icon: 'craft_concrete', effect: { buildingHpMult: 1.2 },
+      desc: 'Your structures have 20% more health' },
+    { with: 'air', id: 'pumice', name: 'Pumice', icon: 'craft_pumice', effect: { allySpeedMult: 1.3, allyHpMult: 0.85 },
+      desc: 'Your minions are 30% faster but have 15% less health' },
+    { with: 'earth', id: 'bedrock', name: 'Bedrock', icon: 'craft_bedrock', effect: { coreHpMult: 1.4 },
+      desc: 'Your Core has 40% more health' },
+    { with: 'fire', id: 'slag', name: 'Slag', icon: 'craft_slag', effect: { slag: { radius: 96, dps: 10, time: 4000 } },
+      desc: 'When one of your barrier blocks is destroyed, enemies within 2 cells burn for 4 s (10 damage per second)' },
+    { with: 'aether', id: 'runestone', name: 'Runestone', icon: 'craft_runestone', effect: { allyHpMult: 1.2 },
+      desc: 'Your minions have 20% more health' }
+  ] },
+  // v67. scald: burn damage per second, burn time in ms. lastStand: ms a saved minion cannot be hurt.
+  hotspring: { base: 'hotspring', results: [
+    { with: 'water', id: 'thermalbath', name: 'Thermal Bath', icon: 'craft_thermalbath', effect: { allyRegen: 0.02 },
+      desc: 'Your minions regain 2% of their health every second' },
+    { with: 'air', id: 'sauna', name: 'Sauna', icon: 'craft_sauna', effect: { allySpeedMult: 1.2 },
+      desc: 'Your minions are 20% faster' },
+    { with: 'earth', id: 'travertine', name: 'Travertine', icon: 'craft_travertine', effect: { buildingRegen: 0.01 },
+      desc: 'Your structures (not the Core) regain 1% of their health every second, even during waves' },
+    { with: 'fire', id: 'boilingwater', name: 'Boiling Water', icon: 'craft_boilingwater', effect: { scald: { dps: 6, time: 3000 } },
+      desc: 'Enemies that hit your structures burn for 3 s (6 damage per second)' },
+    { with: 'aether', id: 'elixir', name: 'Elixir', icon: 'craft_elixir', effect: { lastStand: 2000 },
+      desc: 'Each of your minions survives its first deadly hit with 1 health, then nothing can hurt it for 2 s' }
+  ] },
+  // v68. shieldShare: share of max HP. glare: chance per hit, blind time in ms.
+  shimmerpool: { base: 'shimmerpool', results: [
+    { with: 'water', id: 'moonwater', name: 'Moonwater', icon: 'craft_moonwater', effect: { conduitPowerMult: 1.2 },
+      desc: 'Your Conduits give 20% more Power' },
+    { with: 'air', id: 'haze', name: 'Haze', icon: 'craft_haze', effect: { structureMiss: 0.15 },
+      desc: 'Enemy minions miss 15% of their attacks on your structures' },
+    { with: 'earth', id: 'opal', name: 'Opal', icon: 'craft_opal', effect: { shieldShare: 0.15 },
+      desc: 'Your structures start each wave with a shield worth 15% of their health' },
+    { with: 'fire', id: 'glare', name: 'Glare', icon: 'craft_glare', effect: { glare: { chance: 0.05, time: 500 } },
+      desc: 'Enemy minions that hit your structures have a 5% chance to be blinded for 0.5 s' },
+    { with: 'aether', id: 'phantomplasma', name: 'Phantom Plasma', icon: 'craft_phantomplasma', effect: { allyDodge: 0.15 },
+      desc: 'Your minions dodge 15% more hits' }
+  ] },
+  // v69. skyCistern: share of the normal storage a floating Cistern keeps.
+  gas: { base: 'gas', results: [
+    { with: 'water', id: 'aerosol', name: 'Aerosol', icon: 'craft_aerosol', effect: { skyCistern: 0.6 },
+      desc: 'Your Cisterns become Sky Cisterns: they store 40% less, but only flying enemies can attack them' },
+    { with: 'air', id: 'tailwind', name: 'Tailwind', icon: 'craft_tailwind', effect: { allySpeedMult: 1.2 },
+      desc: 'Your minions are 20% faster' },
+    { with: 'earth', id: 'firedamp', name: 'Firedamp', icon: 'craft_firedamp', effect: { deathPush: 1 },
+      desc: 'When one of your structures is destroyed, it blasts enemy minions within 2 cells away' },
+    { with: 'fire', id: 'blowtorch', name: 'Blowtorch', icon: 'craft_blowtorch', effect: { towerDamageMult: 1.1 },
+      desc: 'Your towers deal 10% more damage' },
+    { with: 'aether', id: 'nebula', name: 'Nebula', icon: 'craft_nebula', effect: { towerRangeMult: 1.1 },
+      desc: 'Your towers have 10% more range' }
+  ] }
+};
+EL.STRUCTURE_ORDER = ['mage', 'cistern', 'conduit', 'generator', 'lodge', 'crafter', 'portal'];
 
 // ---- Summoner (v11) ---------------------------------------------------------
 // Costs follow minion strength (hp x damage, speed). Attack energy is ~5x defence energy so raids are worth it.
@@ -402,9 +405,6 @@ EL.SUMMON = {
   cost: { slime: 10, wisp: 14, imp: 15, golem: 30, shade: 25 },   // LEGACY fallback: per-minion summonCost in EL.MINIONS is authoritative; there is no boss any more
   attackEnergy: [100, 150, 240],     // raid pool by Lodge level
   defenceEnergy: [20, 30, 40],       // per defence wave by Lodge level
-  // v61: the same two for a Homestead (Farm Core research): about +30% in raids, +50% at home. First guesses.
-  homesteadAttack: [130, 200, 310],
-  homesteadDefence: [30, 45, 60],
   // v17: max Summoner energy from tiles (Grass +1, Wheat +3 per tile), added at home and in raids.
   // 30 is about one defence wave's worth at Lodge 2, and under a third of a Lodge-1 raid pool: a bonus, not a rival.
   // v37: cap raised 30 -> 90 (user request) so Wheat/Farm tiles keep paying off past ~10 Wheat tiles.
@@ -516,7 +516,7 @@ EL.RAID_BASES = [
         { t: 'mage', dc: 2, dr: 6, lv: 1, el: 'vertigo' },
         { t: 'cistern', dc: -5, dr: -3, lv: 2 },
         { t: 'cistern', dc: 7, dr: 5, lv: 2 },
-        { t: 'library', dc: 5, dr: -4, lv: 1 },
+        { t: 'crafter', dc: 5, dr: -4, lv: 1 },
         { t: 'conduit', dc: -3, dr: 4, lv: 1 },
         { t: 'generator', dc: -2, dr: -2, lv: 1 } ],
       tiles: [ { el: 'mirror', dc: -2, dr: 3 }, { el: 'mirror', dc: 5, dr: 3 }, { el: 'fatamorgana', dc: 4, dr: -2 },

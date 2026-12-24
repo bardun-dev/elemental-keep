@@ -181,30 +181,47 @@ EL.Structures = {
     const p = this.portalLevel(scene);
     return p ? p.limits.mage || 0 : this.coreLevelDef(scene).towers;
   },
-  // v52: research "cisternStoreMult" (Gas Storage) scales only the normal Cistern's store, at home.
+  // v69: the share of its storage a Sky Cistern keeps (the Crafter's "skyCistern"), 0 while the player's Cisterns are
+  // normal ones. Never in a raid.
+  skyShare(scene) {
+    if (!scene || scene.isRaid || !EL.Crafter) return 0;
+    const m = EL.Crafter.value(scene, 'skyCistern', 0);
+    return typeof m === 'number' && isFinite(m) && m > 0 ? m : 0;
+  },
+  // Is this Cistern (a placed one, or a type id for a new one) a Sky Cistern?
+  isSky(scene, typeOrStructure) {
+    const one = typeof typeOrStructure === 'string', d = one ? this.def(typeOrStructure) : typeOrStructure && typeOrStructure.def;
+    if (!d || d.kind !== 'cistern') return false;
+    if (!one && typeof typeOrStructure.floating === 'boolean') return typeOrStructure.floating;
+    return this.skyShare(scene) > 0;
+  },
+  // Matter storage per level of a placed Cistern (or of a new one, given the type id).
   storeOf(scene, b) {
-    let st = (b.def && b.def.store) || 0;
-    if (b.type === 'cistern' && scene && !scene.isRaid && EL.Research && EL.Research.value) {
-      const m = EL.Research.value(scene, 'cisternStoreMult', 1);
-      if (typeof m === 'number' && isFinite(m) && m >= 0) st *= m;
+    const one = typeof b === 'string', d = one ? this.def(b) : b.def;
+    const st = (d && d.store) || 0;
+    return this.isSky(scene, b) ? st * (this.skyShare(scene) || 1) : st;
+  },
+  // v69: the flags the Crafter's result puts on the player's structures (everybody else only reads them): `floating` on
+  // Cisterns (Aerosol), `dmgMult` and `rangeMult` on Mage Towers (Blowtorch, Nebula). A raid base never gets a result.
+  applyCraftFlags(scene, b) {
+    if (b.kind === 'cistern') {
+      const was = b.floating;
+      b.floating = this.skyShare(scene) > 0;
+      // the same building in its other look: level, HP, wreck tint and position stay
+      if (b.sprite && b.floating !== was) b.sprite.setTexture(this.textureFor(scene, b.type));
+    } else if (b.kind === 'tower') {
+      const mult = (key) => {
+        const m = !scene.isRaid && EL.Crafter ? EL.Crafter.value(scene, key, 1) : 1;
+        return typeof m === 'number' && isFinite(m) && m > 0 ? m : 1;
+      };
+      b.dmgMult = mult('towerDamageMult');
+      b.rangeMult = mult('towerRangeMult');
     }
-    return st;
   },
-  // v52: a structure that needs research (def.research) is locked until it is done. Returns a reason or ''.
-  researchLock(scene, d) {
-    if (!d || !d.research) return '';
-    const home = scene.isRaid && scene.home ? scene.home : scene;
-    let done = false;
-    try { const st = home.state; done = !!(st && st.research && st.research[d.research]); } catch (e) { done = false; }
-    if (done) return '';
-    let nm = d.research;
-    try { const all = EL.RESEARCH || {}; for (const k in all) for (const o of all[k]) if (o.id === d.research) nm = o.name; } catch (e) { /* name only */ }
-    return 'Research ' + nm + ' first';
-  },
-  // v52 Volatile Materials: a home building that is destroyed or wrecked blasts nearby enemy minions away (once).
+  // v69 Firedamp (the old Volatile Materials): a home building that is destroyed or wrecked blasts nearby enemy minions away (once).
   volatilePush(scene, b) {
     if (!scene || scene.isRaid || !b || b._pushed || b.kind === 'block' || b.kind === 'terrain') return;
-    if (!EL.Research || !EL.Research.value || !(EL.Research.value(scene, 'deathPush', 0) > 0)) return;
+    if (!EL.Crafter || !(EL.Crafter.value(scene, 'deathPush', 0) > 0)) return;
     b._pushed = true;
     const V = EL.VOLATILE || { radius: 96, push: 110 };
     try { if (EL.Minions && EL.Minions.pushAway) EL.Minions.pushAway(scene, b.x, b.y, V.radius, V.push); } catch (e) { /* cosmetic */ }
@@ -212,8 +229,10 @@ EL.Structures = {
   // Core level cap plus the storage of every living Cistern (store * level).
   matterCap(scene, except) {
     let cap = this.coreLevelDef(scene).matterCap || 0;
+    // v69: without its locked Crafter (being sold) every Cistern is a normal one again.
+    const grounded = !!(except && except.kind === 'crafter' && except.craft && except.craft.locked);
     for (const b of scene.state.structures) {
-      if (b.kind === 'cistern' && !b.dead && b !== except) cap += this.storeOf(scene, b) * b.level;
+      if (b.kind === 'cistern' && !b.dead && b !== except) cap += (grounded ? b.def.store || 0 : this.storeOf(scene, b)) * b.level;
     }
     return cap;
   },
@@ -236,14 +255,19 @@ EL.Structures = {
     s.power += n - pay;
     return n - pay;
   },
-  // A sold/destroyed Conduit gives its granted Power back: as far as Power allows, the rest becomes debt.
+  // Takes granted Power back: as far as Power allows, the rest becomes debt. gainPower undoes it exactly.
+  takePower(scene, n) {
+    const s = scene.state, take = Math.min(Math.max(0, s.power), n);
+    s.power -= take;
+    s.powerDebt = (s.powerDebt || 0) + (n - take);
+  },
+  // A sold/destroyed Conduit gives its granted Power back.
   takeBackGrant(scene, b) {
     const g = b && b.grantedPower || 0;
     if (g <= 0 || scene.isRaid) return;
-    const s = scene.state, take = Math.min(Math.max(0, s.power), g);
-    s.power -= take;
-    s.powerDebt = (s.powerDebt || 0) + (g - take);
+    this.takePower(scene, g);
     b.grantedPower = 0;
+    b.baseGrant = 0;
   },
   // Max living count of `type` at the current Core level (undefined = no limit).
   limit(scene, type) {
@@ -275,92 +299,113 @@ EL.Structures = {
     return open ? d.levels.length : Math.min(4, d.levels.length);
   },
 
-  // ---- v61: Homestead research (the player's Lodges only; enemy Lodges in a raid stay Lodges) ----
-  isHomestead(scene) {
-    if (!scene || scene.isRaid || !EL.Research || !EL.Research.value) return false;
-    return EL.Research.value(scene, 'homestead', 0) > 0;
+  // v64: { name, texture } of the Portal (main base) or the Portal Core (secondary base) for the run's Portal kind, else null.
+  portalLook(scene, d) {
+    if (!d || !scene || scene.isRaid || !EL.Crafter) return null;
+    const core = d.kind === 'core' && d.portalOnly;
+    if (core ? !scene.isPortal : d.kind !== 'portal') return null;
+    const k = EL.Crafter.kind(scene);
+    if (!k) return null;
+    return core ? { name: k.coreName, texture: k.coreTexture } : { name: k.name, texture: k.texture };
   },
   // Name of a structure type id or placed structure as the player should read it.
   displayName(scene, typeOrStructure) {
     const d = typeof typeOrStructure === 'string' ? this.def(typeOrStructure) : typeOrStructure && typeOrStructure.def;
     if (!d) return '';
-    return d.kind === 'lodge' && this.isHomestead(scene) ? 'Homestead' : d.name;
+    if (this.isSky(scene, typeOrStructure)) return 'Sky Cistern';
+    const look = this.portalLook(scene, d);
+    return (look && look.name) || d.name;
   },
   textureFor(scene, type) {
     const d = this.def(type);
     if (!d) return undefined;
-    if (d.kind === 'lodge' && this.isHomestead(scene) && scene.textures && scene.textures.exists('homestead')) return 'homestead';
-    return d.texture;
+    const has = (k) => !!k && !!scene && !!scene.textures && scene.textures.exists(k);
+    if (this.isSky(scene, type) && has('skycistern')) return 'skycistern';
+    const look = this.portalLook(scene, d);
+    return look && has(look.texture) ? look.texture : d.texture;
   },
-  // Re-textures standing (and wrecked) Lodges; setTexture keeps their scale, tint and alpha.
-  applyHomestead(scene) {
-    const s = scene && scene.state;
-    if (!s || scene.isRaid) return;
-    for (const b of s.structures) {
-      if (b.dead || b.kind !== 'lodge' || !b.sprite) continue;
-      b.sprite.setTexture(this.textureFor(scene, b.type));
-    }
+  // Conduit grants: v68: the Crafter's "conduitPowerMult" (Moonwater). The player's bases only.
+  // noCraft: without the Crafter's part (what a Conduit keeps if the Crafter goes).
+  conduitMult(scene, noCraft) {
+    if (!scene || scene.isRaid) return 1;
+    const ok = (m) => typeof m === 'number' && isFinite(m) && m > 0 ? m : 1;
+    return !noCraft && EL.Crafter ? ok(EL.Crafter.value(scene, 'conduitPowerMult', 1)) : 1;
   },
-
-  // v49 Psychic Energy: research "conduitPowerMult" (home only).
-  conduitMult(scene) {
-    if (!scene || scene.isRaid || !EL.Research || !EL.Research.value) return 1;
-    const m = EL.Research.value(scene, 'conduitPowerMult', 1);
-    return typeof m === 'number' && isFinite(m) && m > 0 ? m : 1;
+  // A Conduit's grant without any multiplier. Its grantedPower is always round(this x multiplier), so switching the
+  // multiplier on and off any number of times cannot drift.
+  baseGrantOf(b) {
+    if (b.baseGrant > 0) return b.baseGrant;
+    return (b.grantedPower || 0) / (b.grantMult || 1);
   },
-  // After researching it, living Conduits give the extra share (added to grantedPower so selling takes it back).
+  // Power the next grant will give: of a placed Conduit's next level, or (no b) of a new one. For the HUD.
+  grantPreview(scene, b) {
+    const d = (b && b.def) || this.def('conduit');
+    const add = this.grantFor(d, b ? b.level + 1 : 1);
+    if (!b) return Math.round(add * this.conduitMult(scene));
+    if (!(add > 0)) return 0;
+    return Math.max(0, Math.round((this.baseGrantOf(b) + add) * this.conduitMult(scene)) - (b.grantedPower || 0));
+  },
+  // When the multiplier changes, living Conduits give the extra share, or have it taken back like a sold one's Power.
   applyConduitResearch(scene) {
     const s = scene && scene.state;
     if (!s || scene.isRaid) return;
     const m = this.conduitMult(scene);
     for (const b of s.structures) {
       if (b.dead || b.kind !== 'conduit' || !(b.grantedPower > 0)) continue;
-      const applied = b.grantMult || 1;
-      if (Math.abs(applied - m) < 1e-9) continue;
-      const extra = Math.round(b.grantedPower / applied * m) - b.grantedPower;
+      b.baseGrant = this.baseGrantOf(b);
+      const delta = Math.round(b.baseGrant * m) - b.grantedPower;
       b.grantMult = m;
-      if (extra > 0) {
-        this.gainPower(scene, extra);
-        b.grantedPower += extra;
-        try { EL.Combat.floatText(scene, b.x, b.y - 20, '+' + extra + ' Power', '#2fe0d0'); } catch (e) { /* cosmetic */ }
-      }
+      if (!delta) continue;
+      if (delta > 0) this.gainPower(scene, delta); else this.takePower(scene, -delta);
+      b.grantedPower += delta;
+      try { EL.Combat.floatText(scene, b.x, b.y - 20, (delta > 0 ? '+' : '') + delta + ' Power', '#2fe0d0'); } catch (e) { /* cosmetic */ }
     }
   },
-  // v40: research "structureHpMult" (home only, never an enemy base in a raid).
-  hpMult(scene) {
-    if (!scene || scene.isRaid || !EL.Research || !EL.Research.value) return 1;
-    const m = EL.Research.value(scene, 'structureHpMult', 1);
-    return typeof m === 'number' && isFinite(m) && m > 0 ? m : 1;
+  // v64: the Crafter's "blockHpMult" (element blocks) or "buildingHpMult" (everything
+  // else), and v66: "coreHpMult" (the Core and the Portal Core only). The player's bases only, never an enemy base in a raid.
+  hpMult(scene, block, core) {
+    if (!scene || scene.isRaid) return 1;
+    const ok = (m) => typeof m === 'number' && isFinite(m) && m > 0 ? m : 1;
+    const craft = EL.Crafter ? ok(EL.Crafter.value(scene, block ? 'blockHpMult' : 'buildingHpMult', 1)) : 1;
+    const craftCore = core && EL.Crafter ? ok(EL.Crafter.value(scene, 'coreHpMult', 1)) : 1;
+    return craft * craftCore;
   },
-  // Max HP before research.
+  // Max HP before the Crafter.
   baseMaxHp(b) {
     if (b.kind === 'core') return b.def.levels[Math.min(b.level, b.def.levels.length) - 1].hp;
     if (b.kind === 'block') return (b.def && b.def.tile && b.def.tile.hp) || 80;
     const base = b.form ? b.form.hp : b.def.hp;
     return Math.round(base * (1 + 0.5 * (b.level - 1)));
   },
-  // Max HP of a structure at its current level / form (with research).
+  // Max HP of a structure at its current level / form (with the Crafter's result).
   hpFor(b, scene) {
     const bm = this.baseMaxHp(b);
     if (b.kind === 'block' && bm <= 1) return 1;   // v49: Mirror stays at 1 HP
-    return Math.round(bm * this.hpMult(scene || b.scene));
+    return Math.round(bm * this.hpMult(scene || b.scene, b.kind === 'block', b.kind === 'core'));
   },
-  // v40: after researching structureHpMult, existing structures and blocks gain the extra max HP (and the same HP).
+  // v40: when the HP multiplier changes (v64: the Crafter's result starts or stops), standing structures and
+  // blocks gain or lose the difference in max HP and HP. A loss never takes the last HP; a wreck keeps its repair share.
   applyHpResearch(scene) {
     const s = scene && scene.state;
-    if (!s) return;
+    if (!s || scene.isRaid) return;
     for (const b of s.structures) {
       if (b.dead) continue;
+      this.applyCraftFlags(scene, b);   // v69
       const nm = this.hpFor(b, scene), delta = nm - b.maxHp;
       if (!delta) continue;
+      if (b.wrecked) b.hp = b.maxHp > 0 ? b.hp * nm / b.maxHp : 0;
+      else if (b.hp > 0) b.hp = Math.max(1, Math.min(nm, b.hp + delta));
       b.maxHp = nm;
-      if (!b.wrecked) b.hp = Math.max(1, Math.min(nm, b.hp + delta));
     }
     this.bumpLayout(s);
+    // v68: this is also where the Crafter's result starts or stops for Conduits (Moonwater) and shields (Opal).
+    this.applyConduitResearch(scene);
+    this.refreshShields(scene);
   },
 
-  // ---- v40: shields from Stone blocks ------------------------------------------------
+  // ---- v40: shields from Stone blocks (v68: and the Crafter's Opal) -------------------
   // Every living Stone gives its `tile.shield` to each structure (not blocks/terrain) touching it edge to edge.
+  // v68 "shieldShare": each of the player's standing structures also gets that share of its max HP.
   // Increases fill in the build phase at home; elsewhere only the gained amount is added; drops clip.
   refreshShields(scene, fill) {
     const s = scene && scene.state;
@@ -378,10 +423,12 @@ EL.Structures = {
         sum.set(o, (sum.get(o) || 0) + sh);
       }
     }
+    const share = !scene.isRaid && EL.Crafter ? EL.Crafter.value(scene, 'shieldShare', 0) : 0;
     const homeBuild = !scene.isRaid && s.phase === 'build';
     for (const b of s.structures) {
       if (b.dead) continue;
-      const prev = b.maxShield || 0, now = sum.get(b) || 0;
+      const own = share > 0 && !b.wrecked && b.kind !== 'block' && b.kind !== 'terrain' ? Math.round(share * b.maxHp) : 0;
+      const prev = b.maxShield || 0, now = (sum.get(b) || 0) + own;
       b.maxShield = now;
       if (fill || homeBuild) b.shield = now;
       else {
@@ -392,15 +439,11 @@ EL.Structures = {
   },
   refillShields(scene) { this.refreshShields(scene, true); },
 
-  // Takes shield first (home research may soften it), returns what is left for HP.
+  // Takes shield first, returns what is left for HP.
   absorbShield(scene, b, amount) {
     if (!(b.shield > 0)) return amount;
-    let m = 1;
-    if (!scene.isRaid && EL.Research && EL.Research.value) m = EL.Research.value(scene, 'shieldDamageMult', 1);
-    if (!(m > 0)) return 0;
-    const take = amount * m;
-    if (b.shield >= take) { b.shield -= take; return 0; }
-    const left = amount - b.shield / m;
+    if (b.shield >= amount) { b.shield -= amount; return 0; }
+    const left = amount - b.shield;
     b.shield = 0;
     return left;
   },
@@ -413,13 +456,14 @@ EL.Structures = {
     if (d.portalOnly && !scene.isPortal) return 'Only in a secondary base';
     if (!free && scene.isPortal && EL.PORTAL_BASE.structures.indexOf(type) < 0) return 'Only in your main base';
     if (!free && !this.isUnlocked(scene, type)) return 'Unlocks after wave ' + d.unlock;
-    if (!free) { const rl = this.researchLock(scene, d); if (rl) return rl; }
     if (!free && d.kind === 'tower' && this.towerCount(scene) >= this.towerLimit(scene)) return 'Tower limit reached';
     if (!free && d.kind !== 'tower') {
       const lim = this.limit(scene, type);
       if (lim === 0) return 'Needs a level ' + this.minCoreLevel(type) + ' Core';
       if (lim !== undefined && this.count(scene, type) >= lim) return (this.displayName(scene, type) || type) + ' limit reached (' + lim + ')';
     }
+    // v65: the Crafter needs a Core type with recipes (EL.CRAFTS).
+    if (!free && d.kind === 'crafter' && !(EL.Crafter && EL.Crafter.craft(scene))) return 'Your Core has nothing to craft';
     if (!this.canPlace(scene, type, c, r)) return 'Tile is taken';
     const cost = d.kind === 'core' ? 0 : (d.matter || 0);
     if (!free && s.matter < cost) return 'Not enough matter';
@@ -427,7 +471,7 @@ EL.Structures = {
 
     const n = d.size || 1, T = EL.TILE;
     const x = EL.GRID_X + (c + n / 2) * T, y = EL.GRID_Y + (r + n / 2) * T;
-    const hp = Math.round((d.kind === 'core' ? d.levels[0].hp : d.hp) * this.hpMult(scene));
+    const hp = Math.round((d.kind === 'core' ? d.levels[0].hp : d.hp) * this.hpMult(scene, false, d.kind === 'core'));
     const b = {
       type, def: d, category: 'structure', kind: d.kind,
       c, r, size: n, x, y, hp, maxHp: hp, level: 1, cd: 0,
@@ -435,6 +479,7 @@ EL.Structures = {
       spentMatter: free ? 0 : cost, spentPower: 0, dead: false, flashT: 0
     };
     Object.defineProperty(b, 'scene', { value: scene, enumerable: false, writable: true, configurable: true });
+    this.applyCraftFlags(scene, b);   // v69
     b.sprite = scene.add.image(x, y - (n === 1 ? 4 : 6), this.textureFor(scene, type)).setDepth(y);
     for (let dr = 0; dr < n; dr++) for (let dc = 0; dc < n; dc++) s.grid[r + dr][c + dc] = b;
     s.structures.push(b);
@@ -449,12 +494,14 @@ EL.Structures = {
   },
 
   grantPower(scene, b, level) {
-    const m = this.conduitMult(scene);
-    const g = Math.round(this.grantFor(b.def, level) * m);
+    const m = this.conduitMult(scene), add = this.grantFor(b.def, level);
+    if (!(add > 0)) return;
+    b.baseGrant = this.baseGrantOf(b) + add;
+    const g = Math.round(b.baseGrant * m) - (b.grantedPower || 0);
+    b.grantMult = m;
     if (g <= 0) return;
     this.gainPower(scene, g);
     b.grantedPower = (b.grantedPower || 0) + g;
-    b.grantMult = m;
     EL.Combat.floatText(scene, b.x, b.y - 20, '+' + g + ' Power', '#2fe0d0');
   },
 
@@ -535,6 +582,7 @@ EL.Structures = {
     scene.tweens.add({ targets: b.sprite, scale: 1 + 0.08 * (b.level - 1), duration: 200, ease: 'Back.Out' });
     EL.Combat.burst(scene, b.x, b.y, 0xffd34d, 10);
     if (b.kind === 'conduit') this.grantPower(scene, b, b.level);
+    this.refreshShields(scene);   // v68: Opal follows max HP
     return true;
   },
 
@@ -548,12 +596,18 @@ EL.Structures = {
   },
 
   // What selling `b` really does, for the HUD: { matter (after the cap), power (net change incl. the Conduit
-  // grant take-back and debt), capped (the Matter refund was cut by the cap), takeBack, debt (new debt) }.
+  // grant take-back (v68: also Moonwater's, when selling the Crafter) and debt), capped (the Matter refund was cut by the cap), takeBack, debt (new debt) }.
   sellPreview(scene, b) {
     const v = this.sellValue(b), s = scene.state;
-    const cap = this.matterCap(scene, b.kind === 'cistern' ? b : undefined);
+    const cap = this.matterCap(scene, b);
     const matter = Math.max(0, Math.min(cap, s.matter + v.matter) - s.matter);
-    const g = b.grantedPower || 0;
+    let g = b.grantedPower || 0;
+    if (b.kind === 'crafter' && b.craft && b.craft.locked && !scene.isRaid) {
+      const m = this.conduitMult(scene, true);
+      for (const o of s.structures) {
+        if (!o.dead && o.kind === 'conduit' && o.grantedPower > 0) g += Math.max(0, o.grantedPower - Math.round(this.baseGrantOf(o) * m));
+      }
+    }
     const take = g > 0 && !scene.isRaid ? Math.min(Math.max(0, s.power), g) : 0;
     const debt = (s.powerDebt || 0) + (g > 0 && !scene.isRaid ? g - take : 0);
     const power = -take + v.power - Math.min(debt, v.power);
@@ -566,7 +620,7 @@ EL.Structures = {
     if (b.kind === 'terrain' || b.kind === 'block') return EL.Elements.removeTile(scene, b);
     const v = this.sellValue(b);
     const pv = this.sellPreview(scene, b);
-    const cap = this.matterCap(scene, b.kind === 'cistern' ? b : undefined);
+    const cap = this.matterCap(scene, b);   // the cap once b is gone
     this.remove(scene, b);   // takes back a Conduit's grant (rest becomes debt)
     this.gainMatter(scene, v.matter, cap);
     this.gainPower(scene, v.power);
@@ -585,7 +639,21 @@ EL.Structures = {
     b.hp -= amount;
     if (b.hp <= 0) {
       if (!scene.isRaid) this.wreck(scene, b); else this.destroy(scene, b);
+      if (b.kind === 'block') this.slagBurst(scene, b);   // only minions damage blocks, and a wreck takes no more
     }
+  },
+
+  // v66 Slag: a block of the player's brought to 0 HP burns the raiders around it (never in a raid).
+  slagBurst(scene, b) {
+    if (scene.isRaid || !EL.Crafter) return;
+    const slag = EL.Crafter.value(scene, 'slag', null);
+    if (!slag) return;
+    if (EL.Minions && EL.Minions.burnArea) EL.Minions.burnArea(scene, b.x, b.y, slag.radius, slag.dps, slag.time);
+    if (!scene.textures || !scene.textures.exists('fx_slag')) return;
+    const fx = scene.add.image(b.x, b.y, 'fx_slag').setDepth(b.y + 1900).setAlpha(0.9);
+    if (fx.width > 0) fx.setScale(slag.radius * 2 / fx.width);
+    // A scene that shuts down takes the image and the tween with it.
+    scene.tweens.add({ targets: fx, alpha: 0, duration: 600, onComplete: () => fx.destroy() });
   },
 
   // v31: at home a building drops to 0 HP and stays as a grey wreck that repairs between waves.
@@ -613,6 +681,7 @@ EL.Structures = {
 
   remove(scene, b) {
     const s = scene.state;
+    const crafting = b.kind === 'crafter' && !!(b.craft && b.craft.locked);   // v64: its result stops with it
     b.dead = true;
     for (let dr = 0; dr < b.size; dr++) for (let dc = 0; dc < b.size; dc++) {
       if (s.grid[b.r + dr][b.c + dc] === b) s.grid[b.r + dr][b.c + dc] = null;
@@ -625,6 +694,7 @@ EL.Structures = {
     this.refreshShields(scene);
     // Losing a Cistern shrinks the cap, but Matter you already have is never deleted (v16).
     if (b.kind === 'conduit') this.takeBackGrant(scene, b);
+    if (crafting && EL.Crafter) EL.Crafter.changed(scene);
   },
 
   update(scene, dt) {
@@ -643,18 +713,23 @@ EL.Structures = {
       s._shieldPhase = s.phase;
       if (s.phase === 'build' && wasWave) this.refillShields(scene);
     }
+    // v68: infusing changes max HP (elements.js), which Opal's shield follows; every such change bumps the layout.
+    if (s._shieldV !== s.layoutVersion) {
+      s._shieldV = s.layoutVersion;
+      this.refreshShields(scene);
+    }
     s._wreckN = s._wreckN || 0;
     let wn = 0;
     for (const b of s.structures) if (b.wrecked) wn++;
     if (wn < s._wreckN) this.refreshShields(scene);   // something was repaired (a Stone may shield again)
     s._wreckN = wn;
-    // v36 research "structureRegen": living, non-wrecked structures and blocks (not the Core) regain a share of
-    // their max HP per second, also during waves.
-    const sr = EL.Research && EL.Research.value ? EL.Research.value(scene, 'structureRegen', 0) : 0;
-    if (sr > 0) {
+    // v67: the Crafter's "buildingRegen" (Travertine): living, non-wrecked structures (not the Core, not blocks) regain
+    // that share of their max HP per second, also during waves.
+    const br = EL.Crafter ? EL.Crafter.value(scene, 'buildingRegen', 0) : 0;
+    if (br > 0) {
       for (const b of s.structures) {
-        if (b.dead || b.wrecked || b.kind === 'core' || b.kind === 'terrain' || !(b.hp > 0) || b.hp >= b.maxHp) continue;
-        b.hp = Math.min(b.maxHp, b.hp + sr * b.maxHp * dt / 1000);
+        if (b.dead || b.wrecked || b.kind === 'core' || b.kind === 'terrain' || b.kind === 'block' || !(b.hp > 0) || b.hp >= b.maxHp) continue;
+        b.hp = Math.min(b.maxHp, b.hp + br * b.maxHp * dt / 1000);
       }
     }
     // Elemental Generators: Matter trickle in the build phase only (v28), capped like the Core trickle.

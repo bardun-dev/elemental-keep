@@ -1,7 +1,7 @@
 // DevScene.js — OWNER: ui-engineer
 // Dev Mode: tech tree view + compound element editor. See docs/DESIGN.md "v4".
 // Left: the tree drawn in Phaser. Right: a plain-DOM form overlay (removed on shutdown).
-// Tabs (v57): Elements (editor) and Research (view-only tree of each Core's research).
+// Tabs (v57, v69): Elements (editor) and Crafting (view-only tree of each Core's Crafter recipes).
 window.EL = window.EL || {};
 
 (function () {
@@ -20,52 +20,62 @@ window.EL = window.EL || {};
     poison: [0, 20, 0.5, 0], poisonTime: [0, 10000, 250, 0], poisonMiss: [0, 0.9, 0.05, 0],
     minRange: [0, 300, 5, 0], hp: [10, 2000, 5, 100], hypno: [0, 8000, 250, 0]
   };
-  // v57 Research tab
+  // v57 Crafting tab (ids keep the old name "research")
   const RES_W = 554, RES_HEAD = 22, RES_ROW = 106, NODE_GAP = 56, CARD_H = 30, CARD_GAP = 4;
   const HELP = {
     elements: 'Click a node or arrows + Enter. Drag / W A D / Shift+arrows pan, wheel or +/- zoom, F fit. N new, B back',
-    research: 'View only. Click a node or arrows + Enter. Drag / W A D / Shift+arrows pan, wheel or +/- zoom, F fit. B back'
+    research: 'Crafting, view only. Click a node or arrows + Enter. Drag / W A D / Shift+arrows pan, wheel or +/- zoom, F fit. B back'
   };
   const nameOf = id => {
     const d = EL.Tech && EL.Tech.get ? EL.Tech.get(id) : null;
     return (d && d.name) || (EL.ELEMENT_NAMES && EL.ELEMENT_NAMES[id]) || id;
   };
   const colorOf = id => colorNum((EL.Tech && EL.Tech.get && EL.Tech.get(id)) || { id });
-  const researchOf = id => {
-    const all = EL.RESEARCH || {};
-    return Object.prototype.hasOwnProperty.call(all, id) && Array.isArray(all[id]) ? all[id].filter(o => o && o.id) : [];
+  // v65: the Crafter recipes of a level 4 Core type (level 5 Cores keep them)
+  const recipesOf = id => {
+    const all = EL.CRAFTS || {}, k = Object.prototype.hasOwnProperty.call(all, id) ? all[id] : null;
+    return ((k && k.results) || []).filter(r => r && r.id).map(r => ({ o: r, owner: id, craft: true, mix: nameOf(k.base) + ' + ' + nameOf(r.with) }));
   };
-  const structName = id => { const s = EL.STRUCTURES && EL.STRUCTURES[id]; return (s && s.name) || id; };
   const pct = v => Math.round(v * 100) + '%';
   const change = v => (v >= 1 ? '+' : '-') + pct(Math.abs(v - 1)) + ' (x' + v + ')';
-  const findResearch = id => {
-    for (const k of Object.keys(EL.RESEARCH || {})) { const o = researchOf(k).find(x => x.id === id); if (o) return o; }
-    return null;
-  };
-  const researchName = id => { const o = findResearch(id); return (o && o.name) || id; };
-  const byLevel = a => (a || []).join(' / ');
   const EFFECTS = {
-    homestead: () => {
-      const S = EL.SUMMON || {};
-      return 'Lodge -> Homestead: every Lodge of yours gets a new name and picture and more energy. By Lodge level 1 / 2 / 3, raid energy ' +
-        byLevel(S.homesteadAttack) + ' (Lodge ' + byLevel(S.attackEnergy) + '), defence energy per wave ' +
-        byLevel(S.homesteadDefence) + ' (Lodge ' + byLevel(S.defenceEnergy) + '). HP, price and limits stay the same';
-    },
-    summonEnergyMult: v => 'Summoner energy ' + change(v),
+    energyMult: v => 'Summoner energy in waves and raids ' + change(v),
+    buildingHpMult: v => 'Building health (not barrier blocks) ' + change(v),
+    blockHpMult: v => 'Barrier block health ' + change(v),
+    coreHpMult: v => 'Core health ' + change(v),
+    slag: v => 'A barrier block destroyed by minions burns raiders within ' + v.radius / EL.TILE + ' cells (' + v.radius + ' px): ' +
+      v.dps + ' damage per second for ' + v.time / 1000 + ' s',
+    malt: v => 'For ' + v.time / 1000 + ' s from your first summon: minion speed ' + change(v.speed) + ', damage ' + change(v.damage) +
+      '. Then blind and poisoned (' + Math.round(v.poison * 1000) / 10 + '% of max health per second) for ' + v.after / 1000 + ' s',
+    buildingRegen: v => 'Your structures (not the Core, barrier blocks or wrecks) regain ' + pct(v) + ' of their max health per second, even during waves',
+    scald: v => 'Enemy minions that hit your structures (Core included, not barrier blocks) burn: ' + v.dps + ' damage per second for ' +
+      v.time / 1000 + ' s. A missed attack does nothing',
+    lastStand: v => 'Each of your minions survives its first deadly damage with 1 health, once per minion, and nothing can hurt it for ' + v / 1000 + ' s after that',
     allyRegen: v => 'Your minions regenerate ' + pct(v) + ' of their health per second',
-    structureRegen: v => 'Your structures and barriers regenerate ' + pct(v) + ' of their health per second',
-    structureHpMult: v => 'Structure and barrier health ' + change(v),
-    shieldDamageMult: v => 'Damage taken by shields ' + change(v),
     allyHpMult: v => 'Minion health ' + change(v),
     allySpeedMult: v => 'Minion speed ' + change(v),
-    allyDodge: v => 'Minion dodge chance +' + pct(v),
-    structureMiss: v => 'Enemy attacks on your buildings miss ' + pct(v) + ' of the time',
+    allyDodge: v => 'Your minions dodge ' + pct(v) + ' more hits, at home and in raids',
+    structureMiss: v => 'Enemy minion attacks on your structures and barrier blocks miss ' + pct(v) + ' of the time',
+    shieldShare: v => 'Your structures (Core included, not barrier blocks) have a shield worth ' + pct(v) +
+      ' of their max health, refilled between waves; it adds to Stone block shields',
+    glare: v => 'An enemy minion whose attack lands on your structure (Core included, not barrier blocks) has a ' +
+      Math.round(v.chance * 1000) / 10 + '% chance to be blinded for ' + v.time / 1000 + ' s' +
+      (EL.BLIND ? ', then cannot be blinded for ' + EL.BLIND.immune / 1000 + ' s (bosses are blinded ' + pct(EL.BLIND.bossMult) + ' as long)' : ''),
     conduitPowerMult: v => 'Power from Conduits ' + change(v),
-    cisternStoreMult: v => 'Cistern storage ' + change(v),
-    unlockStructure: v => 'Unlocks the ' + structName(v),
-    deathPush: v => 'Destroyed buildings blast enemy minions back' + (EL.VOLATILE
-      ? ': radius ' + EL.VOLATILE.radius + ' px, push ' + EL.VOLATILE.push + ' px (bosses half)' : ' (' + v + ')')
+    skyCistern: v => {
+      const store = (EL.STRUCTURES && EL.STRUCTURES.cistern && EL.STRUCTURES.cistern.store) || 0;
+      return 'Every Cistern of yours is a Sky Cistern: it stores ' + pct(v) + ' as much Matter (' + Math.round(store * v) +
+        ' per level instead of ' + store + '). Walkers cannot reach it; flyers, thieves too, still can';
+    },
+    deathPush: () => {
+      const V = EL.VOLATILE || { radius: 96, push: 110 };
+      return 'A structure of yours (not a barrier block) that is destroyed or wrecked blasts enemy minions within ' +
+        Math.round(V.radius / EL.TILE * 10) / 10 + ' cells (' + V.radius + ' px) away: push ' + V.push + ' px (bosses half)';
+    },
+    towerDamageMult: v => 'Your Mage Towers deal ' + change(v) + ' damage: hits, splash, chains, beams and auras. Not burn, bleed or poison',
+    towerRangeMult: v => 'Your Mage Towers have ' + change(v) + ' range (minimum range does not change)'
   };
+  const effectsOf = o => Object.keys(o.effect || {}).map(k => effectText(k, o.effect[k]));
   const effectText = (k, v) => Object.prototype.hasOwnProperty.call(EFFECTS, k) ? EFFECTS[k](v) : k + ': ' + v;
 
   // Core paths and rows, asked from the game's own rules on plain fake Cores.
@@ -82,15 +92,15 @@ window.EL = window.EL || {};
         if (levels[lv + 1].indexOf(u.result) >= 0) edges.push({ from: 'c:' + lv + ':' + id, to: 'c:' + (lv + 1) + ':' + u.result, parent: id, via: u.el });
       });
     }));
-    const rows = l4.map(id => ({ id, level: 4, items: researchOf(id).map(o => ({ o, owner: id })) }));
+    const rows = l4.map(id => ({ id, level: 4, items: recipesOf(id) }));
     l5.forEach(id => {
       let kept = edges.filter(e => e.to === 'c:5:' + id).map(e => e.parent);
       if (!kept.length) {
         try { const p = E.coreLine({ kind: 'core', level: 5, element: id })[2]; if (p) kept = [p]; } catch (e) { kept = []; }
       }
       const items = [], seen = {};
-      kept.concat(id).forEach(owner => researchOf(owner).forEach(o => {
-        if (!seen[o.id]) { seen[o.id] = true; items.push({ o, owner }); }
+      kept.concat(id).forEach(owner => recipesOf(owner).forEach(it => {
+        if (!seen[it.o.id]) { seen[it.o.id] = true; items.push(it); }
       }));
       rows.push({ id, level: 5, items });
     });
@@ -149,14 +159,14 @@ window.EL = window.EL || {};
       bg.fillStyle(0x0d1020, 1); bg.fillRect(0, VY + VH, TREE_W - 2, EL.H - VY - VH);   // preview strip band
       bg.fillStyle(0x2a3050, 1); bg.fillRect(0, VY + VH, TREE_W - 2, 2);
       const title = M(this.add.text(14, 9, 'DEV MODE', { fontFamily: EL.FONT, fontSize: '22px', color: '#ffd34d', fontStyle: 'bold' }));
-      let tx = title.x + title.width + 12;
+      let tx = title.x + title.width + 8;
       this.tabBtns = {};
-      [['elements', 'Elements [1]'], ['research', 'Research [2]']].forEach(b => {
-        const t = M(this.add.text(tx, 10, b[1], { fontFamily: EL.FONT, fontSize: '14px', color: '#ffffff', backgroundColor: '#2b3354',
-          padding: { x: 7, y: 4 } }).setInteractive({ useHandCursor: true }));
+      [['elements', 'Elements [1]'], ['research', 'Crafting [2]']].forEach(b => {
+        const t = M(this.add.text(tx, 10, b[1], { fontFamily: EL.FONT, fontSize: '13px', color: '#ffffff', backgroundColor: '#2b3354',
+          padding: { x: 5, y: 4 } }).setInteractive({ useHandCursor: true }));
         t.on('pointerdown', (p, lx, ly, ev) => { if (ev && ev.stopPropagation) ev.stopPropagation(); this.setTab(b[0]); });
         this.tabBtns[b[0]] = t;
-        tx += t.width + 6;
+        tx += t.width + 4;
       });
       this.helpText = M(this.add.text(14, 40, HELP.elements, {
         fontFamily: EL.FONT, fontSize: '12px', color: '#9aa3c7', wordWrap: { width: TREE_W - 30 } }));
@@ -435,7 +445,7 @@ window.EL = window.EL || {};
       [this.rpreview, this.rlabel].forEach(o => { if (o) o.setVisible(!el); });
     }
 
-    // ---------------------------------------------------------------- research tree
+    // ---------------------------------------------------------------- crafting tree
     // First view: natural size; content too tall or wide starts at its top left.
     homeResearchView() {
       const c = this.treeCam, b = this.bounds, w = b.x1 - b.x0, h = b.y1 - b.y0;
@@ -459,11 +469,16 @@ window.EL = window.EL || {};
       // cards first (their height can grow with a long name), then the rows around them
       const rows = data.rows.map(row => {
         const cards = row.items.map(it => {
-          const cost = text(0, 0, it.o.matter + ' Matter', { color: '#ffd34d' }).setOrigin(1, 0.5);
+          const cost = text(0, 0, it.mix, { color: '#ffd34d' }).setOrigin(1, 0.5);
           const kept = it.owner !== row.id ? ' (' + nameOf(it.owner) + ')' : '';
           const name = text(0, 0, (it.o.name || it.o.id) + kept, { fontSize: '12px', color: '#e8ecff',
             wordWrap: { width: cardW - cost.width - 26, useAdvancedWrap: true } }).setOrigin(0, 0.5);
-          return { it, cost, name, h: Math.max(cardMin, Math.ceil(name.height) + pad) };
+          const head = Math.max(cardMin, Math.ceil(name.height) + pad);
+          // v65: a recipe card also says what the result does, in words and in numbers
+          const wrap = { width: cardW - 18, useAdvancedWrap: true };
+          const desc = text(0, 0, it.o.desc || '', { wordWrap: wrap });
+          const fx = text(0, 0, effectsOf(it.o).join('\n'), { color: '#7dffb0', wordWrap: wrap });
+          return { it, cost, name, head, desc, fx, h: head + Math.ceil(desc.height + fx.height) + 8 };
         });
         const stack = cards.reduce((s, c) => s + c.h + gap, -gap);
         return { row, cards, stack, h: Math.max(rowMin, stack + pad) };
@@ -508,13 +523,13 @@ window.EL = window.EL || {};
       this.cursor = Math.min(this.cursor, Math.max(0, this.order.length - 1));
 
       lvs.forEach(lv => text(colX[lv], 4, 'Level ' + lv, { color: '#9aa3c7' }).setOrigin(0.5, 0));
-      text(cardX + cardW / 2, 4, 'Research', { color: '#9aa3c7' }).setOrigin(0.5, 0);
+      text(cardX + cardW / 2, 4, 'Crafter recipes', { color: '#9aa3c7' }).setOrigin(0.5, 0);
 
       // row tints and lines
       rows.forEach(r => {
         const col = colorOf(r.row.id), p = pos['c:' + r.row.level + ':' + r.row.id];
         g.fillStyle(col, 0.08); g.fillRoundedRect(cardX - 4, r.cy - r.h / 2 + 2, cardW + 8, r.h - 4, 8);
-        if (!r.cards.length) text(cardX + 8, r.cy, 'No research yet', { color: '#9aa3c7' }).setOrigin(0, 0.5);
+        if (!r.cards.length) text(cardX + 8, r.cy, 'No recipes yet', { color: '#9aa3c7' }).setOrigin(0, 0.5);
         r.row.items.forEach(it => {
           const key = 'r:' + r.row.id + ':' + it.o.id, c = pos[key];
           const on = key === this.rsel || this.rsel === 'c:' + r.row.level + ':' + r.row.id;
@@ -536,7 +551,8 @@ window.EL = window.EL || {};
           g.fillStyle(0x1a1e36, 1); g.fillRoundedRect(l, t, cardW, c.h, 7);
           g.lineStyle(selected ? 3 : 1, selected ? 0xffffff : colorOf(p.row.id), 1); g.strokeRoundedRect(l, t, cardW, c.h, 7);
           if (cur) { g.lineStyle(2, 0xffd34d, 1); g.strokeRoundedRect(l - 3, t - 2, cardW + 6, c.h + 4, 9); }
-          c.name.setPosition(l + 9, p.y); c.cost.setPosition(l + cardW - 9, p.y);
+          c.name.setPosition(l + 9, t + c.head / 2); c.cost.setPosition(l + cardW - 9, t + c.head / 2);
+          { c.desc.setPosition(l + 9, t + c.head); c.fx.setPosition(l + 9, t + c.head + c.desc.height + 2); }
           zone = keep(this.add.zone(p.x, p.y, cardW, c.h));
         } else {
           if (selected) { g.lineStyle(3, 0xffffff, 1); g.strokeCircle(p.x, p.y, 15); }
@@ -584,7 +600,7 @@ window.EL = window.EL || {};
       this.ensureVisible(); this.redraw();
     }
 
-    // ---------------------------------------------------------------- research details
+    // ---------------------------------------------------------------- crafting details
     showResearch() {
       this.rshown = this.rsel;
       const mk = this.mk, box = this.rdetail, p = this.nodePos[this.rsel], data = this.rdata;
@@ -613,15 +629,15 @@ window.EL = window.EL || {};
           ways.forEach(e => line(nameOf(e.parent) + ' Core (level ' + (p.lv - 1) + ') + ' + nameOf(e.via)));
           if (!ways.length) note('No way to reach it yet');
         }
-        head('Research');
-        if (p.lv < 4) { note('Research starts at level 4'); return; }
+        if (p.lv < 4) { head('Crafting'); note('It starts at level 4'); return; }
         const row = data.rows.find(r => r.level === p.lv && r.id === p.id);
-        if (!row || !row.items.length) { note('No research yet'); return; }
-        row.items.forEach(it => {
-          link((it.o.name || it.o.id) + ' - ' + it.o.matter + ' Matter', 'r:' + p.id + ':' + it.o.id);
-          note((it.o.desc || '') + (it.owner !== p.id ? ' (kept from the ' + nameOf(it.owner) + ' Core)' : '') +
-            (it.o.library > 1 ? '. Needs a level ' + it.o.library + ' Library' : '') +
-            (it.o.needs ? '. Research ' + researchName(it.o.needs) + ' first' : ''));
+        const items = (row && row.items) || [];
+        if (!items.length) { head('Crafting'); note('No recipes yet'); return; }
+        head('Crafter recipes');
+        note('Needs a Crafter. One result can be active at a time');
+        items.forEach(it => {
+          link(it.o.name + ' - ' + it.mix, 'r:' + p.id + ':' + it.o.id);
+          note((it.o.desc || '') + (it.owner !== p.id ? ' (kept from the ' + nameOf(it.owner) + ' Core)' : ''));
         });
         return;
       }
@@ -630,7 +646,7 @@ window.EL = window.EL || {};
       const ownerLv = data.levels[4].indexOf(owner) >= 0 ? 4 : 5;
       title(o.name || o.id, colorOf(owner));
       line(o.desc || '');
-      head('Cost'); line(o.matter + ' Matter');
+      head('Recipe'); line(p.card.it.mix);
       head('Core that has it');
       link(nameOf(owner) + ' Core (level ' + ownerLv + ')', 'c:' + ownerLv + ':' + owner);
       const keepers = data.rows.filter(r => r.id !== owner && r.items.some(it => it.o.id === o.id));
@@ -639,26 +655,11 @@ window.EL = window.EL || {};
         keepers.forEach(r => link(nameOf(r.id) + ' Core (level ' + r.level + ')', 'c:' + r.level + ':' + r.id));
       }
       head('Needs');
-      line('A level ' + ownerLv + ' ' + nameOf(owner) + ' Core' + (keepers.length ? ' (or a level 5 Core grown from it)' : '') +
-        " and a Wizard's Library" + (o.library > 1 ? ' upgraded to level ' + o.library : ''));
-      if (o.needs) line(researchName(o.needs) + ' must be researched first');
-      if (o.replaces) {
-        head('Replaces');
-        line(researchName(o.replaces) + ': once this is researched, that effect no longer counts. This one takes its place; the two do not add up');
-      }
-      Object.keys(EL.RESEARCH || {}).forEach(k => researchOf(k).filter(x => x.replaces === o.id).forEach(x => {
-        head('Replaced by');
-        line(x.name + ' (' + nameOf(k) + ' Core): once that is researched, this effect no longer counts');
-      }));
+      const needCore = 'A level ' + ownerLv + ' ' + nameOf(owner) + ' Core' + (keepers.length ? ' (or a level 5 Core grown from it)' : '');
+      line(needCore + ' and a Crafter');
+      note('One result can be active at a time. Pick it in the Crafter [C] and lock it between waves; selling the Crafter removes it');
       head('Effect');
-      const fx = o.effect || {};
-      Object.keys(fx).filter(k => k !== 'unlockStructure').forEach(k => line(effectText(k, fx[k])));
-      head('Unlocks');
-      const S = EL.STRUCTURES || {};
-      const unlocks = Object.keys(S).filter(k => S[k] && (S[k].research === o.id || fx.unlockStructure === k)).map(structName);
-      if (fx.unlockStructure && !S[fx.unlockStructure]) unlocks.push(fx.unlockStructure);
-      if (fx.homestead) unlocks.push('Homestead (takes the place of the Lodge)');
-      line(unlocks.length ? unlocks.join(', ') : 'Nothing');
+      effectsOf(o).forEach(line);
     }
 
     showResearchPreview(p) {
@@ -769,7 +770,7 @@ window.EL = window.EL || {};
       boxes.appendChild(this.importBox);
       root.appendChild(boxes);
 
-      // research details (v57); the editor parts are only hidden while it shows
+      // crafting details (v57); the editor parts are only hidden while it shows
       this.rdetail = mk('div'); this.rdetail.style.display = 'none';
       this.rshown = null;
       root.appendChild(this.rdetail);
@@ -875,7 +876,7 @@ window.EL = window.EL || {};
       const d = EL.Tech.get(id);
       if (!d) return;
       this.sel = id; this.isNew = false;
-      // a late reply (Save to game) may select while Research is open: leave that tab's cursor alone
+      // a late reply (Save to game) may select while Crafting is open: leave that tab's cursor alone
       const view = this.tab === 'elements' ? this : this.saved.elements;
       if (view) view.cursor = Math.max(0, view.order.indexOf(id));
       this.say('');

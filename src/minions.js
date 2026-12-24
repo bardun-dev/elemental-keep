@@ -7,8 +7,17 @@ EL.Minions = {
   // v31: structure that works / can be targeted (not dead, not a wreck).
   up(b) { return !!b && (EL.Structures && EL.Structures.isUp ? EL.Structures.isUp(b) : (!b.dead && !b.wrecked)); },
 
-  // v52: a floating structure (Sky Cistern, def.flying) that a walker ignores completely.
-  floatsOver(e, b) { const d = b && b.type && EL.STRUCTURES && EL.STRUCTURES[b.type]; return !!(d && d.flying && !(e && e.flying)); },
+  // v69: a floating structure (b.floating: the player's Cisterns under Aerosol) that a walker ignores completely.
+  floatsOver(e, b) { return !!(b && b.floating && !(e && e.flying)); },
+
+  // v69: nothing about b stops walker e's next step: it floats, or e is already inside this Cistern (it stopped
+  // floating, or was built, over the walker) and may walk out. Once out, it blocks like any other.
+  ignores(scene, e, b) {
+    if (this.floatsOver(e, b)) return true;
+    if (!b || b.kind !== 'cistern') return false;
+    const tl = EL.Structures.tileAt(e.x, e.y);
+    return !!tl && EL.Structures.at(scene, tl.c, tl.r) === b;
+  },
 
   // v52: blast every living raider within radius away from (x,y) by dist px (bosses half); walls and the Core stop them.
   pushAway(scene, x, y, radius, dist) {
@@ -22,6 +31,57 @@ EL.Minions = {
       for (let i = 0; i < steps; i++) if (this.moveBy(scene, m, ux * d / steps, uy * d / steps)) break;
       m.target = null; m.brk = null; m.path = null;
     }
+  },
+
+  // v66 Slag: set every living raider within radius of (x,y), flyers included, on fire: a normal burn (ticked in update).
+  // Only sets the burn fields (no damage here), so it is safe inside a minion's own attack. In a raid scene.state.minions
+  // are the player's own minions: nothing happens.
+  burnArea(scene, x, y, radius, dps, time) {
+    if (scene.isRaid || !(dps > 0) || !(time > 0)) return;
+    for (const m of scene.state.minions) {
+      if (m.dead || Math.hypot(m.x - x, m.y - y) > radius) continue;
+      this.ignite(m, dps, time);
+    }
+  },
+
+  // The normal burn (ticked in update): a stronger burn already on m stays, the longer time wins.
+  ignite(m, dps, time) {
+    m.burnDps = m.burnT > 0 ? Math.max(m.burnDps || 0, dps) : dps;
+    m.burnT = Math.max(m.burnT || 0, time);
+  },
+
+  // v67 Boiling Water: a raider whose hit on a structure of the player's landed (not a block) burns. Never in a raid.
+  scald(scene, e, b) {
+    if (scene.isRaid || b.kind === 'block' || !EL.Crafter) return;
+    const fx = EL.Crafter.value(scene, 'scald', null);
+    if (fx && fx.dps > 0 && fx.time > 0) this.ignite(e, fx.dps, fx.time);
+  },
+
+  // v68 Glare: a raider whose hit on a structure of the player's landed (not a block) may be blinded, by the normal
+  // blindness rules (immunity, bosses shorter). It wanders from the next frame on and picks a target again afterwards. Never in a raid.
+  glare(scene, e, b) {
+    if (scene.isRaid || b.kind === 'block' || !EL.Crafter) return;
+    const fx = EL.Crafter.value(scene, 'glare', null);
+    if (fx && fx.time > 0 && Math.random() < fx.chance && this.blind(scene, e, fx.time)) this.blip(scene, e, 'fx_glare');
+  },
+
+  // v67 Elixir: call when a minion of the player's (home ally or raid minion) is at 0 HP or less. True = it stays at 1 HP
+  // (once per minion) and nothing hurts it for `lastStand` ms (m.safeT).
+  lastStand(scene, m) {
+    const safe = m.stood || !EL.Crafter ? 0 : EL.Crafter.value(scene, 'lastStand', 0);
+    if (!(safe > 0)) return false;
+    m.stood = true;
+    m.safeT = safe;
+    m.hp = 1;
+    this.blip(scene, m, 'fx_elixir');
+    return true;
+  },
+
+  // Short fading effect on a minion, if the texture exists.
+  blip(scene, m, key) {
+    if (!scene.textures || !scene.textures.exists(key)) return;
+    const p = scene.add.image(m.x, m.y - (m.flying ? 18 : 0), key).setDepth(m.y + 3300);
+    scene.tweens.add({ targets: p, alpha: 0, duration: 500, onComplete: () => p.destroy() });
   },
 
   spawn(scene, type, hpScale) {
@@ -171,7 +231,7 @@ EL.Minions = {
       const cur = EL.Structures.tileAt(e.x, e.y), tl = EL.Structures.tileAt(nx, ny);
       if (tl && (!cur || tl.c !== cur.c || tl.r !== cur.r)) {
         const b = EL.Structures.at(scene, tl.c, tl.r);
-        if (this.up(b)) {
+        if (this.up(b) && !this.ignores(scene, e, b)) {
           const bd = b.kind === 'block' ? this.tileDef(b) : null;
           if (!(bd && Array.isArray(bd.passBy) && bd.passBy.includes(e.element))) { e.path = null; return; }
         }
@@ -274,7 +334,7 @@ EL.Minions = {
     const cur = EL.Structures.tileAt(e.x, e.y), nt = EL.Structures.tileAt(nx, ny);
     if (nt && (!cur || nt.c !== cur.c || nt.r !== cur.r)) {
       const b = EL.Structures.at(scene, nt.c, nt.r);
-      if (this.up(b)) {
+      if (this.up(b) && !this.ignores(scene, e, b)) {
         const bd = b.kind === 'block' ? this.tileDef(b) : null;
         const passes = !!(bd && Array.isArray(bd.passBy) && bd.passBy.includes(e.element));
         if (b.kind === 'core' || (!e.flying && !passes)) stop = true;
@@ -362,7 +422,8 @@ EL.Minions = {
   },
 
   // Random-heading walk while blind; never into structures/blocks or out of the battlefield.
-  blindWalk(scene, e, dt, mul, bc) {
+  // `free` (home allies, who walk through buildings anyway): only the battlefield edge stops it.
+  blindWalk(scene, e, dt, mul, bc, free) {
     e.headT = (e.headT || 0) - dt;
     if (e.headT <= 0 || e.bhx === undefined) {
       e.headT = bc.turn;
@@ -373,11 +434,11 @@ EL.Minions = {
     const x0 = EL.GRID_X + 1, x1 = EL.GRID_X + EL.COLS * EL.TILE - 1;
     const y0 = EL.GRID_Y + 1, y1 = EL.GRID_Y + EL.ROWS * EL.TILE - 1;
     let bad = nx < x0 || nx > x1 || ny < y0 || ny > y1;
-    if (!bad) {
+    if (!bad && !free) {
       const cur = EL.Structures.tileAt(e.x, e.y), tl = EL.Structures.tileAt(nx, ny);
       if (tl && (!cur || tl.c !== cur.c || tl.r !== cur.r)) {
         const b = EL.Structures.at(scene, tl.c, tl.r);
-        if (this.up(b)) {
+        if (this.up(b) && !this.ignores(scene, e, b)) {
           const bd = b.kind === 'block' ? this.tileDef(b) : null;
           const passes = !!(bd && Array.isArray(bd.passBy) && bd.passBy.includes(e.element));
           if (b.kind === 'core' || (!e.flying && !passes)) bad = true;
@@ -485,9 +546,9 @@ EL.Minions = {
   },
 
   // v43: true when a poisoned attacker's swing misses (small throttled "miss" text).
-  // v49: vs the player's structures at home (structure = true) Confusing Architecture ('structureMiss') adds a miss chance: 1-(1-a)(1-b).
+  // v49: vs the player's structures at home (structure = true) 'structureMiss' (v68 Haze) adds a miss chance: 1-(1-a)(1-b).
   attackMissed(scene, e, structure) {
-    const a = (structure && !scene.isRaid && EL.Research) ? EL.Research.value(scene, 'structureMiss', 0) : 0;
+    const a = (structure && !scene.isRaid) ? (EL.Crafter ? EL.Crafter.value(scene, 'structureMiss', 0) : 0) : 0;
     const b = e.poisonT > 0 ? (e.poisonMiss || 0) : 0;
     const p = 1 - (1 - a) * (1 - b);
     if (!(p > 0) || Math.random() >= p) return false;
@@ -495,12 +556,12 @@ EL.Minions = {
     return true;
   },
 
-  // v49: dodge chance of minion m: own def.dodge, plus Illusionism ('allyDodge') for the player's minions (home allies, raid minions); cap 0.9.
+  // v49: dodge chance of minion m: own def.dodge, plus 'allyDodge' (v68 Phantom Plasma) for the player's minions (home allies, raid minions); cap 0.9.
   dodgeChance(scene, m) {
     let d = (m && m.def && m.def.dodge) || 0;
-    if (m && EL.Research && (m.ally || scene.isRaid)) {
+    if (m && (m.ally || scene.isRaid)) {
       const hs = scene.isRaid && scene.home && scene.home.state ? { state: scene.home.state } : scene;
-      d += EL.Research.value(hs, 'allyDodge', 0);
+      d += (EL.Crafter ? EL.Crafter.value(hs, 'allyDodge', 0) : 0);
     }
     return Math.min(0.9, d);
   },
@@ -578,7 +639,7 @@ EL.Minions = {
     if (d.trailDps > 0) {
       const tl = EL.Structures.tileAt(e.x, e.y);
       const b = tl && EL.Structures.at(scene, tl.c, tl.r);
-      if (this.up(b)) EL.Structures.damage(scene, b, d.trailDps * dt / 1000);
+      if (this.up(b) && !this.floatsOver(e, b)) EL.Structures.damage(scene, b, d.trailDps * (e.dmgMul || 1) * dt / 1000);
     }
     e.trailT = (e.trailT || 0) - dt;
     if (e.trailT > 0) return;
@@ -658,6 +719,7 @@ EL.Minions = {
     this._budget = (EL.PATHING && EL.PATHING.maxSearchesPerFrame) || 4;
     for (const e of s.minions) {
       if (e.dead) continue;
+      if (e.safeT > 0) e.safeT -= dt;   // v67: Elixir
 
       // status effects
       if (e.burnT > 0) {
@@ -821,13 +883,13 @@ EL.Minions = {
       if (shoved || blind) { e.path = null; e.brk = null; }
       if (hyp) this.hypnoAct(scene, e, dt, mul);
       if (!shoved && !blind && !confused && !fleeing && !hyp) {
-        if (!e.target || !this.up(e.target)) e.target = this.findTarget(scene, e);
+        if (!e.target || !this.up(e.target) || this.floatsOver(e, e.target)) e.target = this.findTarget(scene, e);
         else if (!e.flying && !(e.carry > 0) && !(this.tileDef(e.target) || {}).lure) {
           e.lureT = (e.lureT || 0) - dt;   // a lure placed later still catches walkers
           if (e.lureT <= 0) { e.lureT = 500; const l = this.findLure(scene, e); if (l) { e.target = l; e.brk = null; e.path = null; } }
         }
       }
-      if (e.brk && !this.up(e.brk)) e.brk = null;
+      if (e.brk && (!this.up(e.brk) || this.floatsOver(e, e.brk))) e.brk = null;
       const t = (shoved || blind || confused || fleeing || hyp) ? null : (e.brk || e.target);
       const al = (!shoved && !blind && !confused && !fleeing && !hyp && !scene.isRaid) ? this.touchingAlly(scene, e) : null;
       if (al) {
@@ -856,7 +918,7 @@ EL.Minions = {
           e.cd -= dt;
           if (e.cd <= 0) {
             e.cd = e.def.rate;
-            let dmg = e.def.damage;
+            let dmg = e.def.damage * (e.dmgMul || 1);   // v64: Malt (raid minions)
             if (t.kind === 'block') {
               const bt = this.tileDef(t);
               dmg *= this.mult(bt && bt.resist, e.element);
@@ -875,7 +937,7 @@ EL.Minions = {
               if (take > 0) { t.stock -= take; e.carry = take; e.target = null; }
             }
             const missed = this.attackMissed(scene, e, true);   // v44: a miss only skips the hit
-            if (!missed) EL.Structures.damage(scene, t, dmg);
+            if (!missed) { EL.Structures.damage(scene, t, dmg); this.scald(scene, e, t); this.glare(scene, e, t); }
             if (!missed && t.kind === 'block') {
               const bt = this.tileDef(t);
               if (bt && bt.thorns > 0) {
@@ -905,7 +967,7 @@ EL.Minions = {
             const bd = b && b.kind === 'block' ? this.tileDef(b) : null;
             const passes = !!(bd && Array.isArray(bd.passBy) && bd.passBy.includes(e.element));   // walks through
             // smash through whatever is in the way; flyers only stop for blocks that block flyers (Tree)
-            if (this.up(b) && b !== t && !passes && !this.floatsOver(e, b) && (!e.flying || (bd && bd.blocksFlyers))) { e.brk = b; blocked = true; }
+            if (this.up(b) && b !== t && !passes && !this.ignores(scene, e, b) && (!e.flying || (bd && bd.blocksFlyers))) { e.brk = b; blocked = true; }
             if (blocked && bd) {
               this.damage(scene, e, this.blockDps(bd, e) * dt / 1000, true); if (e.dead) continue;
               this.tilePush(scene, e, bd, b.x, b.y, dt);
@@ -926,11 +988,13 @@ EL.Minions = {
       e.sprite.setPosition(e.x, e.y - lift).setDepth(e.y + (e.flying ? 2000 : 0));
       e.shadow.setPosition(e.x, e.y + e.size * 0.6).setDepth(e.y - 1);
       if (e.blindFx) e.blindFx.setPosition(e.x, e.y - lift - e.size - 10).setDepth(e.y + 3000);
+      if (e.maltFx) e.maltFx.setPosition(e.x, e.y - lift - e.size - 6).setDepth(e.y + 3200);
       if (e.carry > 0 && !e.carryFx && scene.textures.exists('fx_carry')) e.carryFx = scene.add.image(e.x, e.y, 'fx_carry');
       this.confuseIcon(scene, e, lift);
       this.hypnoIcon(scene, e, lift);
       if (e.carryFx) e.carryFx.setPosition(e.x, e.y - lift - e.size - (e.blindFx ? 24 : 8)).setDepth(e.y + 3000);
       if (e.flashT > 0) { e.flashT -= dt; e.sprite.setTint(0xffffff); }
+      else if (e.safeT > 0) e.sprite.setTint(0xffe04a);   // v67: Elixir
       else if (e.blindGrey) e.sprite.setTint(0x999999);
       else if (e.hypnoT > 0) e.sprite.setTint(0xb070ff);
       else if (e.confuseTint) e.sprite.setTint(0xd9a0ff);
@@ -939,19 +1003,21 @@ EL.Minions = {
       else if (e.burnT > 0 || onFire) e.sprite.setTint(0xffb27a);
       else if (e.filterT > 0) e.sprite.setTint(0xbff4ff);
       else if (e.poisonT > 0) e.sprite.setTint(0x9be86a);
+      else if (e.dmgMul) e.sprite.setTint(0xffd070);   // v64: Malt boost
       else e.sprite.clearTint();
     }
     s.minions = s.minions.filter(e => !e.dead);
   },
 
   damage(scene, e, amount, quiet) {
-    if (e.dead) return;
+    if (e.dead || e.safeT > 0) return;   // safeT: saved by the Elixir a moment ago
     if (e.filterT > 0) amount *= 1 + (e.filterAmt || 0);
     const left = this.guarded(scene, scene.state.minions, e, amount, quiet);
     if (left !== amount && !(left > 0)) return;   // a guard took it all
     e.hp -= left;
     if (!quiet) e.flashT = 70;
-    if (e.hp <= 0) this.kill(scene, e);
+    // in a raid scene.state.minions are the player's own
+    if (e.hp <= 0 && !(scene.isRaid && this.lastStand(scene, e))) this.kill(scene, e);
   },
 
   // v62: the nearest living guard (def.guard) of `list` whose guardRadius reaches the victim takes that share of the damage,
@@ -962,7 +1028,7 @@ EL.Minions = {
     let g = null, best = Infinity;
     for (let i = 0; i < list.length; i++) {
       const m = list[i], d = m.def;
-      if (!d || !(d.guard > 0) || m.dead || m.hypnoT > 0 || m === victim) continue;
+      if (!d || !(d.guard > 0) || m.dead || m.hypnoT > 0 || m.safeT > 0 || m === victim) continue;
       const dx = m.x - victim.x, dy = m.y - victim.y, q = dx * dx + dy * dy, r = d.guardRadius || 0;
       if (r > 0 && q <= r * r && q < best) { best = q; g = m; }
     }
@@ -972,7 +1038,7 @@ EL.Minions = {
     g.hp -= moved;
     if (!quiet) g.flashT = 70;
     this.guardPulse(scene, g);
-    if (g.hp <= 0) {
+    if (g.hp <= 0 && !((g.ally || scene.isRaid) && this.lastStand(scene, g))) {
       if (g.ally) EL.Summoner.killAlly(scene, g); else this.kill(scene, g);
     }
     return amount - moved;
@@ -1004,7 +1070,7 @@ EL.Minions = {
       const cur = EL.Structures.tileAt(e.x, e.y);
       if (!tl || (cur && tl.c === cur.c && tl.r === cur.r)) return false;
       const b = EL.Structures.at(scene, tl.c, tl.r);
-      if (!this.up(b)) return false;
+      if (!this.up(b) || this.ignores(scene, e, b)) return false;
       const bd = b.kind === 'block' ? this.tileDef(b) : null;
       return !(bd && Array.isArray(bd.passBy) && bd.passBy.includes(e.element));
     };
@@ -1045,6 +1111,7 @@ EL.Minions = {
     if (e.confuseFx) { e.confuseFx.destroy(); e.confuseFx = null; }
     if (e.hypnoFx) { e.hypnoFx.destroy(); e.hypnoFx = null; }
     if (e.carryFx) { e.carryFx.destroy(); e.carryFx = null; }
+    if (e.maltFx) { e.maltFx.destroy(); e.maltFx = null; }
   },
 
   kill(scene, e) {

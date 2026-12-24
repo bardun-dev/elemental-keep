@@ -1,6 +1,6 @@
 // PortalScene.js — OWNER: lead (integrator)
 // The secondary base behind the Elemental Portal (docs/DESIGN.md v63). It is a GameScene with its own state, its own
-// Core (the Portal Core), build bar and limits (EL.PORTAL_BASE), and no waves, raids or research for now.
+// Core (the Portal Core), build bar and limits (EL.PORTAL_BASE), and no waves or raids for now.
 // GameScene launches it on the first visit; afterwards the two scenes sleep and wake in turn.
 window.EL = window.EL || {};
 
@@ -11,8 +11,10 @@ EL.PortalScene = class extends EL.GameScene {
 
   coreType() { return EL.PORTAL_BASE.core; }
   structureOrder() { return EL.PORTAL_BASE.structures; }
-  elementOrder() { return EL.PORTAL_BASE.elements; }
-  welcome() { return EL.PORTAL_BASE.name + '\nPress E to return to your main base'; }
+  // v64: the Portal kind of the main Core may add elements (Farm: Wheat).
+  elementOrder() { const k = EL.Crafter.kind(this); return EL.PORTAL_BASE.elements.concat((k && k.elements) || []); }
+  baseName() { const k = EL.Crafter.kind(this); return (k && k.baseName) || EL.PORTAL_BASE.name; }
+  welcome() { return this.baseName() + '\nPress E to return to your main base'; }
 
   create() {
     this.groundTex = 'ground_portal';
@@ -49,6 +51,6 @@ EL.PortalScene = class extends EL.GameScene {
     super.onKey(ev);
   }
 
+  openCrafter() { this.say('Crafting is done in your main base'); }
   openLodge() { this.say(this.livingLodge() ? 'Raids start from your main base' : "Build a Summoner's Lodge first"); }
-  openResearch() { this.say('Research is done in your main base'); }
 };

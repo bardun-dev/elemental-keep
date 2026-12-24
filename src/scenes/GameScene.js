@@ -10,6 +10,13 @@ EL.GameScene = class extends Phaser.Scene {
   // v63: what differs in the secondary base (EL.PortalScene overrides these).
   coreType() { return 'core'; }
   structureOrder() { return EL.STRUCTURE_ORDER; }
+  // What each pick key picks: the first five structures 1-5, the elements 6-0, then further structures and elements,
+  // so the element keys never move.
+  get picks() {
+    const st = this.structureOrder().map(t => ({ cat: 'structure', type: t }));
+    const el = this.elementOrder().map(t => ({ cat: 'element', type: t }));
+    return st.slice(0, 5).concat(el.slice(0, 5), st.slice(5), el.slice(5));   // v64: Wheat in the Farm base comes last
+  }
   elementOrder() { return EL.ELEMENT_ORDER; }
   welcome() { return 'Build Mage Towers, infuse them with elements,\nthen call the wave with Space'; }
 
@@ -32,13 +39,7 @@ EL.GameScene = class extends Phaser.Scene {
     this.events.once('shutdown', () => this.closePortalBase());
     this.best = EL.Save.load().best;
 
-    // Keys (EL.PICK_KEYS): the first five structures 1-5, the elements 6-0, then further structures
-    // (v34: Wizard's Library = K) so the element keys never move.
-    EL.PICK_KEYS = '1234567890kjo';   // v34: K = Wizard's Library; v52: J = Sky Cistern; v56: O = Elemental Portal ('-' and '=' zoom the map)
-    const st = this.structureOrder().map(t => ({ cat: 'structure', type: t }));
-    this.picks = st.slice(0, 5)
-      .concat(this.elementOrder().map(t => ({ cat: 'element', type: t })))
-      .concat(st.slice(5));
+    EL.PICK_KEYS = '1234567890ko';   // of this.picks. K = Crafter; O = Elemental Portal ('-' and '=' zoom the map)
 
     this.cameras.main.setBackgroundColor('#0d1020');
     EL.View.install(this);       // world camera (zoom/pan), HUD camera, ground (v12 big map)
@@ -137,8 +138,23 @@ EL.GameScene = class extends Phaser.Scene {
     else if (k === 'u') this.tryUpgrade();
     else if (k === 'x') this.trySell();
     else if (k === 'v') this.startMove();
-    else if (k === 'r') this.openResearch();
     else if (k === 'e') this.usePortal();
+    else if (k === 'c') this.openCrafter();
+  }
+
+  // v65: the Crafter screen (EL.CrafterScene). Viewing is allowed during a wave; EL.Crafter refuses locking then.
+  openCrafter() {
+    if (this.state.over) return;
+    const b = EL.Crafter.get(this);
+    if (!b) { this.say('Build a Crafter first (level 4 Core)'); return; }
+    if (b.wrecked) { this.say('Your Crafter is wrecked: it repairs between waves'); return; }
+    this.scene.pause();
+    this.scene.launch('Crafter', { home: this });
+  }
+
+  closeCrafter() {
+    this.scene.stop('Crafter');
+    this.scene.resume();
   }
 
   toMenu() { this.scene.start('Title'); }
@@ -175,24 +191,6 @@ EL.GameScene = class extends Phaser.Scene {
   closePortalBase() {
     if (this.portalBase) this.scene.stop('Portal');
     this.portalBase = null;
-  }
-
-  // v36: the Wizard's Library research screen (EL.ResearchScene, docs/DESIGN.md v36). Viewing is allowed during a
-  // wave; EL.Research refuses researching then.
-  openResearch() {
-    const s = this.state;
-    if (s.over) return;
-    const lib = s.structures.find(b => b.kind === 'library' && !b.dead);
-    if (!lib) { this.say("Build a Wizard's Library first (level 4 Core)"); return; }
-    if (lib.wrecked) { this.say('Your Library is wrecked: it repairs between waves'); return; }
-    if (!EL.ResearchScene) { EL.Hud.banner(this, "Wizard's Library\nResearch is coming soon"); return; }
-    this.scene.pause();
-    this.scene.launch('Research', { home: this });
-  }
-
-  closeResearch() {
-    this.scene.stop('Research');
-    this.scene.resume();
   }
 
   // Click / Enter on the cursor tile:
@@ -280,7 +278,7 @@ EL.GameScene = class extends Phaser.Scene {
     const s = this.state;
     if (!this.livingLodge()) {
       const wrecked = s.structures.some(b => b.kind === 'lodge' && !b.dead && b.wrecked);
-      this.say(wrecked ? 'Your ' + (EL.Structures.isHomestead && EL.Structures.isHomestead(this) ? 'Homestead' : 'Lodge') + ' is wrecked: it repairs between waves' : "Build a Summoner's Lodge first");
+      this.say(wrecked ? 'Your Lodge is wrecked: it repairs between waves' : "Build a Summoner's Lodge first");
       return;
     }
     if (this.locked()) return this.refuseLocked();
@@ -561,7 +559,7 @@ EL.GameScene = class extends Phaser.Scene {
         // Infusing an already-infused tower combines the two elements (tech tree).
         const res = under.form && EL.Tech && EL.Tech.combine ? EL.Tech.combine(under.element, pick.type) : pick.type;
         const f = res && EL.MAGE_FORMS[res];
-        if (f && !f.inert) this.rangeRing(g, under.x, under.y, f.range, ecol);   // v23: no ring for an unfinished tower
+        if (f && !f.inert) this.rangeRing(g, under.x, under.y, f.range * EL.Crafter.value(this, 'towerRangeMult', 1), ecol);   // v23: no ring for an unfinished tower
       }
       const emptyCell = !under && !(EL.Elements.terrainAt && EL.Elements.terrainAt(this, c, r));
       if (emptyCell && EL.Elements.def(pick.type).tile) {
