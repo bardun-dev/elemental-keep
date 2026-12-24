@@ -747,6 +747,26 @@ All tile-only (`tower: null`), all unlock 0.
   (balance-designer). Added to the defence energy (home) **and** to the raid attack energy (lead, RaidScene).
 - Lodge screen shows the bonus ("Energy 100 + 6 from Grass/Wheat").
 
+## v57: Research tab in Dev Mode (user's request, 2026-12-24)
+
+Dev Mode gets two tabs in its header: **Elements [1]** (everything as before) and **Research [2]**, a tree of the research each Core can do.
+The tab is **view-only**; research itself stays in `EL.RESEARCH` (config.js). Owner: ui-engineer (`DevScene.js`).
+
+- **Which Cores:** every existing type in `EL.CORE_TYPES_L4`, then `EL.CORE_TYPES_L5`, in list order, read live, so new Cores and research
+  appear by themselves. A Core without research says "No research yet". A level 5 Core also shows the research it keeps from its level 4 type.
+- **Tree (left), one row per Core, readable at 100% zoom, all five visible without scrolling:** columns Level 2 -> Level 3 -> Level 4 ->
+  Research. Lines join each Core to every Core that can become it; the paths come from the game's own rules (`EL.Elements.coreUpgrades`), so
+  alternate recipes are included. Research cards show name and Matter cost.
+- **Details (right), replacing the element form while the tab is open:** for a Core: its colour and name, every way to reach it (which Core +
+  which element), and its research with description and cost. For a research: description, cost, which Core has it, what it needs
+  (level 4 Core + Wizard's Library), the effect in plain words with its number, and what it unlocks, if anything.
+- **Keyboard and click:** 1 / 2 switch tabs; arrows move, Enter or click selects; drag, wheel, +/-, F, W A D, Shift+arrows, P and B work in both tabs.
+  Editing keys and buttons (N, S, Delete, G, E, I, R) belong to Elements only: hidden and inert in Research.
+- Switching tabs keeps the element being edited, unsaved typing included, and each tab's own zoom and position.
+
+**Lead's tests (2026-12-24, browser):** all 5 Cores, 7 ways to reach them and 15 research cards fit at 100%; clicks, arrows + Enter and both tab keys work; editing keys do
+nothing in Research; unsaved typing and the zoom survive a tab switch; a temporary level 5 type gets its own column and the kept research; no errors.
+
 ## v56: Level 5 Core template, Elemental Portal (user's request, 2026-12-21)
 
 The rules for level 5 Cores exist, but **no level 5 Core can be reached**: `EL.CORE_TYPES_L5 = []`. While it is empty the game plays exactly as

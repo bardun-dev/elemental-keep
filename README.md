@@ -246,6 +246,9 @@ Aether Shades head for the Core, and Cinder Imps attack whatever is closest.
 
 ## Dev Mode: create new elements without agents
 
+Dev Mode has two tabs: **Elements [1]**, described below, and **Research [2]**, a view-only tree of the research
+each Core offers and how to reach that Core. Click a Core or a research for its details.
+
 Main menu → **Dev Mode**. The left side shows the tech tree (base elements, then compounds by tier,
 with lines from each ingredient). The tree opens fitted to its panel; **drag** it (or W / A / D, Shift+arrows) to move
 around, zoom with the **mouse wheel**, two-finger pinch, **+ / −** keys or buttons, and **F** / **Fit** to see it all again.

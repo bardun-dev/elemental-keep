@@ -1,6 +1,7 @@
 // DevScene.js — OWNER: ui-engineer
 // Dev Mode: tech tree view + compound element editor. See docs/DESIGN.md "v4".
 // Left: the tree drawn in Phaser. Right: a plain-DOM form overlay (removed on shutdown).
+// Tabs (v57): Elements (editor) and Research (view-only tree of each Core's research).
 window.EL = window.EL || {};
 
 (function () {
@@ -19,7 +20,72 @@ window.EL = window.EL || {};
     poison: [0, 20, 0.5, 0], poisonTime: [0, 10000, 250, 0], poisonMiss: [0, 0.9, 0.05, 0],
     minRange: [0, 300, 5, 0], hp: [10, 2000, 5, 100], hypno: [0, 8000, 250, 0]
   };
-  const toHex = n => '#' + ('000000' + (n >>> 0).toString(16)).slice(-6);
+  // v57 Research tab
+  const RES_W = 554, RES_HEAD = 22, RES_ROW = 106, NODE_GAP = 56, CARD_H = 30, CARD_GAP = 4;
+  const HELP = {
+    elements: 'Click a node or arrows + Enter. Drag / W A D / Shift+arrows pan, wheel or +/- zoom, F fit. N new, B back',
+    research: 'View only. Click a node or arrows + Enter. Drag / W A D / Shift+arrows pan, wheel or +/- zoom, F fit. B back'
+  };
+  const nameOf = id => {
+    const d = EL.Tech && EL.Tech.get ? EL.Tech.get(id) : null;
+    return (d && d.name) || (EL.ELEMENT_NAMES && EL.ELEMENT_NAMES[id]) || id;
+  };
+  const colorOf = id => colorNum((EL.Tech && EL.Tech.get && EL.Tech.get(id)) || { id });
+  const researchOf = id => {
+    const all = EL.RESEARCH || {};
+    return Object.prototype.hasOwnProperty.call(all, id) && Array.isArray(all[id]) ? all[id].filter(o => o && o.id) : [];
+  };
+  const structName = id => { const s = EL.STRUCTURES && EL.STRUCTURES[id]; return (s && s.name) || id; };
+  const pct = v => Math.round(v * 100) + '%';
+  const change = v => (v >= 1 ? '+' : '-') + pct(Math.abs(v - 1)) + ' (x' + v + ')';
+  const EFFECTS = {
+    summonEnergyMult: v => 'Summoner energy ' + change(v),
+    allyRegen: v => 'Your minions regenerate ' + pct(v) + ' of their health per second',
+    structureRegen: v => 'Your structures and barriers regenerate ' + pct(v) + ' of their health per second',
+    structureHpMult: v => 'Structure and barrier health ' + change(v),
+    shieldDamageMult: v => 'Damage taken by shields ' + change(v),
+    allyHpMult: v => 'Minion health ' + change(v),
+    allySpeedMult: v => 'Minion speed ' + change(v),
+    allyDodge: v => 'Minion dodge chance +' + pct(v),
+    structureMiss: v => 'Enemy attacks on your buildings miss ' + pct(v) + ' of the time',
+    conduitPowerMult: v => 'Power from Conduits ' + change(v),
+    cisternStoreMult: v => 'Cistern storage ' + change(v),
+    unlockStructure: v => 'Unlocks the ' + structName(v),
+    deathPush: v => 'Destroyed buildings blast enemy minions back' + (EL.VOLATILE
+      ? ': radius ' + EL.VOLATILE.radius + ' px, push ' + EL.VOLATILE.push + ' px (bosses half)' : ' (' + v + ')')
+  };
+  const effectText = (k, v) => Object.prototype.hasOwnProperty.call(EFFECTS, k) ? EFFECTS[k](v) : k + ': ' + v;
+
+  // Core paths and rows, asked from the game's own rules on plain fake Cores.
+  function researchData() {
+    const E = EL.Elements || {};
+    const list = fn => { try { return (E[fn] && E[fn]()) || []; } catch (e) { return []; } };
+    const l2 = (EL.ELEMENTS || []).slice(), l3 = list('coreTypesL3'), l4 = list('coreTypesL4'), l5 = list('coreTypesL5');
+    const levels = { 2: l2, 3: l3, 4: l4, 5: l5 }, edges = [];
+    [2, 3, 4].forEach(lv => levels[lv].forEach(id => {
+      let ups = [];
+      const line = []; for (let i = 0; i < lv - 1; i++) line.push(id);
+      try { ups = E.coreUpgrades({ kind: 'core', level: lv, element: id, line }) || []; } catch (e) { ups = []; }
+      ups.forEach(u => {
+        if (levels[lv + 1].indexOf(u.result) >= 0) edges.push({ from: 'c:' + lv + ':' + id, to: 'c:' + (lv + 1) + ':' + u.result, parent: id, via: u.el });
+      });
+    }));
+    const rows = l4.map(id => ({ id, level: 4, items: researchOf(id).map(o => ({ o, owner: id })) }));
+    l5.forEach(id => {
+      let kept = edges.filter(e => e.to === 'c:5:' + id).map(e => e.parent);
+      if (!kept.length) {
+        try { const p = E.coreLine({ kind: 'core', level: 5, element: id })[2]; if (p) kept = [p]; } catch (e) { kept = []; }
+      }
+      const items = [], seen = {};
+      kept.concat(id).forEach(owner => researchOf(owner).forEach(o => {
+        if (!seen[o.id]) { seen[o.id] = true; items.push({ o, owner }); }
+      }));
+      rows.push({ id, level: 5, items });
+    });
+    return { levels, edges, rows };
+  }
+
+  const toHex = n =>'#' + ('000000' + (n >>> 0).toString(16)).slice(-6);
   const isInput = () => {
     const a = document.activeElement;
     return !!a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName);
@@ -58,6 +124,8 @@ window.EL = window.EL || {};
       this.treeObjs = []; this.nodePos = {}; this.order = [];
       this.held = {}; this.shift = false; this.drag = null; this.dragMoved = false; this.pinch = null;
       this.bounds = { x0: 0, x1: 400, y0: -200, y1: 200 };
+      this.tab = 'elements'; this.saved = {}; this.rsel = null; this.rdata = null;
+      this.rpreview = null; this.rlabel = null; this.cleaned = false; this.gameBtn = null; this.canSaveGame = false; this.saving = false;
 
       // Two cameras: main (title, help, buttons, preview) and treeCam (graph, labels, zones only).
       // Each camera ignores the other's objects, so zoom/scroll of the tree never moves the UI.
@@ -68,9 +136,19 @@ window.EL = window.EL || {};
       bg.fillStyle(0x2a3050, 1); bg.fillRect(TREE_W - 2, 0, 2, EL.H);
       bg.fillStyle(0x0d1020, 1); bg.fillRect(0, VY + VH, TREE_W - 2, EL.H - VY - VH);   // preview strip band
       bg.fillStyle(0x2a3050, 1); bg.fillRect(0, VY + VH, TREE_W - 2, 2);
-      M(this.add.text(16, 12, 'DEV MODE - Tech tree', { fontFamily: EL.FONT, fontSize: '22px', color: '#ffd34d', fontStyle: 'bold' }));
-      M(this.add.text(16, 42, 'Click a node or arrows + Enter. Drag / W A D / Shift+arrows pan, wheel or +/- zoom, F fit. N new, B back', {
+      const title = M(this.add.text(14, 9, 'DEV MODE', { fontFamily: EL.FONT, fontSize: '22px', color: '#ffd34d', fontStyle: 'bold' }));
+      let tx = title.x + title.width + 12;
+      this.tabBtns = {};
+      [['elements', 'Elements [1]'], ['research', 'Research [2]']].forEach(b => {
+        const t = M(this.add.text(tx, 10, b[1], { fontFamily: EL.FONT, fontSize: '14px', color: '#ffffff', backgroundColor: '#2b3354',
+          padding: { x: 7, y: 4 } }).setInteractive({ useHandCursor: true }));
+        t.on('pointerdown', (p, lx, ly, ev) => { if (ev && ev.stopPropagation) ev.stopPropagation(); this.setTab(b[0]); });
+        this.tabBtns[b[0]] = t;
+        tx += t.width + 6;
+      });
+      this.helpText = M(this.add.text(14, 40, HELP.elements, {
         fontFamily: EL.FONT, fontSize: '12px', color: '#9aa3c7', wordWrap: { width: TREE_W - 30 } }));
+      this.paintTabs();
       this.graph = this.add.graphics();
       this.cameras.main.ignore(this.graph);
       this.previewLabel = M(this.add.text(16, 712, '', { fontFamily: EL.FONT, fontSize: '13px', color: '#c9d0ee' }));
@@ -141,7 +219,7 @@ window.EL = window.EL || {};
       const id = this.order[this.cursor], p = id && this.nodePos[id];
       if (!p) return;
       const c = this.treeCam, z = c.zoom, hw = VW / (2 * z), hh = VH / (2 * z);
-      const mx = 70, my = 60;                      // margin in world px (node + label)
+      const mx = p.mx || 70, my = p.my || 60;      // margin in world px (node + label)
       let cx = c.scrollX + VW / 2, cy = c.scrollY + VH / 2;
       if (p.x - mx < cx - hw) cx = p.x - mx + hw; else if (p.x + mx > cx + hw) cx = p.x + mx - hw;
       if (p.y - my < cy - hh) cy = p.y - my + hh; else if (p.y + my > cy + hh) cy = p.y + my - hh;
@@ -212,6 +290,7 @@ window.EL = window.EL || {};
     // ---------------------------------------------------------------- tree
     redraw() {
       this.treeObjs.forEach(o => o.destroy()); this.treeObjs = [];
+      if (this.tab === 'research') return this.redrawResearch();
       const defs = allDefs(), tier = id => (EL.Tech.tier ? EL.Tech.tier(id) - 1 : isBase(id) ? 0 : 1);
       const cols = [];
       defs.forEach(d => { const t = tier(d.id); (cols[t] = cols[t] || []).push(d); });
@@ -263,10 +342,13 @@ window.EL = window.EL || {};
       this.shift = !!ev.shiftKey; this.held[k] = true;
       if (k === '+' || k === '=') return this.zoomBy(1.25);
       if (k === '-' || k === '_') return this.zoomBy(0.8);
+      if ((k === '1' || k === '2') && !ev.ctrlKey && !ev.metaKey && !ev.altKey) return this.setTab(k === '1' ? 'elements' : 'research');
       if (k === 'f') return this.fitView();
       if (k === 'w' || k === 'a' || k === 'd') return;           // held: panned in update()
       if (ev.shiftKey && k.indexOf('arrow') === 0) return;       // Shift+arrows pan the view
       if (k === 'b') return this.back();
+      if (k === 'p') return this.playTest();
+      if (this.tab === 'research') return this.onResearchKey(k);
       if (k === 'n') return this.newDef();
       if (k === 's') return this.doSave();
       if (k === 'delete') return this.doDelete();
@@ -274,7 +356,6 @@ window.EL = window.EL || {};
       if (k === 'e') return this.toggleBox('export');
       if (k === 'i') return this.toggleBox('import');
       if (k === 'r') return this.doReset();
-      if (k === 'p') return this.playTest();
       if (!n) return;
       const col = id => (EL.Tech.tier ? EL.Tech.tier(id) - 1 : 0);
       const cur = this.order[this.cursor];
@@ -295,6 +376,284 @@ window.EL = window.EL || {};
         return this.select(cur);
       }
       if (moved) { this.ensureVisible(); this.redraw(); }
+    }
+
+    // ---------------------------------------------------------------- tabs
+    paintTabs() {
+      Object.keys(this.tabBtns).forEach(k => {
+        const on = k === this.tab;
+        this.tabBtns[k].setBackgroundColor(on ? '#ffd34d' : '#2b3354').setColor(on ? '#12152a' : '#ffffff');
+      });
+      this.helpText.setText(HELP[this.tab]);
+    }
+
+    setTab(tab) {
+      if (tab === this.tab) return;
+      const c = this.treeCam;
+      this.saved[this.tab] = { cursor: this.cursor, order: this.order, nodePos: this.nodePos, bounds: this.bounds,
+        zoom: c.zoom, sx: c.scrollX, sy: c.scrollY, panel: this.root.scrollTop };
+      const a = document.activeElement;
+      if (a && this.root.contains(a) && a.blur) a.blur();
+      if (this.resetArmed) this.disarmReset();
+      this.drag = null; this.pinch = null;
+      this.tab = tab;
+      this.rshown = null;          // rebuild the details: elements may have been edited meanwhile
+      const v = this.saved[tab];
+      if (v) { this.cursor = v.cursor; this.order = v.order; this.nodePos = v.nodePos; this.bounds = v.bounds; }
+      else { this.cursor = 0; this.order = []; this.nodePos = {}; }
+      this.paintTabs();
+      this.applyTabDom();
+      this.redraw();
+      if (v) { c.setZoom(v.zoom); c.setScroll(v.sx, v.sy); this.clampView(); }
+      else this.homeResearchView();
+      this.root.scrollTop = v ? v.panel : 0;
+      this.showPreviewTab();
+    }
+
+    // Show only the active tab's panel parts. Nothing is rebuilt, so unsaved typing survives.
+    applyTabDom() {
+      const el = this.tab === 'elements';
+      this.editOnly.concat(this.gameBtn || []).forEach(e => { e.style.display = el ? '' : 'none'; });
+      this.rdetail.style.display = el ? 'none' : '';
+    }
+
+    showPreviewTab() {
+      const el = this.tab === 'elements';
+      [this.previewLabel, this.preview, this.preview2, this.preview3].forEach(o => { if (o) o.setVisible(el); });
+      [this.rpreview, this.rlabel].forEach(o => { if (o) o.setVisible(!el); });
+    }
+
+    // ---------------------------------------------------------------- research tree
+    // First view: natural size; content too tall or wide starts at its top left.
+    homeResearchView() {
+      const c = this.treeCam, b = this.bounds, w = b.x1 - b.x0, h = b.y1 - b.y0;
+      c.setZoom(1);
+      c.setScroll(w <= VW ? b.x0 + (w - VW) / 2 : b.x0, h <= VH ? b.y0 + (h - VH) / 2 : b.y0);
+    }
+
+    redrawResearch() {
+      const data = this.rdata = researchData();
+      const g = this.graph; g.clear();
+      const keep = o => { this.cameras.main.ignore(o); this.treeObjs.push(o); return o; };
+      const text = (x, y, str, style) => keep(this.add.text(x, y, str, Object.assign({ fontFamily: EL.FONT, fontSize: '11px', color: '#c9d0ee' }, style)));
+      const hasL5 = data.levels[5].length > 0;
+      const lvs = hasL5 ? [2, 3, 4, 5] : [2, 3, 4];
+      const step = hasL5 ? 74 : 88, x0 = hasL5 ? 36 : 38;
+      const colX = {}; lvs.forEach((lv, i) => { colX[lv] = x0 + i * step; });
+      const cardX = colX[lvs[lvs.length - 1]] + (hasL5 ? 42 : 48), cardW = RES_W - 4 - cardX;
+
+      // cards first (their height can grow with a long name), then the rows around them
+      const rows = data.rows.map(row => {
+        const cards = row.items.map(it => {
+          const cost = text(0, 0, it.o.matter + ' Matter', { color: '#ffd34d' }).setOrigin(1, 0.5);
+          const kept = it.owner !== row.id ? ' (' + nameOf(it.owner) + ')' : '';
+          const name = text(0, 0, (it.o.name || it.o.id) + kept, { fontSize: '12px', color: '#e8ecff',
+            wordWrap: { width: cardW - cost.width - 26, useAdvancedWrap: true } }).setOrigin(0, 0.5);
+          return { it, cost, name, h: Math.max(CARD_H, Math.ceil(name.height) + 8) };
+        });
+        const stack = cards.reduce((s, c) => s + c.h + CARD_GAP, -CARD_GAP);
+        return { row, cards, stack, h: Math.max(RES_ROW, stack + 8) };
+      });
+      // rows stretch when a node column needs more height than they give
+      let total = rows.reduce((s, r) => s + r.h, 0);
+      const need = Math.max(data.levels[2].length, data.levels[3].length, 1) * NODE_GAP;
+      if (need > total) { const extra = (need - total) / Math.max(1, rows.length); rows.forEach(r => { r.h += extra; }); total = need; }
+      let y = RES_HEAD;
+      rows.forEach(r => { r.cy = y + r.h / 2; y += r.h; });
+
+      const pos = {};
+      rows.forEach(r => { pos['c:' + r.row.level + ':' + r.row.id] = { x: colX[r.row.level], y: r.cy, lv: r.row.level, id: r.row.id, col: r.row.level - 2 }; });
+      [3, 2].forEach(lv => {          // ordered by where their children sit, to keep lines short
+        const mean = id => {
+          const ys = data.edges.filter(e => e.from === 'c:' + lv + ':' + id && pos[e.to]).map(e => pos[e.to].y);
+          return ys.length ? ys.reduce((a, b) => a + b, 0) / ys.length : 1e9;
+        };
+        const ids = data.levels[lv].map((id, i) => ({ id, i, m: mean(id) })).sort((a, b) => a.m - b.m || a.i - b.i);
+        ids.forEach((n, i) => {
+          pos['c:' + lv + ':' + n.id] = { x: colX[lv], y: RES_HEAD + (i + 0.5) * total / ids.length, lv, id: n.id, col: lv - 2 };
+        });
+      });
+      rows.forEach(r => {
+        let cy = r.cy - r.stack / 2;
+        r.cards.forEach(c => {
+          const key = 'r:' + r.row.id + ':' + c.it.o.id;
+          pos[key] = { x: cardX + cardW / 2, y: cy + c.h / 2, col: lvs.length, card: c, row: r.row, o: c.it.o, owner: c.it.owner,
+            mx: cardW / 2 + 8, my: c.h / 2 + 12 };
+          cy += c.h + CARD_GAP;
+        });
+      });
+
+      // order: column by column, top to bottom
+      this.nodePos = pos;
+      this.order = Object.keys(pos).sort((a, b) => pos[a].col - pos[b].col || pos[a].y - pos[b].y);
+      this.bounds = { x0: 0, x1: RES_W, y0: 0, y1: RES_HEAD + total };
+      if (!pos[this.rsel]) {
+        this.rsel = rows.length ? 'c:' + rows[0].row.level + ':' + rows[0].row.id : this.order[0] || null;
+        this.cursor = Math.max(0, this.order.indexOf(this.rsel));
+      }
+      this.cursor = Math.min(this.cursor, Math.max(0, this.order.length - 1));
+
+      lvs.forEach(lv => text(colX[lv], 4, 'Level ' + lv, { color: '#9aa3c7' }).setOrigin(0.5, 0));
+      text(cardX + cardW / 2, 4, 'Research', { color: '#9aa3c7' }).setOrigin(0.5, 0);
+
+      // row tints and lines
+      rows.forEach(r => {
+        const col = colorOf(r.row.id), p = pos['c:' + r.row.level + ':' + r.row.id];
+        g.fillStyle(col, 0.08); g.fillRoundedRect(cardX - 4, r.cy - r.h / 2 + 2, cardW + 8, r.h - 4, 8);
+        if (!r.cards.length) text(cardX + 8, r.cy, 'No research yet', { color: '#9aa3c7' }).setOrigin(0, 0.5);
+        r.row.items.forEach(it => {
+          const key = 'r:' + r.row.id + ':' + it.o.id, c = pos[key];
+          const on = key === this.rsel || this.rsel === 'c:' + r.row.level + ':' + r.row.id;
+          g.lineStyle(2, col, on ? 1 : 0.5); g.lineBetween(p.x, p.y, cardX, c.y);
+        });
+      });
+      data.edges.forEach(e => {
+        const a = pos[e.from], b = pos[e.to];
+        if (!a || !b) return;
+        const on = e.from === this.rsel || e.to === this.rsel;
+        g.lineStyle(on ? 3 : 2, colorOf(b.id), on ? 1 : 0.5); g.lineBetween(a.x, a.y, b.x, b.y);
+      });
+
+      this.order.forEach((key, idx) => {
+        const p = pos[key], selected = key === this.rsel, cur = idx === this.cursor && !isInput();
+        let zone;
+        if (p.card) {
+          const c = p.card, l = cardX, t = p.y - c.h / 2;
+          g.fillStyle(0x1a1e36, 1); g.fillRoundedRect(l, t, cardW, c.h, 7);
+          g.lineStyle(selected ? 3 : 1, selected ? 0xffffff : colorOf(p.row.id), 1); g.strokeRoundedRect(l, t, cardW, c.h, 7);
+          if (cur) { g.lineStyle(2, 0xffd34d, 1); g.strokeRoundedRect(l - 3, t - 2, cardW + 6, c.h + 4, 9); }
+          c.name.setPosition(l + 9, p.y); c.cost.setPosition(l + cardW - 9, p.y);
+          zone = keep(this.add.zone(p.x, p.y, cardW, c.h));
+        } else {
+          if (selected) { g.lineStyle(3, 0xffffff, 1); g.strokeCircle(p.x, p.y, 15); }
+          if (cur) { g.lineStyle(2, 0xffd34d, 1); g.strokeCircle(p.x, p.y, 18); }
+          g.fillStyle(colorOf(p.id), 1); g.fillCircle(p.x, p.y, 11);
+          g.lineStyle(2, 0x0b0d16, 1); g.strokeCircle(p.x, p.y, 11);
+          const t = text(p.x, p.y + 13, nameOf(p.id), { color: selected ? '#ffffff' : '#c9d0ee', align: 'center',
+            fontStyle: selected ? 'bold' : 'normal', stroke: '#0b0d16', strokeThickness: 3,
+            wordWrap: { width: step, useAdvancedWrap: true } }).setOrigin(0.5, 0);
+          const zb = Math.min(p.y + 42, p.y + 13 + t.height);
+          zone = keep(this.add.zone(p.x, (p.y - 13 + zb) / 2, step - 8, zb - p.y + 13));
+        }
+        zone.setInteractive({ useHandCursor: true });
+        zone.on('pointerup', () => { if (!this.dragMoved) this.selectResearch(key); });
+      });
+      // texts and cards are re-made each time: the panel and preview only change on selection
+      if (this.rshown !== this.rsel) this.showResearch();
+    }
+
+    selectResearch(key, reveal) {
+      if (!this.nodePos[key]) return;
+      this.rsel = key; this.cursor = Math.max(0, this.order.indexOf(key));
+      if (reveal) this.ensureVisible();
+      this.redraw();
+    }
+
+    onResearchKey(k) {
+      const cur = this.order[this.cursor], p = this.nodePos[cur];
+      if (!p) return;
+      if (k === 'enter' || k === ' ') return this.selectResearch(cur);
+      let next = null;
+      if (k === 'arrowdown' || k === 'arrowup') {
+        const same = this.order.filter(id => this.nodePos[id].col === p.col);
+        next = same[(same.indexOf(cur) + (k === 'arrowdown' ? 1 : -1) + same.length) % same.length];
+      } else if (k === 'arrowleft' || k === 'arrowright') {
+        const dir = k === 'arrowright' ? 1 : -1;
+        const cols = this.order.map(id => this.nodePos[id].col).filter(c => (c - p.col) * dir > 0);
+        if (!cols.length) return;
+        const nc = dir > 0 ? Math.min.apply(null, cols) : Math.max.apply(null, cols);
+        const dy = id => Math.abs(this.nodePos[id].y - p.y);
+        next = this.order.filter(id => this.nodePos[id].col === nc).sort((a, b) => dy(a) - dy(b))[0];
+      }
+      if (!next) return;
+      this.cursor = this.order.indexOf(next);
+      this.ensureVisible(); this.redraw();
+    }
+
+    // ---------------------------------------------------------------- research details
+    showResearch() {
+      this.rshown = this.rsel;
+      const mk = this.mk, box = this.rdetail, p = this.nodePos[this.rsel], data = this.rdata;
+      box.innerHTML = '';
+      this.showResearchPreview(p);
+      if (!p || !data) return;
+      const note = t => box.appendChild(mk('div', { className: 'note', text: t }));
+      const line = t => box.appendChild(mk('div', { text: t, className: 'line' }));
+      const head = t => box.appendChild(mk('label', { text: t }));
+      const link = (t, key) => {
+        const b = this.mkBtn(t, () => this.selectResearch(key, true));
+        b.className = 'lnk'; box.appendChild(b);
+      };
+      const title = (t, color) => {
+        const h = mk('h3'), dot = mk('span', { className: 'dot' });
+        dot.style.background = toHex(color);
+        h.appendChild(dot); h.appendChild(document.createTextNode(t)); box.appendChild(h);
+      };
+
+      if (!p.card) {
+        title(nameOf(p.id) + ' Core (level ' + p.lv + ')', colorOf(p.id));
+        head('How to get it');
+        if (p.lv === 2) line('Infuse ' + nameOf(p.id) + ' into a level 1 Core');
+        else {
+          const ways = data.edges.filter(e => e.to === this.rsel);
+          ways.forEach(e => line(nameOf(e.parent) + ' Core (level ' + (p.lv - 1) + ') + ' + nameOf(e.via)));
+          if (!ways.length) note('No way to reach it yet');
+        }
+        head('Research');
+        if (p.lv < 4) { note('Research starts at level 4'); return; }
+        const row = data.rows.find(r => r.level === p.lv && r.id === p.id);
+        if (!row || !row.items.length) { note('No research yet'); return; }
+        row.items.forEach(it => {
+          link((it.o.name || it.o.id) + ' - ' + it.o.matter + ' Matter', 'r:' + p.id + ':' + it.o.id);
+          note((it.o.desc || '') + (it.owner !== p.id ? ' (kept from the ' + nameOf(it.owner) + ' Core)' : ''));
+        });
+        return;
+      }
+
+      const o = p.o, owner = p.owner;
+      const ownerLv = data.levels[4].indexOf(owner) >= 0 ? 4 : 5;
+      title(o.name || o.id, colorOf(owner));
+      line(o.desc || '');
+      head('Cost'); line(o.matter + ' Matter');
+      head('Core that has it');
+      link(nameOf(owner) + ' Core (level ' + ownerLv + ')', 'c:' + ownerLv + ':' + owner);
+      const keepers = data.rows.filter(r => r.id !== owner && r.items.some(it => it.o.id === o.id));
+      if (keepers.length) {
+        note('Kept at level 5 by');
+        keepers.forEach(r => link(nameOf(r.id) + ' Core (level ' + r.level + ')', 'c:' + r.level + ':' + r.id));
+      }
+      head('Needs');
+      line('A level ' + ownerLv + ' ' + nameOf(owner) + ' Core' + (keepers.length ? ' (or a level 5 Core grown from it)' : '') +
+        " and a Wizard's Library");
+      head('Effect');
+      const fx = o.effect || {};
+      Object.keys(fx).filter(k => k !== 'unlockStructure').forEach(k => line(effectText(k, fx[k])));
+      head('Unlocks');
+      const S = EL.STRUCTURES || {};
+      const unlocks = Object.keys(S).filter(k => S[k] && (S[k].research === o.id || fx.unlockStructure === k)).map(structName);
+      if (fx.unlockStructure && !S[fx.unlockStructure]) unlocks.push(fx.unlockStructure);
+      line(unlocks.length ? unlocks.join(', ') : 'Nothing');
+    }
+
+    showResearchPreview(p) {
+      if (this.rpreview) { this.rpreview.destroy(); this.rpreview = null; }
+      if (!this.rlabel) {
+        this.rlabel = this.add.text(150, 694, '', { fontFamily: EL.FONT, fontSize: '13px', color: '#c9d0ee' });
+        this.treeCam.ignore(this.rlabel);
+      }
+      this.rlabel.setText('');
+      if (p) {
+        const id = p.card ? p.row.id : p.id, lv = p.card ? p.row.level : p.lv;
+        let key = null;
+        try { key = EL.makeCoreTexture ? EL.makeCoreTexture(this, id, lv) : null; } catch (e) { key = null; }
+        if (key && this.textures.exists(key)) {
+          this.rpreview = this.add.image(76, (VY + VH + EL.H) / 2, key);
+          this.rpreview.setScale((EL.H - VY - VH - 10) / Math.max(this.rpreview.width, this.rpreview.height, 1));
+          this.treeCam.ignore(this.rpreview);
+        }
+        this.rlabel.setText('Preview: ' + nameOf(id) + ' Core, level ' + lv);
+      }
+      this.showPreviewTab();
     }
 
     // ---------------------------------------------------------------- DOM
@@ -318,7 +677,10 @@ window.EL = window.EL || {};
         '.ekd .stats{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}' +
         '.ekd .msg{min-height:18px;margin:6px 0;font-weight:600}' +
         '.ekd .note{color:#9aa3c7;font-size:12px;margin:4px 0}' +
-        '.ekd textarea{height:110px;font:12px monospace}';
+        '.ekd textarea{height:110px;font:12px monospace}' +
+        '.ekd .line{margin:2px 0;font-size:13px}' +
+        '.ekd button.lnk{display:block;width:100%;text-align:left;margin:3px 0}' +
+        '.ekd .dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:7px}';
       const root = document.createElement('div');
       root.className = 'ekd';
       root.appendChild(css);
@@ -337,14 +699,16 @@ window.EL = window.EL || {};
         return b;
       };
       const bar = mk('div');
-      bar.appendChild(btn('New [N]', () => this.newDef()));
-      bar.appendChild(btn('Save [S]', () => this.doSave()));
+      const newBtn = btn('New [N]', () => this.newDef()), saveBtn = btn('Save [S]', () => this.doSave());
+      bar.appendChild(newBtn);
+      bar.appendChild(saveBtn);
       this.delBtn = btn('Delete [Del]', () => this.doDelete());
       bar.appendChild(this.delBtn);
       this.mkBtn = btn;
       this.exportBtn = btn('Export [E]', () => this.toggleBox('export'));
       bar.appendChild(this.exportBtn);
-      bar.appendChild(btn('Import [I]', () => this.toggleBox('import')));
+      const importBtn = btn('Import [I]', () => this.toggleBox('import'));
+      bar.appendChild(importBtn);
       this.resetBtn = btn('Reset to built-in [R]', () => this.doReset());
       bar.appendChild(this.resetBtn);
       bar.appendChild(btn('Play test [P]', () => this.playTest()));
@@ -374,8 +738,17 @@ window.EL = window.EL || {};
       this.importBox.appendChild(mk('h3', { text: 'Import' }));
       this.importBox.appendChild(this.importArea);
       this.importBox.appendChild(btn('Apply', () => this.doImport()));
-      root.appendChild(this.exportBox);
-      root.appendChild(this.importBox);
+      const boxes = mk('div');
+      boxes.appendChild(this.exportBox);
+      boxes.appendChild(this.importBox);
+      root.appendChild(boxes);
+
+      // research details (v57); the editor parts are only hidden while it shows
+      this.rdetail = mk('div'); this.rdetail.style.display = 'none';
+      this.rshown = null;
+      root.appendChild(this.rdetail);
+      this.editOnly = [newBtn, saveBtn, this.delBtn, this.exportBtn, importBtn, this.resetBtn,
+        this.changedLine, this.msg, this.editor, boxes];
 
       // keep keystrokes in the form away from the game
       root.addEventListener('keydown', e => e.stopPropagation());
@@ -423,6 +796,7 @@ window.EL = window.EL || {};
           this.gameBtn = this.mkBtn('Save to game [G]', () => this.saveToGame());
           const after = this.exportBtn && this.exportBtn.nextSibling;
           bar.insertBefore(this.gameBtn, after || null);
+          this.applyTabDom();
         })
         .catch(() => { clearTimeout(to); });
     }
@@ -475,7 +849,9 @@ window.EL = window.EL || {};
       const d = EL.Tech.get(id);
       if (!d) return;
       this.sel = id; this.isNew = false;
-      this.cursor = Math.max(0, this.order.indexOf(id));
+      // a late reply (Save to game) may select while Research is open: leave that tab's cursor alone
+      const view = this.tab === 'elements' ? this : this.saved.elements;
+      if (view) view.cursor = Math.max(0, view.order.indexOf(id));
       this.say('');
       if (isBase(id)) {
         if (EL.Tech.saveBase) this.renderEditor(d, false, true); else this.renderBase(d);
@@ -1268,13 +1644,14 @@ window.EL = window.EL || {};
           if (!this.textures.exists(mkey)) mkey = null;
         }
       }
-      if (!hasT && !hasTile && !mkey) { this.previewLabel.setText(''); return; }
+      if (!hasT && !hasTile && !mkey) { this.previewLabel.setText(''); this.showPreviewTab(); return; }
       const keep = o => this.treeCam.ignore(o);
       let x = 60; const names = [];
       if (hasT) { this.preview = this.add.image(x, 680, 'tower_' + id).setScale(2); keep(this.preview); x += 70; names.push('tower_' + id); }
       if (hasTile) { this.preview2 = this.add.image(x, 680, 'tile_' + id).setScale(1.5); keep(this.preview2); x += 50; names.push('tile_' + id); }
       if (mkey) { this.preview3 = this.add.image(x, 680, mkey).setScale(1.5); keep(this.preview3); x += 50; names.push(mkey); }
       this.previewLabel.setPosition(x, 672).setText('Preview: ' + names.join(' + '));
+      this.showPreviewTab();
     }
   };
 })();
