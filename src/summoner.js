@@ -13,17 +13,47 @@ EL.Summoner = {
     return s;
   },
 
-  // Summoner energy from the player's living element tiles (terrain tiles and blocks), capped.
-  tileEnergy(state) {
-    let sum = 0;
+  // Living element tiles of a state (terrain tiles and blocks) with their defs' tile numbers.
+  _livingTiles(state) {
+    const out = [];
     const add = o => {
       if (!EL.Minions.up(o)) return;
       const d = EL.ELEMENT_DEFS && EL.ELEMENT_DEFS[o.type];
-      if (d && d.tile && d.tile.energy > 0) sum += d.tile.energy;
+      if (d && d.tile) out.push({ o, td: d.tile });
     };
     for (const t of (state && state.tiles) || []) add(t);
     for (const b of (state && state.structures) || []) if (b.kind === 'block') add(b);
-    return Math.min(sum, (EL.SUMMON && EL.SUMMON.tileEnergyCap) || 30);
+    return out;
+  },
+
+  // v70 Latifund: strongest energyBoost of another living tile within its energyBoostRadius (Chebyshev cells) of o.
+  _boost(list, o) {
+    let best = 0;
+    for (const { o: l, td } of list) {
+      if (l === o || !(td.energyBoost > best)) continue;
+      if (Math.max(Math.abs(l.c - o.c), Math.abs(l.r - o.r)) <= (td.energyBoostRadius || 0)) best = td.energyBoost;
+    }
+    return best;
+  },
+
+  // Energy one tile (or block) really gives, Latifund boost included, before the base-wide caps. 0 if wrecked.
+  tileEnergyOf(state, tile) {
+    if (!EL.Minions.up(tile)) return 0;
+    const d = EL.ELEMENT_DEFS && EL.ELEMENT_DEFS[tile.type], e = (d && d.tile && d.tile.energy) || 0;
+    return e > 0 ? e * (1 + this._boost(this._livingTiles(state), tile)) : 0;
+  },
+
+  // Summoner energy from the player's tiles: their own energy capped by tileEnergyCap, plus the Latifunds'
+  // extra, capped by energyBoostCap.
+  tileEnergy(state) {
+    const list = this._livingTiles(state), sm = EL.SUMMON || {};
+    let sum = 0, extra = 0;
+    for (const { o, td } of list) {
+      if (!(td.energy > 0)) continue;
+      sum += td.energy;
+      extra += td.energy * this._boost(list, o);
+    }
+    return Math.min(sum, sm.tileEnergyCap || 30) + Math.min(extra, sm.energyBoostCap || 0);
   },
 
   // '' when the raid base is unlocked, else the reason. Ids not in EL.RAID_BASES (imported bases) are never locked.
@@ -163,7 +193,10 @@ EL.Summoner = {
   lodgeEnergy(state, lodge, kind) {
     if (!lodge) return 0;
     const c = this.cfg(), def = kind === 'defence';
-    return this.lvl(def ? c.defenceEnergy : c.attackEnergy, lodge);
+    // v70 Homestead. Not rounded here (only float noise is trimmed): callers round the total once.
+    const h = EL.Crafter ? EL.Crafter.value({ state }, 'homestead', null) : null;
+    const e = this.lvl(def ? c.defenceEnergy : c.attackEnergy, lodge);
+    return h && h.energy > 0 ? Math.round(e * h.energy * 1000) / 1000 : e;
   },
 
   // Energy for a raid: best Lodge + secondLodgeRaidShare (1 = full) of every further Lodge at its own level + tile energy.
@@ -524,7 +557,7 @@ EL.Summoner = {
       if (s.raid && s.raid.deployCd > 0) s.raid.deployCd -= dt;
       this.maltTick(scene, s.minions || [], dt);
       const rg = scene.home && scene.home.state ? this.allyRegen({ state: scene.home.state }) : 0;
-      if (rg > 0) for (const m of s.minions || []) if (!m.dead && m.hp < m.maxHp) m.hp = Math.min(m.maxHp, m.hp + rg * m.maxHp * dt / 1000);
+      if (rg > 0) for (const m of s.minions || []) if (!m.dead && !m.grabbedBy && m.hp < m.maxHp) m.hp = Math.min(m.maxHp, m.hp + rg * m.maxHp * dt / 1000);
       return;
     }
     const rg = this.allyRegen(scene);

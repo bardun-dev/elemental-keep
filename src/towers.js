@@ -14,7 +14,7 @@ EL.Towers = {
       return {
         inert: false, damage: (a.damage || 0) * dm, range: (a.range || 0) * rm, rate: Math.max(50, a.rate || 1000),
         burn: 0, bleed: 0, filter: 0, filterTime: 0, poison: 0, poisonTime: 0, poisonMiss: 0,
-        hypno: 0, confuse: 0, confuseTime: 0, beam: 0, aura: 0, auraBlind: 0, cloud: false
+        hypno: 0, confuse: 0, confuseTime: 0, beam: 0, aura: 0, auraBlind: 0, cloud: false, devour: 0
       };
     }
     return {
@@ -36,7 +36,8 @@ EL.Towers = {
       beam: d.inert ? 0 : (d.beam || 0) * dm,
       aura: d.inert ? 0 : (d.aura || 0) * dm,
       auraBlind: d.inert ? 0 : (d.auraBlind || 0),
-      cloud: !d.inert && !!d.cloud
+      cloud: !d.inert && !!d.cloud,
+      devour: d.inert ? 0 : (d.devour || 0) * dm
     };
   },
 
@@ -147,6 +148,101 @@ EL.Towers = {
     if (b.beamFx) b.beamFx.setVisible(false);
   },
 
+  // v71 devour: grab one minion and eat it until it dies, however far it is; then pause `rate` ms.
+  devourTick(scene, b, st, dt) {
+    let t = b.devourTarget;
+    if (t) {
+      // Re-infused or moved since the grab: let go.
+      if (b.devourForm !== b.form || b.devourX !== b.x || b.devourY !== b.y) { this.devourStop(b); t = null; }
+      else if (t.dead) { this.devourStop(b); b.devourCd = st.rate; return; }
+      else if (t.grabbedBy !== b || scene.state.minions.indexOf(t) < 0) { this.devourStop(b); t = null; }
+    }
+    if (!t) {
+      if (b.devourCd > 0) { b.devourCd -= dt; if (b.devourCd > 0) return; }
+      t = this.findTarget(scene, b, st.range, e => !!e.grabbedBy || e.safeT > 0);
+      if (!t || !EL.Minions.grab(scene, t, b)) return;
+      b.devourTarget = t; b.devourForm = b.form; b.devourX = b.x; b.devourY = b.y;
+      b.devourAnim = 0; b.devourBite = 0;
+      const list = this._devours || (this._devours = []);
+      if (!list.some(d => d.b === b)) list.push({ scene, b });
+    }
+    EL.Minions.devour(scene, t, st.devour * dt / 1000);
+    if (t.dead) { this.devourStop(b); b.devourCd = st.rate; return; }
+    b.devourAnim += dt;
+    b.devourBite -= dt;
+    if (b.devourBite <= 0) { b.devourBite = 400; this.devourPulse(scene, b); }
+    this.devourVines(scene, b, t);
+  },
+
+  // Squash and back. Only scaleY moves, measured from scaleX, so repeats can't drift.
+  devourPulse(scene, b) {
+    const sp = b.sprite;
+    if (!sp || b.biteTween) return;
+    const base = sp.scaleX;
+    b.biteTween = scene.tweens.add({
+      targets: sp, scaleY: base * 0.86, duration: 90, yoyo: true,
+      onComplete: () => { sp.scaleY = base; b.biteTween = null; }
+    });
+  },
+
+  // Three wavy thorny vines from the tower to the prey.
+  devourVines(scene, b, t) {
+    const base = (b.sprite && b.sprite.depth != null) ? b.sprite.depth : 5;
+    let g = b.devourFx;
+    if (!g || !g.active) g = b.devourFx = scene.add.graphics();
+    g.setDepth(Math.max(base, (t.sprite && t.sprite.depth) || 0) + 3);
+    g.setVisible(true).clear();
+    const x1 = b.x, y1 = b.y - 22, x2 = t.x, y2 = t.y - (t.flying ? 18 : 8);
+    const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy) || 1;
+    const nx = -dy / len, ny = dx / len, time = b.devourAnim * 0.006, N = 10;
+    const amp = Math.min(10, 3 + len * 0.08);
+    for (let v = 0; v < 3; v++) {
+      const pts = [];
+      for (let i = 0; i <= N; i++) {
+        const k = i / N;
+        const off = Math.sin(k * Math.PI) * (Math.sin(k * 7 - time + v * 2.1) * amp + (v - 1) * 4);
+        pts.push({ x: x1 + dx * k + nx * off, y: y1 + dy * k + ny * off });
+      }
+      g.lineStyle(v === 1 ? 4 : 3, v === 1 ? 0x2f7a24 : 0x4fa833, 1);
+      g.beginPath(); g.moveTo(pts[0].x, pts[0].y);
+      for (let i = 1; i <= N; i++) g.lineTo(pts[i].x, pts[i].y);
+      g.strokePath();
+      g.fillStyle(0xcfe58a, 1);
+      for (let i = 2 + v % 2; i < N; i += 3) {
+        const p = pts[i], side = (i + v) % 2 ? 5 : -5;
+        g.fillTriangle(p.x - dx / len * 2, p.y - dy / len * 2, p.x + dx / len * 2, p.y + dy / len * 2,
+          p.x + nx * side, p.y + ny * side);
+      }
+    }
+    g.lineStyle(3, 0x2f7a24, 1); g.strokeCircle(x2, y2, 6 + Math.sin(time * 2) * 1.5);
+  },
+
+  // Let go of the prey (if still held) and remove the vines and the bite tween.
+  devourStop(b) {
+    const t = b.devourTarget;
+    b.devourTarget = null;
+    if (t && !t.dead && t.grabbedBy === b) EL.Minions.release(t);
+    if (b.devourFx) { if (b.devourFx.active) b.devourFx.destroy(); b.devourFx = null; }
+    if (b.biteTween) {
+      b.biteTween.stop(); b.biteTween = null;
+      if (b.sprite) b.sprite.scaleY = b.sprite.scaleX;
+    }
+  },
+
+  // Towers that were sold, destroyed or wrecked (or left with an old run). Only this scene's:
+  // a sleeping base keeps its grabs.
+  devourCleanup(scene) {
+    if (!this._devours || !this._devours.length) return;
+    const alive = new Set(scene.state.structures);
+    this._devours = this._devours.filter(d => {
+      if (d.scene !== scene) return true;
+      if (alive.has(d.b) && this.isUp(d.b)) return true;
+      this.devourStop(d.b);
+      d.b.devourCd = 0;
+      return false;
+    });
+  },
+
   // Remove aura rings and beam lines whose tower is gone.
   auraCleanup(scene) {
     const alive = new Set(scene.state.structures);
@@ -239,6 +335,7 @@ EL.Towers = {
   update(scene, dt) {
     this.coreFire(scene, dt);
     this.auraCleanup(scene);
+    this.devourCleanup(scene);
     const tl = scene.state.tiles;
     if (tl) for (let i = 0; i < tl.length; i++) this.tileShot(scene, tl[i], dt);
     for (const b of scene.state.structures) {
@@ -246,15 +343,24 @@ EL.Towers = {
       if (b.kind === 'tower' && !b.form && this.isUp(b)) {
         if (b.auraFx) b.auraFx.setVisible(false);
         if (b.beamFx || b.beamTarget) this.beamHide(b);
+        if (b.devourTarget) this.devourStop(b);
         this.plainFire(scene, b, dt);
         continue;
       }
       if (b.kind !== 'tower' || !b.form || b.form.inert || !this.isUp(b)) {
         if (b.auraFx) b.auraFx.setVisible(false);
         if (b.beamFx || b.beamTarget) this.beamHide(b);
+        if (b.devourTarget) this.devourStop(b);
         continue;
       }
       const st0 = this.stats(b);
+      if (st0 && st0.devour > 0) {
+        if (b.auraFx) b.auraFx.setVisible(false);
+        if (b.beamFx || b.beamTarget) this.beamHide(b);
+        this.devourTick(scene, b, st0, dt);
+        continue;
+      }
+      if (b.devourTarget) this.devourStop(b);
       if (st0 && st0.beam > 0) {
         if (b.auraFx) b.auraFx.setVisible(false);
         this.beamTick(scene, b, st0, dt);
@@ -275,13 +381,14 @@ EL.Towers = {
   },
 
   // The foe in range that is closest to the Core: it is the most dangerous one.
-  findTarget(scene, b, range) {
+  // `skip(e)` (optional) leaves out further minions.
+  findTarget(scene, b, range, skip) {
     const f = b.form || {};
     if (f.inert || !(range > 0)) return null;
     const s = scene.state, hall = s.core;
     let best = null, bestD = Infinity;
     for (const e of s.minions) {
-      if (e.dead || (e.flying && !f.hitsAir && b.form)) continue;
+      if (e.dead || (e.flying && !f.hitsAir && b.form) || (skip && skip(e))) continue;
       const d = Phaser.Math.Distance.Between(b.x, b.y, e.x, e.y);
       if (d > range || d < (f.minRange || 0)) continue;
       const dh = hall ? Phaser.Math.Distance.Between(hall.x, hall.y, e.x, e.y) : d;

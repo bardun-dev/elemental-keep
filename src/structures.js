@@ -201,14 +201,31 @@ EL.Structures = {
     const st = (d && d.store) || 0;
     return this.isSky(scene, b) ? st * (this.skyShare(scene) || 1) : st;
   },
+  // v70 Homestead: the Crafter's { energy, hp } while it turns the player's Lodges into Homesteads, else null. Never in a raid.
+  homestead(scene) {
+    if (!scene || scene.isRaid || !EL.Crafter) return null;
+    const h = EL.Crafter.value(scene, 'homestead', null);
+    return h && typeof h === 'object' ? h : null;
+  },
+  // Is this Lodge (a placed one, or a type id for a new one) a Homestead?
+  isHomesteadLodge(scene, typeOrStructure) {
+    const one = typeof typeOrStructure === 'string', d = one ? this.def(typeOrStructure) : typeOrStructure && typeOrStructure.def;
+    if (!d || d.kind !== 'lodge') return false;
+    if (!one && typeof typeOrStructure.homestead === 'boolean') return typeOrStructure.homestead;
+    return !!this.homestead(scene);
+  },
   // v69: the flags the Crafter's result puts on the player's structures (everybody else only reads them): `floating` on
-  // Cisterns (Aerosol), `dmgMult` and `rangeMult` on Mage Towers (Blowtorch, Nebula). A raid base never gets a result.
+  // Cisterns (Aerosol), `homestead` on Lodges (v70), `dmgMult` and `rangeMult` on Mage Towers (Blowtorch, Nebula). A raid base never gets a result.
   applyCraftFlags(scene, b) {
     if (b.kind === 'cistern') {
       const was = b.floating;
       b.floating = this.skyShare(scene) > 0;
       // the same building in its other look: level, HP, wreck tint and position stay
       if (b.sprite && b.floating !== was) b.sprite.setTexture(this.textureFor(scene, b.type));
+    } else if (b.kind === 'lodge') {
+      const was = b.homestead;
+      b.homestead = !!this.homestead(scene);
+      if (b.sprite && b.homestead !== was) b.sprite.setTexture(this.textureFor(scene, b.type));
     } else if (b.kind === 'tower') {
       const mult = (key) => {
         const m = !scene.isRaid && EL.Crafter ? EL.Crafter.value(scene, key, 1) : 1;
@@ -313,6 +330,7 @@ EL.Structures = {
     const d = typeof typeOrStructure === 'string' ? this.def(typeOrStructure) : typeOrStructure && typeOrStructure.def;
     if (!d) return '';
     if (this.isSky(scene, typeOrStructure)) return 'Sky Cistern';
+    if (this.isHomesteadLodge(scene, typeOrStructure)) return 'Homestead';
     const look = this.portalLook(scene, d);
     return (look && look.name) || d.name;
   },
@@ -321,6 +339,7 @@ EL.Structures = {
     if (!d) return undefined;
     const has = (k) => !!k && !!scene && !!scene.textures && scene.textures.exists(k);
     if (this.isSky(scene, type) && has('skycistern')) return 'skycistern';
+    if (this.isHomesteadLodge(scene, type) && has('homestead')) return 'homestead';
     const look = this.portalLook(scene, d);
     return look && has(look.texture) ? look.texture : d.texture;
   },
@@ -362,13 +381,15 @@ EL.Structures = {
     }
   },
   // v64: the Crafter's "blockHpMult" (element blocks) or "buildingHpMult" (everything
-  // else), and v66: "coreHpMult" (the Core and the Portal Core only). The player's bases only, never an enemy base in a raid.
-  hpMult(scene, block, core) {
+  // else), v66: "coreHpMult" (the Core and the Portal Core only) and v70: "homestead".hp (Lodges only). The player's bases
+  // only, never an enemy base in a raid.
+  hpMult(scene, block, core, lodge) {
     if (!scene || scene.isRaid) return 1;
     const ok = (m) => typeof m === 'number' && isFinite(m) && m > 0 ? m : 1;
     const craft = EL.Crafter ? ok(EL.Crafter.value(scene, block ? 'blockHpMult' : 'buildingHpMult', 1)) : 1;
     const craftCore = core && EL.Crafter ? ok(EL.Crafter.value(scene, 'coreHpMult', 1)) : 1;
-    return craft * craftCore;
+    const hs = lodge ? this.homestead(scene) : null;
+    return craft * craftCore * (hs ? ok(hs.hp) : 1);
   },
   // Max HP before the Crafter.
   baseMaxHp(b) {
@@ -381,7 +402,7 @@ EL.Structures = {
   hpFor(b, scene) {
     const bm = this.baseMaxHp(b);
     if (b.kind === 'block' && bm <= 1) return 1;   // v49: Mirror stays at 1 HP
-    return Math.round(bm * this.hpMult(scene || b.scene, b.kind === 'block', b.kind === 'core'));
+    return Math.round(bm * this.hpMult(scene || b.scene, b.kind === 'block', b.kind === 'core', b.kind === 'lodge'));
   },
   // v40: when the HP multiplier changes (v64: the Crafter's result starts or stops), standing structures and
   // blocks gain or lose the difference in max HP and HP. A loss never takes the last HP; a wreck keeps its repair share.
@@ -471,7 +492,7 @@ EL.Structures = {
 
     const n = d.size || 1, T = EL.TILE;
     const x = EL.GRID_X + (c + n / 2) * T, y = EL.GRID_Y + (r + n / 2) * T;
-    const hp = Math.round((d.kind === 'core' ? d.levels[0].hp : d.hp) * this.hpMult(scene, false, d.kind === 'core'));
+    const hp = Math.round((d.kind === 'core' ? d.levels[0].hp : d.hp) * this.hpMult(scene, false, d.kind === 'core', d.kind === 'lodge'));
     const b = {
       type, def: d, category: 'structure', kind: d.kind,
       c, r, size: n, x, y, hp, maxHp: hp, level: 1, cd: 0,

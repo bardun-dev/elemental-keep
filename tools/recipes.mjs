@@ -19,6 +19,7 @@ const REJECTED = [
   { for: 'mirror', pair: ['moss', 'air'], why: 'user, 2026-12-21' },
   { for: 'electricity', pair: ['splash', 'sand'], why: 'user, 2026-12-21' },
   { for: 'electricity', pair: ['mud', 'flame'], why: 'user, 2026-12-21' },
+  { for: 'kelpfarm', pair: ['earth', 'overgrowth'], why: 'user, 2026-12-25' },
 ];
 
 // ---- load the game headless -------------------------------------------------

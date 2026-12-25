@@ -13,7 +13,7 @@ window.EL = window.EL || {};
     damage: [1, 999, 1, 10], range: [30, 600, 5, 160], rate: [0.1, 10, 0.05, 1], projSpeed: [100, 1200, 10, 400],
     airBonus: [0, 5, 0.1, 0], splash: [0, 200, 1, 0], slow: [0, 0.9, 0.05, 0], slowTime: [0, 10, 0.1, 0],
     burn: [0, 100, 1, 0], burnTime: [0, 10, 0.1, 0], chain: [0, 10, 1, 0], chainRange: [0, 300, 5, 0],
-    aura: [0, 20, 1, 0], auraBlind: [0, 6000, 250, 0], beam: [0, 200, 1, 0],
+    aura: [0, 20, 1, 0], auraBlind: [0, 6000, 250, 0], beam: [0, 200, 1, 0], devour: [0, 200, 5, 0],
     bleed: [0, 20, 1, 0], bleedTime: [0, 8000, 250, 0], bleedStacks: [1, 10, 1, 1],
     confuse: [0, 1, 0.05, 0], confuseTime: [0, 4000, 250, 0],
     filter: [0, 1, 0.05, 0], filterTime: [0, 8000, 250, 0],
@@ -39,6 +39,8 @@ window.EL = window.EL || {};
   const pct = v => Math.round(v * 100) + '%';
   const change = v => (v >= 1 ? '+' : '-') + pct(Math.abs(v - 1)) + ' (x' + v + ')';
   const EFFECTS = {
+    homestead: v => 'Your Lodges become Homesteads: energy ' + change(v.energy) + ' (waves and raids, before tiles) and health ' + change(v.hp) +
+      '. Walkers cannot cross them',
     energyMult: v => 'Summoner energy in waves and raids ' + change(v),
     buildingHpMult: v => 'Building health (not barrier blocks) ' + change(v),
     blockHpMult: v => 'Barrier block health ' + change(v),
@@ -99,9 +101,11 @@ window.EL = window.EL || {};
         try { const p = E.coreLine({ kind: 'core', level: 5, element: id })[2]; if (p) kept = [p]; } catch (e) { kept = []; }
       }
       const items = [], seen = {};
-      kept.concat(id).forEach(owner => recipesOf(owner).forEach(it => {
-        if (!seen[it.o.id]) { seen[it.o.id] = true; items.push(it); }
-      }));
+      const add = it => { if (!seen[it.o.id]) { seen[it.o.id] = true; items.push(it); } };
+      kept.concat(id).forEach(owner => recipesOf(owner).forEach(add));
+      // v70: a level 5 Core also has a level 2 Crafter's three-element results
+      items.slice().forEach(it => (it.o.plus || []).forEach(p =>
+        add({ o: p, owner: it.owner, craft: true, third: true, mix: it.mix + ' + ' + nameOf(p.with) })));
       rows.push({ id, level: 5, items });
     });
     return { levels, edges, rows };
@@ -118,7 +122,7 @@ window.EL = window.EL || {};
     const L = EL.TECH_LIMITS;
     if (L) {
       for (const k of Object.keys(L)) out[k] = L[k];
-      ['bleed', 'bleedTime', 'bleedStacks', 'aura', 'auraBlind', 'confuse', 'confuseTime', 'beam', 'filter', 'filterTime', 'poison', 'poisonTime', 'poisonMiss', 'hypno'].forEach(k => {
+      ['bleed', 'bleedTime', 'bleedStacks', 'aura', 'auraBlind', 'confuse', 'confuseTime', 'beam', 'filter', 'filterTime', 'poison', 'poisonTime', 'poisonMiss', 'hypno', 'devour'].forEach(k => {
         if (!out[k]) { const f = FALLBACK_STATS[k]; out[k] = { min: f[0], max: f[1], step: f[2], default: f[3] }; }
       });
     } else for (const k of Object.keys(FALLBACK_STATS)) {
@@ -146,7 +150,7 @@ window.EL = window.EL || {};
       this.treeObjs = []; this.nodePos = {}; this.order = [];
       this.held = {}; this.shift = false; this.drag = null; this.dragMoved = false; this.pinch = null;
       this.bounds = { x0: 0, x1: 400, y0: -200, y1: 200 };
-      this.tab = 'elements'; this.saved = {}; this.rsel = null; this.rdata = null;
+      this.tab = 'elements'; this.saved = {}; this.rsel = null; this.rdata = null; this.ckey = null; this.rtall = false;
       this.rpreview = null; this.rlabel = null; this.cleaned = false; this.gameBtn = null; this.canSaveGame = false; this.saving = false;
 
       // Two cameras: main (title, help, buttons, preview) and treeCam (graph, labels, zones only).
@@ -419,7 +423,7 @@ window.EL = window.EL || {};
       if (this.resetArmed) this.disarmReset();
       this.drag = null; this.pinch = null;
       this.tab = tab;
-      this.rshown = null;          // rebuild the details: elements may have been edited meanwhile
+      this.rshown = undefined;     // rebuild the details: elements may have been edited meanwhile
       const v = this.saved[tab];
       if (v) { this.cursor = v.cursor; this.order = v.order; this.nodePos = v.nodePos; this.bounds = v.bounds; }
       else { this.cursor = 0; this.order = []; this.nodePos = {}; }
@@ -453,6 +457,23 @@ window.EL = window.EL || {};
       c.setScroll(w <= VW ? b.x0 + (w - VW) / 2 : b.x0, h <= VH ? b.y0 + (h - VH) / 2 : b.y0);
     }
 
+    // v70: which level 4/5 row shows its recipe cards: the selected Core's (or selected recipe's), else none
+    shownRow() {
+      const data = this.rdata, p = String(this.rsel || '').split(':');
+      if (!data) return null;
+      if (p[0] === 'c') return data.rows.find(r => r.level === +p[1] && r.id === p[2]) || null;
+      if (p[0] === 'r') return data.rows.find(r => r.id === p[1]) || null;
+      return null;
+    }
+
+    // is `key` a Core node or a recipe, shown right now or not
+    researchKey(key) {
+      const data = this.rdata, p = String(key || '').split(':');
+      if (!data) return false;
+      if (p[0] === 'c') return (data.levels[+p[1]] || []).indexOf(p[2]) >= 0;
+      return p[0] === 'r' && data.rows.some(r => r.id === p[1] && r.items.some(it => it.o.id === p[2]));
+    }
+
     redrawResearch() {
       const data = this.rdata = researchData();
       const g = this.graph; g.clear();
@@ -461,34 +482,42 @@ window.EL = window.EL || {};
       const hasL5 = data.levels[5].length > 0;
       const lvs = hasL5 ? [2, 3, 4, 5] : [2, 3, 4];
       const step = hasL5 ? 74 : 88, x0 = hasL5 ? 36 : 38;
-      // v61: with a level 5 row the cards are packed tighter, so every row still fits without scrolling
-      const cardMin = hasL5 ? 23 : CARD_H, gap = hasL5 ? 2 : CARD_GAP, pad = hasL5 ? 7 : 8, rowMin = hasL5 ? 80 : RES_ROW;
       const colX = {}; lvs.forEach((lv, i) => { colX[lv] = x0 + i * step; });
       const cardX = colX[lvs[lvs.length - 1]] + (hasL5 ? 42 : 48), cardW = RES_W - 4 - cardX;
+      if (this.rsel && !this.researchKey(this.rsel)) this.rsel = null;
+      const shown = this.shownRow();
 
-      // cards first (their height can grow with a long name), then the rows around them
-      const rows = data.rows.map(row => {
-        const cards = row.items.map(it => {
-          const cost = text(0, 0, it.mix, { color: '#ffd34d' }).setOrigin(1, 0.5);
-          const kept = it.owner !== row.id ? ' (' + nameOf(it.owner) + ')' : '';
-          const name = text(0, 0, (it.o.name || it.o.id) + kept, { fontSize: '12px', color: '#e8ecff',
-            wordWrap: { width: cardW - cost.width - 26, useAdvancedWrap: true } }).setOrigin(0, 0.5);
-          const head = Math.max(cardMin, Math.ceil(name.height) + pad);
-          // v65: a recipe card also says what the result does, in words and in numbers
-          const wrap = { width: cardW - 18, useAdvancedWrap: true };
-          const desc = text(0, 0, it.o.desc || '', { wordWrap: wrap });
-          const fx = text(0, 0, effectsOf(it.o).join('\n'), { color: '#7dffb0', wordWrap: wrap });
-          return { it, cost, name, head, desc, fx, h: head + Math.ceil(desc.height + fx.height) + 8 };
-        });
-        const stack = cards.reduce((s, c) => s + c.h + gap, -gap);
-        return { row, cards, stack, h: Math.max(rowMin, stack + pad) };
+      // v70: only Core rows set the height, so every Core fits the view without scrolling
+      const n = Math.max(1, data.rows.length);
+      let total = Math.max(n * Math.min(RES_ROW, Math.floor((VH - RES_HEAD - 4) / n)),
+        Math.max(data.levels[2].length, data.levels[3].length, 1) * NODE_GAP, n * NODE_GAP);
+      const rowH = total / n;
+      const rows = data.rows.map((row, i) => ({ row, cy: RES_HEAD + (i + 0.5) * rowH }));
+
+      // the shown row's cards; long lists (level 5) drop the numbers line so they stay short
+      const items = shown ? shown.items : [];
+      const make = compact => items.map(it => {
+        const cost = text(0, 0, it.mix, { color: '#ffd34d', fontSize: compact ? '10px' : '11px' }).setOrigin(1, 0.5);
+        const kept = it.owner !== shown.id && !it.third ? ' (' + nameOf(it.owner) + ')' : '';
+        const name = text(0, 0, (it.o.name || it.o.id) + (compact ? '' : kept), { fontSize: '12px', color: '#e8ecff',
+          wordWrap: { width: cardW - cost.width - 24, useAdvancedWrap: true } }).setOrigin(0, 0.5);
+        const head = Math.max(compact ? 20 : CARD_H - 6, Math.ceil(name.height) + 6);
+        // v65: a recipe card also says what the result does, in words and in numbers
+        const wrap = { width: cardW - 18, useAdvancedWrap: true };
+        const desc = text(0, 0, it.o.desc || '', { wordWrap: wrap, fontSize: compact ? '10px' : '11px' });
+        const fx = compact ? null : text(0, 0, effectsOf(it.o).join('\n'), { color: '#7dffb0', wordWrap: wrap });
+        return { it, cost, name, head, desc, fx, h: head + Math.ceil(desc.height + (fx ? fx.height : 0)) + 6 };
       });
-      // rows stretch when a node column needs more height than they give
-      let total = rows.reduce((s, r) => s + r.h, 0);
-      const need = Math.max(data.levels[2].length, data.levels[3].length, 1) * NODE_GAP;
-      if (need > total) { const extra = (need - total) / Math.max(1, rows.length); rows.forEach(r => { r.h += extra; }); total = need; }
-      let y = RES_HEAD;
-      rows.forEach(r => { r.cy = y + r.h / 2; y += r.h; });
+      const gap = CARD_GAP, label = items.some(it => it.third) ? 18 : 0;
+      const sum = list => list.reduce((s, c) => s + c.h + gap, -gap) + label;
+      let cards = make(false);
+      if (cards.length && sum(cards) > total) {
+        cards.forEach(c => [c.cost, c.name, c.desc, c.fx].forEach(o => o.destroy()));
+        cards = make(true);
+      }
+      const stack = cards.length ? sum(cards) : 0;
+      const at = shown ? rows.find(r => r.row === shown) : null;
+      const top = !at ? RES_HEAD : Math.max(RES_HEAD, Math.min(at.cy - stack / 2, RES_HEAD + total - stack));
 
       const pos = {};
       rows.forEach(r => { pos['c:' + r.row.level + ':' + r.row.id] = { x: colX[r.row.level], y: r.cy, lv: r.row.level, id: r.row.id, col: r.row.level - 2 }; });
@@ -502,40 +531,40 @@ window.EL = window.EL || {};
           pos['c:' + lv + ':' + n.id] = { x: colX[lv], y: RES_HEAD + (i + 0.5) * total / ids.length, lv, id: n.id, col: lv - 2 };
         });
       });
-      rows.forEach(r => {
-        let cy = r.cy - r.stack / 2;
-        r.cards.forEach(c => {
-          const key = 'r:' + r.row.id + ':' + c.it.o.id;
-          pos[key] = { x: cardX + cardW / 2, y: cy + c.h / 2, col: lvs.length, card: c, row: r.row, o: c.it.o, owner: c.it.owner,
-            mx: cardW / 2 + 8, my: c.h / 2 + 12 };
-          cy += c.h + gap;
-        });
+      let cy = top, labelY = null;
+      cards.forEach(c => {
+        if (c.it.third && labelY === null) { labelY = cy + 7; cy += label; }
+        pos['r:' + shown.id + ':' + c.it.o.id] = { x: cardX + cardW / 2, y: cy + c.h / 2, col: lvs.length, card: c, row: shown,
+          o: c.it.o, owner: c.it.owner, mx: cardW / 2 + 8, my: c.h / 2 + 12 };
+        cy += c.h + gap;
       });
 
       // order: column by column, top to bottom
       this.nodePos = pos;
       this.order = Object.keys(pos).sort((a, b) => pos[a].col - pos[b].col || pos[a].y - pos[b].y);
-      this.bounds = { x0: 0, x1: RES_W, y0: 0, y1: RES_HEAD + total };
-      if (!pos[this.rsel]) {
-        this.rsel = rows.length ? 'c:' + rows[0].row.level + ':' + rows[0].row.id : this.order[0] || null;
-        this.cursor = Math.max(0, this.order.indexOf(this.rsel));
-      }
-      this.cursor = Math.min(this.cursor, Math.max(0, this.order.length - 1));
+      const bottom = Math.max(RES_HEAD + total, cards.length ? top + stack : 0);
+      this.bounds = { x0: 0, x1: RES_W, y0: 0, y1: bottom };
+      this.cursor = Math.max(0, this.order.indexOf(this.ckey));
 
       lvs.forEach(lv => text(colX[lv], 4, 'Level ' + lv, { color: '#9aa3c7' }).setOrigin(0.5, 0));
       text(cardX + cardW / 2, 4, 'Crafter recipes', { color: '#9aa3c7' }).setOrigin(0.5, 0);
 
-      // row tints and lines
-      rows.forEach(r => {
-        const col = colorOf(r.row.id), p = pos['c:' + r.row.level + ':' + r.row.id];
-        g.fillStyle(col, 0.08); g.fillRoundedRect(cardX - 4, r.cy - r.h / 2 + 2, cardW + 8, r.h - 4, 8);
-        if (!r.cards.length) text(cardX + 8, r.cy, 'No recipes yet', { color: '#9aa3c7' }).setOrigin(0, 0.5);
-        r.row.items.forEach(it => {
-          const key = 'r:' + r.row.id + ':' + it.o.id, c = pos[key];
-          const on = key === this.rsel || this.rsel === 'c:' + r.row.level + ':' + r.row.id;
-          g.lineStyle(2, col, on ? 1 : 0.5); g.lineBetween(p.x, p.y, cardX, c.y);
+      // hint, or the tint behind the shown cards and the lines to them
+      if (!cards.length) {
+        const hint = !this.rsel ? 'Click a Core to see its Crafter recipes'
+          : !shown ? 'This Core has no recipes: crafting starts at level 4' : 'No recipes yet';
+        text(cardX + cardW / 2, at ? at.cy : RES_HEAD + total / 2, hint, { color: '#9aa3c7', fontSize: '12px', align: 'center',
+          wordWrap: { width: cardW - 20, useAdvancedWrap: true } }).setOrigin(0.5);
+      } else {
+        const col = colorOf(shown.id), p = pos['c:' + shown.level + ':' + shown.id];
+        g.fillStyle(col, 0.08); g.fillRoundedRect(cardX - 4, top - 3, cardW + 8, stack + 6, 8);
+        cards.forEach(c => {
+          const key = 'r:' + shown.id + ':' + c.it.o.id;
+          const on = key === this.rsel || this.rsel === 'c:' + shown.level + ':' + shown.id;
+          g.lineStyle(2, col, on ? 1 : 0.4); g.lineBetween(p.x, p.y, cardX, pos[key].y);
         });
-      });
+        if (labelY !== null) text(cardX + cardW / 2, labelY, 'With a level 2 Crafter:', { color: '#9aa3c7' }).setOrigin(0.5);
+      }
       data.edges.forEach(e => {
         const a = pos[e.from], b = pos[e.to];
         if (!a || !b) return;
@@ -552,7 +581,8 @@ window.EL = window.EL || {};
           g.lineStyle(selected ? 3 : 1, selected ? 0xffffff : colorOf(p.row.id), 1); g.strokeRoundedRect(l, t, cardW, c.h, 7);
           if (cur) { g.lineStyle(2, 0xffd34d, 1); g.strokeRoundedRect(l - 3, t - 2, cardW + 6, c.h + 4, 9); }
           c.name.setPosition(l + 9, t + c.head / 2); c.cost.setPosition(l + cardW - 9, t + c.head / 2);
-          { c.desc.setPosition(l + 9, t + c.head); c.fx.setPosition(l + 9, t + c.head + c.desc.height + 2); }
+          c.desc.setPosition(l + 9, t + c.head);
+          if (c.fx) c.fx.setPosition(l + 9, t + c.head + c.desc.height + 2);
           zone = keep(this.add.zone(p.x, p.y, cardW, c.h));
         } else {
           if (selected) { g.lineStyle(3, 0xffffff, 1); g.strokeCircle(p.x, p.y, 15); }
@@ -568,15 +598,19 @@ window.EL = window.EL || {};
         zone.setInteractive({ useHandCursor: true });
         zone.on('pointerup', () => { if (!this.dragMoved) this.selectResearch(key); });
       });
+      // a tall card list may have left the view scrolled: go back once it fits again
+      const tall = bottom > VH;
+      if (this.rtall && !tall) this.homeResearchView();
+      this.rtall = tall;
       // texts and cards are re-made each time: the panel and preview only change on selection
       if (this.rshown !== this.rsel) this.showResearch();
     }
 
     selectResearch(key, reveal) {
-      if (!this.nodePos[key]) return;
-      this.rsel = key; this.cursor = Math.max(0, this.order.indexOf(key));
-      if (reveal) this.ensureVisible();
-      this.redraw();
+      if (!this.researchKey(key)) return;
+      this.rsel = this.ckey = key;
+      this.redraw();                 // builds the cards of the selected Core
+      if (reveal) { this.ensureVisible(); }
     }
 
     onResearchKey(k) {
@@ -596,7 +630,7 @@ window.EL = window.EL || {};
         next = this.order.filter(id => this.nodePos[id].col === nc).sort((a, b) => dy(a) - dy(b))[0];
       }
       if (!next) return;
-      this.cursor = this.order.indexOf(next);
+      this.cursor = this.order.indexOf(next); this.ckey = next;
       this.ensureVisible(); this.redraw();
     }
 
@@ -606,7 +640,11 @@ window.EL = window.EL || {};
       const mk = this.mk, box = this.rdetail, p = this.nodePos[this.rsel], data = this.rdata;
       box.innerHTML = '';
       this.showResearchPreview(p);
-      if (!p || !data) return;
+      if (!data) return;
+      if (!p) {
+        box.appendChild(mk('div', { className: 'note', text: 'Click a Core to see its Crafter recipes' }));
+        return;
+      }
       const note = t => box.appendChild(mk('div', { className: 'note', text: t }));
       const line = t => box.appendChild(mk('div', { text: t, className: 'line' }));
       const head = t => box.appendChild(mk('label', { text: t }));
@@ -635,9 +673,11 @@ window.EL = window.EL || {};
         if (!items.length) { head('Crafting'); note('No recipes yet'); return; }
         head('Crafter recipes');
         note('Needs a Crafter. One result can be active at a time');
+        let told = false;
         items.forEach(it => {
+          if (it.third && !told) { told = true; head('With a level 2 Crafter (third element)'); }
           link(it.o.name + ' - ' + it.mix, 'r:' + p.id + ':' + it.o.id);
-          note((it.o.desc || '') + (it.owner !== p.id ? ' (kept from the ' + nameOf(it.owner) + ' Core)' : ''));
+          note((it.o.desc || '') + (it.owner !== p.id && !it.third ? ' (kept from the ' + nameOf(it.owner) + ' Core)' : ''));
         });
         return;
       }
@@ -647,16 +687,17 @@ window.EL = window.EL || {};
       title(o.name || o.id, colorOf(owner));
       line(o.desc || '');
       head('Recipe'); line(p.card.it.mix);
-      head('Core that has it');
+      head(p.card.it.third ? 'Its first two elements come from' : 'Core that has it');
       link(nameOf(owner) + ' Core (level ' + ownerLv + ')', 'c:' + ownerLv + ':' + owner);
+      const third = p.card.it.third;
       const keepers = data.rows.filter(r => r.id !== owner && r.items.some(it => it.o.id === o.id));
       if (keepers.length) {
-        note('Kept at level 5 by');
+        note(third ? 'Made with a level 2 Crafter at level 5 by' : 'Kept at level 5 by');
         keepers.forEach(r => link(nameOf(r.id) + ' Core (level ' + r.level + ')', 'c:' + r.level + ':' + r.id));
       }
       head('Needs');
       const needCore = 'A level ' + ownerLv + ' ' + nameOf(owner) + ' Core' + (keepers.length ? ' (or a level 5 Core grown from it)' : '');
-      line(needCore + ' and a Crafter');
+      line(third ? 'A level 5 Core grown from the ' + nameOf(owner) + ' Core and a level 2 Crafter' : needCore + ' and a Crafter');
       note('One result can be active at a time. Pick it in the Crafter [C] and lock it between waves; selling the Crafter removes it');
       head('Effect');
       effectsOf(o).forEach(line);
@@ -772,7 +813,7 @@ window.EL = window.EL || {};
 
       // crafting details (v57); the editor parts are only hidden while it shows
       this.rdetail = mk('div'); this.rdetail.style.display = 'none';
-      this.rshown = null;
+      this.rshown = undefined;
       root.appendChild(this.rdetail);
       this.editOnly = [newBtn, saveBtn, this.delBtn, this.exportBtn, importBtn, this.resetBtn,
         this.changedLine, this.msg, this.editor, boxes];
@@ -1011,7 +1052,9 @@ window.EL = window.EL || {};
         const L = lim[k];
         const inp = num(t[k] != null ? t[k] : L.default, L.min, L.max, L.step);
         f.stats[k] = inp;
-        grid.appendChild(field((k === 'beam' ? 'Beam damage per second (0 = shoots)' : k) + ' (' + L.min + '..' + L.max + ')', inp));
+        if (k === 'devour') inp._absent = t[k] == null;
+        const text = k === 'beam' ? 'Beam damage per second (0 = shoots)' : k === 'devour' ? 'Devour HP per second (0 = shoots)' : k;
+        grid.appendChild(field(text + ' (' + L.min + '..' + L.max + ')', inp));
       });
       towerBox.appendChild(grid);
       f.tpush = this.pushControls(towerBox, t, 'tower', EL.TECH_LIMITS && EL.TECH_LIMITS.push, field, num, false);
@@ -1295,14 +1338,31 @@ window.EL = window.EL || {};
       const LSR = lm('shotRate', { min: 200, max: 4000, step: 50, default: 0 });
       const LSG = lm('shotRange', { min: 0, max: 300, step: 5, default: 0 });
       const LHY = lm('hypno', { min: 0, max: 8000, step: 250, default: 0 });
+      const LHP = lm('hypnoPause', { min: 0, max: 20000, step: 500, default: 0 });
       tf.shotDamage = num(nv(t.shotDamage, LSD.default), LSD.min, LSD.max, LSD.step);
       tf.shotRate = num(nv(t.shotRate, LSR.default), 0, LSR.max, LSR.step);
       tf.shotRange = num(nv(t.shotRange, LSG.default), LSG.min, LSG.max, LSG.step);
       tf.hypno = num(nv(t.hypno, LHY.default), LHY.min, LHY.max, LHY.step);
-      tf.v49 = { shotDamage: t.shotDamage, shotRate: t.shotRate, shotRange: t.shotRange, hypno: t.hypno };
-      tf.v49lim = { shotDamage: LSD, shotRate: Object.assign({}, LSR, { min: 0 }), shotRange: LSG, hypno: LHY };
+      tf.hypnoPause = num(nv(t.hypnoPause, LHP.default), LHP.min, LHP.max, LHP.step);
+      tf.v49 = { shotDamage: t.shotDamage, shotRate: t.shotRate, shotRange: t.shotRange, hypno: t.hypno, hypnoPause: t.hypnoPause };
+      tf.v49lim = { shotDamage: LSD, shotRate: Object.assign({}, LSR, { min: 0 }), shotRange: LSG, hypno: LHY, hypnoPause: LHP };
       r = mk('div', { className: 'row' }); r.appendChild(field('Shot damage (0 = no shots)', tf.shotDamage)); r.appendChild(field('Shot every (ms)', tf.shotRate)); box.appendChild(r);
       r = mk('div', { className: 'row' }); r.appendChild(field('Shot range (px)', tf.shotRange)); r.appendChild(field('Hypnosis on walkers (ms, 0 = off)', tf.hypno)); box.appendChild(r);
+      r = mk('div', { className: 'row' }); r.appendChild(field('Hypnosis pause per enemy (ms)', tf.hypnoPause)); box.appendChild(r);
+
+      // v70: energy boost (Latifund), holding walkers (Kelp Farm)
+      const LEB = lm('energyBoost', { min: 0, max: 2, step: 0.05, default: 0 });
+      const LER = lm('energyBoostRadius', { min: 0, max: 4, step: 1, default: 0 });
+      const LSTK = lm('stick', { min: 0, max: 5000, step: 250, default: 0 });
+      const LSC = lm('stickChance', { min: 0, max: 1, step: 0.05, default: 0 });
+      tf.energyBoost = num(nv(t.energyBoost, LEB.default), LEB.min, LEB.max, LEB.step);
+      tf.energyBoostRadius = num(nv(t.energyBoostRadius, LER.default), LER.min, LER.max, LER.step);
+      tf.stick = num(nv(t.stick, LSTK.default), LSTK.min, LSTK.max, LSTK.step);
+      tf.stickChance = num(nv(t.stickChance, LSC.default), LSC.min, LSC.max, LSC.step);
+      tf.v70 = { energyBoost: t.energyBoost, energyBoostRadius: t.energyBoostRadius, stick: t.stick, stickChance: t.stickChance };
+      tf.v70lim = { energyBoost: LEB, energyBoostRadius: LER, stick: LSTK, stickChance: LSC };
+      r = mk('div', { className: 'row' }); r.appendChild(field('Energy boost for tiles nearby (0..' + LEB.max + ', 0.5 = +50%)', tf.energyBoost)); r.appendChild(field('Boost radius (0..' + LER.max + ' cells)', tf.energyBoostRadius)); box.appendChild(r);
+      r = mk('div', { className: 'row' }); r.appendChild(field('Holds walkers (ms, 0 = off)', tf.stick)); r.appendChild(field('Hold chance (0..1, 0 = always)', tf.stickChance)); box.appendChild(r);
 
       const blockOnly = mk('div');
       blockOnly.appendChild(field('Block HP', tf.hp));
@@ -1321,6 +1381,8 @@ window.EL = window.EL || {};
       box.appendChild(bf.l);
       const pf = cbox('Poison hits flyers', t.poisonFlyers); tf.poisonFlyers = pf.cb; tf.poisonFlyersOrig = t.poisonFlyers;
       box.appendChild(pf.l);
+      const hf = cbox('Hypnosis hits flyers', t.hypnoFlyers); tf.hypnoFlyers = hf.cb; tf.hypnoFlyersOrig = t.hypnoFlyers;
+      box.appendChild(hf.l);
       const LBC = lm('blindChance', { min: 0, max: 1, step: 0.05, default: 0 });
       tf.blindChance = num(nv(t.blindChance, LBC.default), LBC.min, LBC.max, LBC.step);
       tf.blindChanceOrig = t.blindChance;
@@ -1473,6 +1535,8 @@ window.EL = window.EL || {};
         if (bcv > 0 || tf.blindChanceOrig !== undefined) tile.blindChance = bcv; }
       if (tf.poisonFlyers.checked) tile.poisonFlyers = true;
       else if (tf.poisonFlyersOrig !== undefined) tile.poisonFlyers = false;
+      if (tf.hypnoFlyers.checked) tile.hypnoFlyers = true;
+      else if (tf.hypnoFlyersOrig !== undefined) tile.hypnoFlyers = false;
       if (tf.blocksFlyers.checked) tile.blocksFlyers = true;
       else if (tf.blocksFlyersOrig !== undefined) tile.blocksFlyers = false;
       const cl = (inp, lo, hi) => { const v = parseFloat(inp.value); return isNaN(v) ? lo : Math.min(hi, Math.max(lo, v)); };
@@ -1497,11 +1561,17 @@ window.EL = window.EL || {};
         const v = cl(inp, lm2.min, lm2.max);
         if (v > 0 || o !== undefined) tile[k] = v;
       });
-      ['shotDamage', 'shotRate', 'shotRange', 'hypno'].forEach(k => {
+      ['shotDamage', 'shotRate', 'shotRange', 'hypno', 'hypnoPause'].forEach(k => {
         const inp = tf[k], o = tf.v49[k], lm2 = tf.v49lim[k];
         if (o !== undefined && inp.value === inp._init) { tile[k] = o; return; }
         const v = cl(inp, lm2.min, lm2.max);
         if (v > 0 || o !== undefined) tile[k] = v;
+      });
+      ['energyBoost', 'energyBoostRadius', 'stick', 'stickChance'].forEach(k => {
+        const inp = tf[k], o = tf.v70[k], lm2 = tf.v70lim[k];
+        if (o !== undefined && inp.value === inp._init) { tile[k] = o; return; }
+        const v = cl(inp, lm2.min, lm2.max);
+        if (v > 0 || o !== undefined) tile[k] = k === 'energyBoostRadius' ? Math.round(v) : v;
       });
       if (tf.fakeAs.value) tile.fakeAs = tf.fakeAs.value;
       else if (tf.fakeAsOrig) tile.fakeAs = '';
@@ -1535,6 +1605,7 @@ window.EL = window.EL || {};
         tower = {};
         Object.keys(f.stats).forEach(k => {
           const L = lim[k], inp = f.stats[k];
+          if (inp._absent && inp.value === inp._init) return;   // never stored: don't add it
           if (inp._orig != null && inp.value === inp._init) { tower[k] = inp._orig; return; }
           let v = parseFloat(inp.value);
           if (isNaN(v)) v = L.default;

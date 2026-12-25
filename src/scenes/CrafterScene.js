@@ -1,6 +1,7 @@
 // CrafterScene.js — OWNER: ui-engineer
-// The Crafter screen (docs/DESIGN.md v64, v65), launched over the paused main base with { home }.
-// Keys: 1-5 pick the second element (again to empty it), L or Enter twice to lock, C or B closes. Never Escape.
+// The Crafter screen (docs/DESIGN.md v64, v65, v70), launched over the paused main base with { home }.
+// Keys: 1-5 pick the second element (again to empty it), 6-9 and 0 the third (level 2 Crafter, as in the build bar),
+// L or Enter twice to lock, C or B closes. Never Escape.
 window.EL = window.EL || {};
 
 (function () {
@@ -28,14 +29,18 @@ window.EL = window.EL || {};
       const k = (ev.key || '').toLowerCase();
       if (k === 'c' || k === 'b') this.close();
       else if (k === 'l' || k === 'enter') this.lock();
-      else if (/^[1-9]$/.test(k)) {
-        const r = EL.Crafter.recipes(this.home)[parseInt(k, 10) - 1];
-        if (r) this.pick(r.with);
+      else if (/^[0-9]$/.test(k)) {
+        const n = k === '0' ? 10 : parseInt(k, 10), list = EL.Crafter.recipes(this.home);
+        if (n >= 6 && EL.Crafter.canThird(this.home)) {
+          const el = EL.ELEMENTS[n - 6];
+          if (el && list.length) this.pickThird(el);
+        } else if (list[n - 1]) this.pick(list[n - 1].with);
       }
     }
 
-    pick(el) {
-      const res = EL.Crafter.pick(this.home, el);
+    pick(el) { this.picked(EL.Crafter.pick(this.home, el)); }
+    pickThird(el) { this.picked(EL.Crafter.pickThird(this.home, el)); }
+    picked(res) {
       if (res === true) { this.confirm = false; this.flash = { text: '', color: GREY }; }
       else this.flash = { text: String(res), color: RED };
       this.redraw();
@@ -49,16 +54,17 @@ window.EL = window.EL || {};
     }
 
     lock() {
-      const C = EL.Crafter;
-      if (C.isLocked(this.home) || !C.choice(this.home)) {
+      const C = EL.Crafter, on = C.active(this.home);
+      if (C.isFull(this.home) || !C.choice(this.home) || (on && !C.third(this.home))) {
         this.confirm = false;
-        this.flash = { text: C.isLocked(this.home) ? 'Already locked' : 'Pick an element first', color: RED };
+        this.flash = { text: String(C.lock(this.home)), color: RED };   // nothing to lock: crafter.js says why
       } else if (this.lockBlock()) {
         this.confirm = false;
         this.flash = { text: this.lockBlock(), color: RED };
       } else if (!this.confirm) {
         this.confirm = true;
-        this.flash = { text: "Press again to lock: this can't be changed", color: WARN };
+        this.flash = { text: on ? 'Press again to lock: ' + C.choice(this.home).name + ' replaces ' + on.name + ' for good'
+          : "Press again to lock: this can't be changed", color: WARN };
       } else {
         this.confirm = false;
         const res = C.lock(this.home);
@@ -106,57 +112,92 @@ window.EL = window.EL || {};
 
     elName(el) { const d = EL.ELEMENT_DEFS && EL.ELEMENT_DEFS[el]; return (d && d.name) || (EL.ELEMENT_NAMES && EL.ELEMENT_NAMES[el]) || String(el); }
 
-    // one term of the equation; key null = the empty slot
-    term(x, key, name, on) {
-      this.box(x, 190, 190, 150, on ? 'btnSel' : 'btn');
-      if (on) this.icon(key, x, 172, 76, name.charAt(0));
-      else this.fxt(x, 172, '?', 58, GREY, true);
-      const t = this.fxt(x, 240, on ? name : '?', 20, on ? '#ffffff' : GREY, true);
-      if (t.width > 176) t.setScale(176 / t.width);
+    // one term of the equation; key null = the empty slot. s = { y, w, h } of the row; none = a failed result
+    term(x, key, name, on, s, none) {
+      this.box(x, s.y, s.w, s.h, on ? 'btnSel' : 'btn');
+      const iy = s.y - s.h * 0.12;
+      if (on) this.icon(key, x, iy, s.h / 2, name.charAt(0));
+      else this.fxt(x, iy, none ? 'X' : '?', 58, none ? RED : GREY, true);
+      const t = this.fxt(x, s.y + s.h / 3, on ? name : none ? 'Nothing' : '?', 20, on ? '#ffffff' : none ? RED : GREY, true);
+      if (t.width > s.w - 14) t.setScale((s.w - 14) / t.width);
+    }
+
+    // one element button; key = its number key
+    elBox(x, y, w, h, el, key, sel, a, onClick) {
+      this.clickable(this.box(x, y, w, h, sel ? 'btnSel' : 'btn', a), onClick);
+      this.icon('el_' + el, x, y - h * 0.09, h * 0.45, this.elName(el).charAt(0), a);
+      this.fxt(x, y + h * 0.34, this.elName(el), 16, '#ffffff', true).setAlpha(a);
+      this.fxt(x - w / 2 + 16, y - h / 2 + 11, '[' + key + ']', 12, '#c9d0ee', true).setAlpha(a);
     }
 
     redraw() {
       this.dyn.forEach(o => o.destroy()); this.dyn = [];
       const C = EL.Crafter, home = this.home, cx = EL.W / 2;
       const core = home.state.core, list = C.recipes(home), base = C.base(home);
-      const r = C.choice(home), locked = C.isLocked(home);
-      const block = locked ? '' : this.lockBlock(), wave = home.state.phase !== 'build';
 
       this.fxt(cx, 42, 'Crafter' + (core && core.element ? ' - ' + this.elName(core.element) + ' Core' : ''), 32, '#ffffff', true);
-      if (!list.length || !base) {
-        this.fxt(cx, 340, 'Nothing to craft for this Core yet', 20, GREY);
-      } else {
-        this.term(212, 'el_' + base, this.elName(base), true);
-        this.fxt(362, 190, '+', 48, '#ffffff', true);
-        this.term(cx, r && 'el_' + r.with, r ? this.elName(r.with) : '?', !!r);
-        this.fxt(662, 190, '=', 48, '#ffffff', true);
-        this.term(812, r && r.icon, r ? r.name : '?', !!r);
-
-        this.fxt(cx, 325, r ? r.desc : 'Pick a second element below to see what it makes.', 22, r ? '#e8ecff' : GREY)
-          .setWordWrapWidth(820);
-        this.fxt(cx, 388, locked ? 'Locked - working in all your bases' : r ? 'It does nothing yet: lock it to make it work' : 'The Crafter does nothing yet',
-          18, locked ? GREEN : WARN, true);
-        if (locked) this.fxt(cx, 414, 'Only selling the Crafter removes it', 14, GREY);
-        else if (block) this.fxt(cx, 414, wave ? 'A wave is running: locking waits until after it' : block, 14, WARN);
-
-        const step = Math.min(180, 900 / list.length), w = step - 10;
-        list.forEach((o, i) => {
-          const x = cx + (i - (list.length - 1) / 2) * step, sel = !!r && r.with === o.with;
-          const a = locked ? (sel ? 0.75 : 0.35) : 1;
-          this.clickable(this.box(x, 494, w, 112, sel ? 'btnSel' : 'btn', a), () => this.pick(o.with));
-          this.icon('el_' + o.with, x, 484, 50, this.elName(o.with).charAt(0), a);
-          this.fxt(x, 532, this.elName(o.with), 16, '#ffffff', true).setAlpha(a);
-          this.fxt(x - w / 2 + 16, 452, '[' + (i + 1) + ']', 12, '#c9d0ee', true).setAlpha(a);
-        });
-
-        const can = !locked && !!r && !block;
-        const lb = this.box(cx, 596, 340, 52, 'btnWave', can ? 1 : 0.45);
-        this.clickable(lb, () => this.lock());
-        this.fxt(cx, 596, locked ? 'Locked' : this.confirm ? 'Confirm lock [L]' : 'Lock [L]', 22, '#ffffff', true).setAlpha(can ? 1 : 0.6);
-      }
-      this.fxt(cx, 652, this.flash.text, 18, this.flash.color, true);
+      if (!list.length || !base) this.fxt(cx, 340, 'Nothing to craft for this Core yet', 20, GREY);
+      else this.drawCraft(list, base);
+      this.fxt(cx, this.flashY || 652, this.flash.text, 18, this.flash.color, true);
       this.clickable(this.box(cx, 728, 260, 48, 'btnWave'), () => this.close());
       this.fxt(cx, 728, 'Close [C]', 22, '#ffffff', true);
+    }
+
+    // v70: a level 2 Crafter has a third term and a second row of elements
+    drawCraft(list, base) {
+      const C = EL.Crafter, home = this.home, cx = EL.W / 2;
+      const two = C.canThird(home);
+      const r = C.choice(home), first = C.first(home), third = C.third(home), on = C.active(home);
+      const locked = C.isLocked(home), full = C.isFull(home);
+      const block = full ? '' : this.lockBlock(), wave = home.state.phase !== 'build';
+      const none = !!first && !!third && !r;
+      const Y = two ? { desc: 262, state: 310, sub: 336, lock: 606, flash: 656 } : { desc: 325, state: 388, sub: 414, lock: 596, flash: 652 };
+      this.flashY = Y.flash;
+
+      const s = two ? { y: 165, w: 170, h: 130 } : { y: 190, w: 190, h: 150 };
+      const xs = two ? [152, 392, 632, 872] : [212, cx, 812];
+      const signs = two ? [[272, '+'], [512, '+'], [752, '=']] : [[362, '+'], [662, '=']];
+      signs.forEach(g => this.fxt(g[0], s.y, g[1], 48, '#ffffff', true));
+      this.term(xs[0], 'el_' + base, this.elName(base), true, s);
+      this.term(xs[1], first && 'el_' + first.with, first ? this.elName(first.with) : '?', !!first, s);
+      if (two) this.term(xs[2], third && 'el_' + third, third ? this.elName(third) : '?', !!third, s);
+      this.term(xs[xs.length - 1], r && r.icon, r ? r.name : '?', !!r, s, none);
+
+      const failed = none ? [base, first.with, third].map(e => this.elName(e)) : null;
+      this.fxt(cx, Y.desc, r ? r.desc : failed ? failed[0] + ', ' + failed[1] + ' and ' + failed[2] + ' make nothing together.'
+        : 'Pick a second element below to see what it makes.', 22, r ? '#e8ecff' : failed ? RED : GREY).setWordWrapWidth(860);
+
+      let state = 'The Crafter does nothing yet', color = WARN;
+      if (full) { state = 'Locked - working in all your bases'; color = GREEN; }
+      else if (on && !third) { state = 'Working: ' + on.name + '. The third slot is free'; color = GREEN; }
+      else if (on) state = 'Working now: ' + on.name + (r ? '. Lock again to replace it with ' + r.name : ', and it stays. These three make nothing');
+      else if (r) state = 'It does nothing yet: lock it to make it work';
+      else if (failed) state = 'These elements make nothing: change one of them';
+      this.fxt(cx, Y.state, state, 18, color, true);
+      if (full) this.fxt(cx, Y.sub, 'Only selling the Crafter removes it', 14, GREY);
+      else if (block) this.fxt(cx, Y.sub, wave ? 'A wave is running: locking waits until after it' : block, 14, WARN);
+
+      const step = two ? 150 : Math.min(180, 900 / list.length), w = step - 10;
+      const rowX = (i, n) => cx + (i - (n - 1) / 2) * step;
+      if (two) {
+        this.fxt(82, 412, '2nd', 18, GREY, true);
+        this.fxt(82, 520, '3rd', 18, GREY, true);
+      }
+      list.forEach((o, i) => {
+        const sel = !!first && first.with === o.with, a = locked ? (sel ? 0.75 : 0.35) : 1;
+        this.elBox(rowX(i, list.length), two ? 412 : 494, w, two ? 84 : 112, o.with, i + 1, sel, a, () => this.pick(o.with));
+      });
+      if (two) {
+        EL.ELEMENTS.forEach((el, i) => {
+          const sel = third === el, a = full ? (sel ? 0.75 : 0.35) : first ? 1 : 0.45;
+          this.elBox(rowX(i, EL.ELEMENTS.length), 520, w, 84, el, (i + 6) % 10, sel, a, () => this.pickThird(el));
+        });
+      } else this.fxt(cx, 562, 'A level 2 Crafter (Core 5) takes a third element', 13, GREY);
+
+      const can = !full && !!r && !block && !(on && !third);
+      const lb = this.box(cx, Y.lock, 340, two ? 48 : 52, 'btnWave', can ? 1 : 0.45);
+      this.clickable(lb, () => this.lock());
+      this.fxt(cx, Y.lock, full ? 'Locked' : this.confirm ? 'Confirm lock [L]' : on ? 'Lock third [L]' : 'Lock [L]', 22, '#ffffff', true).setAlpha(can ? 1 : 0.6);
     }
   };
 })();

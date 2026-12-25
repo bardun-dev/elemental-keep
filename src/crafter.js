@@ -34,32 +34,62 @@ EL.Crafter = {
     return (s && s.structures.find(b => b.kind === 'crafter' && !b.dead)) || null;
   },
 
-  // The recipe picked now (locked or not), or null.
-  choice(scene) {
+  // v70: a level 2 Crafter takes a third element. b.craft = { el, locked, el2, locked2 }.
+  canThird(scene) { const b = this.get(scene); return !!b && (b.level || 1) >= 2; },
+  // The level 1 recipe of the picked second element, or null.
+  first(scene) {
     const b = this.get(scene), el = b && b.craft && b.craft.el;
     return (el && this.recipes(scene).find(r => r.with === el)) || null;
   },
+  // The picked third element (id), or null.
+  third(scene) { const b = this.get(scene); return (b && b.craft && b.craft.el && b.craft.el2) || null; },
+  // What the picked elements make (locked or not); null when nothing is picked or they make nothing.
+  choice(scene) {
+    const f = this.first(scene), el2 = this.third(scene);
+    return f && el2 ? (f.plus || []).find(r => r.with === el2) || null : f;
+  },
+  // Does a locked result work now? And is there nothing left to lock?
   isLocked(scene) { const b = this.get(scene); return !!(b && b.craft && b.craft.locked); },
-  active(scene) { return this.isLocked(scene) ? this.choice(scene) : null; },
+  isFull(scene) { return this.isLocked(scene) && (!this.canThird(scene) || !!this.get(scene).craft.locked2); },
+  // The working recipe, or null.
+  active(scene) {
+    if (!this.isLocked(scene)) return null;
+    return this.get(scene).craft.locked2 ? this.choice(scene) : this.first(scene);
+  },
 
-  // true or a reason. Picking the same element again empties the slot.
+  // Second element: true or a reason. Picking the same element again empties the slot; a change empties the third one.
   pick(scene, el) {
     const b = this.get(scene);
     if (!b) return 'Build a Crafter first';
     if (this.isLocked(scene)) return 'The result is locked';
     if (!this.recipes(scene).some(r => r.with === el)) return 'Nothing can be made with that';
-    b.craft = { el: b.craft && b.craft.el === el ? null : el, locked: false };
+    b.craft = { el: b.craft && b.craft.el === el ? null : el, locked: false, el2: null, locked2: false };
+    return true;
+  },
+
+  // Third element: true or a reason. Any base element can be tried; choice() is null when it makes nothing.
+  pickThird(scene, el) {
+    const b = this.get(scene);
+    if (!b) return 'Build a Crafter first';
+    if (!this.canThird(scene)) return 'Needs a level 2 Crafter';
+    if (this.isFull(scene)) return 'The result is locked';
+    if (!this.first(scene)) return 'Pick the second element first';
+    if (EL.ELEMENTS.indexOf(el) < 0) return 'Only base elements';
+    b.craft.el2 = b.craft.el2 === el ? null : el;
     return true;
   },
 
   lock(scene) {
     const b = this.get(scene);
     if (!b) return 'Build a Crafter first';
-    if (this.isLocked(scene)) return 'Already locked';
-    if (!this.choice(scene)) return 'Pick an element first';
+    if (this.isFull(scene)) return 'Already locked';
+    if (!this.first(scene)) return 'Pick an element first';
+    if (!this.choice(scene)) return 'These elements make nothing together';
+    if (this.isLocked(scene) && !this.third(scene)) return 'Pick a third element first';
     if (b.wrecked) return 'Repair the Crafter first';
     if (this.homeState(scene).phase !== 'build') return 'Not during a wave';
     b.craft.locked = true;
+    b.craft.locked2 = !!this.third(scene);
     this.changed(scene);
     return true;
   },

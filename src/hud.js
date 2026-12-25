@@ -68,6 +68,12 @@ window.EL = window.EL || {};
     if (b.kind === 'core' && b.level === 4 && u.element && !(u.choices && u.choices.length) && !(u.upgrades && u.upgrades.length)) return { max: true };
     return u;
   }
+  // v61: one Lodge's energy at its level (the Summoner adds what the Crafter gives a Homestead)
+  function lodgeEnergy(state, b, kind) {
+    if (EL.Summoner && EL.Summoner.lodgeEnergy) return EL.Summoner.lodgeEnergy(state, b, kind) || 0;
+    const a = EL.SUMMON && (kind === 'defence' ? EL.SUMMON.defenceEnergy : EL.SUMMON.attackEnergy);
+    return (a && a[Math.min((b && b.level) || 1, a.length) - 1]) || 0;
+  }
   // t = a structure type or a structure object
   function stName(scene, t) {
     if (EL.Structures.displayName) return EL.Structures.displayName(scene, t);
@@ -90,6 +96,10 @@ window.EL = window.EL || {};
   // v64: a Crafter result in a few words for the panel (the Crafter screen shows the full description)
   function craftShort(r) {
     const e = (r && r.effect) || {}, pct = v => Math.round(v * 100) + '%', more = v => (v < 1 ? '-' : '+') + pct(Math.abs(v - 1));
+    // v70: results with more than one effect come first
+    if (e.homestead) return 'Lodges ' + more(e.homestead.energy) + ' energy, ' + more(e.homestead.hp) + ' HP';
+    if (e.buildingHpMult && e.buildingRegen) return 'buildings ' + more(e.buildingHpMult) + ' HP, regain ' + pct(e.buildingRegen) + '/s';
+    if (e.malt && e.malt.damage > 1.5) return 'stronger boost, then poison';
     if (e.allySpeedMult || e.allyHpMult) {   // v66: Pumice has both, Runestone health only
       return 'minions ' + [e.allySpeedMult && more(e.allySpeedMult) + ' speed', e.allyHpMult && more(e.allyHpMult) + ' HP'].filter(Boolean).join(', ');
     }
@@ -436,8 +446,13 @@ window.EL = window.EL || {};
       const isPortalB = !!b && !isTile && b.kind === 'portal';
       const isPortalCore = isCore && !!scene.isPortal;
       const isCrafter = !!b && !isTile && b.kind === 'crafter';
-      const showUp = !!b && !isTile && b.kind !== 'tower' && !upMax && !isPortalB && !isPortalCore && !isCrafter, showSell = !!b && !isCore;
+      const showUp = !!b && !isTile && b.kind !== 'tower' && !upMax && !isPortalB && !isPortalCore, showSell = !!b && !isCore;
       h.upBtn.bg.setVisible(showUp); h.upBtn.txt.setVisible(showUp);
+      // v70: an upgradable Crafter has four buttons (Craft, Upgrade, Move, Sell), so they are packed tighter
+      const tight = isCrafter && showUp;
+      [[h.craftBtn, tight ? 693 : 706], [h.upBtn, tight ? 714 : 706], [h.moveBtn, tight ? 735 : 729], [h.sellBtn, tight ? 756 : 752]].forEach(p => {
+        p[0].bg.setPosition(962, p[1]).setDisplaySize(104, tight ? 20 : 22); p[0].txt.setPosition(962, p[1]);
+      });
       const cDim = isCrafter && b.wrecked ? 0.4 : 1;   // the screen stays closed while wrecked
       h.craftBtn.bg.setVisible(isCrafter).setAlpha(cDim); h.craftBtn.txt.setVisible(isCrafter).setAlpha(cDim);
       h.sellBtn.bg.setVisible(showSell); h.sellBtn.txt.setVisible(showSell);
@@ -486,7 +501,7 @@ window.EL = window.EL || {};
         if (elDef(b.type).compound && sm) lines.push(sm);
         const pt = EL.Hud.pushText(td); if (pt) lines.push(pt);
         const bt = EL.Hud.blindText(td); if (bt) lines.push(bt);
-        const xt = EL.Hud.extraText(td, b.type, b); if (xt) lines.push(xt);
+        const xt = EL.Hud.extraText(td, b.type, b, s); if (xt) lines.push(xt);
         if (mapOnly(scene, b.type)) lines.push(mapOnlyText(b.type));
         else if (s.pick && s.pick.cat === 'element') { lines.push(EL.Hud.tileCombineText(scene, s.pick.type, b)); combineWarn = EL.Hud.lastCombineWarn; }
         const refund = Math.floor(b.spentPower || 0);
@@ -505,7 +520,7 @@ window.EL = window.EL || {};
         if (b.wrecked && !isPortalB) lines.push('Wrecked: repairs between waves (' + Math.floor(Math.max(0, b.hp) / Math.max(1, b.maxHp) * 100) + '%)');
         if (b.kind === 'tower') {
           if (b.form) {
-            let st = null;
+            let st = null, devours = false;
             try { st = EL.Towers.stats(b); } catch (e) { st = null; }
             const fe = b.form.element || b.element, fd = elDef(fe);
             const next = el => scene.isPortal ? '' : EL.Hud.inertNext(el);   // v63: no compounds there
@@ -513,6 +528,14 @@ window.EL = window.EL || {};
               lines.push('Unfinished — does not attack');
               const nx = next(fe);
               if (nx) lines.push('Can become: ' + nx);
+            } else if (((st && st.devour != null ? st.devour : b.form.devour) || 0) > 0) {
+              // v71: fires nothing, so no damage or rate lines
+              const dv = (st && st.devour != null) ? st.devour : b.form.devour;
+              const rg = (st && st.range) || b.form.range || 0;
+              const prey = b.devourTarget;
+              lines.push('Grabs one enemy: ' + num(dv) + ' HP/s  Range ' + Math.round(rg));
+              lines.push(prey && !prey.dead && prey.hp > 0 ? 'Eating: ' + ((prey.def && prey.def.name) || prey.name || 'an enemy') : 'Holds it until it is dead');
+              devours = true;
             } else if (st && st.cloud) {
               const cAir = b.form.hitsAir != null ? b.form.hitsAir : st.hitsAir;
               const cp = st.poison != null ? st.poison : b.form.poison;
@@ -534,10 +557,10 @@ window.EL = window.EL || {};
               const nx = fd.compound ? '' : next(fe);
               if (nx) lines.push('Can become: ' + nx);
             }
-            if (fd.compound && fd.recipe) lines.push('Recipe: ' + elName(fd.recipe[0]) + ' + ' + elName(fd.recipe[1]));
+            if (fd.compound && fd.recipe && !devours) lines.push('Recipe: ' + elName(fd.recipe[0]) + ' + ' + elName(fd.recipe[1]));
             { const cf = (st && st.confuse != null) ? st.confuse : b.form.confuse, ct = (st && st.confuseTime != null) ? st.confuseTime : b.form.confuseTime; if (cf > 0) lines.push('Turns foes around: ' + Math.round(cf * 100) + '% per hit, ' + ((ct || 0) / 1000) + ' s'); }
             { const hy = EL.Hud.hypnoText({ hypno: (st && st.hypno != null) ? st.hypno : b.form.hypno }); if (hy) lines.push(hy); }
-            lines.push(EL.Hud.matchText(fe));
+            if (!devours) lines.push(EL.Hud.matchText(fe));   // devour ignores match-ups
             const bl = EL.Hud.bleedText(st && st.bleed > 0 ? Object.assign({}, b.form, { bleed: st.bleed, bleedTime: st.bleedTime != null ? st.bleedTime : b.form.bleedTime, bleedStacks: st.bleedStacks != null ? st.bleedStacks : b.form.bleedStacks }) : b.form); if (bl) lines.push(bl);
             { const fl = (st && st.filter != null ? st.filter : b.form.filter) || 0, ft = (st && st.filterTime != null ? st.filterTime : b.form.filterTime) || 0; if (fl > 0) lines.push('Filters +' + Math.round(fl * 100) + '% for ' + Math.round(ft / 100) / 10 + ' s'); }
             { const pz = (st && st.poison != null ? st.poison : b.form.poison) || 0;
@@ -549,7 +572,7 @@ window.EL = window.EL || {};
                 lines.push('Poisons: ' + Math.round(pz * 10) / 10 + ' HP/s for ' + Math.round(pTm / 100) / 10 + ' s, ' + Math.round(pm * 100) + '% miss');
               } }
             const pt = EL.Hud.pushText(b.form); if (pt) lines.push(pt);
-            if (fd.tile) lines.push('Also placeable on the map');
+            if (fd.tile && !devours) lines.push('Also placeable on the map');
             if (s.pick && s.pick.cat === 'element') { lines.push(EL.Hud.towerCombineText(scene, fe, s.pick.type, b)); combineWarn = EL.Hud.lastCombineWarn; }
           } else {
             let wa = null;
@@ -564,6 +587,10 @@ window.EL = window.EL || {};
           lines.push(why || 'Leads to your secondary base.');
         } else if (isCrafter) {
           lines.push(...EL.Hud.crafterLines(scene, b));
+          if ((b.level || 1) < 2 && !upMax && !b.wrecked) {
+            const why2 = upInfo(scene, b).blocked;
+            lines.push(why2 ? 'Level 2 (third element): ' + why2.charAt(0).toLowerCase() + why2.slice(1) : 'Level 2 takes a third element');
+          }
         } else if (b.kind === 'lodge' && scene.isPortal) {
           lines.push('It has nothing to do here yet.');
         } else if (isCore) {
@@ -617,7 +644,9 @@ window.EL = window.EL || {};
 
         const u = upInfo(scene, b);
         let ut;
+        const price2 = isCrafter && b.def.upgradeMatter ? b.def.upgradeMatter[(b.level || 1) - 1] : null;
         if (b.wrecked) ut = 'Repair it first';
+        else if (isCrafter && u.blocked) ut = price2 + ' EM [U]';   // the panel line says why not yet
         else if (u.max) ut = 'Max level';
         else if (u.element && u.choices) ut = 'Add an element [U]';
         else if (u.element) ut = (u.matter != null ? u.matter + ' EM: ' : '') + 'pick type [U]';
@@ -627,6 +656,7 @@ window.EL = window.EL || {};
         h.info.setText(lines.join('\n'));
         h.upBtn.txt.setText(ut);
         h.upBtn.txt.setColor(u.matter != null && s.matter < u.matter ? RED : '#ffffff');
+        if (isCrafter && u.blocked) { h.upBtn.bg.setAlpha(0.4); h.upBtn.txt.setAlpha(0.6); }
         if (showSell) {
           let sp = null;
           try { sp = S.sellPreview ? S.sellPreview(scene, b) : null; } catch (e) { sp = null; }
@@ -676,7 +706,7 @@ window.EL = window.EL || {};
           const ec = ecs.st;
           h.title.setText(elName(el) + ' - tile ' + ecs.tile.power + ' | structure ' + ec.power + ' EP');
           const dt = EL.Hud.discText(ecs.tile.discount > 0 ? ecs.tile : ec);
-          const pt = [dt,EL.Hud.pushText(tile), EL.Hud.blindText(tile), EL.Hud.fakeText(tile), EL.Hud.hypnoText(tile), tile.poison > 0 ? (tile.poisonFlyers ? 'Poisons flyers too' : 'Poisons walkers') : ''].filter(Boolean).join(' \u2022 ');
+          const pt = [dt,EL.Hud.pushText(tile), EL.Hud.blindText(tile), EL.Hud.fakeText(tile), EL.Hud.hypnoText(tile), EL.Hud.boostText(tile), EL.Hud.stickText(tile), tile.poison > 0 ? (tile.poisonFlyers ? 'Poisons flyers too' : 'Poisons walkers') : ''].filter(Boolean).join(' \u2022 ');
           h.info.setText(cut(EL.Hud.matchText(el), 38) + '\n' + cut(tile.desc || '', 38) +
             (pt ? '\n' + pt : '') + (scene.isPortal ? '\nMage Tower: add - empty cell: tile' : '\nStructure (tower/Core): add - empty cell: tile'));
         } else {
@@ -752,7 +782,7 @@ window.EL = window.EL || {};
     limitText(scene, type) {
       const l = EL.Hud.limitOf(scene, type);
       const d = EL.STRUCTURES[type] || {};
-      const nm = type === 'mage' ? 'Towers' : (d.name || type).replace('Elemental ', '').replace(/y$/, 'ie') + 's';
+      const nm = type === 'mage' ? 'Towers' : ((type === 'lodge' && stName(scene, type)) || d.name || type).replace('Elemental ', '').replace(/y$/, 'ie') + 's';
       return l ? nm + ' ' + l.n + '/' + l.max : '';
     },
 
@@ -763,10 +793,19 @@ window.EL = window.EL || {};
 
     // v65: the selected Crafter's panel lines: empty, picked or locked, wrecked, or during a wave
     crafterLines(scene, b) {
-      const C = EL.Crafter, r = C && C.choice(scene);
+      const C = EL.Crafter;
       if (!C || !C.recipes(scene).length) return ['Nothing to craft for this Core yet'];
       const wave = scene.state.phase !== 'build';
-      if (r && C.isLocked(scene)) return [r.name + ' (locked): ' + craftShort(r), b.wrecked ? 'Still working; selling loses it' : 'Selling the Crafter loses it'];
+      const r = C.choice(scene), on = C.active(scene), third = C.third(scene);
+      if (on) {
+        const head = on.name + ' (locked): ' + craftShort(on);
+        // v70: a level 2 Crafter can still take a third element on top of a locked result
+        if (!C.isFull(scene) && !b.wrecked) {
+          return [head, !third ? 'Third element slot free [C]' : r ? 'Picked: ' + r.name + ' (not locked)' : 'That third element makes nothing'];
+        }
+        return [head, b.wrecked ? 'Still working; selling loses it' : 'Selling the Crafter loses it'];
+      }
+      if (!r && third) return ['These elements make nothing', b.wrecked ? 'Repair it first' : 'Pick others [C]'];
       if (r) return ['Picked: ' + r.name + ' (not locked)', b.wrecked ? 'Repair it, then lock [C]' : wave ? 'No effect. Lock after the wave' : 'No effect until locked'];
       if (b.wrecked) return ['Empty: repair it first'];
       return [wave ? 'Empty: pick now, lock after the wave [C]' : 'Empty: pick what to make [C]'];
@@ -776,6 +815,10 @@ window.EL = window.EL || {};
     structDesc(type, d, scene, b) {
       const away = !!(scene && scene.isPortal);   // v63: one level, no raiders
       if (away && type === 'lodge') return 'It has nothing to do here yet.';
+      if (type === 'lodge') {
+        const hs = scene && !scene.isRaid && EL.Crafter && EL.Crafter.value(scene, 'homestead', null);
+        if (hs) return 'Summons your army [L]. ' + Math.round((d.hp || 0) * hs.hp) + ' HP, ' + Math.round((hs.energy - 1) * 100) + '% more energy.\nWalkers cannot cross it';
+      }
       if (type === 'conduit') {
         return '+' + EL.Structures.grantPreview(scene) + ' Power when built' + (away ? '' : '; each upgrade grants more Power');
       }
@@ -971,8 +1014,14 @@ window.EL = window.EL || {};
       if (m.trailDps > 0) p.push('Burns buildings it passes: ' + Math.round(m.trailDps * 10) / 10 + ' HP/s');
       return p.join(', ');
     },
-    // 'Hypnotizes for 2.5 s: they attack other raiders' for anything with hypno > 0
+    // 'Hypnotizes for 2.5 s: they attack other raiders' for anything with hypno > 0;
+    // tiles with an area or hypnoFlyers (v71, Flower Field) say how far and whom
     hypnoText(o) {
+      if (o && o.hypno > 0 && (o.area > 0 || o.hypnoFlyers)) {
+        const n = Math.round(o.area || 0);
+        return 'Hypnotizes ' + (n > 0 ? 'within ' + n + ' cell' + (n === 1 ? '' : 's') + ' ' : '') + 'for ' + Math.round(o.hypno / 100) / 10 + ' s' +
+          (o.hypnoFlyers ? ', flyers too' : '') + ': they attack each other';
+      }
       return o && o.hypno > 0 ? 'Hypnotizes for ' + Math.round(o.hypno / 100) / 10 + ' s: they attack other raiders' : '';
     },
     // 'Shoots 12 damage every 0.7 s, range 160'
@@ -1016,8 +1065,20 @@ window.EL = window.EL || {};
       return a.length < 2 ? (a[0] || '') : a.slice(0, -1).join(', ') + ' or ' + a[a.length - 1];
     },
 
+    // v70 Latifund, Kelp Farm
+    boostText(o) {
+      if (!o || !(o.energyBoost > 0) || !(o.energyBoostRadius > 0)) return '';
+      const n = Math.round(o.energyBoostRadius);
+      return '+' + Math.round(o.energyBoost * 100) + '% energy for tiles within ' + n + ' cell' + (n === 1 ? '' : 's');
+    },
+    stickText(o) {
+      if (!o || !(o.stick > 0)) return '';
+      const c = o.stickChance, t = Math.round(o.stick / 100) / 10 + ' s';
+      return c > 0 && c < 1 ? Math.round(c * 100) + '% chance to hold walkers for ' + t : 'Holds walkers for ' + t;
+    },
+
     // area / thorns / energy / discount lines for a tile definition
-    extraText(td, type, inst) {
+    extraText(td, type, inst, state) {
       if (!td) return '';
       const p = [];
       if (td.heal > 0) {
@@ -1054,7 +1115,15 @@ window.EL = window.EL || {};
       if (td.confuseTime > 0) p.push('Turns walkers around once for ' + (td.confuseTime / 1000) + ' s');
       if (td.lure > 0) p.push('Lures walkers within ' + Math.round(td.lure) + ' cells: they attack it instead');
       if (td.thorns > 0) p.push('Thorns: ' + Math.round(td.thorns) + ' damage per hit');
-      if (td.energy > 0) p.push('+' + td.energy + ' Summoner energy');
+      if (td.energy > 0) {
+        let e = td.energy;   // v70: a Latifund nearby may raise it
+        if (inst && state && EL.Summoner && EL.Summoner.tileEnergyOf) {
+          try { const v = EL.Summoner.tileEnergyOf(state, inst); if (v > 0) e = Math.round(v * 10) / 10; } catch (err) { /* keep the tile's own */ }
+        }
+        p.push('+' + e + ' Summoner energy' + (e > td.energy ? ' (boosted from ' + td.energy + ')' : ''));
+      }
+      { const bo = EL.Hud.boostText(td); if (bo) p.push(bo); }
+      { const st = EL.Hud.stickText(td); if (st) p.push(st); }
       if (td.bleed > 0) {
         const sec = v => Math.round(v / 100) / 10;
         p.push('Walkers bleed: +1 stack every ' + sec(td.bleedEvery || 1000) + ' s, ' + td.bleed + ' HP/s per stack, up to ' +

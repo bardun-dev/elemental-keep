@@ -22,7 +22,7 @@ EL.Minions = {
   // v52: blast every living raider within radius away from (x,y) by dist px (bosses half); walls and the Core stop them.
   pushAway(scene, x, y, radius, dist) {
     for (const m of scene.state.minions.slice()) {
-      if (m.dead || Math.hypot(m.x - x, m.y - y) > radius) continue;
+      if (m.dead || m.grabbedBy || Math.hypot(m.x - x, m.y - y) > radius) continue;
       const cfg = EL.PUSH || { bossMult: 0.3 };
       const k = m.def && m.def.boss ? 0.5 : 1;
       let ux = m.x - x, uy = m.y - y; const len = Math.hypot(ux, uy);
@@ -202,7 +202,7 @@ EL.Minions = {
 
   // v26: turn a minion around toward its spawn point for ms. False if confused, immune or dead.
   confuse(scene, e, ms) {
-    if (!(ms > 0) || e.dead || e.confuseT > 0 || e.immuneConfT > 0) return false;
+    if (!(ms > 0) || e.dead || e.grabbedBy || e.confuseT > 0 || e.immuneConfT > 0) return false;
     const cc = EL.CONFUSE || { immune: 2000, bossMult: 0.4 };
     e.confuseT = ms * (e.def.boss ? cc.bossMult : 1);
     e.target = null; e.brk = null; e.path = null;
@@ -305,7 +305,7 @@ EL.Minions = {
 
   // Shove a minion: smooth knockback over EL.PUSH.time ms. dir: away|toward|random|back.
   push(scene, e, sx, sy, strength, dir) {
-    if (!e || e.dead || !(strength > 0)) return;
+    if (!e || e.dead || e.grabbedBy || !(strength > 0)) return;
     const cfg = EL.PUSH || { time: 220, bossMult: 0.3, tilePulse: 900 };
     let ux = e.x - sx, uy = e.y - sy;
     const len = Math.hypot(ux, uy);
@@ -401,7 +401,7 @@ EL.Minions = {
 
   // Periodic tile push for a minion standing on terrain or touching a block.
   tilePush(scene, e, td, cx, cy, dt, inst) {
-    if (!td || !(td.push > 0) || (e.flying && td.pushFlyers === false)) return;
+    if (e.grabbedBy || !td || !(td.push > 0) || (e.flying && td.pushFlyers === false)) return;
     if (td.pushDir === 'flow') {
       this.flowDrift(scene, e, td, inst, cx, cy, dt);   // constant, no knockback state
       return;
@@ -414,11 +414,27 @@ EL.Minions = {
 
   // Blind a minion for ms (boss multiplier applied). False if already blind or immune. Caller checks flyers.
   blind(scene, e, ms) {
-    if (!(ms > 0) || e.dead || e.blindT > 0 || e.immuneT > 0) return false;
+    if (!(ms > 0) || e.dead || e.grabbedBy || e.blindT > 0 || e.immuneT > 0) return false;
     const bc = EL.BLIND || { turn: 500, immune: 3000, bossMult: 0.4 };
     e.blindT = ms * (e.def.boss ? bc.bossMult : 1);
     e.headT = 0;
     return true;
+  },
+
+  // v70 Kelp Farm: hold a walker in place for ms (boss share EL.STICK.bossMult). False if already held, immune, dead or a flyer.
+  // Held = update() walks it at speed 0; it still attacks, and knockback and river drift still move it.
+  stick(scene, e, ms) {
+    if (!(ms > 0) || e.dead || e.grabbedBy || e.flying || e.stickT > 0 || e.immuneStickT > 0) return false;
+    const sc = EL.STICK || { immune: 3000, bossMult: 0.4 };
+    e.stickT = ms * (e.def.boss ? sc.bossMult : 1);
+    return true;
+  },
+
+  stickIcon(scene, e) {
+    if (e.stickT > 0) {
+      if (!e.stickFx && scene.textures.exists('fx_stick')) e.stickFx = scene.add.image(e.x, e.y, 'fx_stick');
+      if (e.stickFx) e.stickFx.setPosition(e.x, e.y + e.size * 0.4).setDepth(e.y + 1);
+    } else if (e.stickFx) { e.stickFx.destroy(); e.stickFx = null; }
   },
 
   // Random-heading walk while blind; never into structures/blocks or out of the battlefield.
@@ -575,12 +591,44 @@ EL.Minions = {
   },
 
   // v49: hypnotise a raider for ms (boss x bossMult): it attacks other raiders instead of buildings. False if already hypnotised, immune, dead, or the player's.
-  hypnotize(scene, e, ms) {
+  // v71: pause (tile hypnoPause) = ms such tiles must wait after it ends before they catch the same minion again; other sources ignore it.
+  hypnotize(scene, e, ms, pause) {
     const hc = EL.HYPNO || { immune: 3000, bossMult: 0.5, range: 200 };
-    if (!(ms > 0) || !e || e.dead || e.ally || scene.isRaid || e.hypnoT > 0 || e.immuneHypT > 0) return false;
+    if (!(ms > 0) || !e || e.dead || e.grabbedBy || e.ally || scene.isRaid || e.hypnoT > 0 || e.immuneHypT > 0 || (pause > 0 && e.hypnoPauseT > 0)) return false;
     e.hypnoT = ms * (e.def.boss ? hc.bossMult : 1);
+    if (pause > 0) e.hypnoPauseT = e.hypnoT + pause;
     e.hypnoVic = null; e.hypnoScan = 0;
     e.target = null; e.brk = null; e.path = null;
+    return true;
+  },
+
+  // v71 Carnivorous Plant tower: the tower b takes hold of raider e. False if dead, already held, under spawn protection
+  // (safeT) or one of the player's home allies. Held = no walking, attacking, stealing, fleeing, trail, shoves or
+  // status that would move it; damage over time and other hits still count.
+  grab(scene, e, b) {
+    if (!e || !b || e.dead || e.ally || e.grabbedBy || e.safeT > 0) return false;
+    e.grabbedBy = b;
+    e.grabHp = e.hp;                      // ceiling for devour: healing since the last bite is undone
+    e.grabX = b.x; e.grabY = b.y;         // a moved tower lets go
+    e.hypnoT = 0; e.hypnoVic = null; e.stickT = 0; e.blindT = 0; e.confuseT = 0; e.confSpot = null;
+    e.kbT = e.kbX = e.kbY = 0;
+    e.target = null; e.brk = null; e.path = null;
+    return true;
+  },
+
+  // v71: let go (the tower is gone or no longer devours). The minion walks on with the health it has left.
+  release(e) {
+    if (!e || !e.grabbedBy) return;
+    e.grabbedBy = null; e.grabHp = null;
+    e.target = null; e.brk = null; e.path = null;
+    e.lx = null; e.chkT = null; e.noPathT = 0;   // the pause must not count as being stuck
+  },
+
+  // v71: take `amount` HP from a held minion past every defence (safeT, Elixir, filter, guards). False if not held.
+  devour(scene, e, amount) {
+    if (!e || e.dead || !e.grabbedBy || !(amount > 0)) return false;
+    e.hp = e.grabHp = Math.min(e.hp, e.grabHp) - amount;
+    if (e.hp <= 0) this.kill(scene, e);
     return true;
   },
 
@@ -635,7 +683,7 @@ EL.Minions = {
   // at home when it is an enemy) and, at home, burns the player's summoned allies near it. Allies' own trail: Summoner.updateAllies.
   trailUpdate(scene, e, dt) {
     const d = e.def;
-    if (!(d.trailDps > 0) && !(d.trailBurn > 0)) return;
+    if (e.hypnoT > 0 || !(d.trailDps > 0) && !(d.trailBurn > 0)) return;   // v71: a hypnotised Fire Ghost leaves no trail
     if (d.trailDps > 0) {
       const tl = EL.Structures.tileAt(e.x, e.y);
       const b = tl && EL.Structures.at(scene, tl.c, tl.r);
@@ -720,6 +768,10 @@ EL.Minions = {
     for (const e of s.minions) {
       if (e.dead) continue;
       if (e.safeT > 0) e.safeT -= dt;   // v67: Elixir
+      if (e.grabbedBy) {                // v71: the tower let go (destroyed, wrecked, sold, moved, changed)
+        const b = e.grabbedBy;
+        if (!this.up(b) || !(b.form && b.form.devour > 0) || b.x !== e.grabX || b.y !== e.grabY) this.release(e);
+      }
 
       // status effects
       if (e.burnT > 0) {
@@ -740,6 +792,10 @@ EL.Minions = {
         if (e.poisonT <= 0) { e.poisonT = 0; e.poisonDps = 0; e.poisonMiss = 0; }
       }
       if (e.missTxtT > 0) e.missTxtT -= dt;
+      if (e.stickT > 0) {   // v70: held, then immune for a while
+        e.stickT -= dt;
+        if (e.stickT <= 0) { e.stickT = 0; e.immuneStickT = (EL.STICK || { immune: 3000 }).immune; }
+      } else if (e.immuneStickT > 0) e.immuneStickT -= dt;
       let mul = 1;
       if (e.slowT > 0) { e.slowT -= dt; mul = 1 - e.slowAmt; } else e.slowAmt = 0;
 
@@ -802,8 +858,14 @@ EL.Minions = {
                 if (!(e.blindSeen && e.blindSeen.has(ter)) && Math.random() < td.blindChance) this.blind(scene, e, td.blind);
               } else this.blind(scene, e, td.blind);
             }
-            // v49: hypnosis tile (walkers; hypnotize() respects immunity)
-            if (td.hypno > 0 && !e.flying) this.hypnotize(scene, e, td.hypno);
+            // v70: stick tile (walkers): rolled once per step onto the tile (stickChance 0 = always)
+            if (td.stick > 0 && !e.flying) {
+              if (!e.stickNow) e.stickNow = new Set();
+              e.stickNow.add(ter);
+              if (!(e.stickSeen && e.stickSeen.has(ter)) && (!(td.stickChance > 0) || Math.random() < td.stickChance)) this.stick(scene, e, td.stick);
+            }
+            // v49: hypnosis tile (v71: flyers too with hypnoFlyers; hypnotize() respects immunity)
+            if (td.hypno > 0 && (!e.flying || td.hypnoFlyers)) this.hypnotize(scene, e, td.hypno, td.hypnoPause);
             // confusion: once per tile instance, walkers only
             if (td.confuseTime > 0 && !e.flying) {
               if (!e.confTiles) e.confTiles = new Set();
@@ -848,11 +910,19 @@ EL.Minions = {
       e.filterOn = filtKey;
       if (e.filterT > 0) { e.filterT -= dt; if (e.filterT <= 0) { e.filterT = 0; e.filterAmt = 0; } }
       if (dead || e.dead) continue;
+      if (e.grabbedBy) {   // v71: held by a Carnivorous Plant tower: it only takes damage
+        this.drawMinion(scene, e, dt, onFire);
+        continue;
+      }
       e.blindSeen = e.blindNow || null; e.blindNow = null;
+      e.stickSeen = e.stickNow || null; e.stickNow = null;
+      // held: no steps of its own in any state; the path's stuck check starts over so the pause doesn't count
+      if (e.stickT > 0) { mul = 0; e.lx = null; e.chkT = null; }
       if (!onBleed) e.tileBleedAcc = null;
 
       const shoved = this.stepKnock(scene, e, dt);
       if (e.immuneHypT > 0) e.immuneHypT -= dt;
+      if (e.hypnoPauseT > 0) e.hypnoPauseT -= dt;
       let hyp = e.hypnoT > 0 && !shoved;   // v49: hypnosis overrides blind / confused wandering and fleeing
       if (hyp) {
         e.hypnoT -= dt;
@@ -982,31 +1052,37 @@ EL.Minions = {
       this.trailUpdate(scene, e, dt);
       if (e.dead) continue;
 
-      // visuals
-      e.bob += dt / 160;
-      const lift = e.flying ? 18 + Math.sin(e.bob) * 3 : Math.abs(Math.sin(e.bob)) * 2;
-      e.sprite.setPosition(e.x, e.y - lift).setDepth(e.y + (e.flying ? 2000 : 0));
-      e.shadow.setPosition(e.x, e.y + e.size * 0.6).setDepth(e.y - 1);
-      if (e.blindFx) e.blindFx.setPosition(e.x, e.y - lift - e.size - 10).setDepth(e.y + 3000);
-      if (e.maltFx) e.maltFx.setPosition(e.x, e.y - lift - e.size - 6).setDepth(e.y + 3200);
-      if (e.carry > 0 && !e.carryFx && scene.textures.exists('fx_carry')) e.carryFx = scene.add.image(e.x, e.y, 'fx_carry');
-      this.confuseIcon(scene, e, lift);
-      this.hypnoIcon(scene, e, lift);
-      if (e.carryFx) e.carryFx.setPosition(e.x, e.y - lift - e.size - (e.blindFx ? 24 : 8)).setDepth(e.y + 3000);
-      if (e.flashT > 0) { e.flashT -= dt; e.sprite.setTint(0xffffff); }
-      else if (e.safeT > 0) e.sprite.setTint(0xffe04a);   // v67: Elixir
-      else if (e.blindGrey) e.sprite.setTint(0x999999);
-      else if (e.hypnoT > 0) e.sprite.setTint(0xb070ff);
-      else if (e.confuseTint) e.sprite.setTint(0xd9a0ff);
-      else if (e.slowT > 0) e.sprite.setTint(0x8fd0ff);
-      else if (e.bleedT > 0) e.sprite.setTint(0xc0392b);
-      else if (e.burnT > 0 || onFire) e.sprite.setTint(0xffb27a);
-      else if (e.filterT > 0) e.sprite.setTint(0xbff4ff);
-      else if (e.poisonT > 0) e.sprite.setTint(0x9be86a);
-      else if (e.dmgMul) e.sprite.setTint(0xffd070);   // v64: Malt boost
-      else e.sprite.clearTint();
+      this.drawMinion(scene, e, dt, onFire);
     }
     s.minions = s.minions.filter(e => !e.dead);
+  },
+
+  // Sprite, shadow, status icons and tint. A held minion stops bobbing.
+  drawMinion(scene, e, dt, onFire) {
+    if (!e.grabbedBy) e.bob += dt / 160;
+    const lift = e.flying ? 18 + Math.sin(e.bob) * 3 : Math.abs(Math.sin(e.bob)) * 2;
+    e.sprite.setPosition(e.x, e.y - lift).setDepth(e.y + (e.flying ? 2000 : 0));
+    e.shadow.setPosition(e.x, e.y + e.size * 0.6).setDepth(e.y - 1);
+    if (e.maltFx) e.maltFx.setPosition(e.x, e.y - lift - e.size - 6).setDepth(e.y + 3200);
+    if (e.carry > 0 && !e.carryFx && scene.textures.exists('fx_carry')) e.carryFx = scene.add.image(e.x, e.y, 'fx_carry');
+    this.blindIcon(scene, e);
+    if (e.blindFx) e.blindFx.setPosition(e.x, e.y - lift - e.size - 10).setDepth(e.y + 3000);
+    this.confuseIcon(scene, e, lift);
+    this.hypnoIcon(scene, e, lift);
+    this.stickIcon(scene, e);
+    if (e.carryFx) e.carryFx.setPosition(e.x, e.y - lift - e.size - (e.blindFx ? 24 : 8)).setDepth(e.y + 3000);
+    if (e.flashT > 0) { e.flashT -= dt; e.sprite.setTint(0xffffff); }
+    else if (e.safeT > 0) e.sprite.setTint(0xffe04a);   // v67: Elixir
+    else if (e.blindGrey) e.sprite.setTint(0x999999);
+    else if (e.hypnoT > 0) e.sprite.setTint(0xb070ff);
+    else if (e.confuseTint) e.sprite.setTint(0xd9a0ff);
+    else if (e.slowT > 0) e.sprite.setTint(0x8fd0ff);
+    else if (e.bleedT > 0) e.sprite.setTint(0xc0392b);
+    else if (e.burnT > 0 || onFire) e.sprite.setTint(0xffb27a);
+    else if (e.filterT > 0) e.sprite.setTint(0xbff4ff);
+    else if (e.poisonT > 0) e.sprite.setTint(0x9be86a);
+    else if (e.dmgMul) e.sprite.setTint(0xffd070);   // v64: Malt boost
+    else e.sprite.clearTint();
   },
 
   damage(scene, e, amount, quiet) {
@@ -1017,7 +1093,7 @@ EL.Minions = {
     e.hp -= left;
     if (!quiet) e.flashT = 70;
     // in a raid scene.state.minions are the player's own
-    if (e.hp <= 0 && !(scene.isRaid && this.lastStand(scene, e))) this.kill(scene, e);
+    if (e.hp <= 0 && !(scene.isRaid && !e.grabbedBy && this.lastStand(scene, e))) this.kill(scene, e);   // v71: held = it dies
   },
 
   // v62: the nearest living guard (def.guard) of `list` whose guardRadius reaches the victim takes that share of the damage,
@@ -1028,7 +1104,7 @@ EL.Minions = {
     let g = null, best = Infinity;
     for (let i = 0; i < list.length; i++) {
       const m = list[i], d = m.def;
-      if (!d || !(d.guard > 0) || m.dead || m.hypnoT > 0 || m.safeT > 0 || m === victim) continue;
+      if (!d || !(d.guard > 0) || m.dead || m.grabbedBy || m.hypnoT > 0 || m.safeT > 0 || m === victim) continue;
       const dx = m.x - victim.x, dy = m.y - victim.y, q = dx * dx + dy * dy, r = d.guardRadius || 0;
       if (r > 0 && q <= r * r && q < best) { best = q; g = m; }
     }
@@ -1110,11 +1186,13 @@ EL.Minions = {
     if (e.blindFx) { e.blindFx.destroy(); e.blindFx = null; }
     if (e.confuseFx) { e.confuseFx.destroy(); e.confuseFx = null; }
     if (e.hypnoFx) { e.hypnoFx.destroy(); e.hypnoFx = null; }
+    if (e.stickFx) { e.stickFx.destroy(); e.stickFx = null; }
     if (e.carryFx) { e.carryFx.destroy(); e.carryFx = null; }
     if (e.maltFx) { e.maltFx.destroy(); e.maltFx = null; }
   },
 
   kill(scene, e) {
+    if (e.dead) return;
     const s = scene.state, d = e.def;
     e.dead = true;
     if (e.carry > 0 && scene.isRaid) e.carry = 0;   // raid loot is lost with the thief

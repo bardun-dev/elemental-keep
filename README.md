@@ -27,7 +27,7 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
   compound. Five level 4 Cores exist so far: **Wheat** (Grass + Aether), **Gravel** (Sand + Earth), **Hot Spring**
   (Water Spring + Fire, or Steam + Aether), **Shimmerpool** (Mirage + Water, or Water Spring + Air) and **Gas** (Steam + Air). A level 4 Core keeps every recipe and minion its level 3 type had.
   One level 5 Core exists: **Farm** (a Wheat Core + Earth, 500 Matter). It keeps everything a Wheat Core has, allows more and higher-level
-  buildings and opens the Farm Portal; its minion is the Peasant. It has no recipes of its own yet.
+  buildings and opens the Farm Portal; its minion is the Peasant. It has four recipes of its own (tier 5), and allows a level 2 Crafter.
   The Core's level (1 / 2 / 3 / 4 / 5) sets the limits:
   Mage Towers 1 / 2 / 3 / 4 / 5, Cisterns 1 / 2 / 2 / 3 / 3, Conduits 0 / 2 / 5 / 6 / 8, Generators 1 / 2 / 3 / 4 / 6, Summoner's Lodges 0 / 1 / 2 / 2 / 3,
   Crafter 0 / 0 / 0 / 1 / 1. The Core fires a weak bolt at minions near it.
@@ -52,6 +52,14 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
   - Fire: **Malt**, for 10 s from your first summon in a wave or raid your minions are 50% faster and deal 50% more damage; then they are
     blind and poisoned for 5 s.
   - Aether: **Manna**, your Summoners have 25% more energy.
+
+  A **level 2 Crafter** (level 5 Core, 200 Matter) takes a third element. The order matters and not every combination makes something.
+  A result you locked before keeps working, and you can add the third element later. Wheat +
+  - Water + Fire: **Bread**, your minions regain 4% of their health every second.
+  - Air + Earth: **Straw-bale**, your buildings have 20% more health and regain 1% of it every second, also during waves.
+  - Earth + Earth: **Homestead**, your Lodges become Homesteads: 20% more energy and 30% more health; walkers can't cross them. Adobe's stronger blocks stay.
+  - Fire + Water: **Ale**, Malt for 12 s with 60% more speed and 75% more damage; the price afterwards is the same.
+  - Aether + Fire: **Manna Bread**, your Summoners have 40% more energy.
 
   Gravel +
   - Water: **Concrete**, your structures have 20% more health.
@@ -170,6 +178,10 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
 | Grass + Fire (or Sand + Aether, or Sunbeam + Earth) | Cactus | Cactus Mage Tower: thorns (8 damage, 0.8 s, range 140, ground only); each hit adds a bleed stack (3 HP/s per stack, up to 4, 3.2 s) | Barrier (150 HP); minions that hit it take 8 damage |
 | Grass + Aether | Wheat | — | +3 Summoner energy per tile. A level 4 Wheat Core unlocks **Field Mice** for the Lodge: one summon (15 energy) brings 3 fast, fragile mice (14 HP, 4 damage each) |
 | Wheat + Earth (tier 4, Wheat Core) | Farm | — | A stronger Wheat Field: +6 Summoner energy per tile. A level 5 Farm Core unlocks the **Peasant** for the Lodge (35 energy): a slow, tanky walker (360 HP, 8 damage) that takes all the damage dealt to friendly minions within 2 cells of it, until it falls |
+| Farm + Earth (tier 5, Farm Core) | Latifund | — | +8 Summoner energy; other energy tiles within 2 cells give 50% more (several Latifunds don't add up) |
+| Farm + Air (or Earth + Tree, Dust + Wheat, or Grass + Pollen) (tier 5, Farm Core) | Flower Field | — | Hypnotises enemies within 3 cells for 2 s, flyers too: they attack each other. The same enemy can be caught again 8 s later |
+| Farm + Water (or Mud + Wheat, or Grass + Moss) (tier 5, Farm Core) | Kelp Farm | — | Slows walkers by 50%; 50% chance to hold them in place for 2 s |
+| Farm + Aether (or Grass + Wheat, tile only) (tier 5, Farm Core) | Carnivorous Plant Field | **Carnivorous Plant Mage Tower** (move a Farm tile onto an Aether tower): very short range (95), grabs one walking enemy (never flyers) and eats 40 health per second until it is dead; only then it grabs the next | 18 damage per second to walkers and 30% slow. Walkers go around it if there is a gap |
 | Wheat + Fire, or Cactus + Aether (tier 4, Wheat Core) | Thorn Bush | — | Barrier (260 HP); minions that hit it take 16 damage |
 | Wheat + Water, or Moss + Aether (tier 4, Wheat Core) | Overgrowth | — | Slows walkers 35%; each time one steps on it, 30% chance to blind it for 1 s |
 | Wheat + Air, or Pollen + Aether (tier 4, Wheat Core) | Tree | — | Barrier (900 HP) that also stops flyers: they must break it to pass |
@@ -200,7 +212,7 @@ A level 4 Shimmerpool Core unlocks the **Fire Ghost** (20 energy): a fast, fragi
 
 A level 4 Gravel Core unlocks the **Pebble Swarm** for the Lodge: one summon (20 energy) brings 4 slow, sturdy pebbles (24 HP, 6 damage each) that go for towers first.
 
-Summoner energy from Grass, Wheat and Farms counts at home and in raids (up to +90).
+Summoner energy from Grass, Wheat and Farms counts at home and in raids (up to +90, and up to +45 more from Latifunds).
 
 **Blindness:** a blinded minion is disoriented. It stops chasing its target and wanders in random directions
 until it wears off, then is immune for a moment. Bosses stay blind for less time.

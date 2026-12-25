@@ -604,6 +604,39 @@ window.EL = window.EL || {};
     g.fillStyle(0xc89aff, 0.9); g.fillTriangle(24, 0, 22.5, 3.5, 25.5, 3.5);     // lash rays
     g.fillTriangle(8, 6, 11, 7, 10, 9.5); g.fillTriangle(40, 6, 37, 7, 38, 9.5);
   }
+  // v71: a Mage Tower overgrown by a big flytrap, its toothed trap gaping upward.
+  function drawCarnivorousTower(g, col) {
+    plinth(g, col);
+    g.fillStyle(0x6d7284, 1); g.fillRoundedRect(14, 20, 20, 9, 3);               // stone tower
+    g.fillStyle(0x8a90a3, 1); g.fillRect(16, 20, 6, 9);
+    g.lineStyle(4, 0x1f5a1c, 1); g.lineBetween(24, 29, 24, 21);                  // stalk
+    const lobes = [-1, 1].map(d => [[0, 23], [8, 22], [16, 18], [21, 11], [20, 2], [13, 4], [6, 9], [1, 16]]
+      .map(p => ({ x: 24 + d * p[0], y: p[1] })));
+    g.fillStyle(0x4a0e1c, 1); g.fillPoints([[4, 4], [11, 6], [18, 8], [24, 9], [30, 8], [37, 6], [44, 4], [36, 17], [24, 23], [12, 17]]
+      .map(p => ({ x: p[0], y: p[1] })), true);                                   // gaping throat
+    lobes.forEach((lobe, i) => {
+      const d = i ? 1 : -1, at = (x, y) => ({ x: 24 + d * x, y });
+      g.fillStyle(0x7cc434, 1); g.fillPoints(lobe, true);
+      g.lineStyle(1.6, 0x14300c, 1); g.strokePoints(lobe, true, true);
+      g.fillStyle(0xd8243c, 1); g.fillPoints([at(1, 20), at(8, 19), at(15, 15), at(18, 9), at(17, 5), at(12, 7), at(6, 12), at(2, 17)], true);   // mouth
+      g.fillStyle(0xff6a90, 1); g.fillPoints([at(3, 19), at(9, 17), at(14, 12), at(14, 9), at(8, 13)], true);
+      g.fillStyle(0xfffbe0, 1);                                                  // teeth along the rim, into the gap
+      [[[18.5, 3], [14, 4.5], [13.5, -0.5]], [[13, 5], [8.5, 8], [7, 3]], [[7.5, 9], [4, 12.5], [1, 8]], [[3.5, 13.5], [1.5, 17], [-1.5, 13]]]
+        .forEach(t => { const p = t.map(q => at(q[0], q[1])); g.fillTriangle(p[0].x, p[0].y, p[1].x, p[1].y, p[2].x, p[2].y); });
+    });
+    // vines wound around the stone, with leaves and a small second mouth
+    [[[9, 31], [15, 25], [24, 27], [33, 23], [37, 19]], [[39, 32], [31, 29], [21, 22], [13, 23], [10, 19]]].forEach(v => {
+      [[3.2, 0x14300c], [1.8, 0x4f9a2c]].forEach(st => {
+        g.lineStyle(st[0], st[1], 1); g.beginPath(); g.moveTo(v[0][0], v[0][1]);
+        v.slice(1).forEach(p => g.lineTo(p[0], p[1]));
+        g.strokePath();
+      });
+    });
+    g.fillStyle(0x7cc434, 1);
+    g.fillTriangle(15, 25, 10, 24, 14, 29); g.fillTriangle(33, 23, 38, 26, 33, 28); g.fillTriangle(13, 23, 15, 18, 18, 22);
+    g.fillStyle(0xb03060, 1); g.fillCircle(39, 23, 2.6); g.fillCircle(9, 27, 2.2);      // buds
+    g.fillStyle(0xfffbe0, 1); g.fillTriangle(37, 22, 39, 22, 38, 24.5); g.fillTriangle(39.5, 22, 41.5, 22, 40.5, 24.5);
+  }
   function drawShimmerpoolTower(g, col) {
     plinth(g, col);
     g.fillStyle(0x1f5f8a, 1); g.fillEllipse(24, 22, 34, 14);                     // pool basin
@@ -892,6 +925,114 @@ window.EL = window.EL || {};
     });
   }
 
+  // --- v70: Farm's own elements (tiles and icons), baked by makeElementTextures ---
+  function drawLatifundTile(g) {
+    // hedged estate: four large ordered fields around a small manor
+    g.fillStyle(0x24461c, 1); g.fillRoundedRect(1, 2, 46, 44, 7);
+    g.fillStyle(0x3f7028, 1); g.fillRoundedRect(2, 3, 44, 42, 6);
+    const field = (x, y, base, stripe, upright) => {
+      g.fillStyle(base, 1); g.fillRect(x, y, 20, 19);
+      g.fillStyle(stripe, 1);
+      for (let k = 2; k < 19; k += 4) { if (upright) g.fillRect(x + k, y + 1, 2, 17); else g.fillRect(x + 1, y + k, 18, 2); }
+    };
+    field(3, 4, 0xf0c648, 0xb08a26, true);
+    field(25, 4, 0x8ac846, 0x4f8a2a, false);
+    field(3, 25, 0xa06c3a, 0x6a4420, false);
+    field(25, 25, 0xf6e27a, 0xc89a30, true);
+    g.fillStyle(0xd8c49a, 1); g.fillRect(23, 3, 2, 42); g.fillRect(3, 23, 42, 2);   // roads
+    // manor: cream walls, red hip roof, two chimneys
+    g.fillStyle(0x000000, 0.35); g.fillEllipse(25, 32, 24, 6);
+    g.fillStyle(0x2a1c10, 1); g.fillRect(14, 20, 20, 13);
+    g.fillStyle(0xf4e6c4, 1); g.fillRect(15, 21, 18, 11);
+    g.fillStyle(0x2a1c10, 1); g.fillRect(17, 10, 4, 7); g.fillRect(28, 10, 4, 7);
+    g.fillTriangle(11, 23, 37, 23, 31, 12); g.fillTriangle(11, 23, 31, 12, 17, 12);
+    g.fillStyle(0xc0432e, 1); g.fillTriangle(14, 21.5, 34, 21.5, 30, 14); g.fillTriangle(14, 21.5, 30, 14, 18, 14);
+    g.fillStyle(0xe2684a, 1); g.fillRect(18, 14, 12, 2);
+    g.fillStyle(0x6a3a1e, 1); g.fillRect(22, 26, 4, 6);
+    g.fillStyle(0x7ab8e8, 1); g.fillRect(17, 24, 3, 3); g.fillRect(28, 24, 3, 3);
+  }
+  function blossom(g, x, y, r, petal, heart) {
+    g.fillStyle(petal, 1);
+    for (let k = 0; k < 5; k++) { const a = k * Math.PI * 0.4 - Math.PI / 2; g.fillCircle(x + Math.cos(a) * r, y + Math.sin(a) * r, r * 0.78); }
+    g.fillStyle(heart, 1); g.fillCircle(x, y, r * 0.7);
+  }
+  // v71: a blossom with a violet spiral heart (Flower Field hypnotises).
+  function hypnoBloom(g, x, y, r, petal) {
+    blossom(g, x, y, r, petal, 0xf4e8ff);
+    g.fillStyle(0xf4e8ff, 1); g.fillCircle(x, y, r * 0.85);
+    spiral(g, x, y, r * 0.08, r * 0.8, 1.7, r * 0.27, 0x5a1aa8, 1, 0);
+  }
+  function drawFlowerFieldTile(g) {
+    g.fillStyle(0x2c5a2a, 1); g.fillRoundedRect(1, 2, 46, 44, 14);
+    g.fillStyle(0x4a8a36, 1); g.fillRoundedRect(3, 4, 42, 40, 12);
+    [[10, 11, 0xff5aa0], [22, 9, 0xfff6ff], [35, 11, 0xb060e8], [15, 21, 0xffa62a], [29, 20, 0xff4a5a], [40, 23, 0xff8ac8],
+      [8, 31, 0x9a70ff], [21, 32, 0xff6ab4], [34, 32, 0xfff6ff], [14, 40, 0xff4a5a], [28, 40, 0xb060e8], [39, 39, 0xffa62a]]
+      .forEach(f => blossom(g, f[0], f[1], 3.8, f[2], 0xffe23a));
+    // v71: a few blooms have hypnotic violet spiral hearts
+    [[10, 11, 0xff5aa0], [29, 20, 0xff4a5a], [21, 32, 0xff6ab4], [39, 39, 0xffa62a]].forEach(f => hypnoBloom(g, f[0], f[1], 4.6, f[2]));
+    // drifting pollen
+    [[16, 5], [29, 14], [5, 20], [22, 26], [44, 16], [30, 27], [4, 39], [21, 44], [43, 31], [35, 4], [11, 27], [27, 3]].forEach((p, i) => {
+      g.fillStyle(0xfff6a0, 0.45); g.fillCircle(p[0], p[1], 2.2);
+      g.fillStyle(i % 2 ? 0xffee40 : 0xffffff, 1); g.fillCircle(p[0], p[1], 1);
+    });
+  }
+  // A wavy kelp stem going up from (x, y), with leaves on alternate sides.
+  function kelp(g, x, y, h, k) {
+    const at = t => [x + Math.sin(t * Math.PI * 2.4) * 2.2 * k, y - h * t];
+    g.lineStyle(2.4 * k, 0x163c22, 1); g.beginPath(); g.moveTo(x, y);
+    for (let i = 1; i <= 10; i++) { const p = at(i / 10); g.lineTo(p[0], p[1]); }
+    g.strokePath();
+    for (let i = 1; i <= 5; i++) {
+      const p = at(i / 5.4), d = i % 2 ? 1 : -1;
+      g.fillStyle(0x163c22, 1); g.fillTriangle(p[0], p[1] + 2.5 * k, p[0], p[1] - 2.5 * k, p[0] + d * 6 * k, p[1] - 4 * k);
+      g.fillStyle(0x3f7a2c, 1); g.fillTriangle(p[0], p[1] + 1 * k, p[0], p[1] - 1.8 * k, p[0] + d * 4.5 * k, p[1] - 3.2 * k);
+    }
+  }
+  function drawKelpFarmTile(g) {
+    g.fillStyle(0x145a68, 1); g.fillRoundedRect(1, 2, 46, 44, 14);
+    g.fillStyle(0x23808c, 1); g.fillRoundedRect(3, 4, 42, 40, 12);
+    g.fillStyle(0x38a4a6, 1); g.fillRoundedRect(5, 6, 38, 34, 11);
+    // planting ropes between stakes, then three ordered rows of kelp
+    [17, 29, 41].forEach(y => {
+      g.lineStyle(1.5, 0xd8c08a, 1); g.lineBetween(5, y, 43, y);
+      g.fillStyle(0x6a4a24, 1); g.fillRect(4, y - 3, 3, 6); g.fillRect(41, y - 3, 3, 6);
+      [11, 20, 29, 38].forEach(x => kelp(g, x, y + 1, 11, 0.8));
+    });
+    g.lineStyle(1, 0xd8fbff, 0.8);
+    [[9, 8], [31, 8], [20, 21], [33, 33], [10, 33]].forEach(p => g.lineBetween(p[0], p[1], p[0] + 6, p[1]));
+  }
+  // A snapping plant mouth, gaping to one side (dir 1 right, -1 left), centre (x, y), size r, on a stalk.
+  function flytrap(g, x, y, r, dir) {
+    const d = dir || 1, hx = x - d * r;                               // hinge
+    g.lineStyle(3, 0x1f5a1c, 1); g.lineBetween(hx, y, x - d * r * 0.5, y + r * 1.2);
+    // point of a jaw: u along the jaw from the hinge, v away from the bite line
+    const at = (side, u, v) => {
+      const c = Math.cos(0.42), n = Math.sin(0.42);
+      return { x: hx + d * (u * c - v * n) * r, y: y + side * (u * n + v * c) * r };
+    };
+    [-1, 1].forEach(side => {
+      const lobe = [at(side, 0, 0), at(side, 0.35, 0.5), at(side, 1, 0.68), at(side, 1.65, 0.45), at(side, 2, 0)];
+      g.fillStyle(0x7cc434, 1); g.fillPoints(lobe, true);
+      g.lineStyle(1.4, 0x14300c, 1); g.strokePoints(lobe, true, true);
+      g.fillStyle(0xd8243c, 1); g.fillPoints([at(side, 0.15, 0), at(side, 0.6, 0.32), at(side, 1.2, 0.38), at(side, 1.85, 0)], true);
+      g.fillStyle(0xfffbe0, 1);                                       // teeth into the gap
+      [0.65, 1.1, 1.55, 1.95].forEach(u => {
+        const p = at(side, u - 0.17, 0.04), q = at(side, u + 0.14, 0.04), t = at(side, u + 0.08, -0.36);
+        g.fillTriangle(p.x, p.y, q.x, q.y, t.x, t.y);
+      });
+    });
+  }
+  function drawCarnivorousTile(g) {
+    g.fillStyle(0x2a1420, 1); g.fillRoundedRect(1, 2, 46, 44, 14);
+    g.fillStyle(0x4a2030, 1); g.fillRoundedRect(3, 4, 42, 40, 12);
+    g.fillStyle(0x2f5a24, 1); g.fillRoundedRect(5, 6, 38, 34, 11);
+    for (let i = 0; i < 18; i++) {
+      const x = 7 + (i * 13) % 35, y = 13 + (i * 11) % 30;
+      g.fillStyle(i % 3 ? 0x63a032 : 0xa8324a, 1); g.fillTriangle(x - 2, y, x + 2, y, x + (i % 3 - 1) * 3, y - 7);
+    }
+    flytrap(g, 14, 13, 9, 1); flytrap(g, 33, 21, 10, -1); flytrap(g, 16, 34, 10, 1); flytrap(g, 36, 38, 7, -1);
+  }
+
   EL.makeTextures = function (scene) {
     make(scene, 'tile_helium', T, T, drawHeliumMine);
     make(scene, 'tile_hydrogen', T, T, drawHydrogenWell);
@@ -904,6 +1045,7 @@ window.EL = window.EL || {};
     make(scene, 'tower_willowisp', T, T, g => drawWillowispTower(g, 0x40e0c0));
     make(scene, 'tower_hypnosis', T, T, g => drawHypnosisTower(g, 0x9a50e0));
     make(scene, 'tower_shimmerpool', T, T, g => drawShimmerpoolTower(g, 0x62c8f2));
+    make(scene, 'tower_carnivorous', T, T, g => drawCarnivorousTower(g, 0xb03060));
     make(scene, 'tile_mirror', T, T, drawMirrorTile);
     make(scene, 'tile_fatamorgana', T, T, drawFataMorganaTile);
     make(scene, 'tile_willowisp', T, T, drawWillowispTile);
@@ -1339,6 +1481,66 @@ window.EL = window.EL || {};
       g.fillRect(22, 48, 2, 7); g.fillRect(25, 50, 4, 2); g.fillRect(68, 48, 2, 7); g.fillRect(66, 52, 4, 2);
       g.fillStyle(0x7dffb0, 1); g.fillCircle(24, 64, 2); g.fillCircle(72, 64, 2);
     });
+    // v70: Homestead (2x2): the Lodge as a farmhouse. Same outline, circle, door and crystal.
+    make(scene, 'homestead', T * 2, T * 2, g => {
+      g.fillStyle(0x000000, 0.3); g.fillEllipse(48, 88, 92, 12);
+      g.fillStyle(0x7a5430, 1); g.fillEllipse(48, 81, 90, 22);        // yard
+      g.lineStyle(2, 0x9b5de5, 0.9); g.strokeEllipse(48, 80, 76, 14);
+      // chimney
+      g.fillStyle(0x2a1c10, 1); g.fillRect(65, 8, 13, 24);
+      g.fillStyle(0xb8673a, 1); g.fillRect(67, 12, 9, 20);
+      g.fillStyle(0xe29a62, 1); g.fillRect(66, 9, 11, 4);
+      // thick adobe walls with a stone footing
+      g.fillStyle(0x2a1c10, 1); g.fillRoundedRect(12, 39, 72, 42, 5);
+      g.fillStyle(0xc9824a, 1); g.fillRoundedRect(14, 40, 68, 39, 4);
+      g.fillStyle(0xe29a62, 1); g.fillRect(16, 45, 64, 8);
+      g.fillStyle(0x8a4424, 1);
+      [[18, 56], [24, 65], [66, 58], [72, 67], [20, 47], [70, 47]].forEach(p => g.fillRect(p[0], p[1], 8, 2));
+      g.fillStyle(0x8a90a3, 1); g.fillRect(14, 74, 68, 5);
+      // thatched roof
+      g.fillStyle(0x2a1c10, 1); g.fillTriangle(2, 47, 94, 47, 48, 6);
+      g.fillStyle(0xb8862c, 1); g.fillTriangle(6, 45, 90, 45, 48, 8);
+      g.fillStyle(0xe8bc4a, 1); g.fillTriangle(6, 45, 48, 45, 48, 8);
+      g.lineStyle(1.5, 0x8a6418, 1);
+      [-36, -27, -18, -9, 9, 18, 27, 36].forEach(d => g.lineBetween(48 + d * 0.25, 18, 48 + d, 44));
+      g.fillStyle(0x8a6418, 1);
+      for (let x = 7; x < 89; x += 7) g.fillTriangle(x, 45, x + 7, 45, x + 3.5, 50);   // ragged eaves
+      g.lineStyle(4, 0x5b2f9a, 1); g.lineBetween(26, 27, 48, 8); g.lineBetween(48, 8, 70, 27);   // violet ridge
+      // roof rune and tip crystal, as on the Lodge
+      g.fillStyle(0x3a2266, 1); g.fillCircle(48, 29, 10);
+      g.fillStyle(0x7dffb0, 1); g.fillTriangle(48, 21, 53, 29, 43, 29); g.fillTriangle(43, 29, 53, 29, 48, 37);
+      g.fillStyle(0x9b5de5, 0.4); g.fillCircle(48, 5, 6);
+      g.fillStyle(0xd9b8ff, 1); g.fillTriangle(48, 0, 52, 8, 44, 8);
+      g.fillStyle(0xffffff, 0.8); g.fillCircle(48, 5, 1.5);
+      // door with green glow, two violet-lit windows
+      g.fillStyle(0x7dffb0, 0.35); g.fillRoundedRect(35, 50, 26, 30, 8);
+      g.fillStyle(0x1c1530, 1); g.fillRoundedRect(38, 53, 20, 26, 7);
+      g.fillStyle(0x7dffb0, 0.9); g.fillRoundedRect(42, 57, 12, 18, 5);
+      [20, 65].forEach(x => {
+        g.fillStyle(0x5a3a22, 1); g.fillRect(x, 54, 11, 12);
+        g.fillStyle(0xc77dff, 1); g.fillRect(x + 2, 56, 7, 8);
+        g.fillStyle(0x5a3a22, 1); g.fillRect(x + 5, 56, 1, 8); g.fillRect(x + 2, 59.5, 7, 1);
+      });
+      // barrier fence: close pointed stakes on two rails across the whole front
+      g.fillStyle(0x2a1c10, 1); g.fillRect(2, 75, 92, 6); g.fillRect(2, 84, 92, 6);
+      g.fillStyle(0x8a5a2a, 1); g.fillRect(3, 76, 90, 4); g.fillRect(3, 85, 90, 4);
+      for (let x = 2; x <= 86; x += 12) {
+        g.fillStyle(0x2a1c10, 1); g.fillRect(x, 71, 8, 22); g.fillTriangle(x, 72, x + 8, 72, x + 4, 64);
+        g.fillStyle(0xc49c68, 1); g.fillRect(x + 1.5, 71.5, 5, 20); g.fillTriangle(x + 1.5, 72, x + 6.5, 72, x + 4, 67);
+        g.fillStyle(0x8a5a2a, 1); g.fillRect(x + 4.5, 72, 2, 19);
+      }
+    });
+    // v70: kelp wrapped round a held minion's feet (centre it on the feet)
+    make(scene, 'fx_stick', 32, 32, g => {
+      const loop = (y, w, h) => {
+        g.lineStyle(5, 0x102a18, 1); g.strokeEllipse(16, y, w, h);
+        g.lineStyle(2.6, 0x3f7a2c, 1); g.strokeEllipse(16, y, w, h);
+      };
+      kelp(g, 7.5, 27, 20, 0.9); kelp(g, 24.5, 27, 17, 0.9);
+      loop(19, 19, 6); loop(25, 24, 8);
+      g.lineStyle(2, 0x6fae3c, 1); g.lineBetween(8, 17, 23, 27);
+      g.fillStyle(0xbfeeff, 0.95); g.fillCircle(3, 30, 1.3); g.fillCircle(29, 30, 1.6); g.fillCircle(16, 31, 1);
+    });
     // v56: Elemental Portal (3x3): stone ring gate on a stepped base, violet-to-teal vortex
     const portalGate = (key, st) => make(scene, key, T * 3, T * 3, g => {
       const cx = 72, cy = 66;
@@ -1758,6 +1960,111 @@ window.EL = window.EL || {};
         g.fillTriangle(x - w, y, x + w, y, x, y - r); g.fillTriangle(x - w, y, x + w, y, x, y + r);
         g.fillTriangle(x, y - w, x, y + w, x - r, y); g.fillTriangle(x, y - w, x, y + w, x + r, y);
         g.fillStyle(0xf3dcff, 1); g.fillCircle(x, y, w * 0.8);
+      });
+    });
+    // v70: Level 2 Crafter results
+    make(scene, 'craft_bread', 64, 64, g => {
+      g.fillStyle(0x000000, 0.3); g.fillEllipse(32, 56, 60, 9);
+      // long crusty loaf with three pale score cuts
+      g.fillStyle(O, 1); g.fillRoundedRect(2, 24, 60, 32, 15);
+      g.fillStyle(0xa85e1e, 1); g.fillRoundedRect(4, 26, 56, 28, 13);
+      g.fillStyle(0xd68a30, 1); g.fillRoundedRect(5, 27, 54, 19, 9);
+      g.fillStyle(0xf0b050, 1); g.fillRoundedRect(10, 28, 44, 7, 3.5);
+      [15, 29, 43].forEach(x => {
+        g.lineStyle(8, 0x8a4a14, 1); g.lineBetween(x, 45, x + 9, 29);
+        g.lineStyle(4.5, 0xffe6ac, 1); g.lineBetween(x + 0.6, 44, x + 8.4, 30);
+      });
+      // steam
+      g.lineStyle(2.5, 0xffffff, 0.85);
+      [18, 32, 46].forEach(x => {
+        g.beginPath(); g.moveTo(x, 20); g.lineTo(x - 3, 15); g.lineTo(x + 1, 10); g.lineTo(x - 2, 4); g.strokePath();
+      });
+    });
+    make(scene, 'craft_strawbale', 64, 64, g => {
+      g.fillStyle(0x000000, 0.3); g.fillEllipse(34, 58, 58, 9);
+      // round bale: side of the drum, then the rolled end facing the player
+      g.fillStyle(O, 1); g.fillCircle(42, 30, 22); g.fillCircle(24, 36, 23); g.fillTriangle(13, 16, 36, 9, 40, 40); g.fillTriangle(31, 56, 54, 47, 30, 40);
+      g.fillStyle(0xb8862a, 1); g.fillCircle(42, 30, 20); g.fillTriangle(16, 17, 37, 11, 38, 40); g.fillTriangle(31, 54, 52, 46, 30, 40);
+      g.lineStyle(1.5, 0x8a6418, 1);
+      [[22, 16, 40, 11], [32, 18, 54, 16], [40, 26, 61, 27], [44, 38, 60, 37], [40, 48, 52, 45]].forEach(l => g.lineBetween(l[0], l[1], l[2], l[3]));
+      g.fillStyle(O, 1); g.fillCircle(24, 36, 21.5);
+      g.fillStyle(0xf0cc55, 1); g.fillCircle(24, 36, 20);
+      // spiral of rolled straw
+      g.lineStyle(2, 0xa87a1e, 1); g.beginPath();
+      for (let i = 0; i <= 70; i++) {
+        const t = i / 70, a = t * Math.PI * 6.4, r = 1 + t * 17, x = 24 + Math.cos(a) * r, y = 36 + Math.sin(a) * r;
+        if (i) g.lineTo(x, y); else g.moveTo(x, y);
+      }
+      g.strokePath();
+      // two green twine ties round the drum
+      [[[31, 14.5], [46, 21], [49, 46]], [[39, 10], [56, 18], [58, 40]]].forEach(p => {
+        [[6, O], [3.5, 0x4f9a3a]].forEach(w => {
+          g.lineStyle(w[0], w[1], 1); g.lineBetween(p[0][0], p[0][1], p[1][0], p[1][1]); g.lineBetween(p[1][0], p[1][1], p[2][0], p[2][1]);
+        });
+      });
+      // loose stalks
+      g.lineStyle(2, 0xf6dc72, 1);
+      g.lineBetween(6, 26, 1, 20); g.lineBetween(9, 52, 2, 58); g.lineBetween(30, 56, 38, 62); g.lineBetween(52, 14, 60, 6);
+    });
+    make(scene, 'craft_homestead', 64, 64, g => {
+      g.fillStyle(0x000000, 0.3); g.fillEllipse(32, 59, 62, 8);
+      g.fillStyle(O, 1); g.fillRect(43, 7, 10, 18); g.fillRect(9, 27, 46, 31);
+      g.fillStyle(0xb8673a, 1); g.fillRect(45, 9, 6, 16);
+      g.fillStyle(0xd89058, 1); g.fillRect(11, 29, 42, 27);
+      g.fillStyle(O, 1); g.fillTriangle(1, 33, 63, 33, 32, 3);
+      g.fillStyle(0xb8862c, 1); g.fillTriangle(5, 31, 59, 31, 32, 6);
+      g.fillStyle(0xf0c648, 1); g.fillTriangle(5, 31, 32, 31, 32, 6);
+      g.lineStyle(1.2, 0x8a6418, 1);
+      [-20, -10, 10, 20].forEach(d => g.lineBetween(32 + d * 0.3, 14, 32 + d, 30));
+      g.fillStyle(0xc77dff, 1); g.fillTriangle(32, 14, 36, 20, 28, 20); g.fillTriangle(28, 20, 36, 20, 32, 26);
+      g.fillStyle(0x1c1530, 1); g.fillRoundedRect(25, 37, 14, 20, 5);
+      g.fillStyle(0x7dffb0, 1); g.fillRoundedRect(28, 40, 8, 14, 3);
+      g.fillStyle(0xc77dff, 1); g.fillRect(14, 36, 7, 7); g.fillRect(43, 36, 7, 7);
+      // fence
+      g.fillStyle(O, 1); g.fillRect(1, 48, 62, 6);
+      g.fillStyle(0x8a5a2a, 1); g.fillRect(2, 49, 60, 4);
+      for (let x = 1; x <= 56; x += 11) {
+        g.fillStyle(O, 1); g.fillRect(x, 45, 7, 16); g.fillTriangle(x, 46, x + 7, 46, x + 3.5, 39);
+        g.fillStyle(0xdcb478, 1); g.fillRect(x + 1.5, 45, 4, 14.5); g.fillTriangle(x + 1.5, 46, x + 5.5, 46, x + 3.5, 42);
+      }
+    });
+    make(scene, 'craft_ale', 64, 64, g => {
+      g.fillStyle(0x000000, 0.3); g.fillEllipse(30, 59, 52, 8);
+      // handle
+      g.lineStyle(10, O, 1); g.strokeRoundedRect(38, 27, 20, 23, 8);
+      g.lineStyle(5, 0x9a6a34, 1); g.strokeRoundedRect(38, 27, 20, 23, 8);
+      // wooden tankard with iron hoops
+      g.fillStyle(O, 1); g.fillRoundedRect(8, 18, 38, 42, 5);
+      g.fillStyle(0xb8753a, 1); g.fillRect(10, 20, 34, 38);
+      g.fillStyle(0xe09c54, 1); g.fillRect(13, 20, 7, 38);
+      g.lineStyle(1.5, 0x6a3c18, 1); [21, 32].forEach(x => g.lineBetween(x, 20, x, 58));
+      [28, 48].forEach(y => { g.fillStyle(O, 1); g.fillRect(8, y, 38, 7); g.fillStyle(0xaab4c0, 1); g.fillRect(9, y + 1.5, 36, 4); });
+      // foam head spilling over the rim
+      const foam = [[13, 18, 8], [23, 12, 10], [35, 14, 9], [43, 19, 6], [27, 20, 8], [13, 27, 4], [13, 33, 3]];
+      foam.forEach(c => { g.fillStyle(O, 1); g.fillCircle(c[0], c[1], c[2] + 2); });
+      foam.forEach(c => { g.fillStyle(0xe8dcc0, 1); g.fillCircle(c[0], c[1], c[2]); });
+      foam.forEach(c => { g.fillStyle(0xfffdf2, 1); g.fillCircle(c[0] - 1, c[1] - 1.5, c[2] * 0.75); });
+      g.fillStyle(0xfffdf2, 1); g.fillCircle(50, 10, 3); g.fillCircle(55, 17, 2);
+    });
+    make(scene, 'craft_mannabread', 64, 64, g => {
+      g.fillStyle(0xc77dff, 0.16); g.fillCircle(32, 33, 31);
+      g.fillStyle(0xd9a0ff, 0.28); g.fillCircle(32, 33, 25);
+      g.fillStyle(0x000000, 0.25); g.fillEllipse(32, 59, 36, 7);
+      // round floating boule: violet crust, golden top
+      g.fillStyle(0x2a1040, 1); g.fillEllipse(32, 36, 48, 40);
+      g.fillStyle(0x8a3ec8, 1); g.fillEllipse(32, 36, 44, 36);
+      g.fillStyle(0xe8a838, 1); g.fillEllipse(32, 32, 40, 27);
+      g.fillStyle(0xffd860, 1); g.fillEllipse(31, 29, 32, 18);
+      // glowing cross cut
+      [[8, 0x8a3ec8], [5, 0xd9a0ff], [2, 0xffffff]].forEach(w => {
+        g.lineStyle(w[0], w[1], 1); g.lineBetween(21, 23, 43, 41); g.lineBetween(43, 23, 21, 41);
+      });
+      // sparkles
+      [[8, 13, 7], [55, 12, 8], [58, 48, 5], [32, 7, 5]].forEach(p => {
+        const x = p[0], y = p[1], r = p[2], w = r * 0.3;
+        g.fillStyle(0xfff3b0, 1);
+        g.fillTriangle(x - w, y, x + w, y, x, y - r); g.fillTriangle(x - w, y, x + w, y, x, y + r);
+        g.fillTriangle(x, y - w, x, y + w, x - r, y); g.fillTriangle(x, y - w, x, y + w, x + r, y);
       });
     });
     // v66: Gravel Crafter results. Five stones, told apart by silhouette and colour.
@@ -2911,6 +3218,7 @@ window.EL = window.EL || {};
     if (id === 'fireball') redo('tower_fireball', T, T, g => drawFireballTower(g, col));
     if (id === 'willowisp') redo('tower_willowisp', T, T, g => drawWillowispTower(g, col));
     if (id === 'hypnosis') redo('tower_hypnosis', T, T, g => drawHypnosisTower(g, col));
+    if (id === 'carnivorous') redo('tower_carnivorous', T, T, g => drawCarnivorousTower(g, col));
     if (id === 'coal') redo('tower_coal', T, T, g => {
       plinth(g, col);
       g.fillStyle(0x2a2220, 1); g.fillRoundedRect(13, 13, 22, 16, 3);          // charred body
@@ -2965,7 +3273,7 @@ window.EL = window.EL || {};
       g.fillStyle(0x7ad4ff, 1); g.fillTriangle(24, 28, 21.5, 33, 26.5, 33); g.fillCircle(24, 33, 2.5);   // drip
       g.fillStyle(0xffffff, 0.9); g.fillCircle(23, 32.5, 0.8);
     });
-    if (id !== 'sand' && id !== 'mirage' && id !== 'vertigo' && id !== 'cactus' && id !== 'purifier' && id !== 'coal' && id !== 'stone' && id !== 'regolith' && id !== 'moss' && id !== 'gas' && id !== 'willowisp' && id !== 'hypnosis' && id !== 'shimmerpool' && id !== 'fireball') redo('tower_' + id, T, T, g => {
+    if (id !== 'sand' && id !== 'mirage' && id !== 'vertigo' && id !== 'cactus' && id !== 'purifier' && id !== 'coal' && id !== 'stone' && id !== 'regolith' && id !== 'moss' && id !== 'gas' && id !== 'willowisp' && id !== 'hypnosis' && id !== 'shimmerpool' && id !== 'fireball' && id !== 'carnivorous') redo('tower_' + id, T, T, g => {
       plinth(g, col);
       g.fillStyle(0x6d7284, 1); g.fillRoundedRect(14, 12, 20, 16, 3);
       g.fillStyle(0x8a90a3, 1); g.fillRect(16, 12, 6, 16);
@@ -3035,6 +3343,32 @@ window.EL = window.EL || {};
       g.fillStyle(0x000000, 0.22); g.fillCircle(20, 22, 12);
       g.fillStyle(col, 0.55); g.fillCircle(20, 20, 12);
       g.lineStyle(2, 0xffffff, 0.8); g.strokeCircle(20, 20, 16);
+      if (id === 'latifund') {                              // manor over three wide fields
+        g.fillStyle(0xf0c648, 1); g.fillRect(9, 23, 7, 9); g.fillStyle(0xa06c3a, 1); g.fillRect(24, 23, 7, 9);
+        g.fillStyle(0x8ac846, 1); g.fillRect(16.5, 23, 7, 11);
+        g.fillStyle(0x1d2235, 1); g.fillRect(12, 15, 16, 9); g.fillTriangle(8, 17, 32, 17, 20, 6);
+        g.fillStyle(0xf4e6c4, 1); g.fillRect(13.5, 16, 13, 7);
+        g.fillStyle(0xc0432e, 1); g.fillTriangle(11, 16, 29, 16, 20, 8);
+        g.fillStyle(0x6a3a1e, 1); g.fillRect(18, 18, 4, 5);
+        return;
+      }
+      if (id === 'flowerfield') {
+        g.fillStyle(0x1d2235, 1); g.fillCircle(20, 20, 12);
+        hypnoBloom(g, 20, 19, 6, 0xff5aa0); blossom(g, 11, 28, 2.8, 0xfff6ff, 0xffa62a); blossom(g, 30, 28, 2.8, 0xb060e8, 0xffe23a);
+        g.fillStyle(0xffee40, 1); g.fillCircle(31, 11, 1.5); g.fillCircle(9, 13, 1.5); g.fillCircle(20, 33, 1.3);
+        return;
+      }
+      if (id === 'kelpfarm') {
+        g.fillStyle(0x38a4a6, 1); g.fillCircle(20, 20, 12.5);
+        kelp(g, 13, 31, 20, 0.9); kelp(g, 27, 31, 20, 0.9); kelp(g, 20, 32, 24, 1);
+        g.lineStyle(1.5, 0xd8fbff, 1); g.lineBetween(8, 14, 14, 14); g.lineBetween(27, 10, 32, 10);
+        return;
+      }
+      if (id === 'carnivorous') {
+        g.fillStyle(0x1d2235, 1); g.fillCircle(20, 20, 13);
+        flytrap(g, 20, 19, 11, 1);
+        return;
+      }
       if (id === 'illusion') { drawIllusionIcon(g, col); return; }
       if (id === 'vertigo') { drawVertigoIcon(g); return; }
       if (id === 'gas') { drawGasIcon(g); return; }
@@ -3137,6 +3471,10 @@ window.EL = window.EL || {};
       });
       return;
     }
+    if (id === 'latifund') { redo(tkey, T, T, drawLatifundTile); return; }
+    if (id === 'flowerfield') { redo(tkey, T, T, drawFlowerFieldTile); return; }
+    if (id === 'kelpfarm') { redo(tkey, T, T, drawKelpFarmTile); return; }
+    if (id === 'carnivorous') { redo(tkey, T, T, drawCarnivorousTile); return; }
     if (id === 'cactus') {
       redo(tkey, T, T, g => {
         g.fillStyle(0x000000, 0.3); g.fillEllipse(24, 42, 38, 8);

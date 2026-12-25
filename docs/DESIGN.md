@@ -747,6 +747,66 @@ All tile-only (`tower: null`), all unlock 0.
   (balance-designer). Added to the defence energy (home) **and** to the raid attack energy (lead, RaidScene).
 - Lodge screen shows the bonus ("Energy 100 + 6 from Grass/Wheat").
 
+## v71: Hypnotic Flower Field, devouring Carnivorous tower (user, 2026-12-25)
+**Flower Field** no longer blinds. It hypnotises every enemy within its area, flyers too: tile `area` 3, `hypno` 2000, new tile number `hypnoPause` 8000 (ms after it ends before a tile with a pause can catch the same enemy again; other hypnosis ignores it), new tile boolean `hypnoFlyers` true (default false: Hypnosis tiles stay walkers only); `blind` 0, `blindFlyers` false.
+The usual rules hold (`EL.HYPNO`: 3 s immunity afterwards, bosses half the time, nobody hypnotised in raids).
+
+Measured as in v70 (Mist about 43%): with the usual 3 s immunity alone 2 s prevents 75% of structure damage and 0.75 s 47%; 2 s with the 8 s pause 48%, and enemies really reach and hit each other.
+
+**Alternate recipes** (user-approved): Flower Field = Earth + Tree, Dust + Wheat, Grass + Pollen; Kelp Farm = Mud + Wheat, Grass + Moss; Carnivorous = Grass + Wheat (tile). Rejected: Earth + Overgrowth for Kelp Farm.
+
+**Carnivorous Plant Field** also gets a tower, "Carnivorous Plant Mage Tower" (`tower_carnivorous`). It is made on an Aether tower by moving a Farm tile onto it (Farm has no tower; same rule as Sulfur).
+New tower number `devour` (HP per second, 0 = off; `EL.TECH_LIMITS.devour`). Values: `devour` 40, `range` 95 (two cells, as Sand), `rate` 1000, `hp` 300, `hitsAir` false (walkers only; user, 2026-12-25), no other effect.
+- A tower with `devour` > 0 fires nothing. It grabs one enemy in range (usual target choice: closest to the Core), never one that is already grabbed by another tower or is under spawn protection (`safeT` > 0).
+- A grabbed enemy stays where it is, cannot move, attack, steal, flee or be pushed, and loses `devour` HP per second until it dies. So time to kill = health / devour.
+- **It always dies**: healing and regeneration don't help while grabbed, dodging, guarding (Balloon-style `guard`), filter, resistances and match-ups don't change devour damage. Bosses can be grabbed too. Other towers may still hit it, which ends it sooner.
+- The tower keeps that one target until it is dead, whatever the distance; then it pauses `rate` ms. The only release: the tower is destroyed, wrecked, sold, moved or no longer a devour tower. Then the enemy walks on with the health it has left.
+- `b.dmgMult` (Blowtorch) multiplies `devour`; `b.rangeMult` (Nebula) the grab range. No tower-level scaling of its own.
+- Works in raids against the player's minions as in defence.
+- API, enemy-engineer (minions.js): `EL.Minions.grab(scene, e, b)` true/false, sets `e.grabbedBy = b` and cancels hypnosis, stick, blind wandering and shoves; `EL.Minions.release(e)`; `EL.Minions.devour(scene, e, amount)` removes `amount` HP from a grabbed minion past every
+  defence, undoing any healing since the last call, and kills it through the normal death path. `update` releases by itself when `grabbedBy` is no longer standing (`EL.Structures.isUp`) or its form has no `devour`.
+- API, combat-engineer (towers.js): `stats().devour`, `devourTick(scene, b, st, dt)` with `b.devourTarget`, and thorny vines drawn from the tower to the prey (Graphics, like `beamLine`), hidden and cleaned up as beams are.
+
+## v70: Level 2 Crafter, Farm's own elements, calmer Crafting tab (user, 2026-12-25)
+**Dev Mode, Crafting tab**: recipe cards are hidden until a Core is clicked; then only that Core's cards show (also while one of its recipes is selected).
+
+**Level 2 Crafter** (Core 5, 200 Matter): a third element can be added to the recipe. Order matters: base + second element is a level 1 result,
+and its `plus` list in `EL.CRAFTS` says which third elements work and what they make. A combination that is not listed makes nothing and cannot be locked.
+- State: `b.craft = { el, locked, el2, locked2 }`. The second and third element can be locked together, or the third later: a result locked at level 1 stays locked and
+  working after the upgrade, and the third slot is then free. Locking the third element replaces the level 1 result by the new one. Only selling the Crafter removes either.
+- `EL.Crafter`: `canThird(scene)` (level 2 Crafter), `pick(scene, el)` (second), `pickThird(scene, el)`, `third(scene)` (element id or null), `first(scene)` (level 1 recipe or null),
+  `choice(scene)` (the recipe the picked elements make, null when they make nothing), `active(scene)` (the working recipe), `isLocked(scene)` (something works),
+  `isFull(scene)` (nothing left to lock). Everything that reads effects keeps using `value`.
+
+| Wheat + | Result | Effect |
+|---|---|---|
+| Water + Fire | Bread | Flour's regeneration, 4% per second instead of 2% (`allyRegen` 0.04) |
+| Air + Earth | Straw-bale | Straw's +20% building health, and buildings regain 1% per second, also in waves (`buildingRegen` 0.01; as Travertine: not the Core, not blocks) |
+| Earth + Earth | Homestead | `homestead` { energy 1.2, hp 1.3 }: the player's Lodges are Homesteads. 20% more energy (below Manna Bread, which does nothing else) from each Lodge (raids and defence, before tiles), 30% more Lodge health. Adobe's block health stays |
+| Fire + Water | Ale | Malt: 12 s, +60% speed, +75% damage; the price afterwards is the same |
+| Aether + Fire | Manna Bread | Manna, +40% energy instead of +25% (`energyMult` 1.4) |
+
+- **Homestead**: same building in another look (place, level, wreck state stay; `b.homestead` flag kept by `applyCraftFlags`; kind and type stay `lodge`); name "Homestead", texture `homestead`. Never in a raid base.
+  Walkers can't cross it: true for every building already (they go around or smash through); it must be tested, not added.
+
+**Farm recipes** (tier 5 compounds, only tiles, no tower or minion; need a Farm Core): terrain. Prices are derived from the recipe as for every compound: 34 / 35 / 36 / 38 EP.
+| Recipe | Element | Tile |
+|---|---|---|
+| Farm + Earth | `latifund` Latifund | `energy` 8, `energyBoost` 0.5, `energyBoostRadius` 2: other tiles within 2 cells (Chebyshev) that grow energy give 50% more; several Latifunds do not add up |
+| Farm + Air | `flowerfield` Flower Field | `area` 3, `blind` 1000, `blindFlyers` |
+| Farm + Water | `kelpfarm` Kelp Farm | `slow` 0.5, `stick` 2000, `stickChance` 0.5: chance, once per step onto the tile, that a walker is held in place |
+| Farm + Aether | `carnivorous` Carnivorous Plant Field | `dps` 18, `slow` 0.3 (walkers) |
+
+- **Measured** (level 4 waves, 4 towers, structure damage prevented): 14 spread tiles: Flower Field 58% at 1.5 s, 48% at 1 s (chosen), Mist 43%. Closed ring of 52: Carnivorous 28%, Sunbeam 22%, Boiling River 15%.
+  Walkers path around damaging tiles when they can, so Carnivorous fields only work without gaps. Kelp was set by crossing time (about 40% more delay than Mud); slowing tiles hardly change damage in these waves.
+- **New tile fields**: `energyBoost` (0-2), `energyBoostRadius` (0-4), `stick` (ms, 0-5000), `stickChance` (0-1).
+- **Energy cap**: `tileEnergyCap` 90 limits the tiles' own energy as before; the extra from Latifunds comes on top, at most `EL.SUMMON.energyBoostCap` 45.
+- **Held** (`stick`): a walker can't move for that time but still attacks what it reaches; then 3 s immune (`EL.STICK`); bosses 40% of the time. Knockback and drift still move it. In a raid the enemy's tiles do it to the player's minions.
+
+**Owners**: base-builder: structures.js, custom-elements.js, techtree.js. enemy-engineer: minions.js, summoner.js. ui-engineer: hud.js, CrafterScene, DevScene, LodgeScene, RecipeScene.
+art-director: `craft_bread`, `craft_strawbale`, `craft_homestead`, `craft_ale`, `craft_mannabread`, `homestead` (96x96), tiles and icons of the four elements, `fx_stick`.
+lead: config, crafter.js, balance, docs.
+
 ## v69: Gas Cores get the Crafter; the Wizard's Library is gone (user, 2026-12-24)
 Last Core converted (rules: v65). `EL.CRAFTS.gas`. The Library, its research screen, `EL.Research`, `EL.RESEARCH`, the R key and the separate 1x1 Sky Cistern (key J) are removed.
 

@@ -147,10 +147,18 @@ EL.TECH_TILE_LIMITS = {
   shotDamage:    { min: 0,   max: 60,   step: 1,   default: 0 },    // damage of the tile's own shots (0 = tile does not shoot)
   shotRate:      { min: 200, max: 4000, step: 50,  default: 1000 }, // ms between shots
   shotRange:     { min: 0,   max: 300,  step: 5,   default: 0 },    // px
-  hypno:         { min: 0,   max: 8000, step: 250, default: 0 }     // ms a walker on the tile attacks other enemy minions
+  // v70: Latifund, Kelp Farm
+  energyBoost:       { min: 0, max: 2,    step: 0.05, default: 0 },  // extra share of energy for energy tiles within energyBoostRadius cells
+  energyBoostRadius: { min: 0, max: 4,    step: 1,    default: 0 },
+  stick:             { min: 0, max: 5000, step: 250,  default: 0 },  // ms a walker is held in place
+  stickChance:       { min: 0, max: 1,    step: 0.05, default: 0 },  // chance per step onto the tile (0 = always)
+  hypno:         { min: 0,   max: 8000, step: 250, default: 0 },    // ms a walker on the tile attacks other enemy minions
+  hypnoPause:    { min: 0,   max: 20000, step: 500, default: 0 }    // v71: ms after it ends before tiles with a pause can hypnotise the same minion again (0 = only EL.HYPNO.immune)
 };
 // v52, v69 Firedamp: radius and push distance in px when a friendly building is destroyed (bosses are pushed half as far).
 EL.VOLATILE = { radius: 96, push: 110 };
+// v70 held by a tile (`stick`): ms of immunity afterwards; bosses are held for that share of the time
+EL.STICK = { immune: 3000, bossMult: 0.4 };
 // v49 Hypnosis: immune = ms of immunity after it ends; bossMult = bosses are hypnotised for that share of the time; range = px a hypnotised minion looks for a victim
 EL.HYPNO = { immune: 3000, bossMult: 0.5, range: 200 };
 // v17: compounds allowed on a level-2 Core to make it level 3 (costs levels[2].matter EM, no Power).
@@ -307,7 +315,7 @@ EL.STRUCTURES.portalcore = {
 // v65 Crafter: 2x2, main base, from Core 4, for Core types in EL.CRAFTS. Price and HP are first guesses.
 EL.STRUCTURES.crafter = {
   name: 'Crafter', category: 'structure', kind: 'crafter', texture: 'crafter', size: 2,
-  matter: 120, hp: 350, unlock: 0, upgradeMatter: [], limit: [0, 0, 0, 1, 1], maxLevelByCore: [1, 1, 1, 1, 1],
+  matter: 120, hp: 350, unlock: 0, upgradeMatter: [200], limit: [0, 0, 0, 1, 1], maxLevelByCore: [1, 1, 1, 1, 2],   // v70: level 2 adds a third element
   desc: 'Fuses elements into a resource that helps all your bases [C]'
 };
 // v63: what every secondary base has in common, by Portal Core level (index 0 = level 1; the only level for now). limits: max count of each structure;
@@ -325,19 +333,30 @@ EL.PORTAL_KINDS = {
     elements: ['wheat']
   }
 };
+// v70: `plus` = what a level 2 Crafter makes when a third element (`with`) joins that result; others make nothing.
 // v65: what the Crafter makes, by level 4 Core type: `base` + one base element (docs/DESIGN.md v65). All effect numbers are first guesses. malt: time/after in ms, poison = share of max HP per second.
 EL.CRAFTS = {
   wheat: { base: 'wheat', results: [
     { with: 'water', id: 'flour', name: 'Flour', icon: 'craft_flour', effect: { allyRegen: 0.02 },
-      desc: 'Your minions regain 2% of their health every second' },
+      desc: 'Your minions regain 2% of their health every second',
+      plus: [ { with: 'fire', id: 'bread', name: 'Bread', icon: 'craft_bread', effect: { allyRegen: 0.04 },
+        desc: 'Your minions regain 4% of their health every second' } ] },
     { with: 'air', id: 'straw', name: 'Straw', icon: 'craft_straw', effect: { buildingHpMult: 1.2 },
-      desc: 'Your buildings have 20% more health' },
+      desc: 'Your buildings have 20% more health',
+      plus: [ { with: 'earth', id: 'strawbale', name: 'Straw-bale', icon: 'craft_strawbale', effect: { buildingHpMult: 1.2, buildingRegen: 0.01 },
+        desc: 'Your buildings have 20% more health and regain 1% of it every second, even during waves' } ] },
     { with: 'earth', id: 'adobe', name: 'Adobe', icon: 'craft_adobe', effect: { blockHpMult: 1.6 },
-      desc: 'Your barrier blocks have 60% more health' },
+      desc: 'Your barrier blocks have 60% more health',
+      plus: [ { with: 'earth', id: 'homestead', name: 'Homestead', icon: 'craft_homestead', effect: { homestead: { energy: 1.2, hp: 1.3 }, blockHpMult: 1.6 },
+        desc: 'Your Lodges become Homesteads: 20% more energy, 30% more health, and walkers can\'t cross them. Your barrier blocks keep their 60% more health' } ] },
     { with: 'fire', id: 'malt', name: 'Malt', icon: 'craft_malt', effect: { malt: { time: 10000, speed: 1.5, damage: 1.5, after: 5000, poison: 0.025 } },
-      desc: 'For 10 s from your first summon in a wave or raid, your minions are 50% faster and deal 50% more damage. Then they are blind and poisoned for 5 s' },
+      desc: 'For 10 s from your first summon in a wave or raid, your minions are 50% faster and deal 50% more damage. Then they are blind and poisoned for 5 s',
+      plus: [ { with: 'water', id: 'ale', name: 'Ale', icon: 'craft_ale', effect: { malt: { time: 12000, speed: 1.6, damage: 1.75, after: 5000, poison: 0.025 } },
+        desc: 'For 12 s from your first summon in a wave or raid, your minions are 60% faster and deal 75% more damage. Then they are blind and poisoned for 5 s' } ] },
     { with: 'aether', id: 'manna', name: 'Manna', icon: 'craft_manna', effect: { energyMult: 1.25 },
-      desc: 'Your Summoners have 25% more energy in waves and raids' }
+      desc: 'Your Summoners have 25% more energy in waves and raids',
+      plus: [ { with: 'fire', id: 'mannabread', name: 'Manna Bread', icon: 'craft_mannabread', effect: { energyMult: 1.4 },
+        desc: 'Your Summoners have 40% more energy in waves and raids' } ] }
   ] },
   // v66. slag: radius in px (48 = 1 cell) around a destroyed block, burn damage per second, burn time in ms.
   gravel: { base: 'gravel', results: [
@@ -409,6 +428,7 @@ EL.SUMMON = {
   // 30 is about one defence wave's worth at Lodge 2, and under a third of a Lodge-1 raid pool: a bonus, not a rival.
   // v37: cap raised 30 -> 90 (user request) so Wheat/Farm tiles keep paying off past ~10 Wheat tiles.
   tileEnergyCap: 90,
+  energyBoostCap: 45,   // v70: max extra energy from Latifunds, on top of tileEnergyCap
   // v21: max living Spiritual Gateways per base (each has its own pool of tile.summon energy per home wave).
   // 2 x 15 = 30 energy/wave = a Lodge-2 pool for ~112 list EP (~67 paid after TILE_COST_MULT 0.6); still capped by
   // count, so the cheaper price does not change it: a third would out-pace the Lodge (40 at L3) on Power alone.
@@ -580,7 +600,8 @@ EL.TECH_LIMITS = {
   poison:      { min: 0, max: 20,    step: 0.5,  default: 0 },
   poisonTime:  { min: 0, max: 10000, step: 250,  default: 0 },
   poisonMiss:  { min: 0, max: 0.9,   step: 0.05, default: 0 },
-  hypno:       { min: 0, max: 8000,  step: 250,  default: 0 }      // v49: ms a hit minion attacks other enemy minions (Hypnosis)
+  hypno:       { min: 0, max: 8000,  step: 250,  default: 0 },     // v49: ms a hit minion attacks other enemy minions (Hypnosis)
+  devour:      { min: 0, max: 200,   step: 5,    default: 0 }      // v71: HP per second eaten from one grabbed minion (tower fires no projectiles); rate = pause after a kill
 };
 
 // Push (knockback), v6. Base elements keep push 0; only compound elements set it.

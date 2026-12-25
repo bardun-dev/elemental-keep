@@ -32,7 +32,7 @@ window.EL = window.EL || {};
       const g = this.add.graphics();
       g.fillStyle(0x0b0d1a, 0.94); g.fillRect(0, 0, EL.W, EL.H);
       g.fillStyle(0x1a1e36, 1); g.fillRoundedRect(16, 70, 512, 580, 12); g.fillRoundedRect(536, 70, 472, 580, 12);
-      this.fxt(EL.W / 2, 34, "Summoner's Lodge", 34, '#ffffff', true);
+      this.header();
       this.fxt(272, 90, 'Army', 18, TEAL, true);
       this.fxt(772, 90, 'Targets', 18, VIOLET, true);
 
@@ -97,6 +97,22 @@ window.EL = window.EL || {};
       if (m && m.summonCost > 0) return m.summonCost;
       return ((EL.SUMMON && EL.SUMMON.cost) || {})[t] || 0;
     }
+    // v70: the best Lodge's name ("Homestead" with that Crafter result), picture and health
+    header() {
+      const S = EL.Structures, ls = (this.st.structures || []).filter(b => b.kind === 'lodge' && !b.dead);
+      const b = ls.slice().sort((a, c) => (c.level || 1) - (a.level || 1))[0];
+      const name = (S && S.displayName && S.displayName(this.home, b || 'lodge')) || "Summoner's Lodge";
+      const t = this.fxt(EL.W / 2, 34, name, 34, '#ffffff', true);
+      if (!b) return;
+      const tex = S && S.textureFor ? S.textureFor(this.home, 'lodge') : 'lodge';
+      if (tex && this.textures.exists(tex)) {
+        const ic = this.add.image(EL.W / 2 - t.width / 2 - 36, 34, tex);
+        ic.setScale(52 / Math.max(ic.width, ic.height, 1));
+      }
+      const hp = ls.map(l => Math.ceil(l.hp) + ' / ' + l.maxHp).join(',  ');
+      this.fxt(EL.W / 2, 60, (ls.length > 1 ? ls.length + ' of them, HP ' : 'HP ') + hp, 12, GREY, false);
+    }
+
     // raid energy of one Lodge, before tiles and Crafter bonuses
     attackOf(lodge) {
       if (EL.Summoner && EL.Summoner.lodgeEnergy) return EL.Summoner.lodgeEnergy(this.st, lodge, 'attack') || 0;
