@@ -528,9 +528,12 @@ window.EL = window.EL || {};
         else if (s.pick && s.pick.cat === 'element') { lines.push(EL.Hud.tileCombineText(scene, s.pick.type, b)); combineWarn = EL.Hud.lastCombineWarn; }
         const refund = Math.floor(b.spentPower || 0);
         const owed = Math.ceil(s.powerDebt || 0);
-        lines.push('Remove [X]: +' + refund + ' EP (full refund)' + (owed > 0 ? ', pays debt' : ''));
+        const ar = EL.Elements.gonePlan ? EL.Elements.gonePlan(scene, b).around : 0, net = refund - ar;   // v75
+        const sg = n => (n < 0 ? '-' + (-n) : '+' + n);
+        lines.push(ar ? 'Remove [X]: ' + sg(net) + ' EP (refund ' + refund + ', tiles around ' + sg(-ar) + ')'
+          : 'Remove [X]: +' + refund + ' EP (full refund)' + (owed > 0 ? ', pays debt' : ''));
         h.info.setText(lines.join('\n'));
-        h.sellBtn.txt.setText('Remove +' + refund + ' EP [X]');
+        h.sellBtn.txt.setText('Remove ' + sg(net) + ' EP [X]');
       } else if (b) {
         const unattuned = b.kind === 'tower' && !b.form;
         const name = b.form ? b.form.name : unattuned ? 'Mage Tower (no element)' : stName(scene, b);
@@ -609,7 +612,7 @@ window.EL = window.EL || {};
             lines.push(portalUnlocks(scene, pe));
           } else if (opts.length) {
             lines.push('Add ' + EL.Hud.listOr(opts.map(elName)) + ': ' + portalPrice() + ' EM');
-            lines.push('Unlocks its two-element recipes in both bases');
+            lines.push('Both bases get its minion and tier 2 recipes');
           } else lines.push('Leads back to your main base.');
           if (s.pick && s.pick.cat === 'element' && !mapOnly(scene, s.pick.type)) {
             const pa = portalAdd(scene, s.pick.type, b);
@@ -986,9 +989,12 @@ window.EL = window.EL || {};
         name = f.name || (elName(c) + ' Mage Tower');
       }
       const ec = H.elCost(scene, add, target, c), have$ = Math.floor(scene.state.power);
+      // v76: a discount tile made or replaced here changes the prices of the tiles around it
+      const ar = isTile && E.combineAround ? E.combineAround(scene, add, target, c, ec.power).pay : 0, due = ec.power + ar;
       const line = elName(have) + ' + ' + elName(add) + ' \u2192 ' + name + ' \u2014 ' + ec.power + ' EP' +
-        (ec.discount > 0 ? ' ' + H.discText(ec) : '');
-      if (have$ < ec.power) return line + '\nNeed ' + ec.power + ' EP (you have ' + have$ + ')';
+        (ec.discount > 0 ? ' ' + H.discText(ec) : '') +
+        (ar ? '\nTiles around: ' + (ar > 0 ? '+' + ar : ar) + ' EP, total ' + (due < 0 ? -due + ' EP back' : due + ' EP') : '');
+      if (have$ < due) return line + '\nNeed ' + due + ' EP (you have ' + have$ + ')';
       H.lastCombineWarn = false;
       return line;
     },
@@ -1030,7 +1036,8 @@ window.EL = window.EL || {};
         '- ' + p.credit + ' EP paid for the tile = ' + (p.pay > 0 ? p.pay + ' EP' : p.pay < 0 ? -p.pay + ' EP back' : 'free')];
       const dt = EL.Hud.discText({ discount: p.discount, source: p.sourceName });
       if (dt) lines.push(dt);
-      const short = p.pay > scene.state.power;
+      if (p.around) lines.push('Tiles around it: ' + (p.around > 0 ? p.around + ' EP more' : -p.around + ' EP back'));
+      const short = p.total > 0 && p.total > scene.state.power;
       if (short) lines.push('Not enough power');
       return { text: lines.join('\n'), warn: short };
     },

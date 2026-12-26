@@ -747,6 +747,20 @@ All tile-only (`tower: null`), all unlock 0.
   (balance-designer). Added to the defence energy (home) **and** to the raid attack energy (lead, RaidScene).
 - Lodge screen shows the bonus ("Energy 100 + 6 from Grass/Wheat").
 
+## v75/v76: Making, moving or removing a discount tile re-prices the tiles around it (user, 2026-12-26)
+When the player moves, merges, combines onto, removes or puts into a tower a tile that is a discount source (or a River), every other tile whose price changes is set to its new price and the difference is paid or given back in one sum. Refused when it can't be paid.
+- `EL.Elements.repricePlan(scene, gone, add)` tries the new layout without changing anything (River flow included). `movePlan`, `gonePlan`, `combineAround` and `planTower().total` use it for the previews and the real action, so they always agree.
+- v76: making a new discount tile (placing, combining or merging) re-prices the tiles around it the same way (`placeAround`, `combineAround`, `movePlan`).
+- Not re-priced: when discount tiles are destroyed in a wave. Infused towers keep their price.
+
+## v74: Base minions follow the first element; moved tiles are re-priced (user, 2026-12-26)
+**Minions**: of the five base minions, a Core allows only that of the element it started with, at every level. Compound minions are unchanged. (`EL.Summoner.lineage(level, el, core)`; the Portal Core's element adds its own base minion in both bases, also in raids and after the Portal is sold: `canUse` and `cleanArmy` need the scene for that.)
+
+**Moving a tile** to another cell charges the Power it would have cost there minus what was paid, and gives Power back when it would have been cheaper there. Refused with "Not enough power" when it can't be paid; `spentPower` becomes the new price, so selling refunds that.
+- `tile.steps` keeps every purchase in the tile ([element, result]); `EL.Elements.movePrice(scene, tile, c, r, onto)` asks their prices again at the new cell (the moved tile's own discount never counts). Tiles without steps (raid bases) never change price.
+- Merging a tile into another applies the same difference to the moved tile. Dragging into a tower already charges the tower's price minus what was paid.
+- Structures and infused towers move free, as before. Moving a discount tile re-prices the tiles around it since v75.
+
 ## v73: An element for the Portal Core (user, 2026-12-26)
 **Limits** of the secondary base: 2 Mage Towers, 2 Cisterns, 2 Generators, 3 Conduits (Lodge stays 1).
 

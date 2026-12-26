@@ -97,7 +97,7 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
   - It stays at level 1 for now and has its own limits: 2 Mage Towers, 2 Cisterns, 2 Generators, 1 Summoner's Lodge and 3 Conduits,
     all at level 1. You can use the five base elements there.
   - **Give the Portal Core an element** (80 of that base's Matter, final): pick a base element and click it. It must be part of your main Core's full recipe
-    (Earth or Aether for a Farm Core). The two-element (tier 2) recipes with that element can then be made in **both** bases, also if you later sell the Portal.
+    (Earth or Aether for a Farm Core). The two-element (tier 2) recipes with that element can then be made in **both** bases, and that element's own minion can join your army, also if you later sell the Portal.
     No tier 3 or higher elements can be made in the secondary base.
   - A Farm Portal's base can also place **Wheat** (key **K**) on the map; it can't be combined there.
   - No waves or raids there for now. If you sell the Portal, the base is kept: build a new Portal to go back to it.
@@ -126,7 +126,7 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
     Your Core can be wrecked like other buildings and repairs between waves; the game is over only when a wave gives 0 stars.
   - **Rewards** are split in thirds: each star earned for the first time on a wave or base pays its third; replays pay only for new stars.
   - **Trophy:** a wave or base with all 3 stars (shown in the top bar; the most in one game is kept as a record).
-  - Only Air-family Cores (Air, Mirage, Shimmerpool) can summon thieves, so only they can earn the stealing star in raids.
+  - Only Cores that started as Air (or a Portal Core given Air) allow Gust Wisps, the thieves, so only they can earn the stealing star in raids.
 - **Time limit:** a wave or raid lasts at most 3 minutes (countdown in the top bar, red for the last 30 s; pausing stops it). When a wave's time
   is up the remaining raiders retreat and drop any stolen Matter they still carry; when a raid's time is up it ends. Either way you get the stars for how
   things stand. A raid's clock starts with your first summon.
@@ -204,6 +204,10 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
 | Gas + Water, Mist + Air, or Steam + Splash (tier 4, Gas Core) | Hydrogen | — | Hydrogen Well (60 HP): a trap; when a walker steps on it, it explodes once per wave for 200 damage to walkers within 2 cells. Flyers don't set it off and aren't hit |
 | Shimmerpool + Aether, Illusion + Water, Spiritual Gateway + Air, or Mirage + Water Spring (tier 4, Shimmerpool Core) | Hypnosis | Hypnosis Mage Tower: 6 damage every 1.1 s, range 150, hits flyers; a hit **hypnotizes** for 2.5 s | Hypnotizes walkers that step on it for 3 s |
 
+**Moving a tile changes its price:** a tile made cheaply next to a Water Spring, Moss, Helium Mine or other discount costs the difference when you move it
+out of that discount, and gives Power back when you move it into one. Making, moving, combining or removing the discount tile itself updates the tiles around it
+in the same way, and is refused when you can't pay for them. The cursor, info panel and Remove button show the total first.
+
 **Tiles into towers:** select an element tile, press Move (V) and choose a Mage Tower to put that element in it, compounds too.
 You pay the element's tower price minus what you paid for the tile, or get the difference back if the tile cost more. A Sand tile
 (16 EP) on a Sand tower (23 EP) makes Coal for 7 EP.
@@ -245,7 +249,7 @@ and select things to read their info. Build, upgrade, sell and move between wave
 | Build / infuse / place element tile / select | Enter (move with arrows or WASD) | Tap a tile or a structure |
 | Upgrade / sell | U / X | Upgrade / Sell buttons |
 | Move the selected structure or tile | V, then tap the new spot (Q cancels) | Move button, then tap |
-| Combine two element tiles | Move one onto the other: a gold cell and "Combine: X" show the result (free; the new tile keeps both tiles' Power for refunds). Recipes of two compounds (e.g. Steam + Mirage) need this, or a tile moved onto a Mage Tower | Same, with the Move button |
+| Combine two element tiles | Move one onto the other: a gold cell and "Combine: X" show the result (free apart from the price difference below; the new tile keeps both tiles' Power for refunds). Recipes of two compounds (e.g. Steam + Mirage) need this, or a tile moved onto a Mage Tower | Same, with the Move button |
 | Recipe book | B | Recipes button (top left) |
 | Lodge screen: army, raid targets, base codes | L (Lodge built) | Summon / Raid button |
 | Raid: pick a minion / summon / retreat | 1–n / Enter / R twice | Army buttons / tap the violet zone / Retreat twice |
@@ -272,8 +276,8 @@ A compound element's Power price is the sum of its two ingredients' prices.
 Every element has its own minion (Water: Tide Slime, Air: Gust Wisp, Fire: Cinder Imp, Earth: Rock Golem,
 Aether: Aether Shade); in Dev Mode you can edit them and give compound elements minions too.
 **Your army follows your Core:** a level 2 Core allows only its own element's minion (a Water Core: Tide Slimes);
-a level 3 Core allows its own minion plus the minions of its two elements (a Sand Core: Sand Golem, Cinder Imp and
-Rock Golem). Locked minions are greyed in the Lodge with the Cores that allow them. Each level 3 Core type's own minion:
+a level 3 Core adds its own minion (a Sand Core that started as Fire: Cinder Imp and Sand Golem). Of the five base minions, only
+the one your Core started with is allowed, plus that of the element you give a Portal Core. Locked minions are greyed in the Lodge with the Cores that allow them. Each level 3 Core type's own minion:
 
 | Core | Minion | Energy | Role |
 |---|---|---|---|

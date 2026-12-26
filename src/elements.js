@@ -256,6 +256,100 @@ EL.Elements = {
     return out;
   },
 
+  // ---- v74: moving a tile changes its price ------------------------------------
+  // tile.steps = [[element, result]...]: every purchase that went into the tile. Asking their prices again at another cell
+  // gives what the tile would have cost there, discounts included.
+  // Returns { price, pay }: pay > 0 = still to pay, < 0 = given back. `onto` = the tile it is being merged into.
+  movePrice(scene, tile, c, r, onto) {
+    const paid = (tile && tile.spentPower) || 0, st = tile && tile.steps;
+    if (!st || !st.length || (tile.kind !== 'terrain' && tile.kind !== 'block')) return { price: paid, pay: 0 };
+    let price = 0;
+    for (const [el, res] of st) price += this.cost(scene, el, onto || { c, r }, res, tile).power;
+    return { price, pay: price - paid };
+  },
+
+  // v75: tiles whose own type changes the price of others (Water Spring, Moss, a flowing River...).
+  isDiscounter(t) { const d = t && this.def(t.type); return !!(d && d.tile && (d.tile.discount > 0 || d.tile.flow)); },
+  stepsPrice(scene, t) { let n = 0; for (const [el, res] of t.steps) n += this.cost(scene, el, t, res).power; return n; },
+
+  // v75: what every tile would cost if the tiles in `gone` left the map and `add` (a real or made-up tile, or null)
+  // stood on it. Nothing is changed: the lists, and the Rivers' flow, are put back.
+  // Returns { list: [{ tile, price, pay }], around, add }: `around` = the total pay of the tiles around, `add` = that of `add`.
+  // Tiles whose price stays the same are left alone.
+  repricePlan(scene, gone, add) {
+    const s = scene.state, out = { list: [], around: 0, add: 0, addPrice: 0 };
+    const key = [s.layoutVersion, (s.structures || []).filter(b => b.wrecked).length, gone.map(t => t.c + ',' + t.r + t.type).join(';'), add ? [add.type, add.c, add.r, add.spentPower].join() : ''].join('|');
+    if (this._rp && this._rp.s === s && this._rp.key === key) return this._rp.out;   // the cursor and panel ask every frame
+    const all = (s.tiles || []).concat((s.structures || []).filter(b => b.kind === 'block'));
+    const rest = all.filter(t => !t.dead && t.steps && t.steps.length && gone.indexOf(t) < 0 && t !== add);
+    const before = rest.map(t => this.stepsPrice(scene, t));
+    const tiles = s.tiles, structures = s.structures, cells = [];
+    const flows = (tiles || []).map(t => [t, t.flowDir, t.flowOut]);
+    const set = (c, r, v) => { if (s.terrain && s.terrain[r]) { cells.push([c, r, s.terrain[r][c]]); s.terrain[r][c] = v; } };
+    this._sim = true;
+    try {
+      s.tiles = (tiles || []).filter(t => gone.indexOf(t) < 0);
+      s.structures = (structures || []).filter(t => gone.indexOf(t) < 0);
+      for (const t of gone) if (t.kind === 'terrain' && this.terrainAt(scene, t.c, t.r) === t) set(t.c, t.r, null);
+      if (gone.some(t => t.kind === 'terrain')) this._reflowAll(scene);
+      if (add) {
+        (add.kind === 'terrain' ? s.tiles : s.structures).push(add);
+        if (add.kind === 'terrain') { set(add.c, add.r, add); this._reflowAll(scene); this._flowChanged(scene, add); }
+      }
+      rest.forEach((t, i) => {
+        const price = this.stepsPrice(scene, t), pay = price - (t.spentPower || 0);
+        if (price === before[i] || !pay) return;
+        out.list.push({ tile: t, price, pay }); out.around += pay;
+      });
+      if (add && add.steps) { out.addPrice = this.stepsPrice(scene, add); out.add = out.addPrice - (add.spentPower || 0); }
+    } finally {
+      s.tiles = tiles; s.structures = structures;
+      while (cells.length) { const [c, r, v] = cells.pop(); s.terrain[r][c] = v; }
+      for (const [t, d, o] of flows) { t.flowDir = d; t.flowOut = o; }
+      this._sim = false;
+    }
+    this._rp = { s, key, out };
+    return out;
+  },
+  // A made-up tile for repricePlan.
+  ghostTile(el, c, r, steps, spentPower) {
+    const d = this.def(el);
+    return { type: el, category: 'element', kind: d.tile.kind === 'block' ? 'block' : 'terrain', c, r, size: 1, steps, spentPower, dead: false };
+  },
+
+  // v75: the whole price of moving `tile` to c, r (`target`: the tile there it merges with, `made`: their result).
+  // { pay, own, ownPrice, list }: pay > 0 = to pay, < 0 = given back; own = the moved (or merged) tile's part.
+  movePlan(scene, tile, c, r, target, made) {
+    if (!this.isDiscounter(tile) && !this.isDiscounter(target) && !(made && this.isDiscounter({ type: made }))) {
+      const m = this.movePrice(scene, tile, c, r, target);
+      return { pay: m.pay, own: m.pay, ownPrice: m.price, list: [] };
+    }
+    const steps = target ? (tile.steps && target.steps ? target.steps.concat(tile.steps) : null) : tile.steps;
+    const spent = (tile.spentPower || 0) + (target ? target.spentPower || 0 : 0);
+    const p = this.repricePlan(scene, target ? [tile, target] : [tile], this.ghostTile(made || tile.type, c, r, steps, spent));
+    return { pay: p.around + p.add, own: p.add, ownPrice: steps ? p.addPrice : spent, list: p.list };
+  },
+  // v75: { around, list } for the tiles around when a tile is removed or used up.
+  gonePlan(scene, tile) { return this.isDiscounter(tile) ? this.repricePlan(scene, [tile], null) : { around: 0, list: [] }; },
+
+  // v76: what a new `el` tile placed at c, r for `cost` changes around it (and in its own price).
+  placeAround(scene, el, c, r, cost) {
+    if (!this.isDiscounter({ type: el })) return { pay: 0, own: 0, list: [] };
+    const p = this.repricePlan(scene, [], this.ghostTile(el, c, r, [[el]], cost));
+    return { pay: p.around + p.add, own: p.add, list: p.list };
+  },
+
+  // Takes (n > 0) or gives back (n < 0) Power.
+  settle(scene, n) { if (n > 0) scene.state.power -= n; else if (n < 0) EL.Structures.gainPower(scene, -n); },
+  payText(scene, x, y, n, el) {
+    if (n) EL.Combat.floatText(scene, x, y - 8, (n > 0 ? '-' + n : '+' + (-n)) + ' EP', this.colorHex(el).hex);
+  },
+  // Writes the new prices on the tiles around; the Power itself goes through settle().
+  repriced(scene, list) {
+    for (const q of list) { q.tile.spentPower = q.price; this.payText(scene, q.tile.x, q.tile.y, q.pay, q.tile.type); }
+    if (list.length) EL.Structures.bumpLayout(scene.state);
+  },
+
   coreTypesL3() {
     const l = Array.isArray(EL.CORE_TYPES_L3) && EL.CORE_TYPES_L3.length ? EL.CORE_TYPES_L3 : ['grass', 'spring', 'sand', 'steam', 'mirage'];
     return l.filter(id => !!this.def(id));
@@ -439,7 +533,8 @@ EL.Elements = {
     const price = c.power, credit = moved.spentPower || 0;
     // A fractional credit rounds in the player's favour.
     const pay = Number.isInteger(credit) ? price - credit : Math.floor(price - credit);
-    return { target: p.target, d: p.d, price, credit, pay, discount: c.discount, sourceName: c.sourceName };
+    const g = this.gonePlan(scene, moved);   // v75: the tiles that lose the moved tile's discount
+    return { target: p.target, d: p.d, price, credit, pay, around: g.around, list: g.list, total: pay + g.around, discount: c.discount, sourceName: c.sourceName };
   },
 
   // Uses up the tile and infuses the tower. Returns true or a reason (then nothing has changed).
@@ -449,7 +544,7 @@ EL.Elements = {
     if (s.phase !== 'build') return 'Auto-battle: wait for the wave to end';
     const p = this.planTower(scene, moved, tower);
     if (typeof p === 'string') return p;
-    if (p.pay > 0 && s.power < p.pay) return 'Not enough power';
+    if (p.total > 0 && s.power < p.total) return 'Not enough power';
     const wasSelected = s.selected === moved;
     // Remove the tile without a refund (its cost is the credit).
     if (moved.kind === 'block') {
@@ -461,8 +556,8 @@ EL.Elements = {
       if (moved.sprite) moved.sprite.destroy();
       this.reflowAll(scene);
     }
-    if (p.pay > 0) s.power -= p.pay;
-    else if (p.pay < 0) EL.Structures.gainPower(scene, -p.pay);
+    this.settle(scene, p.total);
+    this.repriced(scene, p.list);
     tower.spentPower = (tower.spentPower || 0) + p.price;
     if (wasSelected) s.selected = tower;
     this.discountText(scene, tower, p);
@@ -497,18 +592,22 @@ EL.Elements = {
     if (al !== true) return al;
     if (!EL.Structures.inGrid(c, r)) return 'Outside the grid';
     if (scene.state.grid[r][c] || this.terrainAt(scene, c, r)) return 'Tile is taken';
-    if (scene.state.power < this.cost(scene, el, { c, r }).power) return 'Not enough power';
+    const cost = this.cost(scene, el, { c, r }).power;
+    if (scene.state.power < cost + this.placeAround(scene, el, c, r, cost).pay) return 'Not enough power';
     return true;
   },
 
   placeTile(scene, el, c, r) {
     const ok = this.canPlaceTile(scene, el, c, r);
     if (ok !== true) return ok;
-    const d = this.def(el), s = scene.state, T = EL.TILE, cost = this.cost(scene, el, { c, r }).power;
-    s.power -= cost;
+    const d = this.def(el), s = scene.state, T = EL.TILE, price = this.cost(scene, el, { c, r }).power;
+    const a = this.placeAround(scene, el, c, r, price), cost = price + a.own;   // v76
+    this.settle(scene, price + a.pay);
+    this.repriced(scene, a.list);
     const x = EL.GRID_X + (c + 0.5) * T, y = EL.GRID_Y + (r + 0.5) * T;
     const tex = 'tile_' + el;
     const tile = this.makeTile(scene, el, c, r, cost);
+    tile.steps = [[el]];
     const ch = this.colorHex(el);
     EL.Combat.burst(scene, x, y, ch.col, 12);
     EL.Combat.floatText(scene, x, y - 20, d.name, ch.hex);
@@ -602,6 +701,7 @@ EL.Elements = {
 
   // v48: sprite from flowDir / flowOut (bend art turns clockwise; counter-clockwise uses flipY).
   applyFlowSprite(scene, tile) {
+    if (this._sim) return;   // v75: repricePlan only tries a layout
     const sp = tile.sprite, dir = tile.flowDir;
     if (!sp || !sp.scene) return;
     const has = (k) => !scene.textures || scene.textures.exists(k);
@@ -732,8 +832,16 @@ EL.Elements = {
     if (tile && tile.wrecked) return 'Repair it first';
     const p = this.planTile(scene, el, tile);
     if (typeof p === 'string') return p;
-    if (scene.state.power < this.cost(scene, el, tile, p.target).power) return 'Not enough power';
+    const cost = this.cost(scene, el, tile, p.target).power;
+    if (scene.state.power < cost + this.combineAround(scene, el, tile, p.target, cost).pay) return 'Not enough power';
     return true;
+  },
+  // v75: combining onto a discount tile replaces it, and (v76) can make one: both change the prices around it.
+  combineAround(scene, el, tile, made, cost) {
+    if (!this.isDiscounter(tile) && !this.isDiscounter({ type: made })) return { pay: 0, own: 0, list: [] };
+    const g = this.ghostTile(made, tile.c, tile.r, tile.steps ? tile.steps.concat([[el, made]]) : null, (tile.spentPower || 0) + cost);
+    const p = this.repricePlan(scene, [tile], g);
+    return { pay: p.around + p.add, own: p.add, list: p.list };
   },
 
   // Replaces `tile` in place with the compound tile. Returns the new tile or a reason string.
@@ -743,9 +851,11 @@ EL.Elements = {
     const p = this.planTile(scene, el, tile);
     const s = scene.state, cost = this.cost(scene, el, tile, p.target).power;
     const c = tile.c, r = tile.r;
-    const spent = (tile.spentPower || 0) + cost;
+    const a = this.combineAround(scene, el, tile, p.target, cost);
+    const spent = (tile.spentPower || 0) + cost + a.own;
     const wasSelected = s.selected === tile;
-    s.power -= cost;
+    this.settle(scene, cost + a.pay);
+    this.repriced(scene, a.list);
     // Remove the old tile without a refund.
     if (tile.kind === 'block') {
       EL.Structures.remove(scene, tile);
@@ -757,6 +867,7 @@ EL.Elements = {
       this.reflowAll(scene);
     }
     const nt = this.makeTile(scene, p.target, c, r, spent);
+    if (tile.steps) nt.steps = tile.steps.concat([[el, p.target]]);
     if (wasSelected) s.selected = nt;
     const ch = this.colorHex(p.target);
     EL.Combat.burst(scene, nt.x, nt.y, ch.col, 20);
@@ -774,12 +885,17 @@ EL.Elements = {
     return p;
   },
 
-  // v51: free. Both tiles become one tile of the recipe result on the target's cell. Returns the new tile or a reason.
+  // v51: free, except (v74) for the difference in the moved tile's own price at the target cell. Both tiles become one tile of the recipe result on the target's cell. Returns the new tile or a reason.
   mergeTiles(scene, moved, target) {
     const p = this.planMerge(scene, moved, target);
     if (typeof p === 'string') return p;
     const s = scene.state, c = target.c, r = target.r;
-    const spent = (moved.spentPower || 0) + (target.spentPower || 0);
+    const m = this.movePlan(scene, moved, c, r, target, p.target);
+    if (m.pay > 0 && m.pay > s.power) return 'Not enough power';
+    this.settle(scene, m.pay);
+    this.payText(scene, target.x, target.y, m.own, p.target);
+    this.repriced(scene, m.list);
+    const spent = (moved.spentPower || 0) + (target.spentPower || 0) + m.own;
     const wasSelected = s.selected === moved || s.selected === target;
     let terr = false;
     for (const t of [moved, target]) {
@@ -795,6 +911,7 @@ EL.Elements = {
     }
     if (terr) this.reflowAll(scene);
     const nt = this.makeTile(scene, p.target, c, r, spent);
+    if (moved.steps && target.steps) nt.steps = target.steps.concat(moved.steps);
     if (wasSelected) s.selected = nt;
     const ch = this.colorHex(p.target);
     EL.Combat.burst(scene, nt.x, nt.y, ch.col, 20);
@@ -807,7 +924,10 @@ EL.Elements = {
     if (!tile) return true;
     const s = scene.state;
     const refund = Math.floor(tile.spentPower || 0);   // v14: 100% refund
-    EL.Structures.gainPower(scene, refund);
+    const g = this.gonePlan(scene, tile);   // v75: the tiles around may cost more without it
+    if (g.around > refund && g.around - refund > s.power) return 'Not enough power: nearby tiles would cost ' + g.around + ' EP more';
+    this.settle(scene, g.around - refund);
+    this.repriced(scene, g.list);
     if (tile.kind === 'block') {
       EL.Structures.remove(scene, tile);
     } else {

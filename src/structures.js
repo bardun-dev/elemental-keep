@@ -91,13 +91,15 @@ EL.Structures = {
     const mt = this.mergeTarget(scene, obj, c, r);
     if (mt) {
       const p = EL.Elements.planMerge(scene, obj, mt);
-      return typeof p === 'string' ? p : true;
+      if (typeof p === 'string') return p;
+      const pay = EL.Elements.movePlan(scene, obj, c, r, mt, p.target).pay;
+      return pay > 0 && pay > s.power ? 'Not enough power' : true;
     }
     const tw = this.towerTarget(scene, obj, c, r);
     if (tw) {
       const p = EL.Elements.planTower(scene, obj, tw);
       if (typeof p === 'string') return p;
-      return p.pay > 0 && s.power < p.pay ? 'Not enough power' : true;
+      return p.total > 0 && s.power < p.total ? 'Not enough power' : true;
     }
     for (let dr = 0; dr < n; dr++) for (let dc = 0; dc < n; dc++) {
       const cc = c + dc, rr = r + dr;
@@ -106,6 +108,11 @@ EL.Structures = {
       if (g && g !== obj) return 'Tile is taken';
       const t = s.terrain && s.terrain[rr] && s.terrain[rr][cc];
       if (t && t !== obj) return 'Tile is taken';
+    }
+    // v74: a tile costs what it would have cost to make there.
+    if (obj.category === 'element') {
+      const pay = EL.Elements.movePlan(scene, obj, c, r).pay;
+      if (pay > 0 && pay > s.power) return 'Not enough power';
     }
     return true;
   },
@@ -126,6 +133,7 @@ EL.Structures = {
       return res;
     }
     const s = scene.state, n = obj.size || 1, T = EL.TILE;
+    const due = obj.category === 'element' ? EL.Elements.movePlan(scene, obj, c, r) : null;   // v74/v75
     if (obj.kind === 'terrain') {
       if (s.terrain && s.terrain[obj.r] && s.terrain[obj.r][obj.c] === obj) s.terrain[obj.r][obj.c] = null;
       if (!s.terrain) s.terrain = Array.from({ length: EL.ROWS }, () => new Array(EL.COLS).fill(null));
@@ -143,6 +151,12 @@ EL.Structures = {
       const yoff = obj.kind === 'terrain' || obj.kind === 'block' ? 0 : (n === 1 ? 4 : 6);
       obj.sprite.setPosition(obj.x, obj.y - yoff);
       if (obj.kind !== 'terrain') obj.sprite.setDepth(obj.y);
+    }
+    if (due) {
+      EL.Elements.settle(scene, due.pay);
+      if (due.own) obj.spentPower = due.ownPrice;
+      EL.Elements.payText(scene, obj.x, obj.y, due.own, obj.type);
+      EL.Elements.repriced(scene, due.list);
     }
     if (obj.kind !== 'terrain') this.refreshShields(scene);
     if (obj.kind === 'terrain' && EL.Elements) {   // v21/v37: River flowDir, also where the tile left

@@ -93,9 +93,15 @@ EL.Summoner = {
   },
 
   // Elements a Core of this level/element lets the Lodge use.
-  // Level 3: the type and its two ingredients. Level 4: the whole line plus every ingredient in it.
-  // `core` (optional) lets EL.Elements.coreLine supply the line.
+  // Level 3: the type and its ingredients. Level 4+: the whole line plus every ingredient in it.
+  // v74: of the base elements only the one the Core started with (`core` supplies its line; without it every base stays).
   lineage(level, el, core) {
+    const all = this.lineageAll(level, el, core);
+    const line = core && EL.Elements && EL.Elements.coreLine ? EL.Elements.coreLine(core) : null;
+    if (!line || !line.length) return all;
+    return all.filter(t => t === line[0] || (EL.ELEMENT_DEFS[t] && EL.ELEMENT_DEFS[t].compound));
+  },
+  lineageAll(level, el, core) {
     if (!el) return [];
     level = level || 1;
     if (level < 3) return level >= 2 ? [el] : [];
@@ -124,7 +130,11 @@ EL.Summoner = {
     if (!d) return 'Unknown minion';
     const el = d.element;
     if (!el) return true;
-    const st = (scene && scene.isRaid && scene.home && scene.home.state) || (scene && scene.state) || {};
+    const home = scene && scene.isRaid && scene.home && scene.home.state ? scene.home : scene;
+    // v74: the Portal Core's element adds its base minion in both bases (so pass a scene, not a bare state).
+    const E = EL.Elements, pe = home && E && E.portalElement ? E.portalElement(home) : null;
+    if (pe && pe === el) return true;
+    const st = (home && home.state) || {};
     const core = st.core;
     const c = (core && !core.dead && core) || (st.structures || []).find(b => b.kind === 'core' && !b.dead);
     if (!c) return 'Needs a Core with an element';
@@ -134,10 +144,13 @@ EL.Summoner = {
     const l4 = Array.isArray(EL.CORE_TYPES_L4) ? EL.CORE_TYPES_L4 : [];
     const l5 = Array.isArray(EL.CORE_TYPES_L5) ? EL.CORE_TYPES_L5 : [];
     const isBase = ['water', 'air', 'earth', 'fire', 'aether'].indexOf(el) >= 0;
+    if (isBase) {   // v74
+      const open = !pe && home && !home.isPortal && EL.Crafter && EL.Crafter.kind(home) && E.portalChoices(home).indexOf(el) >= 0;
+      return 'Needs a Core that started as ' + this.elName(el) + (open ? ', or ' + this.elName(el) + ' in your Portal Base' : '');
+    }
     const names = [];
-    if (isBase) names.push(this.elName(el));
     for (const t of l3) if (this.lineage(3, t).indexOf(el) >= 0 && t !== el) names.push(this.elName(t));
-    if (l3.indexOf(el) >= 0 && !isBase) names.push(this.elName(el));
+    if (l3.indexOf(el) >= 0) names.push(this.elName(el));
     const join = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' or ' + a[a.length - 1] : a[0];
     if (!names.length) {
       // only a level 4 (or else level 5) Core opens it
@@ -148,7 +161,7 @@ EL.Summoner = {
       return 'Needs a Core with an element';
     }
     const list = join(names);
-    return (isBase ? 'Needs ' + (/^[aeiou]/i.test(list) ? 'an ' : 'a ') : 'Needs a level 3 ') + list + ' Core';
+    return 'Needs a level 3 ' + list + ' Core';
   },
 
   // Drop army types with no minion def or that canUse refuses; fall back to the default army if empty.

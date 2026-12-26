@@ -18,7 +18,7 @@ window.EL = window.EL || {};
       const home = this.home;
       if (!home) { this.scene.stop(); return; }
       this.cleaned = false;
-      if (EL.Summoner && EL.Summoner.cleanArmy) { try { EL.Summoner.cleanArmy(home.state); } catch (e) {} }
+      if (EL.Summoner && EL.Summoner.cleanArmy) { try { EL.Summoner.cleanArmy(home); } catch (e) {} }
       this.st = home.state;
       this.army = (this.st.army || (EL.SUMMON && EL.SUMMON.defaultArmy) || []).slice();
       this.pane = 'target';
@@ -296,10 +296,7 @@ window.EL = window.EL || {};
         const cd = core && core.element ? (EL.ELEMENT_DEFS || {})[core.element] : null;
         let line4 = '';
         if (core && core.level >= 4) {
-          let ln = [];
-          try { ln = (EL.Elements && EL.Elements.coreLine && EL.Elements.coreLine(core)) || core.line || []; } catch (e) { ln = core.line || []; }
-          const names = [];
-          for (const t of ln.slice(1)) { const id = byEl(t); if (id) names.push(this.mname(id)); }
+          const names = types.map(k => this.mname(k));   // v74: every allowed minion, the Portal Core's too
           if (names.length) line4 = ((cd && cd.name) || core.element) + ' Core: ' + names.join(' + ') + ' unlocked';
         }
         const line = line4 ? line4 : cm ? (((cd && cd.name) || core.element) + ' Core: ' + this.mname(cmId) + ' unlocked' + (cm.evade > 0 ? ' (' + EL.Hud.evadeText(cm) + ')' : '') + (cm.guard > 0 && EL.Hud.guardText(cm) ? ' (' + EL.Hud.guardText(cm) + ')' : '')) : 'Level 3 Cores unlock a minion';

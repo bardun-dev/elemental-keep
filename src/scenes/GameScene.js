@@ -50,9 +50,9 @@ EL.GameScene = class extends Phaser.Scene {
     this.areaG = this.add.graphics().setDepth(-4);   // v32: tile effect areas, just above ground tiles (depth -5)
     this.ghost = this.add.image(0, 0, 'tower_mage').setAlpha(0.6).setDepth(4001).setVisible(false);
     // v51: move-to-combine indicator (icon at the cell corner + "Combine: X" label)
-    this.combineIcon = this.add.image(0, 0, this.textures.exists('ui_combine') ? 'ui_combine' : 'spark').setDepth(4003).setVisible(false);
+    this.combineIcon = this.add.image(0, 0, this.textures.exists('ui_combine') ? 'ui_combine' : 'spark').setDepth(9803).setVisible(false);
     this.combineLabel = this.add.text(0, 0, '', { fontFamily: 'sans-serif', fontSize: '14px', color: '#ffd34d', fontStyle: 'bold',
-      stroke: '#1a1208', strokeThickness: 4 }).setOrigin(0.5, 1).setDepth(4003).setVisible(false);
+      stroke: '#1a1208', strokeThickness: 4 }).setOrigin(0.5, 1).setDepth(9803).setVisible(false);
 
     // Centre the Core on the grid, whatever its size.
     const ct = this.coreType(), hs = EL.STRUCTURES[ct].size || 1;
@@ -461,11 +461,21 @@ EL.GameScene = class extends Phaser.Scene {
     const isEl = o => o && o !== mv && !o.dead && o.category === 'element' && (o.kind === 'terrain' || o.kind === 'block');
     const tower = st && !st.dead && st.kind === 'tower' && E.planTower ? st : null;   // v59: onto a Mage Tower
     const other = tower || (isEl(st) ? st : isEl(tr) ? tr : null);
-    if (!other) return;
+    if (!other) {   // v74: what moving the tile here costs or gives back
+      const pay = E.movePlan && !(mv.c === c && mv.r === r) && !st ? E.movePlan(this, mv, c, r).pay : 0;
+      if (pay) this.combineLabel.setText(pay > this.state.power ? 'Not enough power (' + pay + ' EP)' : pay > 0 ? pay + ' EP to move here' : '+' + (-pay) + ' EP back')
+        .setColor(pay > this.state.power ? '#ff8a7a' : '#ffd34d').setPosition(x + T / 2, y - 18).setVisible(true);
+      return;
+    }
     let p = tower ? E.planTower(this, mv, tower) : E.planMerge(this, mv, other), price = '';
     if (tower && typeof p !== 'string') {
-      if (p.pay > this.state.power) p = 'Not enough power (' + p.pay + ' EP)';
-      else price = p.pay > 0 ? ' (' + p.pay + ' EP)' : p.pay < 0 ? ' (+' + (-p.pay) + ' EP back)' : ' (free)';
+      if (p.total > 0 && p.total > this.state.power) p = 'Not enough power (' + p.total + ' EP)';
+      else price = p.total > 0 ? ' (' + p.total + ' EP)' : p.total < 0 ? ' (+' + (-p.total) + ' EP back)' : ' (free)';
+    }
+    if (!tower && typeof p !== 'string' && E.movePlan) {
+      const pay = E.movePlan(this, mv, c, r, other, p.target).pay;
+      if (pay > this.state.power) p = 'Not enough power (' + pay + ' EP)';
+      else if (pay) price = pay > 0 ? ' (' + pay + ' EP)' : ' (+' + (-pay) + ' EP back)';
     }
     const cx = x + T / 2;
     if (typeof p === 'string') {
