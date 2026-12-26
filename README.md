@@ -23,7 +23,7 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
 - The **Core** (4x4) reaches level 2 when you pick a base element and click it: that element becomes the
   Core's **type** (80 Matter). For level 3 (180 Matter, no Power) click it with a second base
   element: the two combine into its new type, as in a tower. An Earth Core + Aether becomes a Grass Core, + Fire Sand;
-  Water + Aether makes Water Spring, Water + Fire Steam; Air + Aether makes Mirage. Both families become available. For **level 4** (320 Matter) click a level 3 Core with a third base element: the type becomes a tier 3
+  Water + Aether makes Water Spring, Water + Fire Steam; Air + Aether makes Mirage. This adds the new type's own recipes, but no other two-element recipes. For **level 4** (320 Matter) click a level 3 Core with a third base element: the type becomes a tier 3
   compound. Five level 4 Cores exist so far: **Wheat** (Grass + Aether), **Gravel** (Sand + Earth), **Hot Spring**
   (Water Spring + Fire, or Steam + Aether), **Shimmerpool** (Mirage + Water, or Water Spring + Air) and **Gas** (Steam + Air). A level 4 Core keeps every recipe and minion its level 3 type had.
   One level 5 Core exists: **Farm** (a Wheat Core + Earth, 500 Matter). It keeps everything a Wheat Core has, allows more and higher-level
@@ -32,7 +32,8 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
   Mage Towers 1 / 2 / 3 / 4 / 5, Cisterns 1 / 2 / 2 / 3 / 3, Conduits 0 / 2 / 5 / 6 / 8, Generators 1 / 2 / 3 / 4 / 6, Summoner's Lodges 0 / 1 / 2 / 2 / 3,
   Crafter 0 / 0 / 0 / 1 / 1. The Core fires a weak bolt at minions near it.
 - **Core type and compounds:** base elements are always available. A compound can only be made if the Core's
-  type is in its recipe (a Water Core allows Steam, Splash, Mud and Water Spring; a level 1 Core allows none).
+  first element is in its recipe (a Core that started as Water allows Steam, Splash, Mud and Water Spring; a level 1 Core allows none). Higher Core levels
+  don't add two-element (tier 2) recipes. Bases built before this rule keep what they have.
   **Tier 3** recipes (made from a compound) need a level 3 Core of that compound: Mist and Gas need a Steam Core, Gravel a
   Sand Core, Pollen a Grass or Mirage Core (a level 4 Core of that family keeps them). The Recipe book (B) lists recipes by tier and shows what each locked one needs.
 - **Elemental Cistern** (2x2) stores extra Matter (+150 cap per level; it can reach level 2 only with a level 3 Core). Gust Wisps steal Matter from it (from the Core if you have no Cistern) and run

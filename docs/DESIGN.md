@@ -747,6 +747,11 @@ All tile-only (`tower: null`), all unlock 0.
   (balance-designer). Added to the defence energy (home) **and** to the raid attack energy (lead, RaidScene).
 - Lodge screen shows the bonus ("Energy 100 + 6 from Grass/Wheat").
 
+## v72: Tier 2 depends on the Core's first element only (user, 2026-12-26)
+A tier 2 element is allowed only if its recipe contains the base element the Core **started with** (`coreLine(core)[0]`), at every Core level: four tier 2 elements per Core. Before, level 3 also opened those of its second base element, and
+level 4 of its third. Tier 3+ rules, Core upgrades and Lodge minions are unchanged. This replaces the tier 2 part of v17 and v28.
+Loading (saves, base codes, raid bases) uses `allowedFor(core, el, true)`, the old wider rule, so existing bases lose nothing.
+
 ## v71: Hypnotic Flower Field, devouring Carnivorous tower (user, 2026-12-25)
 **Flower Field** no longer blinds. It hypnotises every enemy within its area, flyers too: tile `area` 3, `hypno` 2000, new tile number `hypnoPause` 8000 (ms after it ends before a tile with a pause can catch the same enemy again; other hypnosis ignores it), new tile boolean `hypnoFlyers` true (default false: Hypnosis tiles stay walkers only); `blind` 0, `blindFlyers` false.
 The usual rules hold (`EL.HYPNO`: 3 s immunity afterwards, bosses half the time, nobody hypnotised in raids).

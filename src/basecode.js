@@ -114,7 +114,7 @@ EL.BaseCode = (function () {
     // Element rules against this Core, judged once per element (a full base has thousands of tiles).
     const verdict = Object.create(null);
     const allowed = (el) => {
-      if (!(el in verdict)) verdict[el] = !(EL.Elements && EL.Elements.allowedFor) || EL.Elements.allowedFor(coreLike, el) === true;
+      if (!(el in verdict)) verdict[el] = !(EL.Elements && EL.Elements.allowedFor) || EL.Elements.allowedFor(coreLike, el, true) === true;   // v72: older bases keep their elements
       return verdict[el];
     };
 

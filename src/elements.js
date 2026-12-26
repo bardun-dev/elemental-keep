@@ -32,14 +32,17 @@ EL.Elements = {
   },
 
   // v37: the same rules judged against any Core-like { level, element, line, dead } (base code import uses it).
-  allowedFor(core, el) {
+  // v72: `loading` = keep what older versions allowed (saves, base codes, raid bases): there a tier 2 element may also
+  // come from any other base element of the Core's type.
+  allowedFor(core, el, loading) {
     const d = this.def(el);
     if (!d) return 'Unknown element';
     if (!d.compound) return true;
     if (!core || core.dead || core.level < 2 || !core.element) return 'Needs a level 2 Core';
     const anc = EL.Tech && EL.Tech.ancestry ? EL.Tech.ancestry(el) : [];
-    // v17: a level 3 Core's ancestry is two base elements; any shared base element unlocks the compound.
-    const coreAnc = EL.Tech && EL.Tech.ancestry ? EL.Tech.ancestry(core.element) : [core.element];
+    // v72: tier 2 depends only on the base element the Core started with; higher Core levels add no tier 2 elements.
+    const from = loading ? core.element : (this.coreLine(core)[0] || core.element);
+    const coreAnc = EL.Tech && EL.Tech.ancestry ? EL.Tech.ancestry(from) : [from];
     // v28: tier 3+ needs a level 3 Core whose type is a direct ingredient of one of its recipes.
     const tier = EL.Tech && EL.Tech.tier ? EL.Tech.tier(el) : 2;
     if (tier >= 3) {
@@ -60,7 +63,7 @@ EL.Elements = {
     if (anc.some(x => coreAnc.indexOf(x) >= 0)) return true;
     const names = anc.map(id => (EL.ELEMENT_NAMES && EL.ELEMENT_NAMES[id]) || (this.def(id) || {}).name || id);
     const list = names.join(' or ') || 'matching';
-    return 'Needs ' + (/^[aeiou]/i.test(list) ? 'an ' : 'a ') + list + ' Core';
+    return 'Needs a Core that started as ' + list;
   },
 
   // v23: recipe pairs that only work for map tiles, never for towers.
