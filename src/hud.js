@@ -62,6 +62,9 @@ window.EL = window.EL || {};
     let fs = parseInt(t.style.fontSize, 10);
     while (t.width > SW_BG - 2 && fs > 7) t.setFontSize(--fs);
   }
+  // v77: does any of this Core's Crafter results take a third element?
+  const hasThirds = scene => !!EL.Crafter && EL.Crafter.recipes(scene).some(r => r.plus && r.plus.length);
+  const cells = n => Math.round(n) + (Math.round(n) === 1 ? ' cell' : ' cells');
   // upgradeInfo, except that a level 4 Core with no level 5 type of its own counts as top level
   function upInfo(scene, b) {
     const u = EL.Structures.upgradeInfo(scene, b) || {};
@@ -122,14 +125,16 @@ window.EL = window.EL || {};
     if (e.homestead) return 'Lodges ' + more(e.homestead.energy) + ' energy, ' + more(e.homestead.hp) + ' HP';
     if (e.buildingHpMult && e.buildingRegen) return 'buildings ' + more(e.buildingHpMult) + ' HP, regain ' + pct(e.buildingRegen) + '/s';
     if (e.malt && e.malt.damage > 1.5) return 'stronger boost, then poison';
-    if (e.allySpeedMult || e.allyHpMult) {   // v66: Pumice has both, Runestone health only
-      return 'minions ' + [e.allySpeedMult && more(e.allySpeedMult) + ' speed', e.allyHpMult && more(e.allyHpMult) + ' HP'].filter(Boolean).join(', ');
+    if (e.allySpeedMult || e.allyHpMult) {   // v66: Pumice has both, Runestone health only; v78: Light Concrete adds allySteady
+      return 'minions ' + [e.allySpeedMult && more(e.allySpeedMult) + ' speed', e.allyHpMult && more(e.allyHpMult) + ' HP',
+        e.allySteady && 'no slow or blind'].filter(Boolean).join(', ');
     }
     if (e.buildingRegen) return 'buildings regain ' + pct(e.buildingRegen) + ' HP/s';
     if (e.scald) return 'your attackers burn';
     if (e.lastStand) return 'minions cheat death once';
     if (e.coreHpMult) return 'your Core ' + more(e.coreHpMult) + ' HP';
     if (e.slag) return 'broken barriers burn raiders';
+    if (e.ash) return 'ruins and broken blocks push, burn raiders';
     if (e.allyRegen) return 'minions regain ' + pct(e.allyRegen) + ' HP/s';
     if (e.buildingHpMult) return 'buildings ' + more(e.buildingHpMult) + ' HP';
     if (e.blockHpMult) return 'barrier blocks ' + more(e.blockHpMult) + ' HP';
@@ -501,7 +506,10 @@ window.EL = window.EL || {};
         const td = elDef(b.type).tile || {};
         h.title.setText(td.name || elName(b.type));
         const lines = [];
-        if (b.kind === 'block') lines.push('HP ' + Math.ceil(b.hp) + ' / ' + b.maxHp);
+        if (b.kind === 'block') lines.push('HP ' + Math.ceil(b.hp) + ' / ' + b.maxHp +
+          (b.maxShield > 0 ? '  Shield ' + Math.round(b.shield || 0) + '/' + Math.round(b.maxShield) : ''));
+        { const mt = EL.Hud.mendText(td); if (mt) lines.push(mt); }
+        if (td.selfShield > 0) lines.push(EL.Hud.selfShieldText(td));
         if (td.filter > 0) lines.push('Filters walkers: +' + Math.round(td.filter * 100) + '% damage for ' + Math.round((td.filterTime || 0) / 100) / 10 + ' s');
         if (td.areaDps > 0) { const ar = Math.max(1, Math.round(td.area || 1)); lines.push('Burns walkers within ' + ar + ' cell' + (ar === 1 ? '' : 's') + ': ' + Math.round(td.areaDps * 10) / 10 + ' HP/s'); }
         if (td.poison > 0 && td.poisonFlyers && td.areaPoison > 0 && td.areaPoison === td.poison) {
@@ -514,10 +522,13 @@ window.EL = window.EL || {};
         if (td.trapDamage > 0) {
           const spent = s.trapUsed && s.trapUsed[b.c + ',' + b.r];
           const tr = Math.round(td.trapRange || 0);
-          lines.push('Erupts once per wave ' + (tr > 0 ? 'when a minion is within ' + tr + ' px' : 'when a minion steps on it') + ': ' + Math.round(td.trapDamage) + ' damage within ' + Math.round(td.trapRadius || 0) + ' px, ' + (td.trapFlyers === false ? 'walkers only' : 'flyers too') + (spent ? ' (spent until next wave)' : ''));
+          if (td.trapScatter > 0) lines.push('Once a wave, ' + (tr > 0 ? 'minion within ' + tr + ' px' : 'minion on it') + ': falls up to ' + cells(td.trapScatter) + ' off, ' + Math.round(td.trapDamage) + ' damage, radius ' + Math.round(td.trapRadius || 0) + ' px, ' + (td.trapFlyers === false ? 'walkers only' : 'flyers too') + (spent ? ' (spent)' : ''));
+          else lines.push('Erupts once per wave ' + (tr > 0 ? 'when a minion is within ' + tr + ' px' : 'when a minion steps on it') + ': ' + Math.round(td.trapDamage) + ' damage within ' + Math.round(td.trapRadius || 0) + ' px, ' + (td.trapFlyers === false ? 'walkers only' : 'flyers too') + (spent ? ' (spent until next wave)' : ''));
         }
         if (td.discountNeedsFlow && td.discount > 0) lines.push('While flowing: water elements within ' + (td.discountRadius || 1) + ' cell' + ((td.discountRadius || 1) === 1 ? '' : 's') + ' cost ' + Math.round(td.discount * 100) + '% less');
         if (td.shield > 0) lines.push('Shields touching structures: +' + Math.round(td.shield));
+        // v77: the lines above already say what these tiles do, so the description goes first when the panel is full
+        if (td.mend > 0 || td.selfShield > 0 || td.trapScatter > 0) h.spareLine = td.desc || '';
         lines.push(td.desc || '');
         const sm = EL.Hud.tileSummary(td);
         if (elDef(b.type).compound && sm) lines.push(sm);
@@ -626,7 +637,8 @@ window.EL = window.EL || {};
           lines.push(...EL.Hud.crafterLines(scene, b));
           if ((b.level || 1) < 2 && !upMax && !b.wrecked) {
             const why2 = upInfo(scene, b).blocked;
-            lines.push(why2 ? 'Level 2 (third element): ' + why2.charAt(0).toLowerCase() + why2.slice(1) : 'Level 2 takes a third element');
+            lines.push(!hasThirds(scene) ? 'No third-element recipes for this Core yet'
+              : why2 ? 'Level 2 (third element): ' + why2.charAt(0).toLowerCase() + why2.slice(1) : 'Level 2 takes a third element');
           }
         } else if (b.kind === 'lodge' && scene.isPortal) {
           lines.push('It has nothing to do here yet.');
@@ -745,7 +757,8 @@ window.EL = window.EL || {};
           h.title.setText(elName(el) + ' - tile ' + ecs.tile.power + ' | structure ' + ec.power + ' EP');
           const dt = EL.Hud.discText(ecs.tile.discount > 0 ? ecs.tile : ec);
           const pt = [dt,EL.Hud.pushText(tile), EL.Hud.blindText(tile), EL.Hud.fakeText(tile), EL.Hud.hypnoText(tile), EL.Hud.boostText(tile), EL.Hud.stickText(tile), tile.poison > 0 ? (tile.poisonFlyers ? 'Poisons flyers too' : 'Poisons walkers') : ''].filter(Boolean).join(' \u2022 ');
-          h.info.setText(cut(EL.Hud.matchText(el), 38) + '\n' + cut(tile.desc || '', 38) +
+          const nt = EL.Hud.newTileText(tile);   // v77: said instead of the description
+          h.info.setText(cut(EL.Hud.matchText(el), 38) + '\n' + (nt || cut(tile.desc || '', 38)) +
             (pt ? '\n' + pt : '') + (scene.isPortal && !(!portalEl(scene) && portalPicks(scene).indexOf(el) >= 0) ?
               '\nMage Tower: add - empty cell: tile' : '\nStructure (tower/Core): add - empty cell: tile'));
         } else {
@@ -842,7 +855,7 @@ window.EL = window.EL || {};
       if (on) {
         const head = on.name + ' (locked): ' + craftShort(on);
         // v70: a level 2 Crafter can still take a third element on top of a locked result
-        if (!C.isFull(scene) && !b.wrecked) {
+        if (hasThirds(scene) && !C.isFull(scene) && !b.wrecked) {
           return [head, !third ? 'Third element slot free [C]' : r ? 'Picked: ' + r.name + ' (not locked)' : 'That third element makes nothing'];
         }
         return [head, b.wrecked ? 'Still working; selling loses it' : 'Selling the Crafter loses it'];
@@ -887,6 +900,12 @@ window.EL = window.EL || {};
     fitInfo(h) {
       h.title.setFontSize(h.title.text.length > 24 ? 13 : 15);
       h.info.setFontSize(12);
+      const spare = h.spareLine; h.spareLine = '';
+      if (spare) {
+        if (h.info.height > 52) h.info.setFontSize(11);
+        if (h.info.height > 52) h.info.setText(h.info.text.split('\n').filter(l => l !== spare).join('\n'));
+        h.info.setFontSize(12);
+      }
       if (h.info.height > 52) h.info.setFontSize(11);
       if (h.info.height > 52) h.info.setFontSize(10);
       if (h.info.height > 52) { h.info.setFontSize(9).setLineSpacing(0); }
@@ -1089,6 +1108,24 @@ window.EL = window.EL || {};
       const n = Math.round(m.guardRadius / 48 * 10) / 10;
       return (m.guard >= 1 ? 'Takes all damage' : 'Takes ' + Math.round(m.guard * 100) + '% of the damage') +
         ' for friends within ' + n + (n === 1 ? ' cell' : ' cells');
+    },
+    // v77: 'Breaks into 3 small ones' for a minion with split (Sand Golem)
+    splitText(m) {
+      const n = m ? Math.round(m.split || 0) : 0;
+      return n > 0 ? 'Breaks into ' + n + ' small one' + (n === 1 ? '' : 's') : '';
+    },
+    // v77 tile fields: Limestone, Metal Ore, Meteorite
+    mendText(o) {
+      return o && o.mend > 0 ? 'Heals touching structures and blocks ' + Math.round(o.mend * 10) / 10 + ' HP/s' : '';
+    },
+    selfShieldText(o) {
+      return o && o.selfShield > 0 ? 'Own shield ' + Math.round(o.selfShield) + ', refills between waves' : '';
+    },
+    newTileText(o) {
+      if (!o) return '';
+      const trap = o.trapScatter > 0 && o.trapDamage > 0 ? 'Once a wave: lands up to ' + cells(o.trapScatter) + ' off, ' +
+        Math.round(o.trapDamage) + ' damage, radius ' + Math.round(o.trapRadius || 0) + ' px' : '';
+      return [EL.Hud.mendText(o), EL.Hud.selfShieldText(o), trap].filter(Boolean).join(' \u2022 ');
     },
     minionDef(id) {
       if (EL.MINIONS && EL.MINIONS[id]) return EL.MINIONS[id];

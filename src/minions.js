@@ -412,9 +412,16 @@ EL.Minions = {
     this.push(scene, e, cx, cy, td.push, td.pushDir || 'away');
   },
 
-  // Blind a minion for ms (boss multiplier applied). False if already blind or immune. Caller checks flyers.
+  // v78 'allySteady' (Light Concrete): the player's own minions (home allies, every minion in a raid) can't be slowed or blinded.
+  // Raiders, hypnotised ones included, never count; they return before the Crafter is asked.
+  steady(scene, m) {
+    if (!m || !(m.ally || scene.isRaid) || !EL.Crafter) return false;
+    return EL.Crafter.value(scene, 'allySteady', 0) > 0;
+  },
+
+  // Blind a minion for ms (boss multiplier applied). False if already blind, immune or steady. Caller checks flyers.
   blind(scene, e, ms) {
-    if (!(ms > 0) || e.dead || e.grabbedBy || e.blindT > 0 || e.immuneT > 0) return false;
+    if (!(ms > 0) || e.dead || e.grabbedBy || e.blindT > 0 || e.immuneT > 0 || this.steady(scene, e)) return false;
     const bc = EL.BLIND || { turn: 500, immune: 3000, bossMult: 0.4 };
     e.blindT = ms * (e.def.boss ? bc.bossMult : 1);
     e.headT = 0;
@@ -656,7 +663,7 @@ EL.Minions = {
       if (e.cd <= 0) {
         e.cd = e.def.rate;
         if (!this.attackMissed(scene, e) && !this.dodgeRoll(scene, v)) this.damage(scene, v, e.def.damage);
-        scene.tweens.add({ targets: e.sprite, scale: 1.2, duration: 80, yoyo: true });
+        this.punch(scene, e);
       }
     } else {
       const step = Math.min(e.speed * mul * dt / 1000, dist);
@@ -708,6 +715,80 @@ EL.Minions = {
     } else if (EL.Combat && EL.Combat.burst) EL.Combat.burst(scene, e.x, e.y, 0xff7a2a, 2);
   },
 
+  // v77: the attack "punch"; small ones of a split (e.scale) keep their own size.
+  punch(scene, e) { scene.tweens.add({ targets: e.sprite, scale: 1.2 * (e.scale || 1), duration: 80, yoyo: true }); },
+
+  // v77: born this frame: nothing hurts it yet, so the blast that killed the parent doesn't take the small ones too.
+  newborn(e) { return e.born !== undefined && e.born === (this._frame || 0); },
+
+  // v77 `split`: how many small ones m leaves (0 for a small one).
+  splitCount(m) {
+    return m.small ? 0 : Math.max(0, Math.min(6, Math.floor((m.def && m.def.split) || 0)));
+  },
+
+  // v77: the small ones' own def. Health (maxHp) and damage are shares of the parent's; size and speed follow EL.SPLIT.
+  splitStats(m) {
+    const sp = EL.SPLIT || { size: 0.6, speed: 1.35 }, d = m.def;
+    const share = v => Math.max(0.05, Math.min(1, v || 0.3));
+    const hp = share(d.splitHp), dmg = share(d.splitDamage), size = m.size * sp.size;
+    const def = Object.assign({}, d, { split: 0, score: 0, size, speed: d.speed * sp.speed, hp: d.hp * hp, damage: d.damage * dmg });
+    if (d.trailDps) def.trailDps = d.trailDps * dmg;
+    if (d.trailBurn) def.trailBurn = d.trailBurn * dmg;
+    return { def, size, speed: m.speed * sp.speed, maxHp: m.maxHp * hp, dmg, scale: sp.size };
+  },
+
+  // v77: where the small ones appear: a ring around the parent, on the map, walkers never inside a structure.
+  // The parent's own spot is the fallback.
+  splitSpots(scene, m, n) {
+    const R = (EL.SPLIT && EL.SPLIT.spread) || 16, a0 = Math.random() * Math.PI * 2, out = [];
+    const x0 = EL.GRID_X + 4, x1 = EL.GRID_X + EL.COLS * EL.TILE - 4;
+    const y0 = EL.GRID_Y + 4, y1 = EL.GRID_Y + EL.ROWS * EL.TILE - 4;
+    const free = (x, y) => {
+      if (m.flying) return true;
+      const tl = EL.Structures.tileAt(x, y), b = tl && EL.Structures.at(scene, tl.c, tl.r);
+      if (!this.up(b) || this.ignores(scene, m, b)) return true;
+      const bd = b.kind === 'block' ? this.tileDef(b) : null;
+      return b.kind !== 'core' && !!(bd && Array.isArray(bd.passBy) && bd.passBy.includes(m.element));
+    };
+    for (let i = 0; i < n; i++) {
+      let spot = { x: m.x, y: m.y };
+      for (const k of [1, 0.5]) {
+        const a = a0 + i * Math.PI * 2 / n;
+        const x = Math.max(x0, Math.min(x1, m.x + Math.cos(a) * R * k)), y = Math.max(y0, Math.min(y1, m.y + Math.sin(a) * R * k));
+        if (free(x, y)) { spot = { x, y }; break; }
+      }
+      out.push(spot);
+    }
+    return out;
+  },
+
+  // v77: give a freshly spawned minion (raider, raid minion or home ally) its small stats, taken from the parent m.
+  makeSmall(e, m, st) {
+    e.small = true;
+    e.born = this._frame || 0;
+    e.def = st.def; e.size = st.size; e.speed = st.speed;
+    e.hp = e.maxHp = st.maxHp;
+    e.scale = st.scale;
+    e.sprite.setScale(st.scale);
+    e.shadow.setScale(st.size / 14, 1).setPosition(e.x, e.y + st.size * 0.6);
+    // v64 Malt: the boost and its end carry over
+    if (m.dmgMul !== undefined) e.dmgMul = m.dmgMul;
+    if (m.maltBase != null) e.maltBase = m.maltBase * ((EL.SPLIT && EL.SPLIT.speed) || 1.35);
+  },
+
+  // v77: a raider or raid minion died: its small ones join scene.state.minions at once, so the wave or raid isn't over.
+  split(scene, m) {
+    const n = this.splitCount(m);
+    if (!n) return;
+    const st = this.splitStats(m);
+    for (const p of this.splitSpots(scene, m, n)) {
+      const e = this.spawnAt(scene, m.type, p.x, p.y, 1);
+      if (!e) return;
+      this.makeSmall(e, m, st);
+      e.spawnX = m.spawnX; e.spawnY = m.spawnY;
+    }
+  },
+
   // v43: terrain tiles with trapDamage (Geyser) erupt when an enemy comes near; spent until the next wave.
   trapTiles(scene) {
     const s = scene.state, v = s.layoutVersion || 0;
@@ -740,6 +821,7 @@ EL.Minions = {
       }
       if (!hit) continue;
       s.trapUsed[key] = true;
+      if (td.trapScatter > 0) { this.dropMeteor(scene, t, td); continue; }
       const rad = td.trapRadius || 96;
       for (const e of s.minions.slice()) {
         if (!e.dead && !(e.flying && td.trapFlyers === false) && Math.hypot(e.x - t.x, e.y - t.y) <= rad) this.damage(scene, e, td.trapDamage);
@@ -752,9 +834,56 @@ EL.Minions = {
     }
   },
 
+  // v77 Meteorite: the blast lands EL.METEOR.delay ms later on a random cell up to trapScatter cells from the trap
+  // (its own included). The wait is counted in game time (updateMeteors); the spot is marked meanwhile.
+  dropMeteor(scene, t, td) {
+    const s = scene.state, n = Math.floor(td.trapScatter), me = EL.Structures.tileAt(t.x, t.y), cells = [];
+    for (let r = me.r - n; r <= me.r + n; r++) for (let c = me.c - n; c <= me.c + n; c++) if (EL.Structures.inGrid(c, r)) cells.push({ c, r });
+    const cell = cells[Math.floor(Math.random() * cells.length)] || me;
+    const x = EL.GRID_X + (cell.c + 0.5) * EL.TILE, y = EL.GRID_Y + (cell.r + 0.5) * EL.TILE;
+    let mark = null;
+    if (scene.textures && scene.textures.exists('fx_meteormark')) mark = scene.add.image(x, y, 'fx_meteormark').setDepth(y - 2).setScale((td.trapRadius || 96) / 100);   // natural radius 100
+    else if (scene.add.graphics) {
+      mark = scene.add.graphics().setDepth(y - 2);
+      mark.lineStyle(3, 0xff5a3a, 0.9); mark.strokeCircle(x, y, EL.TILE * 0.45);
+      mark.lineBetween(x - 6, y, x + 6, y); mark.lineBetween(x, y - 6, x, y + 6);
+    }
+    (s.meteors || (s.meteors = [])).push({ x, y, t: (EL.METEOR && EL.METEOR.delay) || 500,
+      damage: td.trapDamage, radius: td.trapRadius || 96, flyers: td.trapFlyers !== false, mark });
+  },
+
+  updateMeteors(scene, dt) {
+    const s = scene.state, list = s.meteors;
+    if (!list || !list.length) return;
+    if (scene.isRaid ? (s.raid && s.raid.over) : (s.over || s.phase === 'build')) { this.clearMeteors(scene); return; }
+    for (const m of list.slice()) {
+      m.t -= dt;
+      if (m.t > 0) continue;
+      list.splice(list.indexOf(m), 1);
+      if (m.mark) m.mark.destroy();
+      for (const e of s.minions.slice()) {
+        if (!e.dead && !(e.flying && !m.flyers) && Math.hypot(e.x - m.x, e.y - m.y) <= m.radius) this.damage(scene, e, m.damage);
+      }
+      const fxk = scene.textures && ['fx_meteor', 'fx_geyser'].find(k => scene.textures.exists(k));
+      if (fxk) {
+        const k = fxk === 'fx_meteor' ? m.radius / 100 : Math.max(1, m.radius / 40);   // fx_meteor: natural radius 100
+        const p = scene.add.image(m.x, m.y, fxk).setDepth(m.y + 3000).setAlpha(0.95).setScale(k * 0.5);
+        scene.tweens.add({ targets: p, alpha: 0, scale: k, duration: 600, onComplete: () => p.destroy() });
+      } else if (EL.Combat && EL.Combat.burst) EL.Combat.burst(scene, m.x, m.y, 0xff7a2a, 14);
+    }
+  },
+
+  // Meteors still in the air never land.
+  clearMeteors(scene) {
+    const s = scene.state;
+    for (const m of s.meteors || []) if (m.mark) m.mark.destroy();
+    s.meteors = [];
+  },
+
   // v43: new wave or raid: every trap is armed again.
   resetTraps(scene) {
     const s = scene.state;
+    this.clearMeteors(scene);
     s.trapUsed = {};
     for (const t of (s._trapTiles || [])) if (t.sprite && t._spentShown) { t._spentShown = false; t.sprite.setAlpha(1); }
   },
@@ -762,8 +891,9 @@ EL.Minions = {
   update(scene, dt) {
     const s = scene.state;
     if (s.burstCd) for (const k in s.burstCd) if ((s.burstCd[k] -= dt) <= 0) delete s.burstCd[k];
-    this.updateTraps(scene);
     this._frame = (this._frame || 0) + 1;
+    this.updateMeteors(scene, dt);
+    this.updateTraps(scene);
     this._budget = (EL.PATHING && EL.PATHING.maxSearchesPerFrame) || 4;
     for (const e of s.minions) {
       if (e.dead) continue;
@@ -797,6 +927,8 @@ EL.Minions = {
         if (e.stickT <= 0) { e.stickT = 0; e.immuneStickT = (EL.STICK || { immune: 3000 }).immune; }
       } else if (e.immuneStickT > 0) e.immuneStickT -= dt;
       let mul = 1;
+      const steady = this.steady(scene, e);   // v78: no slow from an earlier hit or from tiles
+      if (steady) e.slowT = 0;
       if (e.slowT > 0) { e.slowT -= dt; mul = 1 - e.slowAmt; } else e.slowAmt = 0;
 
       // element tiles under the minion
@@ -825,7 +957,7 @@ EL.Minions = {
             }
             if (hasArea && !e.flying && !(cheb === 0 && td.dps > 0)) areaBest = Math.max(areaBest, td.areaDps);   // v43: strongest area source
             const sl = (td.slow || 0) * this.mult(td.slowMult, e.element);
-            if (sl > 0 && (!e.flying || td.slowFlyers)) mul = Math.min(mul, 1 - Math.min(sl, 0.95));   // stronger slow wins
+            if (sl > 0 && !steady && (!e.flying || td.slowFlyers)) mul = Math.min(mul, 1 - Math.min(sl, 0.95));   // stronger slow wins
             const dps = (hasArea && cheb > 0) ? 0 : (td.dps || 0) * this.mult(td.dpsMult, e.element);   // v43: with areaDps, dps is only for the tile itself
             if (dps > 0 && (!e.flying || td.dpsFlyers)) {
               this.damage(scene, e, dps * dt / 1000, true);
@@ -967,7 +1099,7 @@ EL.Minions = {
         if (e.cd <= 0) {
           e.cd = e.def.rate;
           if (!this.attackMissed(scene, e) && !EL.Summoner.dodged(scene, al)) EL.Summoner.damageAlly(scene, al, e.def.damage);
-          scene.tweens.add({ targets: e.sprite, scale: 1.2, duration: 80, yoyo: true });
+          this.punch(scene, e);
         }
         if (Math.abs(al.x - e.x) > 2) e.sprite.setFlipX(al.x < e.x);
       } else if (t) {
@@ -1018,7 +1150,7 @@ EL.Minions = {
                 if (e.dead) continue;
               }
             }
-            scene.tweens.add({ targets: e.sprite, scale: 1.2, duration: 80, yoyo: true });
+            this.punch(scene, e);
           }
         } else {
           const step = e.speed * mul * dt / 1000;
@@ -1086,7 +1218,7 @@ EL.Minions = {
   },
 
   damage(scene, e, amount, quiet) {
-    if (e.dead || e.safeT > 0) return;   // safeT: saved by the Elixir a moment ago
+    if (e.dead || e.safeT > 0 || this.newborn(e)) return;   // safeT: saved by the Elixir a moment ago
     if (e.filterT > 0) amount *= 1 + (e.filterAmt || 0);
     const left = this.guarded(scene, scene.state.minions, e, amount, quiet);
     if (left !== amount && !(left > 0)) return;   // a guard took it all
@@ -1207,11 +1339,12 @@ EL.Minions = {
       if (back > 0) EL.Combat.floatText(scene, e.x, e.y - 40, '+' + back + ' Matter', '#7fd4ff');
       e.carry = 0;
     }
-    if (!scene.isRaid) {
+    if (!scene.isRaid && !e.small) {
       s.score += d.score;
       s.kills += 1;
     }
     EL.Combat.burst(scene, e.x, e.y - (e.flying ? 18 : 0), EL.ELEMENT_COLORS[e.element], d.boss ? 30 : 8);
     this.cleanup(e);
+    this.split(scene, e);   // v77: only here (and killAlly): escaping, retreating or being removed never splits
   }
 };

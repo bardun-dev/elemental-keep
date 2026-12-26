@@ -143,6 +143,10 @@ EL.TECH_TILE_LIMITS = {
   trapRange:     { min: 0,   max: 200,  step: 4,   default: 0 },    // px: an enemy this close sets the trap off; 0 = only when a minion is on the trap's own tile
   trapDamage:    { min: 0,   max: 400,  step: 5,   default: 0 },
   trapRadius:    { min: 0,   max: 200,  step: 4,   default: 0 },    // px
+  // v77 tile fields
+  trapScatter:   { min: 0,   max: 3,    step: 1,   default: 0 },    // cells: the trap's blast lands on a random cell up to this far away, after EL.METEOR.delay (Meteorite)
+  mend:          { min: 0,   max: 20,   step: 1,   default: 0 },    // HP/s a block gives the structures and blocks touching it (Limestone); the best one counts
+  selfShield:    { min: 0,   max: 500,  step: 10,  default: 0 },    // the block's own shield, refilled between waves (Metal Ore)
   // v49 tile fields: Will-o'-the-wisp shot tile, Hypnosis tile
   shotDamage:    { min: 0,   max: 60,   step: 1,   default: 0 },    // damage of the tile's own shots (0 = tile does not shoot)
   shotRate:      { min: 200, max: 4000, step: 50,  default: 1000 }, // ms between shots
@@ -174,7 +178,7 @@ EL.CORE_TYPES_L4_OLD = ['pollen', 'moss', 'cactus', 'river', 'gateway', 'glass',
 // v56: compounds a level 4 Core may take to become level 5 (v61: Farm = Wheat Core + Earth). Empty = level 4 is the top.
 // To add one: create a tier 4 compound whose recipe contains a level 4 type, then put its id in this list.
 // Optional: a minion, waves with core: 5.
-EL.CORE_TYPES_L5 = ['farm'];
+EL.CORE_TYPES_L5 = ['farm', 'stone'];   // v77: stone = Gravel Core + Earth
 // v8 Blindness: blinded minions wander in random directions.
 EL.BLIND = {
   turn: 500,     // ms between random heading changes while blind
@@ -332,6 +336,10 @@ EL.PORTAL_KINDS = {
   farm: {
     name: 'Farm Portal', baseName: 'Farm Portal Base', coreName: 'Farm Portal Core', texture: 'portal_farm', coreTexture: 'portalcore_farm',
     elements: ['wheat']
+  },
+  stone: {   // v77: no extra element
+    name: 'Stone Portal', baseName: 'Stone Portal Base', coreName: 'Stone Portal Core', texture: 'portal_stone', coreTexture: 'portalcore_stone',
+    elements: []
   }
 };
 // v70: `plus` = what a level 2 Crafter makes when a third element (`with`) joins that result; others make nothing.
@@ -359,18 +367,28 @@ EL.CRAFTS = {
       plus: [ { with: 'fire', id: 'mannabread', name: 'Manna Bread', icon: 'craft_mannabread', effect: { energyMult: 1.4 },
         desc: 'Your Summoners have 40% more energy in waves and raids' } ] }
   ] },
-  // v66. slag: radius in px (48 = 1 cell) around a destroyed block, burn damage per second, burn time in ms.
+  // v66. slag: radius in px (48 = 1 cell) around a destroyed block, burn damage per second, burn time in ms. v78: ash = the same for structures too, plus push in px.
   gravel: { base: 'gravel', results: [
-    { with: 'water', id: 'concrete', name: 'Concrete', icon: 'craft_concrete', effect: { buildingHpMult: 1.2 },
-      desc: 'Your structures have 20% more health' },
+    { with: 'water', id: 'plaster', name: 'Plaster', icon: 'craft_plaster', effect: { buildingHpMult: 1.2 },
+      desc: 'Your structures have 20% more health',
+      plus: [ { with: 'earth', id: 'concrete', name: 'Concrete', icon: 'craft_concrete', effect: { buildingHpMult: 1.35 },
+        desc: 'Your structures have 35% more health' } ] },
     { with: 'air', id: 'pumice', name: 'Pumice', icon: 'craft_pumice', effect: { allySpeedMult: 1.3, allyHpMult: 0.85 },
-      desc: 'Your minions are 30% faster but have 15% less health' },
-    { with: 'earth', id: 'bedrock', name: 'Bedrock', icon: 'craft_bedrock', effect: { coreHpMult: 1.4 },
-      desc: 'Your Core has 40% more health' },
+      desc: 'Your minions are 30% faster but have 15% less health',
+      plus: [ { with: 'water', id: 'lightconcrete', name: 'Light Concrete', icon: 'craft_lightconcrete', effect: { allySpeedMult: 1.3, allyHpMult: 0.85, allySteady: 1 },
+        desc: 'Your minions are 30% faster and can\'t be slowed or blinded, but have 15% less health' } ] },
+    { with: 'earth', id: 'slate', name: 'Slate', icon: 'craft_slate', effect: { coreHpMult: 1.4 },
+      desc: 'Your Core has 40% more health',
+      plus: [ { with: 'earth', id: 'bedrock', name: 'Bedrock', icon: 'craft_bedrock', effect: { coreHpMult: 1.7 },
+        desc: 'Your Core has 70% more health' } ] },
     { with: 'fire', id: 'slag', name: 'Slag', icon: 'craft_slag', effect: { slag: { radius: 96, dps: 10, time: 4000 } },
-      desc: 'When one of your barrier blocks is destroyed, enemies within 2 cells burn for 4 s (10 damage per second)' },
+      desc: 'When one of your barrier blocks is destroyed, enemies within 2 cells burn for 4 s (10 damage per second)',
+      plus: [ { with: 'air', id: 'burningash', name: 'Burning Ash', icon: 'craft_burningash', effect: { ash: { radius: 96, dps: 10, time: 4000, push: 110 } },
+        desc: 'When one of your structures or barrier blocks is destroyed, enemies within 2 cells are pushed away and burn for 4 s (10 damage per second)' } ] },
     { with: 'aether', id: 'runestone', name: 'Runestone', icon: 'craft_runestone', effect: { allyHpMult: 1.2 },
-      desc: 'Your minions have 20% more health' }
+      desc: 'Your minions have 20% more health',
+      plus: [ { with: 'earth', id: 'earthrunestone', name: 'Earth Runestone', icon: 'craft_earthrunestone', effect: { allyHpMult: 1.35 },
+        desc: 'Your minions have 35% more health' } ] }
   ] },
   // v67. scald: burn damage per second, burn time in ms. lastStand: ms a saved minion cannot be hurt.
   hotspring: { base: 'hotspring', results: [
@@ -422,7 +440,7 @@ EL.SUMMON = {
   // v28: armies are filtered to minions whose element is in the Core's lineage (Water L2 -> slime only; Sand L3 -> sand, imp, golem);
   // if this default is empty after filtering, the Summoner falls back to the cheapest usable minion x3.
   defaultArmy: ['slime', 'slime', 'imp'],
-  cost: { slime: 10, wisp: 14, imp: 15, golem: 30, shade: 25 },   // LEGACY fallback: per-minion summonCost in EL.MINIONS is authoritative; there is no boss any more
+  cost: { slime: 10, wisp: 14, imp: 15, golem: 10, shade: 25 },   // LEGACY fallback: per-minion summonCost in EL.MINIONS is authoritative; there is no boss any more
   attackEnergy: [100, 150, 240],     // raid pool by Lodge level
   defenceEnergy: [20, 30, 40],       // per defence wave by Lodge level
   // v17: max Summoner energy from tiles (Grass +1, Wheat +3 per tile), added at home and in raids.
@@ -629,7 +647,7 @@ EL.MINIONS = {
   slime:  { name: 'Tide Slime',    category: 'minion', element: 'water',  hp: 60,  speed: 42, damage: 10, rate: 800,  reward: 0,  score: 10, target: 'any',      size: 14, summonCost: 10 },
   wisp:   { name: 'Gust Wisp',     category: 'minion', element: 'air',    hp: 30,  speed: 90, damage: 2,  rate: 600,  reward: 0,  score: 12, target: 'resource', size: 14, flying: true, steal: 40, summonCost: 14 },   // v15.1: the thief (fast, fragile, flies); 2 dmg so it only matters when it steals
   imp:    { name: 'Cinder Imp',    category: 'minion', element: 'fire',   hp: 52,  speed: 66, damage: 14, rate: 700,  reward: 0,  score: 15, target: 'any',      size: 14, steal: 0, summonCost: 15 },
-  golem:  { name: 'Rock Golem',    category: 'minion', element: 'earth',  hp: 230, speed: 25, damage: 32, rate: 1200, reward: 0,  score: 25, target: 'defense',  size: 19, summonCost: 30 },
+  golem:  { name: 'Rock Golem',    category: 'minion', element: 'earth',  hp: 75,  speed: 36, damage: 12, rate: 900,  reward: 0,  score: 12, target: 'any',      size: 15, summonCost: 10 },   // v77: close to a Tide Slime, a little slower and tougher; the tank is now the Stone Golem (custom-elements.js)
   // v15.1: the boss Wraith is gone; Aether Shade is a normal summonable (sturdier than an imp, cheaper and weaker than a golem; heads for the Core)
   shade:  { name: 'Aether Shade',  category: 'minion', element: 'aether', hp: 120, speed: 40, damage: 16, rate: 1000, reward: 0,  score: 30, target: 'core',     size: 16, summonCost: 25 }
 };
@@ -645,7 +663,7 @@ EL.WAVE_LIST = [
     minions: [['slime', 4], ['wisp', 3]], interval: 1300, hpScale: 0.9,
     reward: { matter: 90, score: 120 } },
   { id: 'w2b', name: 'Ember Quarry', core: 2, needs: ['w1'],
-    minions: [['imp', 3], ['golem', 1], ['slime', 2]], interval: 1400, hpScale: 0.9,
+    minions: [['imp', 3], ['golem', 3], ['slime', 2]], interval: 1400, hpScale: 0.9,
     reward: { matter: 110, score: 150 } },
   // v31: Core 3 waves. Two easy (a fresh Core 3 base clears them), two moderate (need a sensible setup).
   // Compound raiders (steam/sand/grass/spring/mirage) come from custom-elements.js.
@@ -654,25 +672,25 @@ EL.WAVE_LIST = [
     reward: { matter: 130, score: 200 } },   // EASY: mostly 30-hp hoppers, few real threats
   { id: 'w3b', name: 'Steam Vents', core: 3, needs: ['w2b'],
     minions: [['imp', 3], ['steam', 3], ['sand', 1]], interval: 1400, hpScale: 0.95,
-    reward: { matter: 150, score: 240 } },   // EASY: small, spaced out, one sturdy Sand Golem
+    reward: { matter: 150, score: 240 } },   // EASY: small, spaced out, one Sand Golem that breaks into three
   { id: 'w3c', name: 'Dune March', core: 3, needs: ['w3a', 'w3b'],
     minions: [['sand', 3], ['steam', 4], ['imp', 3], ['grass', 6]], interval: 1100, hpScale: 1.1,
-    reward: { matter: 190, score: 320 } },   // MODERATE: armoured Sand Golems plus flying Phantoms; needs air-capable towers
+    reward: { matter: 190, score: 320 } },   // MODERATE: Sand Golems that break into small ones, plus flying Phantoms; needs air-capable towers
   { id: 'w3d', name: 'Mirage Tide', core: 3, needs: ['w3a', 'w3b'],
-    minions: [['spring', 1], ['mirage', 2], ['golem', 1], ['sand', 2], ['grass', 6]], interval: 1100, hpScale: 1.0,   // eased twice after play-tests: was 2 spring, 3 mirage, 2 golem, hpScale 1.2 (bare base lost)
+    minions: [['spring', 1], ['mirage', 2], ['golem', 2], ['sand', 2], ['grass', 6]], interval: 1100, hpScale: 1.0,   // eased twice after play-tests: was 2 spring, 3 mirage, 2 golem, hpScale 1.2 (bare base lost)
     reward: { matter: 220, score: 380 } },   // MODERATE: evasive Djinn and tanky Naiads head for the Core
   // v54: raiders are now the level 4 Core minions (Field Mice, Pebble Swarm, Steam Naiad, Fire Ghost, Hot Air Balloon). Wave counts are single minions, not groups. No Grasshoppers: a lone one drags the wave out.
   { id: 'w4a', name: 'Creeping Rubble', core: 4, needs: ['w3c'],
-    minions: [['pebbles', 12], ['mice', 12], ['golem', 3], ['sand', 3]], interval: 900, hpScale: 1.5,
+    minions: [['pebbles', 12], ['mice', 12], ['stonegolem', 2], ['sand', 3]], interval: 900, hpScale: 1.5,
     reward: { matter: 300, score: 520 } },    // MODERATE (win = Core survives; "small" = 4 sensible towers + 2 L1 Lodges, no tiles; "full" = sensible towers, L2 Lodges and tiles; "random full" = random towers/tiles/placement): small 38/40, full 39/40, random full 27/40; bare Core and Lodges without towers 0/10
   { id: 'w4b', name: 'Ghostlight Drift', core: 4, needs: ['w3d'],
     minions: [['fireghost', 4], ['balloon', 3], ['mirage', 3], ['steam', 3], ['steamnaiad', 3]], interval: 1000, hpScale: 1.2,
     reward: { matter: 340, score: 580 } },    // MODERATE: small 37/40, full 39/40, random full 27/40; bare / no towers 0/10
   { id: 'w4c', name: 'Boiling Siege', core: 4, needs: ['w4a', 'w4b'],
-    minions: [['balloon', 3], ['pebbles', 12], ['steamnaiad', 4], ['fireghost', 4], ['golem', 3]], interval: 800, hpScale: 1.15,
+    minions: [['balloon', 3], ['pebbles', 12], ['steamnaiad', 4], ['fireghost', 4], ['stonegolem', 2]], interval: 800, hpScale: 1.15,
     reward: { matter: 420, score: 760 } },    // HARD: full 39/40, random full 24/40, small 34/40, small without Lodges 24/40
   { id: 'w4d', name: 'Grand Convergence', core: 4, needs: ['w4a', 'w4b'],
-    minions: [['balloon', 3], ['steamnaiad', 3], ['pebbles', 8], ['mice', 9], ['fireghost', 4], ['golem', 2], ['shade', 3], ['mirage', 2]], interval: 700, hpScale: 1.02,
+    minions: [['balloon', 3], ['steamnaiad', 3], ['pebbles', 8], ['mice', 9], ['fireghost', 4], ['stonegolem', 1], ['shade', 3], ['mirage', 2]], interval: 700, hpScale: 1.02,
     reward: { matter: 480, score: 900 } }    // HARD: full 38/40, random full 27/40, small 33/40, small without Lodges 29/40
 ];
 
@@ -687,6 +705,12 @@ EL.WAVES = {
   unlock: { slime: 1, wisp: 2, imp: 3, golem: 4 },
   bossEvery: 5            // LEGACY and unused: there is no boss since v15.1
 };
+
+// v77: a minion with `split` (Sand Golem) leaves that many smaller ones of its own kind when it dies.
+// size/speed = factors on the parent's; spread = px around the spot. Health and damage shares are the minion's own fields.
+EL.SPLIT = { size: 0.6, speed: 1.35, spread: 16 };
+// v77: ms between a Meteorite trap going off and the impact (the landing spot is marked meanwhile).
+EL.METEOR = { delay: 500 };
 
 // ---- Tech Tree minion editor limits (v15) -----------------------------------
 // Bounds for editing minion stats; span the built-in minions with headroom.
@@ -708,5 +732,9 @@ EL.TECH_MINION_LIMITS = {
   trailRadius:   { min: 0, max: 80,   step: 2,   default: 0 },     // px around the minion
   guard:         { min: 0, max: 1,    step: 0.05, default: 0 },    // v62: share of nearby friendly minions' damage it takes instead
   guardRadius:   { min: 0, max: 240,  step: 8,   default: 0 },     // px
-  trailDps:      { min: 0, max: 40,   step: 1,   default: 0 }      // direct dps to things under the trail
+  trailDps:      { min: 0, max: 40,   step: 1,   default: 0 },     // direct dps to things under the trail
+  // v77: small ones left behind when it dies (Sand Golem); health and damage as a share of the parent's
+  split:         { min: 0, max: 6,    step: 1,   default: 0 },
+  splitHp:       { min: 0.05, max: 1, step: 0.05, default: 0.3 },
+  splitDamage:   { min: 0.05, max: 1, step: 0.05, default: 0.3 }
 };

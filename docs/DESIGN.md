@@ -747,6 +747,77 @@ All tile-only (`tower: null`), all unlock 0.
   (balance-designer). Added to the defence energy (home) **and** to the raid attack energy (lead, RaidScene).
 - Lodge screen shows the bonus ("Energy 100 + 6 from Grass/Wheat").
 
+## v78: Level 2 Crafter recipes for the Stone Core; Plaster and Slate (user, 2026-12-26)
+**Renames** (same effects): Gravel + Water, once Concrete, is **Plaster** (`plaster`); Gravel + Earth, once Bedrock, is **Slate** (`slate`). The names, ids and icons `concrete` and `bedrock` now belong to the level 2 results below.
+Nothing stores a result's id (`b.craft` holds the elements), so old saves just show the new names.
+
+| Gravel + | Result | Effect (config.js, first guesses) |
+|---|---|---|
+| Water + Earth | `concrete` Concrete | `buildingHpMult` 1.35 (Plaster 1.2) |
+| Air + Water | `lightconcrete` Light Concrete | Pumice's `allySpeedMult` 1.3 and `allyHpMult` 0.85, and **`allySteady`** 1 |
+| Earth + Earth | `bedrock` Bedrock | `coreHpMult` 1.7 (Slate 1.4) |
+| Fire + Air | `burningash` Burning Ash | **`ash`** { radius 96, dps 10, time 4000, push 110 } |
+| Aether + Earth | `earthrunestone` Earth Runestone | `allyHpMult` 1.35 (Runestone 1.2) |
+
+- **`allySteady`**: the player's own minions, at home and in raids, can't be slowed (tower hits and tiles) or blinded (tiles, auras). Holding (Kelp Farm, plants), pushes, hypnosis and confusion still work on them. Raiders are not affected.
+- **`ash`**: when one of the player's structures (Core included) or element blocks is brought to 0 HP, every raider within `radius` px of its centre, flyers included, starts burning (`burnArea`) and is then pushed `push` px away (`pushAway`, bosses half).
+  It happens again after it has been repaired. Player bases only, never in a raid; selling or removing does nothing. It replaces Slag's effect (one result works at a time).
+
+- **Measured** (Stone Core, random towers near the Core, 2 Lodges, no tiles; average Core health left, share of the full bar): Boiling Siege, 12 bases: none 70%, Burning Ash 87%, Concrete 90%, Bedrock 81%. Grand Convergence, 6 bases: 75%, 81%, 83%, 84%. None stands out.
+
+**Owners**: base-builder: structures.js (`ash`). enemy-engineer: minions.js, summoner.js (`allySteady`; helper `EL.Minions.steady(scene, m)`). lead: config, the slow in combat.js, tests, docs. ui-engineer: hud.js, DevScene, CrafterScene.
+art-director: `craft_plaster`, `craft_slate`, `craft_lightconcrete`, `craft_burningash`, `craft_earthrunestone` (64x64), `fx_ash` (192x192). The old Concrete and Bedrock icons stay for the new results.
+
+## v77: Stone Core (level 5), its four recipes, Stone Golem, new Sand and Rock Golems (user, 2026-12-26)
+**Stone Core**: `EL.CORE_TYPES_L5 = ['farm', 'stone']`. A level 4 **Gravel** Core + Earth. Its Portal is a Stone Portal (`EL.PORTAL_KINDS.stone`, no extra element); the Portal Core may take Earth or Fire.
+Its Crafter keeps Gravel's recipes; its level 2 recipes came in v78.
+
+**Recipes** (tier 5, need a Stone Core; alternates picked by the user: Limestone = Earth + Water Purifier or Mud + Gravel, Magma = Earth + Coal, Meteorite = Earth + Regolith; rejected: Sand + Gravel for Magma, Grass + Gravel for Meteorite; Stone + Air is still open). Entries in `custom-elements.js` (base-builder); prices are derived as always.
+
+| Recipe | id, name | Tower | Tile |
+|---|---|---|---|
+| Stone + Water | `limestone` Limestone | "Limestone Mage Tower": damage 16, range 165, rate 1300, projSpeed 380, splash 60, **filter 0.35, filterTime 4000**, hp 320, hitsAir false | block "Limestone Block": hp 320, **`mend` 4** |
+| Stone + Fire | `lava` **Magma** | "Magma Mage Tower": damage 95, range 165, rate 2600, projSpeed 300, burn 14, burnTime 4000, no splash, hp 340, hitsAir false | terrain "Magma Pool": **dps 36**, dpsMult { water 0.5, air 1.5, other 1 }, dpsFlyers true (Fire: 12) |
+| Stone + Earth | `metalore` Metal Ore | none | block "Metal Ore": hp 400, **`selfShield` 200** |
+| Stone + Aether | `meteorite` Meteorite | none | terrain "Meteorite", trap: `trapRange` 72, `trapDamage` 300, `trapRadius` 100, `trapFlyers` true, **`trapScatter` 1** |
+
+The id is `lava` because `magma` is on techtree's RETIRED list (old browser saves). Colours: limestone #d9d0b4, lava #ff5a1f, metalore #8a94a6, meteorite #6f5a86. strongVs/weakVs: limestone fire/air, lava air/water.
+
+**New tile fields** (blocks: `mend`, `selfShield`; terrain traps: `trapScatter`); limits in `EL.TECH_TILE_LIMITS`; default 0.
+- `mend`: every living, not wrecked block with it gives that HP/s to each living, not wrecked structure and block touching it edge to edge (Core and other Limestone included), in both phases, up to max HP. Only the best one counts, they don't add up. Also in raid bases.
+- `selfShield`: the block itself has this much shield, by the rules of `refreshShields` (refilled between waves, also in raid bases). Stone still shields structures only.
+- `trapScatter`: when the trap goes off (once per wave, as Geyser) the landing cell is drawn at random from the cells up to that far away, its own included. `EL.METEOR.delay` ms later everything within `trapRadius` of that cell's centre takes `trapDamage`. The spot is marked meanwhile. Nothing may land after the wave or raid is over.
+
+**Minions**
+| Minion | Before | Now |
+|---|---|---|
+| Rock Golem (Earth) | hp 230, speed 25, dmg 32 / 1200 ms, towers, 30 energy | hp 75, speed 36, dmg 12 / 900 ms, any target, 10 energy (Tide Slime: 60, 42, 10 / 800, any, 10) |
+| Sand Golem | hp 130, speed 38, dmg 20 / 1000 ms, towers, 20 energy | hp 65, rest as before, **`split` 3, `splitHp` 0.35, `splitDamage` 0.35** |
+| Stone Golem (new, `stonegolem`, element `stone`) | - | hp 360, speed 25, dmg 36 / 1200 ms, towers ('defense'), size 21, 40 energy, score 40 |
+
+- **New minion fields** `split` (0-6, default 0), `splitHp`, `splitDamage` (0.05-1, default 0.3): when it dies in any way (not when it escapes, retreats or is removed), that many small ones of the same type appear around the spot: health = share of the parent's **max** HP,
+  damage share likewise, size and speed by `EL.SPLIT`. Small ones never split, give no score (kills neither) and keep the parent's target rule. Works for raiders, home allies and the player's minions in raids (`dmgMul`, health and speed bonuses carry over). Not in the Lodge list: they are no type of their own.
+- A wave or raid isn't over while small ones live. They are free: no energy.
+
+**Waves** (golem counts changed so each wave keeps its difficulty): w2b 1 to 3 Rock Golems, w3d 1 to 2; Stone Golems replace Rock Golems in w4a (3 to 2), w4c (3 to 2), w4d (2 to 1). w3b and w3c keep their Sand Golems.
+Same seeded random bases (random towers and spots near the Core, 2 Lodges, no tiles) in the version before and after; Core survived / runs, average Core health left:
+
+| Wave | Before | After |
+|---|---|---|
+| w2b | 12/12, 90% | 12/12, 82% |
+| w3b | 14/14, 96% | 14/14, 97% |
+| w3c | 14/16, 69% | 15/16, 73% |
+| w3d | 16/16, 91% | 16/16, 87% |
+| w4a | 10/15, 56% | 10/15, 49% |
+| w4c | 6/15, 27% | 5/14, 24% |
+| w4d | 3/15, 16% | 4/15, 13% |
+
+Raids with random deployments (full destruction): Brook Watch and Cinder Farmstead stay sure wins; Quarry Hold with a Gravel Core (started as Earth) 22/25 before, 31/50 now (its old tanks are gone), with a Stone Core 23/25.
+
+**Owners**: base-builder: custom-elements.js (4 elements, the Sand and Stone minions), techtree.js (new tile and minion fields), structures.js (`mend`, `selfShield`). enemy-engineer: minions.js, summoner.js, waves.js (`split`, `trapScatter`).
+art-director: towers `tower_limestone`, `tower_lava`; tiles and icons of the four elements; `enemy_stonegolem` (and a lighter, crumbly Sand Golem and a smaller rounder Rock Golem if the present art says "tank"); `portal_stone`, `portalcore_stone` (style for `makePortalCoreTexture` too); `fx_meteor`, `fx_meteormark`.
+ui-engineer: hud.js, DevScene, LodgeScene texts and editor fields. lead: config, waves balance, tests, docs.
+
 ## v75/v76: Making, moving or removing a discount tile re-prices the tiles around it (user, 2026-12-26)
 When the player moves, merges, combines onto, removes or puts into a tower a tile that is a discount source (or a River), every other tile whose price changes is set to its new price and the difference is paid or given back in one sum. Refused when it can't be paid.
 - `EL.Elements.repricePlan(scene, gone, add)` tries the new layout without changing anything (River flow included). `movePlan`, `gonePlan`, `combineAround` and `planTower().total` use it for the previews and the real action, so they always agree.

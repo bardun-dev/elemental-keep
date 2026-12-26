@@ -353,7 +353,8 @@ EL.Summoner = {
     return first;
   },
 
-  spawnAlly(scene, type, x, y) {
+  // `small` (v77): a split's small one: no summon ring, and Malt comes from the parent instead.
+  spawnAlly(scene, type, x, y, small) {
     const s = scene.state, raw = EL.MINIONS[type], c = this.cfg();
     if (!raw) return null;
     const d = Object.assign({ flying: false, steal: 0, target: 'any', size: 14, speed: 40, hp: 10, damage: 1, rate: 1000, element: 'water' }, raw);
@@ -369,12 +370,12 @@ EL.Summoner = {
     a.sprite = scene.add.image(x, y, scene.textures.exists('enemy_' + type) ? 'enemy_' + type : 'enemy_slime').setDepth(y).setTint(0xa8ffb0);
     if (d.ghost || type === 'illusion') a.sprite.setAlpha(0.6);
     if (scene.textures.exists('fx_ally')) a.marker = scene.add.image(x, y, 'fx_ally');
-    if (scene.textures.exists('fx_summon')) {
+    if (!small && scene.textures.exists('fx_summon')) {
       const ring = scene.add.image(x, y, 'fx_summon').setDepth(y + 3000).setAlpha(0.9);
       scene.tweens.add({ targets: ring, alpha: 0, scale: 1.8, duration: 450, onComplete: () => ring.destroy() });
     }
     s.allies.push(a);
-    this.maltSummon(scene, a);
+    if (!small) this.maltSummon(scene, a);
     return a;
   },
 
@@ -382,7 +383,7 @@ EL.Summoner = {
   dodged(scene, a) { return EL.Minions.dodgeRoll(scene, a); },
 
   damageAlly(scene, a, amount, quiet) {
-    if (a.dead || a.safeT > 0) return;   // safeT: saved by the Elixir a moment ago
+    if (a.dead || a.safeT > 0 || EL.Minions.newborn(a)) return;   // safeT: saved by the Elixir a moment ago
     const left = EL.Minions.guarded(scene, scene.state.allies, a, amount, quiet);   // v62: an ally guard may take it
     if (left !== amount && !(left > 0)) return;
     a.hp -= left;
@@ -392,8 +393,23 @@ EL.Summoner = {
 
   // An ally dies (its own hp ran out, directly or while guarding).
   killAlly(scene, a) {
+    if (a.dead) return;
     if (EL.Combat && EL.Combat.burst) EL.Combat.burst(scene, a.x, a.y, 0x8dffa0, 6);
     this.cleanup(a);
+    this.splitAlly(scene, a);
+  },
+
+  // v77: the small ones of a home ally (EL.Minions.split does raiders and raid minions).
+  splitAlly(scene, a) {
+    const M = EL.Minions, n = M.splitCount(a);
+    if (!n) return;
+    const st = M.splitStats(a);
+    for (const p of M.splitSpots(scene, a, n)) {
+      const b = this.spawnAlly(scene, a.type, p.x, p.y, true);
+      if (!b) return;
+      M.makeSmall(b, a, st);
+      b.damage = a.damage * st.dmg;
+    }
   },
 
   updateAllies(scene, dt) {
@@ -442,7 +458,7 @@ EL.Summoner = {
           if (a.cd <= 0) {
             a.cd = a.def.rate;
             if (!EL.Minions.dodgeRoll(scene, t)) EL.Minions.damage(scene, t, a.damage * (a.dmgMul || 1));
-            scene.tweens.add({ targets: a.sprite, scale: 1.2, duration: 80, yoyo: true });
+            EL.Minions.punch(scene, a);
           }
         } else {
           const step = a.speed * dt / 1000;

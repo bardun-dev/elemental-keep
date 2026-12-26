@@ -157,6 +157,7 @@ EL.RaidScene = class extends Phaser.Scene {
     if (raid.over) return;
     const st = EL.Stars ? EL.Stars.raidStars(this) : { stars: [!!(this.state.core && this.state.core.dead), false, false] };
     raid.stars = st.stars;
+    if (EL.Minions.clearMeteors) EL.Minions.clearMeteors(this);   // v77: no landing mark on the result screen
     raid.over = true; raid.won = st.stars.some(Boolean);
     this.state.over = true;
     EL.RaidHud.result(this, raid.won);

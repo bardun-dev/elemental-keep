@@ -440,6 +440,7 @@ EL.Structures = {
 
   // ---- v40: shields from Stone blocks (v68: and the Crafter's Opal) -------------------
   // Every living Stone gives its `tile.shield` to each structure (not blocks/terrain) touching it edge to edge.
+  // v77 "selfShield" (Metal Ore): the block itself has that much shield.
   // v68 "shieldShare": each of the player's standing structures also gets that share of its max HP.
   // Increases fill in the build phase at home; elsewhere only the gained amount is added; drops clip.
   refreshShields(scene, fill) {
@@ -448,6 +449,8 @@ EL.Structures = {
     const sum = new Map();
     for (const st of s.structures) {
       if (st.dead || st.wrecked || st.kind !== 'block') continue;
+      const own = st.def && st.def.tile && st.def.tile.selfShield;
+      if (own > 0) sum.set(st, (sum.get(st) || 0) + own);
       const sh = st.def && st.def.tile && st.def.tile.shield;
       if (!(sh > 0)) continue;
       const seen = new Set();
@@ -481,6 +484,37 @@ EL.Structures = {
     const left = amount - b.shield;
     b.shield = 0;
     return left;
+  },
+
+  // ---- v77: "mend" blocks (Limestone) --------------------------------------------
+  // Each living, not wrecked block with `tile.mend` gives that HP/s to the living, not wrecked structures and blocks
+  // touching it edge to edge (home and raid, both phases). Only the best one counts.
+  // Who touches whom only changes with the layout, so it is cached by layoutVersion.
+  mendLinks(scene) {
+    const s = scene.state, v = s.layoutVersion || 0;
+    if (s._mend && s._mendV === v) return s._mend;
+    const links = new Map();   // target -> [mending blocks touching it]
+    for (const m of s.structures) {
+      if (m.dead || m.kind !== 'block' || !(m.def && m.def.tile && m.def.tile.mend > 0)) continue;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const o = this.at(scene, m.c + dx, m.r + dy);
+        if (!o || o.dead || o.kind === 'terrain') continue;
+        const list = links.get(o);
+        if (!list) links.set(o, [m]);
+        else if (list.indexOf(m) < 0) list.push(m);
+      }
+    }
+    s._mend = links;
+    s._mendV = v;
+    return links;
+  },
+  mendTick(scene, dt) {
+    for (const [b, from] of this.mendLinks(scene)) {
+      if (b.dead || b.wrecked || !(b.hp > 0) || b.hp >= b.maxHp) continue;
+      let rate = 0;
+      for (const m of from) if (!m.dead && !m.wrecked && m.hp > 0) rate = Math.max(rate, m.def.tile.mend);
+      if (rate > 0) b.hp = Math.min(b.maxHp, b.hp + rate * dt / 1000);
+    }
   },
 
   // Returns the new structure, or a short string saying why it could not be built.
@@ -681,19 +715,25 @@ EL.Structures = {
     b.hp -= amount;
     if (b.hp <= 0) {
       if (!scene.isRaid) this.wreck(scene, b); else this.destroy(scene, b);
-      if (b.kind === 'block') this.slagBurst(scene, b);   // only minions damage blocks, and a wreck takes no more
+      this.fallBurst(scene, b);   // after the wreck, so the push can cross it; a wreck takes no more damage
     }
   },
 
-  // v66 Slag: a block of the player's brought to 0 HP burns the raiders around it (never in a raid).
-  slagBurst(scene, b) {
+  // v66 Slag: a block of the player's brought to 0 HP burns the raiders around it.
+  // v78 Burning Ash ("ash"): the same for every structure too, and the raiders are then pushed away. Never in a raid.
+  fallBurst(scene, b) {
     if (scene.isRaid || !EL.Crafter) return;
-    const slag = EL.Crafter.value(scene, 'slag', null);
-    if (!slag) return;
-    if (EL.Minions && EL.Minions.burnArea) EL.Minions.burnArea(scene, b.x, b.y, slag.radius, slag.dps, slag.time);
-    if (!scene.textures || !scene.textures.exists('fx_slag')) return;
-    const fx = scene.add.image(b.x, b.y, 'fx_slag').setDepth(b.y + 1900).setAlpha(0.9);
-    if (fx.width > 0) fx.setScale(slag.radius * 2 / fx.width);
+    const ash = EL.Crafter.value(scene, 'ash', null);
+    const fall = ash || (b.kind === 'block' ? EL.Crafter.value(scene, 'slag', null) : null);
+    if (!fall) return;
+    const M = EL.Minions;
+    if (M && M.burnArea) M.burnArea(scene, b.x, b.y, fall.radius, fall.dps, fall.time);
+    if (ash && M && M.pushAway) M.pushAway(scene, b.x, b.y, ash.radius, ash.push);   // burn first: the push moves them
+    if (!scene.textures) return;
+    const key = ash && scene.textures.exists('fx_ash') ? 'fx_ash' : 'fx_slag';
+    if (!scene.textures.exists(key)) return;
+    const fx = scene.add.image(b.x, b.y, key).setDepth(b.y + 1900).setAlpha(0.9);
+    if (fx.width > 0) fx.setScale(fall.radius * 2 / fx.width);
     // A scene that shuts down takes the image and the tween with it.
     scene.tweens.add({ targets: fx, alpha: 0, duration: 600, onComplete: () => fx.destroy() });
   },
@@ -748,6 +788,7 @@ EL.Structures = {
         else if (b.flashT > 0) b.sprite.setTint(0xff9a9a); else b.sprite.clearTint();
       }
     }
+    this.mendTick(scene, dt);   // v77: raid bases too
     if (scene.isRaid) return;   // raids: no regen, trickle or home economy
     // v40: shields refill when the build phase starts (the phase flips in waves.js; detected here).
     if (s._shieldPhase !== s.phase) {

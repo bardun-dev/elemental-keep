@@ -26,8 +26,9 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
   Water + Aether makes Water Spring, Water + Fire Steam; Air + Aether makes Mirage. This adds the new type's own recipes, but no other two-element recipes. For **level 4** (320 Matter) click a level 3 Core with a third base element: the type becomes a tier 3
   compound. Five level 4 Cores exist so far: **Wheat** (Grass + Aether), **Gravel** (Sand + Earth), **Hot Spring**
   (Water Spring + Fire, or Steam + Aether), **Shimmerpool** (Mirage + Water, or Water Spring + Air) and **Gas** (Steam + Air). A level 4 Core keeps every recipe and minion its level 3 type had.
-  One level 5 Core exists: **Farm** (a Wheat Core + Earth, 500 Matter). It keeps everything a Wheat Core has, allows more and higher-level
-  buildings and opens the Farm Portal; its minion is the Peasant. It has four recipes of its own (tier 5), and allows a level 2 Crafter.
+  Two level 5 Cores exist (500 Matter each). They keep everything the level 4 Core had, allow more and higher-level buildings, and each opens its own Portal
+  and has four recipes of its own (tier 5): **Farm** (a Wheat Core + Earth), with the Peasant and its own level 2 Crafter recipes,
+  and **Stone** (a Gravel Core + Earth), with the Stone Golem and its own level 2 Crafter recipes.
   The Core's level (1 / 2 / 3 / 4 / 5) sets the limits:
   Mage Towers 1 / 2 / 3 / 4 / 5, Cisterns 1 / 2 / 2 / 3 / 3, Conduits 0 / 2 / 5 / 6 / 8, Generators 1 / 2 / 3 / 4 / 6, Summoner's Lodges 0 / 1 / 2 / 2 / 3,
   Crafter 0 / 0 / 0 / 1 / 1. The Core fires a weak bolt at minions near it.
@@ -43,7 +44,7 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
   way to grow your income (all Generators built at level 1: 6 / 7 / 8.5 per second; 11.5 with all three at level 2).
 - **Elemental Conduit** gives a fixed lump of Power when built (+30) and on its level 2 upgrade (+25), which needs a level 4 Core. Selling one
   takes that Power back; minions can destroy it.
-- **Crafter** (2x2, key **K**, 120 Matter, from a level 4 Core, one per base), for every Core from level 4 (a Farm Core uses the Wheat recipes).
+- **Crafter** (2x2, key **K**, 120 Matter, from a level 4 Core, one per base), for every Core from level 4 (a Farm Core uses the Wheat recipes, a Stone Core the Gravel ones).
   Select it and press **C**: it starts with your Core's element; add one base element to see what it makes, change it as you like, then lock it between waves.
   Only a locked result works, in your bases and in raids. It can't be changed, only lost by selling the Crafter.
   Wheat +
@@ -63,11 +64,19 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
   - Aether + Fire: **Manna Bread**, your Summoners have 40% more energy.
 
   Gravel +
-  - Water: **Concrete**, your structures have 20% more health.
+  - Water: **Plaster**, your structures have 20% more health.
   - Air: **Pumice**, your minions are 30% faster but have 15% less health.
-  - Earth: **Bedrock**, your Core has 40% more health.
+  - Earth: **Slate**, your Core has 40% more health.
   - Fire: **Slag**, when one of your barrier blocks is destroyed, enemies within 2 cells burn for 4 s (10 damage per second).
   - Aether: **Runestone**, your minions have 20% more health.
+
+  Gravel, level 2 Crafter (Stone Core) +
+  - Water + Earth: **Concrete**, your structures have 35% more health.
+  - Air + Water: **Light Concrete**, your minions are 30% faster and can't be slowed or blinded, but have 15% less health.
+  - Earth + Earth: **Bedrock**, your Core has 70% more health.
+  - Fire + Air: **Burning Ash**, when one of your structures or barrier blocks is destroyed, enemies within 2 cells are pushed away and burn for 4 s
+    (10 damage per second).
+  - Aether + Earth: **Earth Runestone**, your minions have 35% more health.
 
   Hot Spring +
   - Water: **Thermal Bath**, your minions regain 2% of their health every second.
@@ -91,19 +100,19 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
   - Fire: **Blowtorch**, your towers deal 10% more damage (not burns, bleeding or poison).
   - Aether: **Nebula**, your towers have 10% more range.
 - **Elemental Portal** (3x3, key **O**): needs a level 5 Core, 300 Matter. Each Core type has its own Portal: a Farm Core
-  builds a **Farm Portal**. Press **E** (or "Enter") to go through it to your
+  builds a **Farm Portal**, a Stone Core a **Stone Portal**. Press **E** (or "Enter") to go through it to your
   **secondary base**. Its **Portal Core** is also the way back: press **E** there too.
   - It starts with its own 120 Matter and 100 Power, separate from the main base. Both bases keep producing Matter while you are in the other one.
   - It stays at level 1 for now and has its own limits: 2 Mage Towers, 2 Cisterns, 2 Generators, 1 Summoner's Lodge and 3 Conduits,
     all at level 1. You can use the five base elements there.
   - **Give the Portal Core an element** (80 of that base's Matter, final): pick a base element and click it. It must be part of your main Core's full recipe
-    (Earth or Aether for a Farm Core). The two-element (tier 2) recipes with that element can then be made in **both** bases, and that element's own minion can join your army, also if you later sell the Portal.
+    (Earth or Aether for a Farm Core, Earth or Fire for a Stone Core). The two-element (tier 2) recipes with that element can then be made in **both** bases, and that element's own minion can join your army, also if you later sell the Portal.
     No tier 3 or higher elements can be made in the secondary base.
   - A Farm Portal's base can also place **Wheat** (key **K**) on the map; it can't be combined there.
   - No waves or raids there for now. If you sell the Portal, the base is kept: build a new Portal to go back to it.
 - Every structure, and every block tile (Earth Block, Gravel Block, Shimmerpool...), repairs itself between waves.
 - **Summoner's Lodge** (2x2, from a level 2 Core). Its Summoner calls the minions of your **army**, a list you
-  choose in the Lodge screen; each minion type costs energy (slime 10, wisp 12, imp 15, golem 30).
+  choose in the Lodge screen; each minion type costs energy (slime 10, golem 10, wisp 14, imp 15).
   - **Defence:** when a wave starts, the Summoner gets a little energy (20 per Lodge; Lodges can't be upgraded for now) and
     automatically summons allies next to the Lodge, starting 2.5 s into the wave, who fight the raiders. Towers never hit them.
   - **Raids:** select the Lodge and press **L** (or "Summon / Raid") to edit the army and attack another base
@@ -137,15 +146,15 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
 |---|---|---|---|
 | First Stirrings | Core level 1 | 3 Tide Slimes | 60 Matter |
 | Tide and Gale | Core level 2, First Stirrings | 4 slimes, 3 wisps | 90 Matter |
-| Ember Quarry | Core level 2, First Stirrings | 3 imps, 1 golem, 2 slimes | 110 Matter |
+| Ember Quarry | Core level 2, First Stirrings | 3 imps, 3 golems, 2 slimes | 110 Matter |
 | Meadow Swarm (easy) | Core level 3, Tide and Gale | 4 slimes, 8 Grasshoppers, 2 wisps | 130 Matter |
 | Steam Vents (easy) | Core level 3, Ember Quarry | 3 imps, 3 Steam Phantoms, 1 Sand Golem | 150 Matter |
 | Dune March (moderate) | Core level 3, Meadow Swarm and Steam Vents | 3 Sand Golems, 4 Steam Phantoms, 3 imps, 6 Grasshoppers | 190 Matter |
-| Mirage Tide (moderate) | Core level 3, Meadow Swarm and Steam Vents | 1 Spring Naiad, 2 Mirage Djinn, 1 golem, 2 Sand Golems, 6 Grasshoppers | 220 Matter |
-| Creeping Rubble (moderate) | Core level 4, Dune March | 12 pebbles, 12 Field Mice, 3 golems, 3 Sand Golems | 300 Matter |
+| Mirage Tide (moderate) | Core level 3, Meadow Swarm and Steam Vents | 1 Spring Naiad, 2 Mirage Djinn, 2 golems, 2 Sand Golems, 6 Grasshoppers | 220 Matter |
+| Creeping Rubble (moderate) | Core level 4, Dune March | 12 pebbles, 12 Field Mice, 2 Stone Golems, 3 Sand Golems | 300 Matter |
 | Ghostlight Drift (moderate) | Core level 4, Mirage Tide | 4 Fire Ghosts, 3 Hot Air Balloons, 3 Mirage Djinn, 3 Steam Phantoms, 3 Steam Naiads | 340 Matter |
-| Boiling Siege (hard) | Core level 4, Creeping Rubble and Ghostlight Drift | 3 Hot Air Balloons, 12 pebbles, 4 Steam Naiads, 4 Fire Ghosts, 3 golems | 420 Matter |
-| Grand Convergence (hard) | Core level 4, Creeping Rubble and Ghostlight Drift | 3 Hot Air Balloons, 3 Steam Naiads, 8 pebbles, 9 Field Mice, 4 Fire Ghosts, 2 golems, 3 Aether Shades, 2 Mirage Djinn | 480 Matter |
+| Boiling Siege (hard) | Core level 4, Creeping Rubble and Ghostlight Drift | 3 Hot Air Balloons, 12 pebbles, 4 Steam Naiads, 4 Fire Ghosts, 2 Stone Golems | 420 Matter |
+| Grand Convergence (hard) | Core level 4, Creeping Rubble and Ghostlight Drift | 3 Hot Air Balloons, 3 Steam Naiads, 8 pebbles, 9 Field Mice, 4 Fire Ghosts, 1 Stone Golem, 3 Aether Shades, 2 Mirage Djinn | 480 Matter |
 - **Combining:** infuse an already-infused Mage Tower with a second element to turn it into the compound
   of that recipe. It keeps its level.
   The same works on map tiles: drop Water on a Fire Patch for a Steam Cloud, Fire on an Earth Block for a Sandstone Block.
@@ -186,6 +195,10 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
 | Farm + Air (or Earth + Tree, Dust + Wheat, or Grass + Pollen) (tier 5, Farm Core) | Flower Field | — | Hypnotises enemies within 3 cells for 2 s, flyers too: they attack each other. The same enemy can be caught again 8 s later |
 | Farm + Water (or Mud + Wheat, or Grass + Moss) (tier 5, Farm Core) | Kelp Farm | — | Slows walkers by 50%; 50% chance to hold them in place for 2 s |
 | Farm + Aether (or Grass + Wheat, tile only) (tier 5, Farm Core) | Carnivorous Plant Field | **Carnivorous Plant Mage Tower** (move a Farm tile onto an Aether tower): very short range (95), grabs one walking enemy (never flyers) and eats 40 health per second until it is dead; only then it grabs the next | 18 damage per second to walkers and 30% slow. Walkers go around it if there is a gap |
+| Stone + Water (or Earth + Water Purifier, or Mud + Gravel) (tier 5, Stone Core) | Limestone | Limestone Mage Tower: chalky splash (16 damage, 1.3 s, range 165, ground only); foes hit take 35% more damage from everything for 4 s | Limestone Block (320 HP): heals every structure and block it touches, the Core included, 4 HP per second (several don't add up) |
+| Stone + Fire (or Earth + Coal) (tier 5, Stone Core) | Magma | Magma Mage Tower: slow, heavy hits on one target (95 damage every 2.6 s, range 165, ground only) that burn for 14 HP/s for 4 s | Magma Pool: 36 damage per second, three times Fire, flyers too |
+| Stone + Earth (tier 5, Stone Core) | Metal Ore | — | Metal Ore (400 HP) with its own 200 shield, refilled between waves |
+| Stone + Aether (or Earth + Regolith) (tier 5, Stone Core) | Meteorite | — | Trap, once per wave: when a minion comes within 1.5 cells a meteorite falls on a random cell up to 1 away from the trap: 300 damage to everything within about 2 cells, flyers too |
 | Wheat + Fire, or Cactus + Aether (tier 4, Wheat Core) | Thorn Bush | — | Barrier (260 HP); minions that hit it take 16 damage |
 | Wheat + Water, or Moss + Aether (tier 4, Wheat Core) | Overgrowth | — | Slows walkers 35%; each time one steps on it, 30% chance to blind it for 1 s |
 | Wheat + Air, or Pollen + Aether (tier 4, Wheat Core) | Tree | — | Barrier (900 HP) that also stops flyers: they must break it to pass |
@@ -283,13 +296,13 @@ the one your Core started with is allowed, plus that of the element you give a P
 |---|---|---|---|
 | Grass | Grasshopper | 5 | Tiny, fast swarmer |
 | Water Spring | Spring Naiad | 28 | Sturdy walker that goes for the Core |
-| Sand | Sand Golem | 20 | Cheaper, faster, weaker Rock Golem that attacks towers |
+| Sand | Sand Golem | 20 | Goes for towers. Little health (65), but breaks into 3 small golems (23 HP, a third of the damage) when it dies |
 | Steam | Steam Phantom | 14 | Flyer that attacks towers, flies over walls |
 | Mirage | Mirage Djinn | 22 | Flyer that attacks anything; **evades 35% of shots** aimed at it (splash, sandstorms, tiles, burning and bleeding still hit) |
 
 Ground minions find their way around walls and towers when a detour is cheaper than breaking through,
-and break the weakest point when it is not. Minions have favourites: Rock Golems go for towers, Gust Wisps fly over walls to steal Matter,
-Aether Shades head for the Core, and Cinder Imps attack whatever is closest.
+and break the weakest point when it is not. Minions have favourites: Stone Golems and Sand Golems go for towers, Gust Wisps fly over walls to steal Matter,
+Aether Shades head for the Core, and Cinder Imps, Tide Slimes and Rock Golems attack whatever is closest. The **Stone Golem** (level 5 Stone Core, 40 energy) is the tank: 360 HP, slow, 36 damage.
 
 ## Dev Mode: create new elements without agents
 

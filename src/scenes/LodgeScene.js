@@ -232,7 +232,7 @@ window.EL = window.EL || {};
       const H = EL.Hud;
       if (!H) return;
       const d = H.minionDef ? H.minionDef(t) : (EL.MINIONS || {})[t];
-      let own = H.evadeText ? H.evadeText(d) : '';
+      let own = (H.evadeText && H.evadeText(d)) || (H.splitText && H.splitText(d)) || '';
       if (!own && H.trailText) own = H.trailText(d).split(', ')[0].replace('Burns enemies it passes: ', 'Burns foes: ');
       const guard = H.guardText ? H.guardText(d) : '';
       const join = g => [own, g].filter(Boolean).join('; ');
@@ -273,20 +273,28 @@ window.EL = window.EL || {};
       this.dynBtn(272, rowsEnd + 6, 160, 30, 'Move down [E]', 13, () => { this.pane = 'army'; this.moveSel(1); }, hasSel && this.armySel < this.army.length - 1);
       this.dynBtn(434, rowsEnd + 6, 160, 30, 'Remove [X]', 13, () => { this.pane = 'army'; this.removeSel(); }, hasSel);
 
-      // add buttons
-      const types = this.types();
-      const ay = rowsEnd + 50;
+      // add buttons: every type has its place; three columns once two would not hold them (v77)
+      const types = this.types(), locked = this.lockedTypes();
+      const count = types.length + locked.length, cols = count > 12 ? 3 : 2;
+      const top = rowsEnd + 35, rows = Math.ceil(count / cols);
+      const step = Math.min(34, Math.floor((578 - top) / Math.max(1, rows))), bh = step - 3;
+      const bw = cols === 3 ? 164 : 232;
+      const bx = i => cols === 3 ? 102 + (i % 3) * 170 : 150 + (i % 2) * 244;
+      const by = i => top + Math.floor(i / cols) * step + step / 2;
+      const fit = t => { if (t.width > bw - 8) t.setScale((bw - 8) / t.width); return t; };
       types.forEach((t, i) => {
-        const x = 150 + (i % 2) * 244, y = ay + Math.floor(i / 2) * 34;
-        this.dynBtn(x, y, 232, 30, this.mname(t) + '  ' + this.cost(t) + ' [' + (i + 1) + ']', 13, () => this.addType(t), this.army.length < max);
+        this.dynBtn(bx(i), by(i), bw, bh, '', 13, () => this.addType(t), this.army.length < max);
+        const label = fit(this.dynText(bx(i), by(i), this.mname(t) + '  ' + this.cost(t) + ' [' + (i + 1) + ']', 13, '#ffffff', true));
+        if (this.army.length >= max) label.setAlpha(0.6);
       });
-      this.lockedTypes().slice(0, Math.max(0, 12 - types.length)).forEach((t, j) => {
-        const i = types.length + j;
-        const x = 150 + (i % 2) * 244, y = ay + Math.floor(i / 2) * 34;
+      locked.forEach((t, j) => {
+        const i = types.length + j, x = bx(i), y = by(i);
         const nm = this.mname(t), why = this.refusal(t);
-        const bg = this.dynBtn(x, y, 232, 30, '', 13, () => this.say(nm + ': ' + why, RED), false);
-        const lt = this.dynText(x, y, nm + ' - ' + why, 11, '#ffb347', false);
-        if (lt.width > 222) lt.setFontSize(Math.max(8, Math.floor(11 * 222 / lt.width)));
+        this.dynBtn(x, y, bw, bh, '', 13, () => this.say(nm + ': ' + why, RED), false);
+        if (cols === 3) {   // name above, reason below
+          fit(this.dynText(x, y - 6, nm, 11, '#ffb347', true));
+          fit(this.dynText(x, y + 7, why.replace(/^Needs a Core that started as (.+), or \1 in your Portal Base$/, 'Needs a $1 start, or a $1 Portal Core'), 9, '#ffb347', false));
+        } else fit(this.dynText(x, y, nm + ' - ' + why, 11, '#ffb347', false));
       });
       {
         const core = (this.st.structures || []).find(b => b.kind === 'core' && !b.dead);
@@ -299,7 +307,7 @@ window.EL = window.EL || {};
           const names = types.map(k => this.mname(k));   // v74: every allowed minion, the Portal Core's too
           if (names.length) line4 = ((cd && cd.name) || core.element) + ' Core: ' + names.join(' + ') + ' unlocked';
         }
-        const line = line4 ? line4 : cm ? (((cd && cd.name) || core.element) + ' Core: ' + this.mname(cmId) + ' unlocked' + (cm.evade > 0 ? ' (' + EL.Hud.evadeText(cm) + ')' : '') + (cm.guard > 0 && EL.Hud.guardText(cm) ? ' (' + EL.Hud.guardText(cm) + ')' : '')) : 'Level 3 Cores unlock a minion';
+        const line = line4 ? line4 : cm ? (((cd && cd.name) || core.element) + ' Core: ' + this.mname(cmId) + ' unlocked' + (cm.evade > 0 ? ' (' + EL.Hud.evadeText(cm) + ')' : '') + (cm.guard > 0 && EL.Hud.guardText(cm) ? ' (' + EL.Hud.guardText(cm) + ')' : '') + (cm.split > 0 ? ' (' + EL.Hud.splitText(cm) + ')' : '')) : 'Level 3 Cores unlock a minion';
         const lineT = this.dynText(272, 600, line, 12, GREY, true);
         if (lineT.width > 496) lineT.setScale(496 / lineT.width);
       }

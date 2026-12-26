@@ -47,6 +47,10 @@ window.EL = window.EL || {};
     coreHpMult: v => 'Core health ' + change(v),
     slag: v => 'A barrier block destroyed by minions burns raiders within ' + v.radius / EL.TILE + ' cells (' + v.radius + ' px): ' +
       v.dps + ' damage per second for ' + v.time / 1000 + ' s',
+    ash: v => 'When one of your structures (Core included) or barrier blocks is brought to 0 HP, enemy minions within ' +
+      v.radius / EL.TILE + ' cells (' + v.radius + ' px) of its centre, flyers included, burn (' + v.dps + ' damage per second for ' +
+      v.time / 1000 + ' s) and are pushed ' + v.push + ' px away (bosses half). Again each time it is destroyed after a repair. ' +
+      'Not in raids; selling or removing does nothing',
     malt: v => 'For ' + v.time / 1000 + ' s from your first summon: minion speed ' + change(v.speed) + ', damage ' + change(v.damage) +
       '. Then blind and poisoned (' + Math.round(v.poison * 1000) / 10 + '% of max health per second) for ' + v.after / 1000 + ' s',
     buildingRegen: v => 'Your structures (not the Core, barrier blocks or wrecks) regain ' + pct(v) + ' of their max health per second, even during waves',
@@ -56,6 +60,8 @@ window.EL = window.EL || {};
     allyRegen: v => 'Your minions regenerate ' + pct(v) + ' of their health per second',
     allyHpMult: v => 'Minion health ' + change(v),
     allySpeedMult: v => 'Minion speed ' + change(v),
+    allySteady: () => 'Your minions, at home and in raids, cannot be slowed (tower hits, tiles) or blinded (tiles, auras). ' +
+      'Holding (Kelp Farm, plants), pushes, hypnosis and confusion still work on them. Enemy minions are not affected',
     allyDodge: v => 'Your minions dodge ' + pct(v) + ' more hits, at home and in raids',
     structureMiss: v => 'Enemy minion attacks on your structures and barrier blocks miss ' + pct(v) + ' of the time',
     shieldShare: v => 'Your structures (Core included, not barrier blocks) have a shield worth ' + pct(v) +
@@ -1105,7 +1111,8 @@ window.EL = window.EL || {};
       const d = { hp: [10, 5000, 5, 60], speed: [10, 200, 1, 40], damage: [1, 300, 1, 10], rate: [200, 3000, 50, 800],
         size: [8, 40, 1, 14], score: [0, 500, 1, 10], steal: [0, 100, 1, 0], summonCost: [1, 200, 1, 10], evade: [0, 0.6, 0.05, 0], dodge: [0, 0.9, 0.05, 0], group: [1, 5, 1, 1],
         trailBurn: [0, 20, 1, 0], trailBurnTime: [0, 6000, 250, 0], trailRadius: [0, 80, 2, 0], trailDps: [0, 40, 1, 0],
-        guard: [0, 1, 0.05, 0], guardRadius: [0, 240, 8, 0] };
+        guard: [0, 1, 0.05, 0], guardRadius: [0, 240, 8, 0],
+        split: [0, 6, 1, 0], splitHp: [0.05, 1, 0.05, 0.3], splitDamage: [0.05, 1, 0.05, 0.3] };
       const out = {};
       Object.keys(d).forEach(k => { out[k] = Object.assign({ min: d[k][0], max: d[k][1], step: d[k][2], default: d[k][3] }, L[k] || {}); });
       return out;
@@ -1139,9 +1146,13 @@ window.EL = window.EL || {};
       let r = mk('div', { className: 'row' }); r.appendChild(field('Minion id' + (base ? ' (fixed)' : ''), mf.id)); r.appendChild(field('Minion name', mf.name)); inner.appendChild(r);
       mf.nums = {};
       const grid = mk('div', { className: 'stats' });
-      const labels = { group: 'Group (minions per summon)', guard: 'Guard: share of friends\' damage it takes', guardRadius: 'Guard radius in px (48 = 1 cell)' };
+      const labels = { group: 'Group (minions per summon)', guard: 'Guard: share of friends\' damage it takes', guardRadius: 'Guard radius in px (48 = 1 cell)',
+        split: 'Split: small ones left when it dies', splitHp: 'Split: health of each (share of max)', splitDamage: 'Split: damage of each (share)' };
       const tips = { guard: 'Share of the damage nearby friendly minions take that this minion takes instead: 1 = all, 0.6 = 60%, 0 = no guard.',
-        guardRadius: 'Friends this close (px) are guarded. 48 px = 1 cell. 0 = no guard.' };
+        guardRadius: 'Friends this close (px) are guarded. 48 px = 1 cell. 0 = no guard.',
+        split: 'When it dies, this many smaller ones of its kind appear. 0 = none. The small ones never split.',
+        splitHp: 'Health of each small one, as a share of the parent\'s max health.',
+        splitDamage: 'Damage of each small one, as a share of the parent\'s damage.' };
       Object.keys(L).forEach(k => {
         const inp = num(m[k] != null ? m[k] : L[k].default, L[k].min, L[k].max, L[k].step);
         inp._orig = m[k] != null ? m[k] : undefined;
@@ -1310,6 +1321,17 @@ window.EL = window.EL || {};
       tf.v43lim = { areaDps: LAD, trapRange: LTR, trapDamage: LTD, trapRadius: LTRD };
       r = mk('div', { className: 'row' }); r.appendChild(field('Area damage HP/s (uses Area, not flyers)', tf.areaDps)); r.appendChild(field('Trap range (px, 0 = only on its own tile; a trap exists when trap damage > 0)', tf.trapRange)); box.appendChild(r);
       r = mk('div', { className: 'row' }); r.appendChild(field('Trap damage (once per wave)', tf.trapDamage)); r.appendChild(field('Trap radius (px)', tf.trapRadius)); box.appendChild(r);
+      // v77: Meteorite's scatter, Limestone's mending, Metal Ore's own shield
+      const LTS = lm('trapScatter', { min: 0, max: 3, step: 1, default: 0 });
+      const LMN = lm('mend', { min: 0, max: 20, step: 1, default: 0 });
+      const LSS = lm('selfShield', { min: 0, max: 500, step: 10, default: 0 });
+      tf.trapScatter = num(nv(t.trapScatter, LTS.default), LTS.min, LTS.max, LTS.step);
+      tf.mend = num(nv(t.mend, LMN.default), LMN.min, LMN.max, LMN.step);
+      tf.selfShield = num(nv(t.selfShield, LSS.default), LSS.min, LSS.max, LSS.step);
+      tf.v77 = { trapScatter: t.trapScatter, mend: t.mend, selfShield: t.selfShield };
+      tf.v77lim = { trapScatter: LTS, mend: LMN, selfShield: LSS };
+      const scatterRow = mk('div', { className: 'row' });
+      scatterRow.appendChild(field('Trap scatter: lands up to this many cells away (0..' + LTS.max + ')', tf.trapScatter)); box.appendChild(scatterRow);
       const LPO = lm('poison', { min: 0, max: 30, step: 0.5, default: 0 });
       const LPT = lm('poisonTime', { min: 0, max: 10000, step: 250, default: 0 });
       const LPM = lm('poisonMiss', { min: 0, max: 0.9, step: 0.05, default: 0 });
@@ -1366,6 +1388,8 @@ window.EL = window.EL || {};
 
       const blockOnly = mk('div');
       blockOnly.appendChild(field('Block HP', tf.hp));
+      blockOnly.appendChild(field('Heals touching structures and blocks (0..' + LMN.max + ' HP/s)', tf.mend));
+      blockOnly.appendChild(field('Own shield, refilled between waves (0..' + LSS.max + ')', tf.selfShield));
       tf.pass = {};
       const pw = mk('div'); pw.appendChild(mk('label', { text: 'Passes through (never attacks it)' }));
       (EL.ELEMENTS || []).forEach(id => {
@@ -1482,6 +1506,7 @@ window.EL = window.EL || {};
         const blk = tf.kind.value === 'block';
         blockOnly.style.display = blk ? 'block' : 'none';
         blockCol.forEach(c => { c.style.display = blk ? '' : 'none'; });
+        scatterRow.style.display = blk ? 'none' : '';
       };
       tf.kind.addEventListener('change', sync); sync();
     }
@@ -1572,6 +1597,12 @@ window.EL = window.EL || {};
         if (o !== undefined && inp.value === inp._init) { tile[k] = o; return; }
         const v = cl(inp, lm2.min, lm2.max);
         if (v > 0 || o !== undefined) tile[k] = k === 'energyBoostRadius' ? Math.round(v) : v;
+      });
+      ['trapScatter', 'mend', 'selfShield'].forEach(k => {
+        const inp = tf[k], o = tf.v77[k], lm2 = tf.v77lim[k];
+        if (o !== undefined && inp.value === inp._init) { tile[k] = o; return; }
+        const v = cl(inp, lm2.min, lm2.max);
+        if (v > 0 || o !== undefined) tile[k] = k === 'trapScatter' ? Math.round(v) : v;
       });
       if (tf.fakeAs.value) tile.fakeAs = tf.fakeAs.value;
       else if (tf.fakeAsOrig) tile.fakeAs = '';

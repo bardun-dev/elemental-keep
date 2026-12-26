@@ -32,6 +32,7 @@ window.EL = window.EL || {};
       else if (/^[0-9]$/.test(k)) {
         const n = k === '0' ? 10 : parseInt(k, 10), list = EL.Crafter.recipes(this.home);
         if (n >= 6 && EL.Crafter.canThird(this.home)) {
+          if (!list.some(o => o.plus && o.plus.length)) return;
           const el = EL.ELEMENTS[n - 6];
           if (el && list.length) this.pickThird(el);
         } else if (list[n - 1]) this.pick(list[n - 1].with);
@@ -146,9 +147,10 @@ window.EL = window.EL || {};
     // v70: a level 2 Crafter has a third term and a second row of elements
     drawCraft(list, base) {
       const C = EL.Crafter, home = this.home, cx = EL.W / 2;
-      const two = C.canThird(home);
+      const thirds = list.some(o => o.plus && o.plus.length);   // v77: some Cores' recipes take none
+      const two = C.canThird(home) && thirds;
       const r = C.choice(home), first = C.first(home), third = C.third(home), on = C.active(home);
-      const locked = C.isLocked(home), full = C.isFull(home);
+      const locked = C.isLocked(home), full = C.isFull(home) || (locked && !thirds);
       const block = full ? '' : this.lockBlock(), wave = home.state.phase !== 'build';
       const none = !!first && !!third && !r;
       const Y = two ? { desc: 262, state: 310, sub: 336, lock: 606, flash: 656 } : { desc: 325, state: 388, sub: 414, lock: 596, flash: 652 };
@@ -192,7 +194,7 @@ window.EL = window.EL || {};
           const sel = third === el, a = full ? (sel ? 0.75 : 0.35) : first ? 1 : 0.45;
           this.elBox(rowX(i, EL.ELEMENTS.length), 520, w, 84, el, (i + 6) % 10, sel, a, () => this.pickThird(el));
         });
-      } else this.fxt(cx, 562, 'A level 2 Crafter (Core 5) takes a third element', 13, GREY);
+      } else this.fxt(cx, 562, thirds ? 'A level 2 Crafter (Core 5) takes a third element' : 'No third-element recipes for this Core yet', 13, GREY);
 
       const can = !full && !!r && !block && !(on && !third);
       const lb = this.box(cx, Y.lock, 340, two ? 48 : 52, 'btnWave', can ? 1 : 0.45);

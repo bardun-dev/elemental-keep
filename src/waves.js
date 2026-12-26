@@ -154,6 +154,7 @@ EL.Waves = {
         s.minions.length = 0;
       }
       s.spawnQueue = [];
+      if (EL.Minions.clearMeteors) EL.Minions.clearMeteors(scene);   // v77: nothing lands after the wave
       let stars = 1, res = null;
       if (EL.Stars && EL.Stars.waveStars) {
         stars = EL.Stars.waveStars(scene);

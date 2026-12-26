@@ -47,7 +47,7 @@ EL.Combat = {
       if (isBall) this.explosion(scene, p.tx, p.ty, p.splash, color);
       let bd = Infinity;
       for (const e of scene.state.minions) {
-        if (e.dead || (p.groundOnly && e.flying)) continue;
+        if (e.dead || (p.groundOnly && e.flying) || EL.Minions.newborn(e)) continue;   // v77: small ones of a golem this blast just broke
         const d = Phaser.Math.Distance.Between(p.tx, p.ty, e.x, e.y);
         if (d <= p.splash) { this.apply(scene, e, p, e === p.target); if (d < bd) { bd = d; first = e; } }
       }
@@ -108,7 +108,7 @@ EL.Combat = {
     }
     let dmg = p.damage * EL.matchup(p.element, e.element);
     if (e.flying) dmg *= p.airBonus || 1;
-    if (p.slow) { e.slowT = p.slowTime || 0; e.slowAmt = Math.max(e.slowAmt || 0, p.slow); }
+    if (p.slow && !(EL.Minions.steady && EL.Minions.steady(scene, e))) { e.slowT = p.slowTime || 0; e.slowAmt = Math.max(e.slowAmt || 0, p.slow); }
     if (p.burn) { e.burnDps = e.burnT > 0 ? Math.max(e.burnDps || 0, p.burn) : p.burn; e.burnT = p.burnTime || 0; }
     if (p.bleed > 0) {
       const active = e.bleedT > 0;
