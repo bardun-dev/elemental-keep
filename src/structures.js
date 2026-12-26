@@ -648,7 +648,7 @@ EL.Structures = {
     const s = scene.state;
     const info = this.upgradeInfo(scene, b);
     if (info.max) return scene.isPortal ? 'Top level for now' : 'Already at max level';
-    if (info.element) return 'Click the Core to upgrade it';
+    if (info.element) return 'Select the Core and press Upgrade [U]';
     if (info.blocked) return info.blocked;
     if (s.matter < info.matter) return 'Not enough matter';
     s.matter -= info.matter;

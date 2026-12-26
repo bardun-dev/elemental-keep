@@ -747,6 +747,9 @@ All tile-only (`tower: null`), all unlock 0.
   (balance-designer). Added to the defence energy (home) **and** to the raid attack energy (lead, RaidScene).
 - Lodge screen shows the bonus ("Energy 100 + 6 from Grass/Wheat").
 
+## v80: The Core is selected first (user, 2026-12-26)
+Clicking a Core (or Enter on it) only selects it, like any structure, also with an element picked (the pick is cleared, nothing is infused). Its screen (v79) opens from the panel button or **U**: "Upgrade [U]", or "View Core [U]" when nothing is left to add. Portal Cores too. This replaces v79's opening by a click.
+
 ## v79: Cores are upgraded on their own screen (user, 2026-12-26)
 Cores (the Portal Core too) no longer take elements by picking one and clicking them. **Clicking a Core** (or Enter on it, or **U** with it selected) opens the **Core screen**, built like the Crafter's.
 - **Opening**: `GameScene.openCore()` selects the Core, clears the pick and any pending move, pauses the base and launches scene `Core` with `{ home }` (home = the base the player is in). `closeCore()` ends it. A picked element does nothing to a Core: the screen opens with an empty slot.

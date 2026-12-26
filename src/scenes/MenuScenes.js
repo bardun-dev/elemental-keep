@@ -56,7 +56,7 @@ window.EL = window.EL || {};
 
       txt(this, EL.W / 2, 446,
         'Elements cost Elemental Power (EP) and are infused into Mage Towers. Structures cost Elemental Matter (EM).\n' +
-        'Level 2 of the Core is bought with Matter: click the Core and add an element to set its type.\n' +
+        'Level 2 of the Core is bought with Matter: select the Core, press Upgrade and add an element to set its type.\n' +
         'A Mage Tower only fires a weak bolt until you infuse it with an element.\n' +
         'Combine elements on towers or on map tiles (Fire + Water = Steam).\n' +
         'Minions attack only when YOU call a wave (Space). Pick which wave with N or the Next wave button.\n' +

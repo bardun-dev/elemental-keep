@@ -208,11 +208,11 @@ EL.GameScene = class extends Phaser.Scene {
   }
 
   // Click / Enter on the cursor tile:
-  //   the Core                         -> open its screen (v79)
   //   element picked + Mage Tower      -> infuse it
   //   element picked + empty cell      -> place an element tile (water/earth/fire)
   //   structure picked + empty cell    -> place the structure
-  //   otherwise                        -> select what is there (structure or tile), or deselect
+  //   otherwise                        -> select what is there (structure or tile), or deselect.
+  //                                       The Core too: its screen opens from the panel button or U (v80)
   activateCursor() {
     const s = this.state, { c, r } = s.cursor;
     if (s.moving && !this.locked()) return this.finishMove(c, r);
@@ -226,7 +226,6 @@ EL.GameScene = class extends Phaser.Scene {
     const pick = s.pick;
     const elPick = pick && pick.cat === 'element';
     if (b) {
-      if (b.kind === 'core') return this.openCore();
       if (elPick && b.kind === 'tower') {
         const res = EL.Elements.infuse(this, pick.type, b);
         if (typeof res === 'string') this.say(res);

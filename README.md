@@ -20,7 +20,7 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
 - **Tiles are cheaper:** anything placed on the map costs 0.6× the listed EP price (a Water Pool 7 instead of 12; Shimmerpool 26 instead of 44). Removing a tile refunds all of it. Tiles that reach past their own cell (Pollen 1 cell, Hot Spring and Mist 2) show a faint square over the area they affect, and a brighter one while you place them.
 - **Aether costs 16 EP** (was 22), so every compound made with it is cheaper too (Sunbeam 27, Wheat 44).
 - **Wrecked, not lost:** at home, a building or block that reaches 0 HP becomes a grey **wreck**: it does nothing, minions ignore it and walk through it, and between waves it repairs itself in about 10 s (then works again). Only the Core's fall ends the game.
-- The **Core** (4x4) is upgraded on its own screen: **click it** (or press **U** with it selected). Your Core's element is fixed in the first slot;
+- The **Core** (4x4) is upgraded on its own screen: select it, then press **Upgrade** in its panel (or **U**). Your Core's element is fixed in the first slot;
   put a base element in the empty one to see which Core the two make, what it costs, and which elements it unlocks with their use in towers and on the map.
   Upgrading asks twice and is final. For level 2 the element becomes the Core's **type** (80 Matter). For level 3 (180 Matter, no Power) add a second base
   element: the two combine into its new type, as in a tower. An Earth Core + Aether becomes a Grass Core, + Fire Sand;
@@ -106,7 +106,7 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
   - It starts with its own 120 Matter and 100 Power, separate from the main base. Both bases keep producing Matter while you are in the other one.
   - It stays at level 1 for now and has its own limits: 2 Mage Towers, 2 Cisterns, 2 Generators, 1 Summoner's Lodge and 3 Conduits,
     all at level 1. You can use the five base elements there.
-  - **Give the Portal Core an element** (80 of that base's Matter, final): click it and choose on its screen. It must be part of your main Core's full recipe
+  - **Give the Portal Core an element** (80 of that base's Matter, final): select it, press **Upgrade** and choose on its screen. It must be part of your main Core's full recipe
     (Earth or Aether for a Farm Core, Earth or Fire for a Stone Core). The two-element (tier 2) recipes with that element can then be made in **both** bases, and that element's own minion can join your army, also if you later sell the Portal.
     No tier 3 or higher elements can be made in the secondary base.
   - A Farm Portal's base can also place **Wheat** (key **K**) on the map; it can't be combined there.
@@ -268,7 +268,7 @@ and select things to read their info. Build, upgrade, sell and move between wave
 | Lodge screen: army, raid targets, base codes | L (Lodge built) | Summon / Raid button |
 | Raid: pick a minion / summon / retreat | 1–n / Enter / R twice | Army buttons / tap the violet zone / Retreat twice |
 | Go through the Elemental Portal, both ways | E | Enter / Main base button |
-| Core screen: see and buy the next Core | Enter on the Core, or U with it selected; then 1–5 and U twice | Tap the Core |
+| Core screen: see and buy the next Core | Select the Core, then U; 1–5 and U twice | Tap the Core, then the Upgrade button |
 | Open the Crafter | C | Craft button on the Crafter |
 | Choose a wave | N | Next button, or tap the wave name |
 | Call the chosen wave | Space | Call button |

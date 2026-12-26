@@ -493,7 +493,7 @@ window.EL = window.EL || {};
       const isLodge = !!b && b.kind === 'lodge' && !scene.isPortal;
       const showPortal = isPortalB || isPortalCore;
       const why = isPortalB && scene.portalReason ? scene.portalReason() : '';
-      const portalY = isPortalCore ? 752 : 706;   // v79: the Portal Core: Core [U] on top, the way back where Sell would be
+      const portalY = isPortalCore ? 752 : 706;   // v79: the Portal Core: Upgrade [U] on top, the way back where Sell would be
       h.portalBtn.bg.setPosition(962, portalY).setVisible(showPortal).setAlpha(why ? 0.4 : 1);
       h.portalBtn.txt.setPosition(962, portalY).setVisible(showPortal).setAlpha(why ? 0.5 : 1).setText(isPortalCore ? 'Main base [E]' : 'Enter [E]');
       h.lodgeBtn.bg.setVisible(isLodge).setAlpha(building ? 1 : 0.45);
@@ -618,8 +618,8 @@ window.EL = window.EL || {};
             lines.push('Element: ' + elName(pe));
             lines.push(portalUnlocks(scene, pe));
           } else if (opts.length) {
-            lines.push('Click the Core to add ' + EL.Hud.listOr(opts.map(elName)) + ' (' + portalPrice() + ' EM)');
-            lines.push('Both bases get its minion and tier 2 recipes');
+            lines.push('Upgrade [U] to add ' + EL.Hud.listOr(opts.map(elName)) + ' (' + portalPrice() + ' EM)');
+            lines.push('Both bases get its minion and recipes');
           } else lines.push('Leads back to your main base.');
         } else if (isPortalB) {
           lines.push(why || 'Leads to your secondary base.');
@@ -640,7 +640,7 @@ window.EL = window.EL || {};
           if (b.element) lines.push('Type: ' + elName(b.element));
           let opts = [];
           try { opts = EL.Elements.coreOptions(scene) || []; } catch (e) { opts = []; }
-          if (opts.length) lines.push('Click the Core to upgrade it');
+          if (opts.length) lines.push('Upgrade [U]: see what it can become');
           else lines.push(b.level >= 5 || !b.element ? 'Top level: this Core cannot be upgraded further' : 'Top level for a ' + elName(b.element) + ' Core');
         } else {
           const lt = EL.Hud.limitText(scene, b.type || b.def.kind);
@@ -676,7 +676,7 @@ window.EL = window.EL || {};
         const u = upInfo(scene, b);
         let ut;
         const price2 = isCrafter && b.def.upgradeMatter ? b.def.upgradeMatter[(b.level || 1) - 1] : null;
-        if (isCore) ut = 'Core [U]';
+        if (isCore) ut = EL.Elements.coreOptions(scene).length ? 'Upgrade [U]' : 'View Core [U]';
         else if (b.wrecked) ut = 'Repair it first';
         else if (isCrafter && u.blocked) ut = price2 + ' EM [U]';   // the panel line says why not yet
         else if (u.max) ut = 'Max level';
@@ -716,7 +716,7 @@ window.EL = window.EL || {};
         const curCore = s.cursor && S.at(scene, s.cursor.c, s.cursor.r);
         if (curCore && curCore.kind === 'core') {   // v79: elements are chosen on the Core screen
           h.title.setText(elName(el) + ' on the ' + (scene.isPortal ? 'Portal Core' : 'Core'));
-          h.info.setText('A click opens the Core screen.\nElements are chosen there.');
+          h.info.setText('Select the Core, then Upgrade [U]\nto add an element to it.');
           onCore = true;
         } else if (mapOnly(scene, el)) {
           const ec = EL.Hud.elCosts(scene, el, curCore).tile || { power: elDef(el).tile && elDef(el).tile.power };
@@ -749,7 +749,7 @@ window.EL = window.EL || {};
         h.title.setText(baseName(scene));
         const opts = portalEl(scene) ? [] : portalPicks(scene);
         h.info.setText('Nothing attacks here. Pick with ' + keyText(n) + ' or tap, then click a tile. E: main base.' +
-          (opts.length ? '\nClick the Portal Core to add ' + EL.Hud.listOr(opts.map(elName)) + ' (' + portalPrice() + ' EM)' : ''));
+          (opts.length ? '\nSelect the Portal Core to add ' + EL.Hud.listOr(opts.map(elName)) + ' (' + portalPrice() + ' EM)' : ''));
       } else {
         h.title.setText(wi.ok ? 'Wave: ' + wi.name + ' (click: next)' : 'No wave available');
         h.info.setText(wi.sub + '\nElements (EP) are infused into Mage Towers.\nPick with ' + keyText(structOrder(scene).length + elemOrder(scene).length) + ', then click a tile. Space calls the wave.');
