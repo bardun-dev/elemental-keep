@@ -121,7 +121,7 @@ EL.TECH_TILE_LIMITS = {
   // v26 tile fields
   confuseTime: { min: 0, max: 4000, step: 250, default: 0 },      // ms a walker is turned around on entering the tile (once per tile)
   lure:        { min: 0, max: 4,    step: 1,   default: 0 },      // cells: walkers within this Chebyshev radius attack this block first
-  // v44 tile poison (Sulfur Lake): dps on the tile, ms lasting, chance an enemy's attack misses, dps for walkers in `area`
+  // v44 tile poison (Fumarole Lake): dps on the tile, ms lasting, chance an enemy's attack misses, dps for walkers in `area`
   poison:      { min: 0, max: 30,    step: 0.5,  default: 0 },
   poisonTime:  { min: 0, max: 10000, step: 250,  default: 0 },
   poisonMiss:  { min: 0, max: 0.9,   step: 0.05, default: 0 },
@@ -138,7 +138,7 @@ EL.TECH_TILE_LIMITS = {
   // v40: filter = extra damage a walker takes from everything for filterTime ms after entering the tile
   filter:        { min: 0,   max: 1,    step: 0.05, default: 0 },
   filterTime:    { min: 0,   max: 8000, step: 250, default: 0 },
-  // v43 tile fields: Sulfur Lake area damage, Geyser trap
+  // v43 tile fields: Fumarole Lake area damage, Geyser trap
   areaDps:       { min: 0,   max: 60,   step: 1,   default: 0 },    // dps to walkers within `area` cells (not flyers)
   trapRange:     { min: 0,   max: 200,  step: 4,   default: 0 },    // px: an enemy this close sets the trap off; 0 = only when a minion is on the trap's own tile
   trapDamage:    { min: 0,   max: 400,  step: 5,   default: 0 },

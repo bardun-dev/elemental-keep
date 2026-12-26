@@ -2511,7 +2511,7 @@ EL.CUSTOM_ELEMENTS = [
   },
   {
     "id": "sulfurlake",
-    "name": "Sulfur Lake",
+    "name": "Fumarole Lake",
     "color": "#d8c43a",
     "recipe": [
       "hotspring",
@@ -2529,7 +2529,7 @@ EL.CUSTOM_ELEMENTS = [
     ],
     "tower": null,
     "tile": {
-      "name": "Sulfur Lake",
+      "name": "Fumarole Lake",
       "kind": "terrain",
       "power": 20,
       "desc": "Poisons walkers on it hard and those near it a little",

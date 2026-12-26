@@ -747,6 +747,9 @@ All tile-only (`tower: null`), all unlock 0.
   (balance-designer). Added to the defence energy (home) **and** to the raid attack energy (lead, RaidScene).
 - Lodge screen shows the bonus ("Energy 100 + 6 from Grass/Wheat").
 
+## v81: Sulfur Lake is now called Fumarole Lake (user, 2026-12-26)
+Name only: the id stays `sulfurlake` (saves, base codes), and so do recipes, effects and art. Older sections below use the old name.
+
 ## v80: The Core is selected first (user, 2026-12-26)
 Clicking a Core (or Enter on it) only selects it, like any structure, also with an element picked (the pick is cleared, nothing is infused). Its screen (v79) opens from the panel button or **U**: "Upgrade [U]", or "View Core [U]" when nothing is left to add. Portal Cores too. This replaces v79's opening by a click.
 
