@@ -129,7 +129,7 @@ EL.Elements = {
   plan(scene, el, b) {
     const d = this.def(el);
     if (!d) return 'Unknown element';
-    if (!b || b.dead) return 'Pick a Mage Tower or the Core';
+    if (!b || b.dead) return 'Pick a Mage Tower';
     if (b.kind === 'core' && b.def && b.def.portalOnly) return this.planPortalCore(scene, el, b);   // v73
     if (this.portalExtra(scene, el)) return d.name + ' cannot be infused here';   // v64
     const no = this.portalRefusal(scene, el);
@@ -437,6 +437,54 @@ EL.Elements = {
     const lv = EL.STRUCTURES && EL.STRUCTURES.core && EL.STRUCTURES.core.levels;
     return (lv && lv[1] && lv[1].matter) || 0;
   },
+
+  // ---- v79: the Core screen (all pure) -----------------------------------------
+  // What adding base element `el` to this base's Core would give: { ok, el, result, level, matter, reason, unlocks }.
+  // The rules are plan()'s. A wreck, too little Matter or a wave are not judged here.
+  corePreview(scene, el) {
+    const core = scene && scene.state && scene.state.core;
+    const no = (reason) => ({ ok: false, el, result: null, level: null, matter: null, reason, unlocks: [] });
+    if (!core || core.dead) return no('There is no Core');
+    const d = this.def(el);
+    if (!d) return no('Unknown element');
+    if (d.compound) return no('The Core takes base elements only');
+    const p = this.plan(scene, el, core), portal = !!(core.def && core.def.portalOnly);
+    if (typeof p === 'string') {
+      if (portal && core.element) return no(p);
+      const cn = portal ? EL.Structures.displayName(scene, core) : core.element ? (this.def(core.element) || {}).name + ' Core' : 'Core';
+      return no(d.name + ' adds nothing to ' + (/^[aeiou]/i.test(cn) ? 'an ' : 'a ') + cn);
+    }
+    const level = p.level || core.level;
+    let unlocks;
+    if (portal) unlocks = this.tier2With(p.target);
+    else {
+      const next = { level, element: p.target, line: this.coreLine(core).concat([p.target]).slice(0, level - 1) };
+      // (allowed() is also true for what the Portal Core already opens in this base)
+      unlocks = this.compoundIds().filter(id => this.allowedFor(next, id) === true &&
+        this.allowedFor(core, id) !== true && this.allowed(scene, id) !== true);
+    }
+    return { ok: true, el, result: p.target, level, matter: p.matter, reason: '', unlocks };
+  },
+
+  // The base elements that lead somewhere, in EL.ELEMENTS order.
+  coreOptions(scene) {
+    return EL.ELEMENTS.filter(el => this.corePreview(scene, el).ok);
+  },
+
+  // The compound ids the Core's present type added compared with the level before.
+  coreUnlocked(scene) {
+    const core = scene && scene.state && scene.state.core;
+    if (!core || core.dead || !core.element) return [];
+    if (core.def && core.def.portalOnly) return this.tier2With(core.element);
+    if (!(core.level >= 2)) return [];
+    const line = this.coreLine(core), n = core.level - 2;
+    const prev = n > 0 ? { level: core.level - 1, element: line[n - 1], line: line.slice(0, n) } : { level: 1 };
+    return this.compoundIds().filter(id => this.allowedFor(core, id) === true && this.allowedFor(prev, id) !== true);
+  },
+
+  compoundIds() { return EL.Tech.list().map(d => d.id).filter(id => (this.def(id) || {}).compound); },
+  // The tier 2 ids with base element `el` in them (what a Portal Core with that element opens).
+  tier2With(el) { return this.compoundIds().filter(id => this.isTier2(id) && EL.Tech.ancestry(id).indexOf(el) >= 0); },
 
   canInfuse(scene, el, b) {
     if (b && b.wrecked) return 'Repair it first';

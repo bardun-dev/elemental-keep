@@ -8,7 +8,7 @@ window.EL = window.EL || {};
   const GOLD = '#ffd34d', RED = '#ff7a6a', GREY = '#8a90a8', GREEN = '#7dffb0', WARN = '#ffb347';
 
   EL.CrafterScene = class extends Phaser.Scene {
-    constructor() { super('Crafter'); }
+    constructor(key) { super(key || 'Crafter'); }   // v79: EL.CoreScene shares the drawing helpers
 
     init(data) { this.home = (data && data.home) || null; }
 

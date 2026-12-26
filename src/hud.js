@@ -99,13 +99,6 @@ window.EL = window.EL || {};
   const portalEl = scene => (EL.Elements && typeof EL.Elements.portalElement === 'function' && EL.Elements.portalElement(scene)) || null;
   const portalPicks = scene => (EL.Elements && typeof EL.Elements.portalChoices === 'function' && EL.Elements.portalChoices(scene)) || [];
   const portalPrice = () => (EL.PORTAL_BASE && EL.PORTAL_BASE.elementMatter) || 0;
-  // element `el` aimed at the Portal Core: { text, warn } with the price, or why not
-  function portalAdd(scene, el, core) {
-    const r = EL.Elements && EL.Elements.canInfuse ? EL.Elements.canInfuse(scene, el, core) : 'Cannot be added';
-    if (r === true) return { text: 'Add ' + elName(el) + ' to the Portal Core: ' + portalPrice() + ' EM (final)', warn: false };
-    if (r === 'Not enough matter') return { text: 'Add ' + elName(el) + ': ' + portalPrice() + ' EM\nNot enough matter', warn: true };
-    return { text: String(r), warn: true };
-  }
   // what the chosen element lets the secondary base make, in a line or two
   function portalUnlocks(scene, el) {
     let ids = [];
@@ -453,18 +446,19 @@ window.EL = window.EL || {};
           sl.icon.setAlpha(ok || tok ? 1 : 0.45);
           const cy = sl.bg.y;
           sl.cost.setText('Tile ' + tc).setColor(tok ? dcol : RED).setX(sl.icon.x).setY(cy + 10).setFontSize(10);
-          sl.cost2.setText('Struct ' + cost).setColor(ok ? dcol : RED).setX(sl.icon.x).setY(cy + 21).setFontSize(10).setVisible(true);
+          sl.cost2.setText('Tower ' + cost).setColor(ok ? dcol : RED).setX(sl.icon.x).setY(cy + 21).setFontSize(10).setVisible(true);
           sl.sep.setVisible(false);
         } else {
           sl.icon.setAlpha(ok ? 1 : 0.45);
           const cy = sl.bg.y;
-          sl.cost.setText((isEl ? 'Struct ' : '') + cost + (isEl ? '' : ' EM')).setColor(ok ? (isEl ? dcol : TEAL) : RED).setX(sl.icon.x).setY(isEl ? cy + 16 : cy + 20).setFontSize(isEl ? 10 : 13);
+          sl.cost.setText((isEl ? 'Tower ' : '') + cost + (isEl ? '' : ' EM')).setColor(ok ? (isEl ? dcol : TEAL) : RED).setX(sl.icon.x).setY(isEl ? cy + 16 : cy + 20).setFontSize(isEl ? 10 : 13);
           sl.cost2.setVisible(false); sl.sep.setVisible(false);
         }
       }
 
       for (const sl of h.slots) { fitSlot(sl.cost); if (sl.cost2.visible) fitSlot(sl.cost2); }
 
+      let onCore = false;   // v79: an element picked and the cursor on a Core
       const b = s.selected;
       const isCore = !!b && b.kind === 'core';
       const isTile = !!b && b.category === 'element';
@@ -473,7 +467,8 @@ window.EL = window.EL || {};
       const isPortalB = !!b && !isTile && b.kind === 'portal';
       const isPortalCore = isCore && !!scene.isPortal;
       const isCrafter = !!b && !isTile && b.kind === 'crafter';
-      const showUp = !!b && !isTile && b.kind !== 'tower' && !upMax && !isPortalB && !isPortalCore, showSell = !!b && !isCore;
+      // v79: a Core's button opens its screen, which there is something to see on even at top level
+      const showUp = !!b && !isTile && b.kind !== 'tower' && (isCore || !upMax) && !isPortalB, showSell = !!b && !isCore;
       h.upBtn.bg.setVisible(showUp); h.upBtn.txt.setVisible(showUp);
       // v70: an upgradable Crafter has four buttons (Craft, Upgrade, Move, Sell), so they are packed tighter
       const tight = isCrafter && showUp;
@@ -498,8 +493,9 @@ window.EL = window.EL || {};
       const isLodge = !!b && b.kind === 'lodge' && !scene.isPortal;
       const showPortal = isPortalB || isPortalCore;
       const why = isPortalB && scene.portalReason ? scene.portalReason() : '';
-      h.portalBtn.bg.setVisible(showPortal).setAlpha(why ? 0.4 : 1);
-      h.portalBtn.txt.setVisible(showPortal).setAlpha(why ? 0.5 : 1).setText(isPortalCore ? 'Main base [E]' : 'Enter [E]');
+      const portalY = isPortalCore ? 752 : 706;   // v79: the Portal Core: Core [U] on top, the way back where Sell would be
+      h.portalBtn.bg.setPosition(962, portalY).setVisible(showPortal).setAlpha(why ? 0.4 : 1);
+      h.portalBtn.txt.setPosition(962, portalY).setVisible(showPortal).setAlpha(why ? 0.5 : 1).setText(isPortalCore ? 'Main base [E]' : 'Enter [E]');
       h.lodgeBtn.bg.setVisible(isLodge).setAlpha(building ? 1 : 0.45);
       h.lodgeBtn.txt.setVisible(isLodge);
       if (isTile) {
@@ -622,13 +618,9 @@ window.EL = window.EL || {};
             lines.push('Element: ' + elName(pe));
             lines.push(portalUnlocks(scene, pe));
           } else if (opts.length) {
-            lines.push('Add ' + EL.Hud.listOr(opts.map(elName)) + ': ' + portalPrice() + ' EM');
+            lines.push('Click the Core to add ' + EL.Hud.listOr(opts.map(elName)) + ' (' + portalPrice() + ' EM)');
             lines.push('Both bases get its minion and tier 2 recipes');
           } else lines.push('Leads back to your main base.');
-          if (s.pick && s.pick.cat === 'element' && !mapOnly(scene, s.pick.type)) {
-            const pa = portalAdd(scene, s.pick.type, b);
-            lines.push(pa.text); combineWarn = pa.warn;
-          }
         } else if (isPortalB) {
           lines.push(why || 'Leads to your secondary base.');
           const pe = portalEl(scene);
@@ -645,21 +637,11 @@ window.EL = window.EL || {};
         } else if (isCore) {
           const u0 = upInfo(scene, b);
           lines.push('Tower limit ' + S.towerLimit(scene));
-          if (b.level >= 2 && u0.element && u0.choices) {
-            lines.push('Type: ' + (b.element ? elName(b.element) : 'none'));
-            let cu = null;
-            try { cu = EL.Elements && EL.Elements.coreUpgrades ? EL.Elements.coreUpgrades(b) : null; } catch (e) { cu = null; }
-            const mt = u0.matter != null ? ' - ' + u0.matter + ' EM' : '';
-            if (cu && cu.length) lines.push('Level ' + (b.level + 1) + ': add ' + EL.Hud.listOr(cu.map(c => elName(c.el) + ' (' + elName(c.result) + ')')) + mt);
-            else if (!u0.choices.length || b.level >= 5) lines.push(b.level >= 5 ? 'Top level: this Core cannot be upgraded further' : 'This ' + (b.element ? elName(b.element) : '') + ' Core has no level ' + (b.level + 1) + ' type');
-            else lines.push('Level ' + (b.level + 1) + ': drop ' + EL.Hud.listOr(u0.choices.map(elName)) + ' on the Core' + (u0.matter != null ? ' (' + u0.matter + ' EM)' : ''));
-          } else if (u0.max && b.level >= 4) {
-            lines.push('Type: ' + (b.element ? elName(b.element) : 'none'));
-            lines.push(b.level >= 5 || !b.element ? 'Top level: this Core cannot be upgraded further' : 'Top level for a ' + elName(b.element) + ' Core');
-          } else if (b.level <= 1 || u0.element) {
-            lines.push('Level 2: pick an element and click the Core to set its type' + (u0.matter != null ? ' - ' + u0.matter + ' Matter' : ''));
-          } else lines.push('Type: ' + (b.element ? elName(b.element) : 'none'));
-          if (s.pick && s.pick.cat === 'element' && u0.matter != null) lines.push('Choosing ' + elName(s.pick.type) + ': ' + u0.matter + ' Matter');
+          if (b.element) lines.push('Type: ' + elName(b.element));
+          let opts = [];
+          try { opts = EL.Elements.coreOptions(scene) || []; } catch (e) { opts = []; }
+          if (opts.length) lines.push('Click the Core to upgrade it');
+          else lines.push(b.level >= 5 || !b.element ? 'Top level: this Core cannot be upgraded further' : 'Top level for a ' + elName(b.element) + ' Core');
         } else {
           const lt = EL.Hud.limitText(scene, b.type || b.def.kind);
           if (b.kind === 'lodge') {
@@ -694,17 +676,16 @@ window.EL = window.EL || {};
         const u = upInfo(scene, b);
         let ut;
         const price2 = isCrafter && b.def.upgradeMatter ? b.def.upgradeMatter[(b.level || 1) - 1] : null;
-        if (b.wrecked) ut = 'Repair it first';
+        if (isCore) ut = 'Core [U]';
+        else if (b.wrecked) ut = 'Repair it first';
         else if (isCrafter && u.blocked) ut = price2 + ' EM [U]';   // the panel line says why not yet
         else if (u.max) ut = 'Max level';
-        else if (u.element && u.choices) ut = 'Add an element [U]';
-        else if (u.element) ut = (u.matter != null ? u.matter + ' EM: ' : '') + 'pick type [U]';
         else if (u.blocked) ut = 'Locked';
         else ut = (u.matter != null && isFinite(u.matter) ? u.matter : 0) + ' EM [U]';
         if (u.blocked && b.kind !== 'lodge' && !scene.isPortal && !isPortalB && !isCrafter) lines.push(u.blocked);
         h.info.setText(lines.join('\n'));
         h.upBtn.txt.setText(ut);
-        h.upBtn.txt.setColor(u.matter != null && s.matter < u.matter ? RED : '#ffffff');
+        h.upBtn.txt.setColor(!isCore && u.matter != null && s.matter < u.matter ? RED : '#ffffff');
         if (isCrafter && u.blocked) { h.upBtn.bg.setAlpha(0.4); h.upBtn.txt.setAlpha(0.6); }
         if (showSell) {
           let sp = null;
@@ -732,40 +713,31 @@ window.EL = window.EL || {};
         const tile = elDef(el).tile;
         const cut = (t, n) => t.length > n ? t.slice(0, n - 1) + '.' : t;
         const cur0 = s.cursor && S.at(scene, s.cursor.c, s.cursor.r);
-        const warn = EL.Hud.allowedReason(scene, el);
         const curCore = s.cursor && S.at(scene, s.cursor.c, s.cursor.r);
-        if (mapOnly(scene, el)) {
+        if (curCore && curCore.kind === 'core') {   // v79: elements are chosen on the Core screen
+          h.title.setText(elName(el) + ' on the ' + (scene.isPortal ? 'Portal Core' : 'Core'));
+          h.info.setText('A click opens the Core screen.\nElements are chosen there.');
+          onCore = true;
+        } else if (mapOnly(scene, el)) {
           const ec = EL.Hud.elCosts(scene, el, curCore).tile || { power: elDef(el).tile && elDef(el).tile.power };
           h.title.setText(elName(el) + ' - tile ' + ec.power + ' EP');
           h.info.setText(mapOnlyText(el) + '\n' + cut((tile && tile.desc) || '', 76) + '\nTap an empty cell or Enter to place');
-        } else if (curCore && curCore.kind === 'core' && scene.isPortal) {
-          h.title.setText(elName(el) + ' on the Portal Core');
-          const pa = portalAdd(scene, el, curCore);
-          h.info.setText(pa.text); combineWarn = pa.warn;
-        } else if (curCore && curCore.kind === 'core') {
-          const uc = upInfo(scene, curCore);
-          h.title.setText(elName(el) + ' on the Core');
-          h.info.setText(uc.element && uc.matter != null ? 'Set Core type to ' + elName(el) + ': ' + uc.matter + ' Matter' :
-            'Core type: ' + (curCore.element ? elName(curCore.element) : 'none') + (uc.matter != null ? '\nUpgrade: ' + uc.matter + ' Matter' : ''));
-          if (warn) h.info.setText(h.info.text + '\n' + warn);
         } else if (cur0 && cur0.category === 'element') {
           h.title.setText(elName(el) + ' on ' + ((elDef(cur0.type).tile || {}).name || elName(cur0.type)));
           h.info.setText(EL.Hud.tileCombineText(scene, el, cur0)); combineWarn = EL.Hud.lastCombineWarn;
         } else if (tile) {
           const ecs = EL.Hud.elCosts(scene, el, curCore);
           const ec = ecs.st;
-          h.title.setText(elName(el) + ' - tile ' + ecs.tile.power + ' | structure ' + ec.power + ' EP');
+          h.title.setText(elName(el) + ' - tile ' + ecs.tile.power + ' | tower ' + ec.power + ' EP');
           const dt = EL.Hud.discText(ecs.tile.discount > 0 ? ecs.tile : ec);
           const pt = [dt,EL.Hud.pushText(tile), EL.Hud.blindText(tile), EL.Hud.fakeText(tile), EL.Hud.hypnoText(tile), EL.Hud.boostText(tile), EL.Hud.stickText(tile), tile.poison > 0 ? (tile.poisonFlyers ? 'Poisons flyers too' : 'Poisons walkers') : ''].filter(Boolean).join(' \u2022 ');
           const nt = EL.Hud.newTileText(tile);   // v77: said instead of the description
           h.info.setText(cut(EL.Hud.matchText(el), 38) + '\n' + (nt || cut(tile.desc || '', 38)) +
-            (pt ? '\n' + pt : '') + (scene.isPortal && !(!portalEl(scene) && portalPicks(scene).indexOf(el) >= 0) ?
-              '\nMage Tower: add - empty cell: tile' : '\nStructure (tower/Core): add - empty cell: tile'));
+            (pt ? '\n' + pt : '') + '\nMage Tower: add - empty cell: tile');
         } else {
           const ec = EL.Hud.elCosts(scene, el, curCore).st;
-          h.title.setText(elName(el) + ' - structure ' + ec.power + ' EP' + (ec.discount > 0 ? '  ' + EL.Hud.discText(ec) : ''));
-          let more = scene.isPortal && !(!portalEl(scene) && portalPicks(scene).indexOf(el) >= 0) ?
-            '\nClick a Mage Tower to infuse' : '\nClick a Mage Tower or the Core to infuse';
+          h.title.setText(elName(el) + ' - tower ' + ec.power + ' EP' + (ec.discount > 0 ? '  ' + EL.Hud.discText(ec) : ''));
+          let more = '\nClick a Mage Tower to infuse';
           const cur = s.cursor && S.at(scene, s.cursor.c, s.cursor.r);
           if (cur && cur.kind === 'tower' && cur.form) {
             more = '\n' + EL.Hud.towerCombineText(scene, cur.form.element || cur.element, el, cur); combineWarn = EL.Hud.lastCombineWarn;
@@ -777,13 +749,13 @@ window.EL = window.EL || {};
         h.title.setText(baseName(scene));
         const opts = portalEl(scene) ? [] : portalPicks(scene);
         h.info.setText('Nothing attacks here. Pick with ' + keyText(n) + ' or tap, then click a tile. E: main base.' +
-          (opts.length ? '\nAdd ' + EL.Hud.listOr(opts.map(elName)) + ' to the Portal Core: ' + portalPrice() + ' EM' : ''));
+          (opts.length ? '\nClick the Portal Core to add ' + EL.Hud.listOr(opts.map(elName)) + ' (' + portalPrice() + ' EM)' : ''));
       } else {
         h.title.setText(wi.ok ? 'Wave: ' + wi.name + ' (click: next)' : 'No wave available');
-        h.info.setText(wi.sub + '\nElements (EP) are infused into Structures (EM).\nPick with ' + keyText(structOrder(scene).length + elemOrder(scene).length) + ', then click a tile. Space calls the wave.');
+        h.info.setText(wi.sub + '\nElements (EP) are infused into Mage Towers.\nPick with ' + keyText(structOrder(scene).length + elemOrder(scene).length) + ', then click a tile. Space calls the wave.');
       }
       const pk = s.pick && s.pick.cat === 'element' ? s.pick.type : null;
-      const wn = pk && EL.Hud.allowedReason(scene, pk);
+      const wn = pk && !onCore && EL.Hud.allowedReason(scene, pk);
       if (wn && h.info.text.indexOf(wn) < 0) h.info.setText(h.info.text + '\n' + wn);
       h.info.setColor(wn || combineWarn ? WARN : '#c9d0ee');
       for (const bt of [h.upBtn, h.sellBtn, h.moveBtn, h.portalBtn, h.craftBtn]) {
@@ -933,17 +905,17 @@ window.EL = window.EL || {};
       return base;
     },
 
-    // separate prices: st = into a structure (tower/Core under cursor, else the Core), tile = on the cursor cell
+    // separate prices: st = into a Mage Tower (the one under the cursor, if any), tile = on the cursor cell
     elCosts(scene, el, cell) {
       const s = scene.state;
-      const cur = cell && (cell.kind === 'tower' || cell.kind === 'core') ? cell : null;
+      const cur = cell && cell.kind === 'tower' ? cell : null;
       // combine result when the cursor is over an element tile or an infused tower
       let res = null;
       try {
         const have = cell && cell.category === 'element' ? cell.type : (cur && cur.kind === 'tower' && cur.form ? (cur.form.element || cur.element) : null);
         if (have && EL.Tech && EL.Tech.combine) res = EL.Tech.combine(have, el) || null;
       } catch (e) { res = null; }
-      const st = EL.Hud.elCost(scene, el, cur || s.core || null, cur ? res : null);
+      const st = EL.Hud.elCost(scene, el, cur || { kind: 'tower' }, cur ? res : null);
       const hasTile = !!elDef(el).tile;
       const c = cell && cell.c != null ? { c: cell.c, r: cell.r } : (s.cursor ? { c: s.cursor.c, r: s.cursor.r } : null);
       const tile = hasTile ? EL.Hud.elCost(scene, el, c || { c: -1, r: -1 }, cell && cell.category === 'element' ? res : null) : null;

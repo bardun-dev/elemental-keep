@@ -747,6 +747,26 @@ All tile-only (`tower: null`), all unlock 0.
   (balance-designer). Added to the defence energy (home) **and** to the raid attack energy (lead, RaidScene).
 - Lodge screen shows the bonus ("Energy 100 + 6 from Grass/Wheat").
 
+## v79: Cores are upgraded on their own screen (user, 2026-12-26)
+Cores (the Portal Core too) no longer take elements by picking one and clicking them. **Clicking a Core** (or Enter on it, or **U** with it selected) opens the **Core screen**, built like the Crafter's.
+- **Opening**: `GameScene.openCore()` selects the Core, clears the pick and any pending move, pauses the base and launches scene `Core` with `{ home }` (home = the base the player is in). `closeCore()` ends it. A picked element does nothing to a Core: the screen opens with an empty slot.
+  During a wave a click only selects the Core, as for every structure. Moving still works from the panel [V] after closing. Prices, levels, types and results are unchanged.
+- **Equation**: the Core's current element, locked, + an empty slot = the next Core. A level 1 Core has no element: its first term is the plain Core. The five base elements are below; those that lead nowhere are dimmed, and picking one says so. Picking the same one again empties the slot.
+- **Result**: name ("Sand Core"), level and picture of that Core, the price against the Matter in store, and **what it unlocks**: the elements that can be made with that Core and not before (4 or 5 in the built-in game), each with its recipe and how it works
+  in a tower and on the map. No Crafter results.
+- **Upgrade** asks twice, as the Crafter's lock (it is final), then closes so the Core is seen changing. Not enough Matter, a wreck or a wave: the screen says so, everything can still be looked at.
+- **Nothing left to add** (top level, or a type without a next level; a Portal Core that has its element): the screen shows the Core with what its present type unlocked, without a slot.
+- **Portal Core**: first term the Portal Core, the slot takes the elements of `portalChoices`, the result is that Core with the element; unlocks = the tier 2 elements this adds, "in both bases".
+
+**API** (base-builder, `elements.js`, all pure):
+- `corePreview(scene, el)` -> `{ ok, el, result, level, matter, reason, unlocks }` for `scene.state.core` + base element `el`. `result` = element id of the next type (`null` with `reason` when it makes nothing); `matter` = price; `unlocks` = ids. Enough Matter is not judged here.
+- `coreOptions(scene)` -> the base elements that lead somewhere, in `EL.ELEMENTS` order ([] when nothing is left to add).
+- `coreUnlocked(scene)` -> ids the present level's type unlocked.
+- `EL.Structures.coreTexture(scene, core, element, level)` -> texture key of that Core (Portal Cores too); `refreshCore` uses it.
+`infuse` / `canInfuse` on a Core stay as they are; only the Core screen calls them.
+
+**Owners**: base-builder: elements.js, structures.js. ui-engineer: `src/scenes/CoreScene.js` (new), hud.js, MenuScenes. lead: GameScene, PortalScene, main.js, index.html, docs, tests.
+
 ## v78: Level 2 Crafter recipes for the Stone Core; Plaster and Slate (user, 2026-12-26)
 **Renames** (same effects): Gravel + Water, once Concrete, is **Plaster** (`plaster`); Gravel + Earth, once Bedrock, is **Slate** (`slate`). The names, ids and icons `concrete` and `bedrock` now belong to the level 2 results below.
 Nothing stores a result's id (`b.craft` holds the elements), so old saves just show the new names.

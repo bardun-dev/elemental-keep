@@ -578,13 +578,24 @@ EL.Structures = {
   // v73: the Portal Core keeps its own art; with an element it shows that too (EL.makePortalCoreTexture).
   refreshCore(scene, b) {
     if (!b || b.kind !== 'core' || !b.sprite) return;
-    if (b.def && b.def.portalOnly) {
-      if (!b.element || typeof EL.makePortalCoreTexture !== 'function') return;
-      try { const key = EL.makePortalCoreTexture(scene, this.textureFor(scene, b.type), b.element); if (key) b.sprite.setTexture(key); } catch (e) { /* keep old texture */ }
-      return;
-    }
-    if (!EL.makeCoreTexture) return;
-    try { const key = EL.makeCoreTexture(scene, b.element || null, b.level); if (key) b.sprite.setTexture(key); } catch (e) { /* keep old texture */ }
+    if (b.def && b.def.portalOnly && !b.element) return;   // its plain art is set at placing
+    const key = this.coreTexture(scene, b, b.element, b.level);
+    if (key) b.sprite.setTexture(key);
+  },
+
+  // v79: texture key of `core` as it looks with `element` at `level` (the Core screen asks for the next one too).
+  // Null when it cannot be drawn.
+  coreTexture(scene, core, element, level) {
+    if (!core) return null;
+    try {
+      if (core.def && core.def.portalOnly) {
+        const base = this.textureFor(core.scene || scene, core.type);   // the Portal kind's art is the secondary base's
+        if (!element || typeof EL.makePortalCoreTexture !== 'function') return base || null;
+        return EL.makePortalCoreTexture(scene, base, element) || null;
+      }
+      if (!EL.makeCoreTexture) return null;
+      return EL.makeCoreTexture(scene, element || null, level) || null;
+    } catch (e) { return null; }   // the caller keeps its old texture
   },
 
   // v61: true for a level 4 Core whose type has no level 5 compound.
@@ -637,15 +648,7 @@ EL.Structures = {
     const s = scene.state;
     const info = this.upgradeInfo(scene, b);
     if (info.max) return scene.isPortal ? 'Top level for now' : 'Already at max level';
-    if (info.element) {
-      if (b.level >= 2) {
-        const l = EL.Elements && EL.Elements.coreUpgradeList ? EL.Elements.coreUpgradeList(b) : '';
-        if (l) return 'Add ' + l + ' to the Core for level ' + (b.level + 1);
-        const names = (info.choices || []).map(id => (EL.ELEMENT_NAMES && EL.ELEMENT_NAMES[id]) || id).join(', ');
-        return 'Drop ' + (names || 'a compound') + ' on the Core to make it level ' + (b.level + 1);
-      }
-      return "Pick an element to choose the Core's type";
-    }
+    if (info.element) return 'Click the Core to upgrade it';
     if (info.blocked) return info.blocked;
     if (s.matter < info.matter) return 'Not enough matter';
     s.matter -= info.matter;

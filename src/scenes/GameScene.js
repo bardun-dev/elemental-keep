@@ -157,6 +157,20 @@ EL.GameScene = class extends Phaser.Scene {
     this.scene.resume();
   }
 
+  // v79: the Core screen (EL.CoreScene) of this base's Core: its type and level are chosen there, never by clicking it with an element.
+  openCore() {
+    const s = this.state, b = s.core;
+    if (s.over || !b || b.dead) return;
+    s.pick = null; s.moving = null; s.selected = b;
+    this.scene.pause();
+    this.scene.launch('Core', { home: this });
+  }
+
+  closeCore() {
+    this.scene.stop('Core');
+    this.scene.resume();
+  }
+
   toMenu() { this.scene.start('Title'); }
 
   // ---- v63: the secondary base behind the Elemental Portal (docs/DESIGN.md v63) ----
@@ -194,7 +208,8 @@ EL.GameScene = class extends Phaser.Scene {
   }
 
   // Click / Enter on the cursor tile:
-  //   element picked + Mage Tower/Core -> infuse it
+  //   the Core                         -> open its screen (v79)
+  //   element picked + Mage Tower      -> infuse it
   //   element picked + empty cell      -> place an element tile (water/earth/fire)
   //   structure picked + empty cell    -> place the structure
   //   otherwise                        -> select what is there (structure or tile), or deselect
@@ -211,7 +226,8 @@ EL.GameScene = class extends Phaser.Scene {
     const pick = s.pick;
     const elPick = pick && pick.cat === 'element';
     if (b) {
-      if (elPick && (b.kind === 'tower' || b.kind === 'core')) {
+      if (b.kind === 'core') return this.openCore();
+      if (elPick && b.kind === 'tower') {
         const res = EL.Elements.infuse(this, pick.type, b);
         if (typeof res === 'string') this.say(res);
         s.selected = b;
@@ -250,6 +266,7 @@ EL.GameScene = class extends Phaser.Scene {
     const b = this.state.selected;
     if (!b) return;
     if (b.kind === 'terrain') { this.say('Elements cannot be upgraded'); return; }
+    if (b.kind === 'core') return this.openCore();
     const res = EL.Structures.upgrade(this, b);
     if (typeof res === 'string') this.say(res);
   }
@@ -556,7 +573,7 @@ EL.GameScene = class extends Phaser.Scene {
       // Ring every structure this element can be infused into.
       const ecol = EL.ELEMENT_COLORS[pick.type];
       for (const b of s.structures) {
-        if (EL.Elements.canInfuse(this, pick.type, b) !== true) continue;
+        if (b.kind === 'core' || EL.Elements.canInfuse(this, pick.type, b) !== true) continue;
         g.lineStyle(2, ecol, 0.9);
         g.strokeRect(EL.GRID_X + b.c * T + 2, EL.GRID_Y + b.r * T + 2, b.size * T - 4, b.size * T - 4);
       }
@@ -564,7 +581,7 @@ EL.GameScene = class extends Phaser.Scene {
       const tileUnder = (under && under.kind === 'block') ? under : terr;
       const can = tileUnder
         ? (EL.Elements.canCombineTile ? EL.Elements.canCombineTile(this, pick.type, tileUnder) === true : false)
-        : (under && EL.Elements.canInfuse(this, pick.type, under) === true);
+        : (under && under.kind !== 'core' && EL.Elements.canInfuse(this, pick.type, under) === true);
       if (can && under && under.kind === 'tower') {   // under is null over a ground tile (v13 crash fix)
         // Infusing an already-infused tower combines the two elements (tech tree).
         const res = under.form && EL.Tech && EL.Tech.combine ? EL.Tech.combine(under.element, pick.type) : pick.type;
