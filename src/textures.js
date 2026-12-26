@@ -273,8 +273,8 @@ window.EL = window.EL || {};
       g.fillStyle(out, 1); g.fillCircle(p[0], p[1], p[2] + 0.8); g.fillStyle(0xf0d690, 1); g.fillCircle(p[0], p[1], p[2]);
     });
   }
-  // Rock Golem: one small round boulder with stubby feet and hands.
-  function drawRockGolem(g) {
+  // Earth Golem: one small round boulder with stubby feet and hands.
+  function drawEarthGolem(g) {
     g.fillStyle(0x000000, 0.22); g.fillEllipse(17, 31, 24, 4);
     const out = 0x2e1e10;
     const nub = (x, y, r) => { g.fillStyle(out, 1); g.fillCircle(x, y, r + 1.4); g.fillStyle(0x6b4a2a, 1); g.fillCircle(x, y, r); };
@@ -3113,7 +3113,7 @@ window.EL = window.EL || {};
       g.fillStyle(0xfff07a, 1); g.fillCircle(13, 14, 2.4); g.fillCircle(19, 14, 2.4);
       g.fillStyle(0x3a0d06, 1); g.fillRect(12, 19, 8, 2);
     });
-    make(scene, 'enemy_golem', 34, 34, drawRockGolem);
+    make(scene, 'enemy_golem', 34, 34, drawEarthGolem);
     make(scene, 'enemy_stonegolem', 62, 58, drawStoneGolem);
     make(scene, 'fx_meteormark', 200, 200, drawMeteorMark);
     make(scene, 'fx_meteor', 200, 200, drawMeteorImpact);

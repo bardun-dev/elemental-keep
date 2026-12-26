@@ -143,6 +143,7 @@ EL.TECH_TILE_LIMITS = {
   trapRange:     { min: 0,   max: 200,  step: 4,   default: 0 },    // px: an enemy this close sets the trap off; 0 = only when a minion is on the trap's own tile
   trapDamage:    { min: 0,   max: 400,  step: 5,   default: 0 },
   trapRadius:    { min: 0,   max: 200,  step: 4,   default: 0 },    // px
+  trapBleed:     { min: 0,   max: 20,   step: 1,   default: 0 },    // v82: HP/s everything in trapRadius bleeds until it dies (Regolith); makes the tile a trap, like trapDamage
   // v77 tile fields
   trapScatter:   { min: 0,   max: 3,    step: 1,   default: 0 },    // cells: the trap's blast lands on a random cell up to this far away, after EL.METEOR.delay (Meteorite)
   mend:          { min: 0,   max: 20,   step: 1,   default: 0 },    // HP/s a block gives the structures and blocks touching it (Limestone); the best one counts
@@ -337,9 +338,9 @@ EL.PORTAL_KINDS = {
     name: 'Farm Portal', baseName: 'Farm Portal Base', coreName: 'Farm Portal Core', texture: 'portal_farm', coreTexture: 'portalcore_farm',
     elements: ['wheat']
   },
-  stone: {   // v77: no extra element
+  stone: {   // v82: the Stone tile
     name: 'Stone Portal', baseName: 'Stone Portal Base', coreName: 'Stone Portal Core', texture: 'portal_stone', coreTexture: 'portalcore_stone',
-    elements: []
+    elements: ['stone']
   }
 };
 // v70: `plus` = what a level 2 Crafter makes when a third element (`with`) joins that result; others make nothing.
@@ -647,7 +648,7 @@ EL.MINIONS = {
   slime:  { name: 'Tide Slime',    category: 'minion', element: 'water',  hp: 60,  speed: 42, damage: 10, rate: 800,  reward: 0,  score: 10, target: 'any',      size: 14, summonCost: 10 },
   wisp:   { name: 'Gust Wisp',     category: 'minion', element: 'air',    hp: 30,  speed: 90, damage: 2,  rate: 600,  reward: 0,  score: 12, target: 'resource', size: 14, flying: true, steal: 40, summonCost: 14 },   // v15.1: the thief (fast, fragile, flies); 2 dmg so it only matters when it steals
   imp:    { name: 'Cinder Imp',    category: 'minion', element: 'fire',   hp: 52,  speed: 66, damage: 14, rate: 700,  reward: 0,  score: 15, target: 'any',      size: 14, steal: 0, summonCost: 15 },
-  golem:  { name: 'Rock Golem',    category: 'minion', element: 'earth',  hp: 75,  speed: 36, damage: 12, rate: 900,  reward: 0,  score: 12, target: 'any',      size: 15, summonCost: 10 },   // v77: close to a Tide Slime, a little slower and tougher; the tank is now the Stone Golem (custom-elements.js)
+  golem:  { name: 'Earth Golem',   category: 'minion', element: 'earth',  hp: 75,  speed: 36, damage: 12, rate: 900,  reward: 0,  score: 12, target: 'any',      size: 15, summonCost: 10 },   // v77: close to a Tide Slime, a little slower and tougher; the tank is now the Stone Golem (custom-elements.js)
   // v15.1: the boss Wraith is gone; Aether Shade is a normal summonable (sturdier than an imp, cheaper and weaker than a golem; heads for the Core)
   shade:  { name: 'Aether Shade',  category: 'minion', element: 'aether', hp: 120, speed: 40, damage: 16, rate: 1000, reward: 0,  score: 30, target: 'core',     size: 16, summonCost: 25 }
 };

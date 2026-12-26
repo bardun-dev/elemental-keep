@@ -789,12 +789,15 @@ EL.Minions = {
     }
   },
 
-  // v43: terrain tiles with trapDamage (Geyser) erupt when an enemy comes near; spent until the next wave.
+  // v82: a trap is a terrain tile that hurts (trapDamage) or makes bleed (trapBleed, Regolith) once per wave.
+  isTrap(td) { return !!td && (td.trapDamage > 0 || td.trapBleed > 0); },
+
+  // v43: traps go off when an enemy comes near; spent until the next wave.
   trapTiles(scene) {
     const s = scene.state, v = s.layoutVersion || 0;
     if (s._trapTiles && s._trapV === v) return s._trapTiles;
     const out = [];
-    for (const t of (s.tiles || [])) { const td = this.tileDef(t); if (td && td.trapDamage > 0) out.push(t); }
+    for (const t of (s.tiles || [])) { const td = this.tileDef(t); if (this.isTrap(td)) out.push(t); }
     s._trapTiles = out; s._trapV = v;
     return out;
   },
@@ -806,6 +809,7 @@ EL.Minions = {
     for (const t of list) {
       const key = t.c + ',' + t.r, used = !!s.trapUsed[key];
       if (t.sprite && t._spentShown !== used) { t._spentShown = used; t.sprite.setAlpha(used ? 0.45 : 1); }
+      if (scene.isRaid && t.sprite) t.sprite.setVisible(used);   // v82: the attacker doesn't see a trap before it goes off
       if (used || !this.up(t) || !s.minions.length) continue;
       const td = this.tileDef(t), rng = td.trapRange || 0;
       let hit = false;
@@ -824,9 +828,12 @@ EL.Minions = {
       if (td.trapScatter > 0) { this.dropMeteor(scene, t, td); continue; }
       const rad = td.trapRadius || 96;
       for (const e of s.minions.slice()) {
-        if (!e.dead && !(e.flying && td.trapFlyers === false) && Math.hypot(e.x - t.x, e.y - t.y) <= rad) this.damage(scene, e, td.trapDamage);
+        if (!e.dead && !(e.flying && td.trapFlyers === false) && Math.hypot(e.x - t.x, e.y - t.y) <= rad) {
+          if (td.trapBleed > 0) e.wound = Math.max(e.wound || 0, td.trapBleed);   // v82: bleeds until it dies
+          if (td.trapDamage > 0) this.damage(scene, e, td.trapDamage);
+        }
       }
-      const fxk = td.trapFlyers === false && scene.textures && scene.textures.exists('fx_hydrogen') ? 'fx_hydrogen' : 'fx_geyser';
+      const fxk = !(td.trapDamage > 0) && scene.textures && scene.textures.exists('fx_dust') ? 'fx_dust' : td.trapFlyers === false && scene.textures && scene.textures.exists('fx_hydrogen') ? 'fx_hydrogen' : 'fx_geyser';
       if (scene.textures && scene.textures.exists(fxk)) {
         const p = scene.add.image(t.x, t.y, fxk).setDepth(t.y + 3000).setAlpha(0.9).setScale(0.5);
         scene.tweens.add({ targets: p, alpha: 0, scale: Math.max(1, rad / 40), duration: 600, onComplete: () => p.destroy() });
@@ -914,6 +921,10 @@ EL.Minions = {
         this.damage(scene, e, (e.bleedDps || 0) * (e.bleedStacks || 0) * (e.bleedMul || 1) * dt / 1000, true);
         if (e.dead) continue;
         if (e.bleedT <= 0) { e.bleedStacks = 0; e.bleedDps = 0; }
+      }
+      if (e.wound > 0) {   // v82: Regolith, no time limit
+        this.damage(scene, e, e.wound * dt / 1000, true);
+        if (e.dead) continue;
       }
       if (e.poisonT > 0) {
         e.poisonT -= dt;
@@ -1209,7 +1220,7 @@ EL.Minions = {
     else if (e.hypnoT > 0) e.sprite.setTint(0xb070ff);
     else if (e.confuseTint) e.sprite.setTint(0xd9a0ff);
     else if (e.slowT > 0) e.sprite.setTint(0x8fd0ff);
-    else if (e.bleedT > 0) e.sprite.setTint(0xc0392b);
+    else if (e.bleedT > 0 || e.wound > 0) e.sprite.setTint(0xc0392b);
     else if (e.burnT > 0 || onFire) e.sprite.setTint(0xffb27a);
     else if (e.filterT > 0) e.sprite.setTint(0xbff4ff);
     else if (e.poisonT > 0) e.sprite.setTint(0x9be86a);

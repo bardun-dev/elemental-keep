@@ -1319,7 +1319,7 @@ window.EL = window.EL || {};
       tf.trapRadius = num(nv(t.trapRadius, LTRD.default), LTRD.min, LTRD.max, LTRD.step);
       tf.v43 = { areaDps: t.areaDps, trapRange: t.trapRange, trapDamage: t.trapDamage, trapRadius: t.trapRadius };
       tf.v43lim = { areaDps: LAD, trapRange: LTR, trapDamage: LTD, trapRadius: LTRD };
-      r = mk('div', { className: 'row' }); r.appendChild(field('Area damage HP/s (uses Area, not flyers)', tf.areaDps)); r.appendChild(field('Trap range (px, 0 = only on its own tile; a trap exists when trap damage > 0)', tf.trapRange)); box.appendChild(r);
+      r = mk('div', { className: 'row' }); r.appendChild(field('Area damage HP/s (uses Area, not flyers)', tf.areaDps)); r.appendChild(field('Trap range (px, 0 = only on its own tile; a trap exists when trap damage or bleed > 0)', tf.trapRange)); box.appendChild(r);
       r = mk('div', { className: 'row' }); r.appendChild(field('Trap damage (once per wave)', tf.trapDamage)); r.appendChild(field('Trap radius (px)', tf.trapRadius)); box.appendChild(r);
       // v77: Meteorite's scatter, Limestone's mending, Metal Ore's own shield
       const LTS = lm('trapScatter', { min: 0, max: 3, step: 1, default: 0 });
@@ -1328,10 +1328,12 @@ window.EL = window.EL || {};
       tf.trapScatter = num(nv(t.trapScatter, LTS.default), LTS.min, LTS.max, LTS.step);
       tf.mend = num(nv(t.mend, LMN.default), LMN.min, LMN.max, LMN.step);
       tf.selfShield = num(nv(t.selfShield, LSS.default), LSS.min, LSS.max, LSS.step);
-      tf.v77 = { trapScatter: t.trapScatter, mend: t.mend, selfShield: t.selfShield };
-      tf.v77lim = { trapScatter: LTS, mend: LMN, selfShield: LSS };
+      const LTB = lm('trapBleed', { min: 0, max: 20, step: 1, default: 0 });
+      tf.trapBleed = num(nv(t.trapBleed, LTB.default), LTB.min, LTB.max, LTB.step);
+      tf.v77 = { trapScatter: t.trapScatter, trapBleed: t.trapBleed, mend: t.mend, selfShield: t.selfShield };
+      tf.v77lim = { trapScatter: LTS, trapBleed: LTB, mend: LMN, selfShield: LSS };
       const scatterRow = mk('div', { className: 'row' });
-      scatterRow.appendChild(field('Trap scatter: lands up to this many cells away (0..' + LTS.max + ')', tf.trapScatter)); box.appendChild(scatterRow);
+      scatterRow.appendChild(field('Trap scatter: lands up to this many cells away (0..' + LTS.max + ')', tf.trapScatter)); scatterRow.appendChild(field('Trap bleed (HP/s until the minion dies)', tf.trapBleed)); box.appendChild(scatterRow);
       const LPO = lm('poison', { min: 0, max: 30, step: 0.5, default: 0 });
       const LPT = lm('poisonTime', { min: 0, max: 10000, step: 250, default: 0 });
       const LPM = lm('poisonMiss', { min: 0, max: 0.9, step: 0.05, default: 0 });
@@ -1598,7 +1600,7 @@ window.EL = window.EL || {};
         const v = cl(inp, lm2.min, lm2.max);
         if (v > 0 || o !== undefined) tile[k] = k === 'energyBoostRadius' ? Math.round(v) : v;
       });
-      ['trapScatter', 'mend', 'selfShield'].forEach(k => {
+      ['trapScatter', 'trapBleed', 'mend', 'selfShield'].forEach(k => {
         const inp = tf[k], o = tf.v77[k], lm2 = tf.v77lim[k];
         if (o !== undefined && inp.value === inp._init) { tile[k] = o; return; }
         const v = cl(inp, lm2.min, lm2.max);

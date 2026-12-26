@@ -18,7 +18,8 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
   infused into it (and half its Matter).
 - **Structures cost Elemental Matter only**, the Core included; elements cost Elemental Power.
 - **Tiles are cheaper:** anything placed on the map costs 0.6× the listed EP price (a Water Pool 7 instead of 12; Shimmerpool 26 instead of 44). Removing a tile refunds all of it. Tiles that reach past their own cell (Pollen 1 cell, Hot Spring and Mist 2) show a faint square over the area they affect, and a brighter one while you place them.
-- **Aether costs 16 EP** (was 22), so every compound made with it is cheaper too (Sunbeam 27, Wheat 44).
+- **Traps** (Geyser, Hydrogen, Meteorite, Regolith) go off once per wave, minions never plan around them, and someone raiding a base only sees one after it has gone off.
+- **Aether costs 16 EP** in a tower and 10 EP added to a tile (it has no tile of its own), so every compound made with it is cheaper too (Sunbeam 27, Wheat 44).
 - **Wrecked, not lost:** at home, a building or block that reaches 0 HP becomes a grey **wreck**: it does nothing, minions ignore it and walk through it, and between waves it repairs itself in about 10 s (then works again). Only the Core's fall ends the game.
 - The **Core** (4x4) is upgraded on its own screen: select it, then press **Upgrade** in its panel (or **U**). Your Core's element is fixed in the first slot;
   put a base element in the empty one to see which Core the two make, what it costs, and which elements it unlocks with their use in towers and on the map.
@@ -109,7 +110,7 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
   - **Give the Portal Core an element** (80 of that base's Matter, final): select it, press **Upgrade** and choose on its screen. It must be part of your main Core's full recipe
     (Earth or Aether for a Farm Core, Earth or Fire for a Stone Core). The two-element (tier 2) recipes with that element can then be made in **both** bases, and that element's own minion can join your army, also if you later sell the Portal.
     No tier 3 or higher elements can be made in the secondary base.
-  - A Farm Portal's base can also place **Wheat** (key **K**) on the map; it can't be combined there.
+  - A Farm Portal's base can also place **Wheat** on the map, and a Stone Portal's base **Stone** (key **K**); they can't be combined there.
   - No waves or raids there for now. If you sell the Portal, the base is kept: build a new Portal to go back to it.
 - Every structure, and every block tile (Earth Block, Gravel Block, Shimmerpool...), repairs itself between waves.
 - **Summoner's Lodge** (2x2, from a level 2 Core). Its Summoner calls the minions of your **army**, a list you
@@ -172,7 +173,7 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
 | Sand + Earth | Gravel | A heavier Earth: lobbed splash 38, splash 72, range 210, 400 HP, ground only | Gravel Block: 280 HP, resists Water and Air, Air minions can't pass |
 | Gravel + Fire, or Sand + Sand (tier 4, Gravel Core) | Coal | Coal Mage Tower: 16 damage every 0.7 s, range 160, hits flyers; sets minions burning (5 HP/s for 2 s) | — (tower only) |
 | Gravel + Earth (tier 4, Gravel Core) | Stone | Stone Mage Tower: slow heavy hits (70 damage every 2.4 s, range 170, ground only) | Stone Block (350 HP): every structure it touches, the Core included, gets a 60 shield that soaks damage before health and refills between waves |
-| Gravel + Aether (tier 4, Gravel Core) | Regolith | Regolith Mage Tower: a permanent dust cloud (range 150) that does 6 damage per second to every minion inside, flyers too | Regolith: when a walker steps on it, a dust burst hits every walker within 1 cell for 4 damage and makes them bleed (4 HP/s for 3 s); recharges in 1.2 s |
+| Gravel + Aether (tier 4, Gravel Core) | Regolith | Regolith Mage Tower: a permanent dust cloud (range 150) that does 6 damage per second to every minion inside, flyers too | Trap, once per wave: when a minion (flyers too) comes onto its tile, every minion on or right beside it bleeds 4 HP/s until it dies |
 | Gravel + Water, or Clay + Earth (tier 4, Gravel Core) | Water Purifier | Purifier Mage Tower: weak shots (6 damage, 0.7 s, range 160, hits flyers) that **filter** the minion: it takes 25% more damage from everything for 3 s | Water Purifier: walkers crossing it are filtered for 4 s |
 | Sand + Fire | Glass | Like Clay with lighter hits and deeper cuts: 5 damage, bleed 5 HP/s per stack up to 5, 3 s | Glass Shards: each second on it adds a bleed stack (4 HP/s, up to 3), no slow |
 | Air + Water | Splash | Small splash that slows; nudges the target it hits | Splash Puddle: slows and pushes away (ground only) |
@@ -199,7 +200,7 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
 | Stone + Water (or Earth + Water Purifier, or Mud + Gravel) (tier 5, Stone Core) | Limestone | Limestone Mage Tower: chalky splash (16 damage, 1.3 s, range 165, ground only); foes hit take 35% more damage from everything for 4 s | Limestone Block (320 HP): heals every structure and block it touches, the Core included, 4 HP per second (several don't add up) |
 | Stone + Fire (or Earth + Coal) (tier 5, Stone Core) | Magma | Magma Mage Tower: slow, heavy hits on one target (95 damage every 2.6 s, range 165, ground only) that burn for 14 HP/s for 4 s | Magma Pool: 36 damage per second, three times Fire, flyers too |
 | Stone + Earth (tier 5, Stone Core) | Metal Ore | — | Metal Ore (400 HP) with its own 200 shield, refilled between waves |
-| Stone + Aether (or Earth + Regolith) (tier 5, Stone Core) | Meteorite | — | Trap, once per wave: when a minion comes within 1.5 cells a meteorite falls on a random cell up to 1 away from the trap: 300 damage to everything within about 2 cells, flyers too |
+| Stone + Aether (or Earth + Regolith) (tier 5, Stone Core) | Meteorite | — | Trap, once per wave: when a walker comes within 1.5 cells a meteorite falls on a random cell up to 1 away from the trap: 300 damage to every walker within about 2 cells. Flyers don't set it off and aren't hit |
 | Wheat + Fire, or Cactus + Aether (tier 4, Wheat Core) | Thorn Bush | — | Barrier (260 HP); minions that hit it take 16 damage |
 | Wheat + Water, or Moss + Aether (tier 4, Wheat Core) | Overgrowth | — | Slows walkers 35%; each time one steps on it, 30% chance to blind it for 1 s |
 | Wheat + Air, or Pollen + Aether (tier 4, Wheat Core) | Tree | — | Barrier (900 HP) that also stops flyers: they must break it to pass |
@@ -288,7 +289,7 @@ Killing minions gives nothing; clearing a wave for the first time pays Matter. C
 tile costs the price of the element you add there (its infusion or tile price), not the compound's price.
 Your summoned defenders ignore structures and go straight for the raiders.
 A compound element's Power price is the sum of its two ingredients' prices.
-Every element has its own minion (Water: Tide Slime, Air: Gust Wisp, Fire: Cinder Imp, Earth: Rock Golem,
+Every element has its own minion (Water: Tide Slime, Air: Gust Wisp, Fire: Cinder Imp, Earth: Earth Golem,
 Aether: Aether Shade); in Dev Mode you can edit them and give compound elements minions too.
 **Your army follows your Core:** a level 2 Core allows only its own element's minion (a Water Core: Tide Slimes);
 a level 3 Core adds its own minion (a Sand Core that started as Fire: Cinder Imp and Sand Golem). Of the five base minions, only
@@ -304,7 +305,7 @@ the one your Core started with is allowed, plus that of the element you give a P
 
 Ground minions find their way around walls and towers when a detour is cheaper than breaking through,
 and break the weakest point when it is not. Minions have favourites: Stone Golems and Sand Golems go for towers, Gust Wisps fly over walls to steal Matter,
-Aether Shades head for the Core, and Cinder Imps, Tide Slimes and Rock Golems attack whatever is closest. The **Stone Golem** (level 5 Stone Core, 40 energy) is the tank: 360 HP, slow, 36 damage.
+Aether Shades head for the Core, and Cinder Imps, Tide Slimes and Earth Golems attack whatever is closest. The **Stone Golem** (level 5 Stone Core, 40 energy) is the tank: 360 HP, slow, 36 damage.
 
 ## Dev Mode: create new elements without agents
 

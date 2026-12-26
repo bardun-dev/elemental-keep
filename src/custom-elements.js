@@ -2339,7 +2339,7 @@ EL.CUSTOM_ELEMENTS = [
     "alt": [],
     "power": 10,
     "unlock": 0,
-    "desc": "Dust that rises when stepped on and cuts nearby foes",
+    "desc": "A lasting dust cloud that cuts every foe inside",
     "strongVs": [
       "air"
     ],
@@ -2378,7 +2378,7 @@ EL.CUSTOM_ELEMENTS = [
       "name": "Regolith",
       "kind": "terrain",
       "power": 18,
-      "desc": "Walkers kick up a dust cloud that cuts nearby foes",
+      "desc": "Hidden trap: once per wave, foes around it bleed until they die",
       "dps": 0,
       "dpsMult": {},
       "slow": 0,
@@ -2411,11 +2411,11 @@ EL.CUSTOM_ELEMENTS = [
       "bleedEvery": 1000,
       "confuseTime": 0,
       "lure": 0,
-      "burst": 1,
-      "burstDamage": 4,
-      "burstBleed": 4,
-      "burstBleedTime": 3000,
-      "burstCooldown": 1200
+      "trapRange": 0,
+      "trapDamage": 0,
+      "trapRadius": 72,
+      "trapFlyers": true,
+      "trapBleed": 4
     },
     "minion": null
   },
@@ -3842,7 +3842,7 @@ EL.CUSTOM_ELEMENTS = [
     ],
     "power": 10,
     "unlock": 0,
-    "desc": "A star stone that calls a meteor down on nearby foes",
+    "desc": "A star stone that calls a meteor down on nearby walkers",
     "strongVs": [],
     "weakVs": [],
     "tower": null,
@@ -3850,7 +3850,7 @@ EL.CUSTOM_ELEMENTS = [
       "name": "Meteorite",
       "kind": "terrain",
       "power": 22,
-      "desc": "Once per wave, a foe nearby calls a meteor within 1 cell; huge blast",
+      "desc": "Once per wave, a walker nearby calls a meteor within 1 cell; huge blast",
       "dps": 0,
       "dpsMult": {},
       "slow": 0,
@@ -3886,7 +3886,7 @@ EL.CUSTOM_ELEMENTS = [
       "trapRange": 72,
       "trapDamage": 300,
       "trapRadius": 100,
-      "trapFlyers": true,
+      "trapFlyers": false,
       "trapScatter": 1
     },
     "minion": null

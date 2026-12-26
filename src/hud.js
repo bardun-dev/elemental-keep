@@ -435,13 +435,12 @@ window.EL = window.EL || {};
         const cost = only ? ecs.tile && ecs.tile.power : isEl ? ec.power : stCost(EL.STRUCTURES[sl.type]);
         const have = isEl ? s.power : s.matter;
         const ok = have >= cost;
-        const tile = isEl ? elDef(sl.type).tile : null;
         const dcol = ec && ec.discount > 0 ? GREEN : GOLD;
         if (only) {
           sl.icon.setAlpha(ok ? 1 : 0.45);
           sl.cost.setText('Tile ' + cost).setColor(ok ? (ecs.tile.discount > 0 ? GREEN : GOLD) : RED).setX(sl.icon.x).setY(sl.bg.y + 16).setFontSize(10);
           sl.cost2.setVisible(false); sl.sep.setVisible(false);
-        } else if (tile) {
+        } else if (isEl) {
           const tc = ecs.tile.power, tok = have >= tc;
           sl.icon.setAlpha(ok || tok ? 1 : 0.45);
           const cy = sl.bg.y;
@@ -451,7 +450,7 @@ window.EL = window.EL || {};
         } else {
           sl.icon.setAlpha(ok ? 1 : 0.45);
           const cy = sl.bg.y;
-          sl.cost.setText((isEl ? 'Tower ' : '') + cost + (isEl ? '' : ' EM')).setColor(ok ? (isEl ? dcol : TEAL) : RED).setX(sl.icon.x).setY(isEl ? cy + 16 : cy + 20).setFontSize(isEl ? 10 : 13);
+          sl.cost.setText(cost + ' EM').setColor(ok ? TEAL : RED).setX(sl.icon.x).setY(cy + 20).setFontSize(13);
           sl.cost2.setVisible(false); sl.sep.setVisible(false);
         }
       }
@@ -514,6 +513,11 @@ window.EL = window.EL || {};
         } else if (td.poison > 0) {
           lines.push('Poisons walkers' + (td.poisonFlyers ? ' and flyers' : '') + ' on it: ' + Math.round(td.poison * 10) / 10 + ' HP/s for ' + Math.round((td.poisonTime || 0) / 100) / 10 + ' s, ' + Math.round((td.poisonMiss || 0) * 100) + '% miss');
           if (td.areaPoison > 0) { const ap = Math.max(1, Math.round(td.area || 1)); lines.push('Within ' + ap + ' cell' + (ap === 1 ? '' : 's') + ': ' + Math.round(td.areaPoison * 10) / 10 + ' HP/s'); }
+        }
+        if (td.trapBleed > 0) {   // v82: Regolith
+          lines.push('Trap, once per wave: ' + (td.trapRange > 0 ? 'a minion within ' + Math.round(td.trapRange) + ' px' : 'a minion on it') + ' sets it off' + (s.trapUsed && s.trapUsed[b.c + ',' + b.r] ? ' (spent until next wave)' : ''));
+          lines.push(EL.Hud.trapBleedText(td));
+          h.spareLine = td.desc || '';
         }
         if (td.trapDamage > 0) {
           const spent = s.trapUsed && s.trapUsed[b.c + ',' + b.r];
@@ -735,9 +739,9 @@ window.EL = window.EL || {};
           h.info.setText(cut(EL.Hud.matchText(el), 38) + '\n' + (nt || cut(tile.desc || '', 38)) +
             (pt ? '\n' + pt : '') + '\nMage Tower: add - empty cell: tile');
         } else {
-          const ec = EL.Hud.elCosts(scene, el, curCore).st;
-          h.title.setText(elName(el) + ' - tower ' + ec.power + ' EP' + (ec.discount > 0 ? '  ' + EL.Hud.discText(ec) : ''));
-          let more = '\nClick a Mage Tower to infuse';
+          const ecs = EL.Hud.elCosts(scene, el, curCore), ec = ecs.st;
+          h.title.setText(elName(el) + ' - tile ' + ecs.tile.power + ' | tower ' + ec.power + ' EP' + (ec.discount > 0 ? '  ' + EL.Hud.discText(ec) : ''));
+          let more = '\nAdd it to a Mage Tower or an element tile\n(it has no tile of its own)';
           const cur = s.cursor && S.at(scene, s.cursor.c, s.cursor.r);
           if (cur && cur.kind === 'tower' && cur.form) {
             more = '\n' + EL.Hud.towerCombineText(scene, cur.form.element || cur.element, el, cur); combineWarn = EL.Hud.lastCombineWarn;
@@ -916,9 +920,9 @@ window.EL = window.EL || {};
         if (have && EL.Tech && EL.Tech.combine) res = EL.Tech.combine(have, el) || null;
       } catch (e) { res = null; }
       const st = EL.Hud.elCost(scene, el, cur || { kind: 'tower' }, cur ? res : null);
-      const hasTile = !!elDef(el).tile;
       const c = cell && cell.c != null ? { c: cell.c, r: cell.r } : (s.cursor ? { c: s.cursor.c, r: s.cursor.r } : null);
-      const tile = hasTile ? EL.Hud.elCost(scene, el, c || { c: -1, r: -1 }, cell && cell.category === 'element' ? res : null) : null;
+      // an element without a tile of its own (Aether) can still be added to another tile
+      const tile = EL.Hud.elCost(scene, el, c || { c: -1, r: -1 }, cell && cell.category === 'element' ? res : null);
       return { st, tile };
     },
 
@@ -1093,11 +1097,14 @@ window.EL = window.EL || {};
     selfShieldText(o) {
       return o && o.selfShield > 0 ? 'Own shield ' + Math.round(o.selfShield) + ', refills between waves' : '';
     },
+    trapBleedText(o) {
+      return o && o.trapBleed > 0 ? (o.trapFlyers === false ? 'Walkers' : 'Foes') + ' within ' + cells(Math.max(1, (o.trapRadius || 96) / EL.TILE - 0.5)) + ' bleed ' + o.trapBleed + ' HP/s until they die' : '';
+    },
     newTileText(o) {
       if (!o) return '';
       const trap = o.trapScatter > 0 && o.trapDamage > 0 ? 'Once a wave: lands up to ' + cells(o.trapScatter) + ' off, ' +
         Math.round(o.trapDamage) + ' damage, radius ' + Math.round(o.trapRadius || 0) + ' px' : '';
-      return [EL.Hud.mendText(o), EL.Hud.selfShieldText(o), trap].filter(Boolean).join(' \u2022 ');
+      return [EL.Hud.mendText(o), EL.Hud.selfShieldText(o), trap, EL.Hud.trapBleedText(o)].filter(Boolean).join(' \u2022 ');
     },
     minionDef(id) {
       if (EL.MINIONS && EL.MINIONS[id]) return EL.MINIONS[id];

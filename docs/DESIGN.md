@@ -747,6 +747,16 @@ All tile-only (`tower: null`), all unlock 0.
   (balance-designer). Added to the defence energy (home) **and** to the raid attack energy (lead, RaidScene).
 - Lodge screen shows the bonus ("Energy 100 + 6 from Grass/Wheat").
 
+## v82: Regolith trap, hidden traps, Stone in Stone Portal Bases, Aether's tile price, Earth Golem (user, 2026-12-27)
+- **Traps**: a terrain tile with `trapDamage` > 0 or the new **`trapBleed`** > 0 (HP/s, 0-20, terrain only). Each goes off once per wave or raid. They never count in minions' pathfinding.
+  **In a raid every trap is invisible to the attacker until it goes off**; then it shows dimmed, as a spent one. The owner always sees their own.
+- `trapBleed`: every enemy within `trapRadius` (flyers unless `trapFlyers` is false) bleeds that much per second **until it dies**: `minion.wound`, apart from the timed, stacking bleed. A second trap doesn't add up; the stronger one counts.
+- **Regolith** is such a trap: `trapRange` 0 (a minion on its cell), `trapRadius` 72 (1.5 cells: the 8 cells around it), `trapBleed` 4, no direct damage. Its dust burst (4 damage, 3 s bleed, again every 1.2 s) is gone; the `burst*` fields stay for Dev Mode.
+- **Meteorite** is for walkers only: `trapFlyers` false (flyers neither set it off nor are hit).
+- **Stone Portal Base**: `PORTAL_KINDS.stone.elements` = `['stone']`, a map tile only, exactly as Wheat in a Farm Portal Base (key K).
+- **Aether** has no tile of its own, but can be added to other tiles: the build bar and panel show that price (0.6 x 16 = 10 EP) beside the tower's, as for the other elements.
+- **Rock Golem is now called Earth Golem** (id `golem` kept; older sections use the old name).
+
 ## v81: Sulfur Lake is now called Fumarole Lake (user, 2026-12-26)
 Name only: the id stays `sulfurlake` (saves, base codes), and so do recipes, effects and art. Older sections below use the old name.
 
