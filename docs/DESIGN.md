@@ -747,6 +747,21 @@ All tile-only (`tower: null`), all unlock 0.
   (balance-designer). Added to the defence energy (home) **and** to the raid attack energy (lead, RaidScene).
 - Lodge screen shows the bonus ("Energy 100 + 6 from Grass/Wheat").
 
+## v73: An element for the Portal Core (user, 2026-12-26)
+**Limits** of the secondary base: 2 Mage Towers, 2 Cisterns, 2 Generators, 3 Conduits (Lodge stays 1).
+
+**The Portal Core takes one base element**, picked and clicked like on a level 1 Core. It costs `EL.PORTAL_BASE.elementMatter` (80) of the secondary base's Matter, no Power, and is final. The Portal Core stays level 1 with the same limits, HP and art size.
+- Only base elements in the full recipe of the main Core's type: `EL.Tech.ancestry(home.state.core.element)`. A Farm Core gives Earth or Aether.
+- **In the secondary base** the tier 2 elements with that base element in their recipe can then be made, in towers and on the map, by every usual way (add, combine, drag). Nothing of tier 3 or above. Wheat still cannot be combined or go in towers.
+- **In the main base** the same tier 2 elements are allowed too, on top of the Core's own four (v72). An Earth-started Farm Core that picks Earth gains nothing at home; picking Aether adds Sunbeam, Water Spring and Mirage.
+- The unlock stays for the rest of the run, also when the Portal is wrecked or sold (the secondary base is kept then).
+- Base codes and raid layouts: no change needed (loading uses the wider rule, which covers these).
+
+**API** (`EL.Elements`, base-builder): `portalChoices(scene)` array of base element ids allowed for the Portal Core (either scene); `portalElement(scene)` its chosen element or null (either scene; the main scene reaches it by `scene.portalBase.state.core`, the secondary one by its own state).
+`plan / canInfuse / infuse` on the Portal Core return and apply `{ target, d, matter }` without raising its level. `allowed(scene, el)` holds the new rules for both scenes. Reasons:
+"Give the Portal Core an element first"; "Only two-element recipes with Earth can be made here"; "Choose Earth or Aether for this Core"; "This Core already has Earth"; in the main base with a Portal kind, when it would help: "Needs a Core that started as Fire or Aether, or Aether in your Portal Base".
+**Look** (art-director): `EL.makePortalCoreTexture(scene, baseKey, el)` returns the key `<baseKey>_<el>` (made once): the Portal Core picture with the element's colour and symbol in it. structures.js uses it once an element is chosen.
+
 ## v72: Tier 2 depends on the Core's first element only (user, 2026-12-26)
 A tier 2 element is allowed only if its recipe contains the base element the Core **started with** (`coreLine(core)[0]`), at every Core level: four tier 2 elements per Core. Before, level 3 also opened those of its second base element, and
 level 4 of its third. Tier 3+ rules, Core upgrades and Lodge minions are unchanged. This replaces the tier 2 part of v17 and v28.

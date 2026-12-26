@@ -92,6 +92,28 @@ window.EL = window.EL || {};
   // v64: elements the secondary base adds to the base five (Wheat): placed on the map only, never combined
   const mapOnly = (scene, el) => !!(scene && scene.isPortal && el && elDef(el).compound && elemOrder(scene).indexOf(el) >= 0);
   const mapOnlyText = el => elName(el) + ": map tile only, can't be combined";
+  // v73: the Portal Core's base element (null without one) and the ones it may take; both work in either base
+  const portalEl = scene => (EL.Elements && typeof EL.Elements.portalElement === 'function' && EL.Elements.portalElement(scene)) || null;
+  const portalPicks = scene => (EL.Elements && typeof EL.Elements.portalChoices === 'function' && EL.Elements.portalChoices(scene)) || [];
+  const portalPrice = () => (EL.PORTAL_BASE && EL.PORTAL_BASE.elementMatter) || 0;
+  // element `el` aimed at the Portal Core: { text, warn } with the price, or why not
+  function portalAdd(scene, el, core) {
+    const r = EL.Elements && EL.Elements.canInfuse ? EL.Elements.canInfuse(scene, el, core) : 'Cannot be added';
+    if (r === true) return { text: 'Add ' + elName(el) + ' to the Portal Core: ' + portalPrice() + ' EM (final)', warn: false };
+    if (r === 'Not enough matter') return { text: 'Add ' + elName(el) + ': ' + portalPrice() + ' EM\nNot enough matter', warn: true };
+    return { text: String(r), warn: true };
+  }
+  // what the chosen element lets the secondary base make, in a line or two
+  function portalUnlocks(scene, el) {
+    let ids = [];
+    try {
+      ids = (EL.Tech.list() || []).filter(d => d && d.id && elDef(d.id).compound && !mapOnly(scene, d.id) &&
+        EL.Elements.allowed(scene, d.id) === true).map(d => d.id);
+    } catch (e) { ids = []; }
+    if (!ids.length) return 'Its two-element recipes work in both bases';
+    const list = ids.map(elName).join(', ');
+    return list.length > 80 ? ids.length + ' ' + elName(el) + ' recipes unlocked: see Recipes [B]' : 'Unlocks: ' + list;
+  }
   const num = v => Math.round(v * 10) / 10;   // one decimal, so a 10% bonus shows on small numbers
   // v64: a Crafter result in a few words for the panel (the Crafter screen shows the full description)
   function craftShort(r) {
@@ -523,7 +545,7 @@ window.EL = window.EL || {};
             let st = null, devours = false;
             try { st = EL.Towers.stats(b); } catch (e) { st = null; }
             const fe = b.form.element || b.element, fd = elDef(fe);
-            const next = el => scene.isPortal ? '' : EL.Hud.inertNext(el);   // v63: no compounds there
+            const next = el => EL.Hud.inertNext(el, scene);
             if (b.form.inert) {
               lines.push('Unfinished — does not attack');
               const nx = next(fe);
@@ -581,10 +603,22 @@ window.EL = window.EL || {};
             lines.push('Pick an element and click this tower to make it stronger');
           }
         } else if (isPortalCore) {
-          lines.push('Leads back to your main base.');
-          lines.push('Stays at level 1 for now.');
+          const pe = portalEl(scene), opts = portalPicks(scene);
+          if (pe) {
+            lines.push('Element: ' + elName(pe));
+            lines.push(portalUnlocks(scene, pe));
+          } else if (opts.length) {
+            lines.push('Add ' + EL.Hud.listOr(opts.map(elName)) + ': ' + portalPrice() + ' EM');
+            lines.push('Unlocks its two-element recipes in both bases');
+          } else lines.push('Leads back to your main base.');
+          if (s.pick && s.pick.cat === 'element' && !mapOnly(scene, s.pick.type)) {
+            const pa = portalAdd(scene, s.pick.type, b);
+            lines.push(pa.text); combineWarn = pa.warn;
+          }
         } else if (isPortalB) {
           lines.push(why || 'Leads to your secondary base.');
+          const pe = portalEl(scene);
+          if (pe) lines.push('Portal Core element: ' + elName(pe));
         } else if (isCrafter) {
           lines.push(...EL.Hud.crafterLines(scene, b));
           if ((b.level || 1) < 2 && !upMax && !b.wrecked) {
@@ -691,7 +725,8 @@ window.EL = window.EL || {};
           h.info.setText(mapOnlyText(el) + '\n' + cut((tile && tile.desc) || '', 76) + '\nTap an empty cell or Enter to place');
         } else if (curCore && curCore.kind === 'core' && scene.isPortal) {
           h.title.setText(elName(el) + ' on the Portal Core');
-          h.info.setText('The Portal Core cannot take an element.');
+          const pa = portalAdd(scene, el, curCore);
+          h.info.setText(pa.text); combineWarn = pa.warn;
         } else if (curCore && curCore.kind === 'core') {
           const uc = upInfo(scene, curCore);
           h.title.setText(elName(el) + ' on the Core');
@@ -708,11 +743,13 @@ window.EL = window.EL || {};
           const dt = EL.Hud.discText(ecs.tile.discount > 0 ? ecs.tile : ec);
           const pt = [dt,EL.Hud.pushText(tile), EL.Hud.blindText(tile), EL.Hud.fakeText(tile), EL.Hud.hypnoText(tile), EL.Hud.boostText(tile), EL.Hud.stickText(tile), tile.poison > 0 ? (tile.poisonFlyers ? 'Poisons flyers too' : 'Poisons walkers') : ''].filter(Boolean).join(' \u2022 ');
           h.info.setText(cut(EL.Hud.matchText(el), 38) + '\n' + cut(tile.desc || '', 38) +
-            (pt ? '\n' + pt : '') + (scene.isPortal ? '\nMage Tower: add - empty cell: tile' : '\nStructure (tower/Core): add - empty cell: tile'));
+            (pt ? '\n' + pt : '') + (scene.isPortal && !(!portalEl(scene) && portalPicks(scene).indexOf(el) >= 0) ?
+              '\nMage Tower: add - empty cell: tile' : '\nStructure (tower/Core): add - empty cell: tile'));
         } else {
           const ec = EL.Hud.elCosts(scene, el, curCore).st;
           h.title.setText(elName(el) + ' - structure ' + ec.power + ' EP' + (ec.discount > 0 ? '  ' + EL.Hud.discText(ec) : ''));
-          let more = scene.isPortal ? '\nClick a Mage Tower to infuse' : '\nClick a Mage Tower or the Core to infuse';
+          let more = scene.isPortal && !(!portalEl(scene) && portalPicks(scene).indexOf(el) >= 0) ?
+            '\nClick a Mage Tower to infuse' : '\nClick a Mage Tower or the Core to infuse';
           const cur = s.cursor && S.at(scene, s.cursor.c, s.cursor.r);
           if (cur && cur.kind === 'tower' && cur.form) {
             more = '\n' + EL.Hud.towerCombineText(scene, cur.form.element || cur.element, el, cur); combineWarn = EL.Hud.lastCombineWarn;
@@ -722,7 +759,9 @@ window.EL = window.EL || {};
       } else if (scene.isPortal) {
         const n = structOrder(scene).length + elemOrder(scene).length;
         h.title.setText(baseName(scene));
-        h.info.setText('Nothing attacks here. Pick with ' + keyText(n) + ' or tap, then click a tile. E: main base.');
+        const opts = portalEl(scene) ? [] : portalPicks(scene);
+        h.info.setText('Nothing attacks here. Pick with ' + keyText(n) + ' or tap, then click a tile. E: main base.' +
+          (opts.length ? '\nAdd ' + EL.Hud.listOr(opts.map(elName)) + ' to the Portal Core: ' + portalPrice() + ' EM' : ''));
       } else {
         h.title.setText(wi.ok ? 'Wave: ' + wi.name + ' (click: next)' : 'No wave available');
         h.info.setText(wi.sub + '\nElements (EP) are infused into Structures (EM).\nPick with ' + keyText(structOrder(scene).length + elemOrder(scene).length) + ', then click a tile. Space calls the wave.');
@@ -931,7 +970,6 @@ window.EL = window.EL || {};
       const only = mapOnly(scene, have) ? have : mapOnly(scene, add) ? add : null;
       if (only) return mapOnlyText(only);
       if (!c || !EL.ELEMENT_DEFS[c]) return 'No recipe for ' + elName(have) + ' + ' + elName(add);
-      if (scene.isPortal) return 'Compounds cannot be made in this base yet';
       const al = E && E.allowed ? E.allowed(scene, c) : true;
       if (al !== true) return String(al);
       let name;
@@ -956,12 +994,14 @@ window.EL = window.EL || {};
     },
 
     // "Earth → Gravel, Fire → Glass": recipes (main and alt) containing `el` whose result has a tower
-    inertNext(el) {
+    // with `scene` in the secondary base: only what can be made there
+    inertNext(el, scene) {
       const out = [], seen = {};
       let defs = [];
       try { defs = EL.Tech && EL.Tech.list ? EL.Tech.list() : []; } catch (e) { defs = []; }
       for (const d of defs) {
         if (!d.recipe || !d.tower) continue;
+        if (scene && scene.isPortal && EL.Elements.allowed(scene, d.id) !== true) continue;
         for (const p of [d.recipe].concat(d.alt || [])) {
           if (!p || p.indexOf(el) < 0) continue;
           const other = p[0] === el ? p[1] : p[0];

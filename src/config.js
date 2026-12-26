@@ -310,7 +310,7 @@ EL.STRUCTURES.portal = {
 EL.STRUCTURES.portalcore = {
   name: 'Portal Core', category: 'structure', kind: 'core', texture: 'portalcore', size: 4, hp: 2400, unlock: 0, portalOnly: true,
   desc: 'The heart of this base and the way back to your main base [E]',
-  levels: [{ hp: 2400, towers: 1, matterCap: 300 }]
+  levels: [{ hp: 2400, towers: 2, matterCap: 300 }]
 };
 // v65 Crafter: 2x2, main base, from Core 4, for Core types in EL.CRAFTS. Price and HP are first guesses.
 EL.STRUCTURES.crafter = {
@@ -322,9 +322,10 @@ EL.STRUCTURES.crafter = {
 // what is not listed cannot be built there. Structures stay at maxLevel.
 EL.PORTAL_BASE = {
   name: 'Secondary Base', core: 'portalcore', startMatter: 120, startPower: 100, matterRate: [4.5],
+  elementMatter: 80,   // v73: Matter (of this base) to give the Portal Core its base element; same as a normal Core's level 2
   structures: ['mage', 'cistern', 'conduit', 'generator', 'lodge'],
   elements: ['water', 'air', 'earth', 'fire', 'aether'],
-  levels: [{ maxLevel: 1, limits: { mage: 1, cistern: 1, conduit: 2, generator: 1, lodge: 1 } }]
+  levels: [{ maxLevel: 1, limits: { mage: 2, cistern: 2, conduit: 3, generator: 2, lodge: 1 } }]
 };
 // v64: the Portal of each level 5 Core type: names, pictures and extra elements (besides PORTAL_BASE.elements).
 EL.PORTAL_KINDS = {

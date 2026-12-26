@@ -527,8 +527,15 @@ EL.Structures = {
   },
 
   // v17: the Core sprite shows its type and level (art-director's EL.makeCoreTexture).
+  // v73: the Portal Core keeps its own art; with an element it shows that too (EL.makePortalCoreTexture).
   refreshCore(scene, b) {
-    if (!b || b.kind !== 'core' || (b.def && b.def.portalOnly) || !b.sprite || !EL.makeCoreTexture) return;   // v63: the Portal Core keeps its art
+    if (!b || b.kind !== 'core' || !b.sprite) return;
+    if (b.def && b.def.portalOnly) {
+      if (!b.element || typeof EL.makePortalCoreTexture !== 'function') return;
+      try { const key = EL.makePortalCoreTexture(scene, this.textureFor(scene, b.type), b.element); if (key) b.sprite.setTexture(key); } catch (e) { /* keep old texture */ }
+      return;
+    }
+    if (!EL.makeCoreTexture) return;
     try { const key = EL.makeCoreTexture(scene, b.element || null, b.level); if (key) b.sprite.setTexture(key); } catch (e) { /* keep old texture */ }
   },
 

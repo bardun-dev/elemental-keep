@@ -11,9 +11,46 @@ EL.Elements = {
   },
 
   // true, or a reason: base elements always; compounds need a level 2+ Core whose type is in the recipe ancestry.
+  // v73: in the secondary base the Portal Core's element decides; in the main base it unlocks the same tier 2 elements.
   allowed(scene, el) {
     if (this.portalExtra(scene, el)) return true;   // v64: as a map tile only (see plan, planTower, planTile)
-    return this.portalRefusal(scene, el) || this.allowedFor(scene && scene.state && scene.state.core, el);
+    if (scene && scene.isPortal) return this.portalRefusal(scene, el) || (this.def(el) ? true : 'Unknown element');
+    const core = scene && scene.state && scene.state.core;
+    const why = this.allowedFor(core, el);
+    if (why === true || !scene || scene.isRaid || !this.isTier2(el)) return why;
+    if (!core || core.dead || core.level < 2 || !core.element) return why;
+    const anc = EL.Tech.ancestry(el), have = this.portalElement(scene);
+    if (have) return anc.indexOf(have) >= 0 ? true : why;
+    if (!EL.Crafter || !EL.Crafter.kind(scene)) return why;
+    const help = this.portalChoices(scene).filter(x => anc.indexOf(x) >= 0);
+    return help.length ? why + ', or ' + this.nameList(help) + ' in your Portal Base' : why;
+  },
+
+  isTier2(el) {
+    const d = this.def(el);
+    return !!(d && d.compound && EL.Tech && EL.Tech.tier && EL.Tech.ancestry && EL.Tech.tier(el) === 2);
+  },
+
+  // "Earth or Aether"
+  nameList(ids) {
+    const a = ids.map(id => (this.def(id) || {}).name || id);
+    return a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' or ' + a[a.length - 1];
+  },
+
+  // v73: base elements the Portal Core may take: those in the full recipe of the main Core's type. Either scene.
+  portalChoices(scene) {
+    const home = scene && (scene.isPortal || scene.isRaid) ? scene.home : scene;
+    const core = home && home.state && home.state.core;
+    if (!core || !core.element || !EL.Tech || !EL.Tech.ancestry) return [];
+    return EL.Tech.ancestry(core.element).filter(id => EL.PORTAL_BASE.elements.indexOf(id) >= 0);
+  },
+
+  // v73: the Portal Core's element or null. Either scene; it stays while the Portal is wrecked or sold. Never in a raid.
+  portalElement(scene) {
+    if (!scene || scene.isRaid) return null;
+    const base = scene.isPortal ? scene : scene.portalBase;
+    const core = base && base.state && base.state.core;
+    return (core && core.element) || null;
   },
 
   // v64: an element the Portal kind adds to its secondary base (Farm: Wheat). It is only a map tile there: no
@@ -24,11 +61,27 @@ EL.Elements = {
   },
 
   // v63: why a secondary base cannot use `el` ('' when it can, and always '' elsewhere).
-  portalRefusal(scene, el) {
+  // v73: compounds are the tier 2 elements with the Portal Core's element. `made`: `el` is the result of a combination,
+  // where the Portal kind's map tiles (Wheat) get no pass.
+  portalRefusal(scene, el, made) {
     const d = scene && scene.isPortal ? this.def(el) : null;
-    if (!d || this.portalExtra(scene, el)) return '';
-    if (d.compound) return 'Only base elements in this base for now';
-    return EL.PORTAL_BASE.elements.indexOf(el) < 0 ? d.name + ' cannot be used in this base yet' : '';
+    if (!d) return '';
+    const extra = this.portalExtra(scene, el);
+    if (extra && !made) return '';
+    if (!d.compound) return EL.PORTAL_BASE.elements.indexOf(el) < 0 ? d.name + ' cannot be used in this base yet' : '';
+    const have = this.portalElement(scene);
+    if (!have) return 'Give the Portal Core an element first';
+    if (!extra && this.isTier2(el) && EL.Tech.ancestry(el).indexOf(have) >= 0) return '';
+    return 'Only two-element recipes with ' + this.nameList([have]) + ' can be made here';
+  },
+
+  // v73: giving the Portal Core its base element (Matter of that base, final, no level up).
+  planPortalCore(scene, el, b) {
+    if (b.element) return 'This Core already has ' + this.nameList([b.element]);
+    const list = this.portalChoices(scene);
+    if (!list.length) return 'The ' + EL.Structures.displayName(scene, b) + ' cannot be infused';
+    if (list.indexOf(el) < 0) return 'Choose ' + this.nameList(list) + ' for this Core';
+    return { target: el, d: this.def(el), matter: EL.PORTAL_BASE.elementMatter };
   },
 
   // v37: the same rules judged against any Core-like { level, element, line, dead } (base code import uses it).
@@ -77,7 +130,7 @@ EL.Elements = {
     const d = this.def(el);
     if (!d) return 'Unknown element';
     if (!b || b.dead) return 'Pick a Mage Tower or the Core';
-    if (b.kind === 'core' && b.def && b.def.portalOnly) return 'The ' + EL.Structures.displayName(scene, b) + ' cannot be infused';   // v63
+    if (b.kind === 'core' && b.def && b.def.portalOnly) return this.planPortalCore(scene, el, b);   // v73
     if (this.portalExtra(scene, el)) return d.name + ' cannot be infused here';   // v64
     const no = this.portalRefusal(scene, el);
     if (no) return no;
@@ -88,7 +141,7 @@ EL.Elements = {
         const c = EL.Tech && EL.Tech.combine ? EL.Tech.combine(have, el) : null;
         const hn = (this.def(have) || {}).name || have;
         if (!c || !this.def(c)) return 'No recipe for ' + hn + ' + ' + d.name;
-        const noC = this.portalRefusal(scene, c);
+        const noC = this.portalRefusal(scene, c, true);
         if (noC) return noC;
         // v23: Clay's Sand + Water recipe works on the map only; a Sand tower + Water makes nothing.
         if (this.tileOnlyPair(have, el)) return hn + ' + ' + d.name + ' makes ' + this.def(c).name + ' on the map only';
@@ -319,6 +372,10 @@ EL.Elements = {
     }
     if (b.kind === 'tower') {
       this.intoTower(scene, b, el, d);
+    } else if (b.def && b.def.portalOnly) {
+      b.element = el;   // v73: level, HP and limits stay
+      EL.Structures.refreshCore(scene, b);
+      this.infusedFx(scene, b, el, d.name);
     } else {
       b.line = this.coreLine(b).concat([el]).slice(0, (p.level || 2) - 1);   // v34: before the type changes
       b.element = el;
@@ -661,7 +718,7 @@ EL.Elements = {
     if (this.portalExtra(scene, el)) return d.name + ' cannot be combined here';
     const c = EL.Tech && EL.Tech.combine ? EL.Tech.combine(have, el) : null;
     const cd = c ? this.def(c) : null;
-    const no = this.portalRefusal(scene, el) || (cd ? this.portalRefusal(scene, c) : '');   // v63
+    const no = this.portalRefusal(scene, el) || (cd ? this.portalRefusal(scene, c, true) : '');   // v63
     if (no) return no;
     if (!cd) return 'No recipe for ' + hn + ' + ' + d.name;
     if (!cd.tile) return cd.name + ' cannot be placed on the map';

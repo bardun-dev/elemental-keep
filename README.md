@@ -94,9 +94,12 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
   builds a **Farm Portal**. Press **E** (or "Enter") to go through it to your
   **secondary base**. Its **Portal Core** is also the way back: press **E** there too.
   - It starts with its own 120 Matter and 100 Power, separate from the main base. Both bases keep producing Matter while you are in the other one.
-  - It stays at level 1 for now and has its own limits: 1 Mage Tower, 1 Cistern, 1 Generator, 1 Summoner's Lodge and 2 Conduits,
-    all at level 1. You can use the five base elements there, but not make compounds.
-    A Farm Portal's base can also place **Wheat** (key **K**) on the map; it can't be combined there.
+  - It stays at level 1 for now and has its own limits: 2 Mage Towers, 2 Cisterns, 2 Generators, 1 Summoner's Lodge and 3 Conduits,
+    all at level 1. You can use the five base elements there.
+  - **Give the Portal Core an element** (80 of that base's Matter, final): pick a base element and click it. It must be part of your main Core's full recipe
+    (Earth or Aether for a Farm Core). The two-element (tier 2) recipes with that element can then be made in **both** bases, also if you later sell the Portal.
+    No tier 3 or higher elements can be made in the secondary base.
+  - A Farm Portal's base can also place **Wheat** (key **K**) on the map; it can't be combined there.
   - No waves or raids there for now. If you sell the Portal, the base is kept: build a new Portal to go back to it.
 - Every structure, and every block tile (Earth Block, Gravel Block, Shimmerpool...), repairs itself between waves.
 - **Summoner's Lodge** (2x2, from a level 2 Core). Its Summoner calls the minions of your **army**, a list you

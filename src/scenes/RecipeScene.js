@@ -65,16 +65,16 @@ window.EL = window.EL || {};
         EL.ELEMENT_DEFS && EL.ELEMENT_DEFS[d.id] && EL.ELEMENT_DEFS[d.id].compound);
       const byTier = {};
       list.forEach(d => {
-        // v63: the secondary base cannot make any compound yet
         const placed = this.home.isPortal && this.home.elementOrder && this.home.elementOrder().indexOf(d.id) >= 0;   // v64: Wheat
-        const r = this.home.isPortal ? (placed ? 'Not made here: place it from the build bar' : 'Cannot be made in this base yet') : EL.Elements.allowed(this.home, d.id);
+        // v73: in the secondary base the reason depends on the Portal Core's element
+        const r = placed ? 'Not made here: place it from the build bar' : EL.Elements.allowed(this.home, d.id);
         const t = this.tierOf(d.id, 0);
         (byTier[t] = byTier[t] || []).push({ id: d.id, recipe: d.recipe, alt: d.alt, reason: r === true ? '' : String(r), tier: t });
       });
       const out = [];
       Object.keys(byTier).map(Number).sort((a, b) => a - b).forEach(t => {
         const g = byTier[t];   // available first inside each section
-        out.push({ head: t === 2 ? 'Tier 2 — two base elements' : t === 3 ? 'Tier 3 — needs a level 3 Core' : t >= 4 ? 'Tier ' + t + ' — needs a level ' + t + ' Core' : 'Tier ' + t });
+        out.push({ head: t === 2 ? 'Tier 2 — two base elements' : this.home.isPortal ? 'Tier ' + t + ' — not made in this base' : t === 3 ? 'Tier 3 — needs a level 3 Core' : t >= 4 ? 'Tier ' + t + ' — needs a level ' + t + ' Core' : 'Tier ' + t });
         g.filter(r => !r.reason).concat(g.filter(r => r.reason)).forEach(r => out.push(r));
       });
       return out;
@@ -94,6 +94,15 @@ window.EL = window.EL || {};
       const d = EL.ELEMENT_DEFS && EL.ELEMENT_DEFS[id];
       if (!d || !d.compound || !d.recipe || d.recipe.length !== 2 || depth > 8) return [id];
       return this.baseParts(d.recipe[0], depth + 1).concat(this.baseParts(d.recipe[1], depth + 1));
+    }
+
+    // v73: the header's first part in the secondary base
+    portalLine() {
+      const E = EL.Elements;
+      const el = typeof E.portalElement === 'function' ? E.portalElement(this.home) : null;
+      if (el) return 'Portal Core: ' + this.name(el);
+      const opts = (typeof E.portalChoices === 'function' && E.portalChoices(this.home)) || [];
+      return opts.length ? 'Add ' + opts.map(x => this.name(x)).join(' or ') + ' to the Portal Core' : 'The Portal Core has no element';
     }
 
     coreLine() {
@@ -138,9 +147,8 @@ window.EL = window.EL || {};
       const recs = this.rows.filter(r => !r.head);
       const avail = recs.filter(r => !r.reason).length;
       const power = 'Power ' + Math.floor(this.home.state.power) + ' EP';
-      this.dynText(EL.W / 2, 76, this.home.isPortal
-        ? 'Compounds cannot be made in a secondary base yet   |   ' + power
-        : this.coreLine() + '   |   ' + avail + ' of ' + recs.length + ' recipes available   |   ' + power + '  |  you pay for the element you add',
+      this.dynText(EL.W / 2, 76, (this.home.isPortal ? this.portalLine() : this.coreLine()) +
+        '   |   ' + avail + ' of ' + recs.length + ' recipes available   |   ' + power + '  |  you pay for the element you add',
         14, GOLD, true);
 
       for (let k = 0; k < ROWS; k++) {
@@ -171,7 +179,7 @@ window.EL = window.EL || {};
         const mn = (EL.MINIONS || {})[(d.minion && d.minion.id) || C];
         const desc = on ? (d.desc || '') + (mn && mn.element === C ? '  |  Minion: ' + (mn.name || C) : '') : r.reason;
         const dt = this.dynText(236, y + 13, desc, 12, on ? '#c9d0ee' : '#ffb347', false, 0);
-        dt.setWordWrapWidth(400); dt.setFontSize(dt.height > 32 ? 11 : 12);
+        dt.setWordWrapWidth(on ? 400 : 460); dt.setFontSize(dt.height > (on ? 32 : 18) ? 11 : 12);   // reasons: one line
 
         const costs = [];
         const pw = (el, t) => Math.round((t ? ((EL.ELEMENT_DEFS[el] || {}).tile || {}).power : (EL.ELEMENT_DEFS[el] || {}).power) || 0);

@@ -20,6 +20,45 @@ window.EL = window.EL || {};
     g.destroy();
   }
 
+  // Element colours may be 0xRRGGBB numbers or '#rrggbb' strings.
+  const colorNum = c => (typeof c === 'string' ? parseInt(c.replace('#', ''), 16) : c) || 0xffffff;
+  // Colour c moved the fraction a of the way to colour t.
+  const mixColor = (c, t, a) => [16, 8, 0].reduce((out, sh) => {
+    const from = (c >> sh) & 255;
+    return out | (Math.round(from + (((t >> sh) & 255) - from) * a) << sh);
+  }, 0);
+
+  // The five element symbols, drawn around (20, 20): the el_<id> icons and the v73 Portal Core.
+  const ELEMENT_MOTIFS = {
+    water: g => {
+      g.fillStyle(0xffffff, 1); g.fillCircle(20, 24, 6.5); g.fillTriangle(14, 22.5, 26, 22.5, 20, 10);
+      g.fillStyle(0x3fa9f5, 1); g.fillCircle(18, 24, 2);
+    },
+    air: g => {
+      g.lineStyle(3, 0xffffff, 1);
+      g.beginPath(); g.arc(20, 20, 8, 0.4, 5.0); g.strokePath();
+      g.beginPath(); g.arc(20, 20, 3.5, 3.6, 8.4); g.strokePath();
+      g.fillStyle(0xffffff, 1); g.fillTriangle(27, 24, 33, 21, 28, 30);
+    },
+    earth: g => {
+      g.fillStyle(0x5a3d22, 1); g.fillTriangle(9, 29, 18, 13, 27, 29);
+      g.fillStyle(0xe6b982, 1); g.fillTriangle(18, 13, 27, 29, 19, 29);
+      g.fillStyle(0xffffff, 1); g.fillTriangle(22, 29, 27, 17, 32, 29);
+    },
+    fire: g => {
+      g.fillStyle(0xffffff, 1); g.fillCircle(20, 25, 7); g.fillTriangle(13.5, 23, 26.5, 23, 20, 8);
+      g.fillStyle(0xffa62a, 1); g.fillCircle(20, 26, 4.5); g.fillTriangle(16, 25, 24, 25, 20, 16);
+      g.fillStyle(0xff5a2a, 1); g.fillCircle(20, 27, 2);
+    },
+    aether: g => {
+      g.fillStyle(0xffffff, 1);
+      g.fillTriangle(20, 8, 23, 20, 17, 20); g.fillTriangle(20, 32, 23, 20, 17, 20);
+      g.fillTriangle(8, 20, 20, 17, 20, 23); g.fillTriangle(32, 20, 20, 17, 20, 23);
+      g.fillStyle(0x5d2a91, 1); g.fillCircle(20, 20, 2.5);
+    }
+  };
+  let portalKeepDraw = null; // set by makeTextures; used again by makePortalCoreTexture
+
   // --- v64: Core-specific Portals. One drawer per building, one palette per kind. ---
   const PORTAL_STYLE = {
     base: [0x4a4f5e, 0x6c7287, 0x8a90a3, 0xb9bfd2], wall: [0x4a4e5c, 0x7b8195, 0x646a7d, 0x9aa1b6],
@@ -1292,32 +1331,7 @@ window.EL = window.EL || {};
       g.lineStyle(2, 0xffffff, 0.8); g.strokeCircle(20, 20, 16);
       motif(g, c);
     });
-    emblem('water', g => {
-      g.fillStyle(0xffffff, 1); g.fillCircle(20, 24, 6.5); g.fillTriangle(14, 22.5, 26, 22.5, 20, 10);
-      g.fillStyle(0x3fa9f5, 1); g.fillCircle(18, 24, 2);
-    });
-    emblem('air', g => {
-      g.lineStyle(3, 0xffffff, 1);
-      g.beginPath(); g.arc(20, 20, 8, 0.4, 5.0); g.strokePath();
-      g.beginPath(); g.arc(20, 20, 3.5, 3.6, 8.4); g.strokePath();
-      g.fillStyle(0xffffff, 1); g.fillTriangle(27, 24, 33, 21, 28, 30);
-    });
-    emblem('earth', g => {
-      g.fillStyle(0x5a3d22, 1); g.fillTriangle(9, 29, 18, 13, 27, 29);
-      g.fillStyle(0xe6b982, 1); g.fillTriangle(18, 13, 27, 29, 19, 29);
-      g.fillStyle(0xffffff, 1); g.fillTriangle(22, 29, 27, 17, 32, 29);
-    });
-    emblem('fire', g => {
-      g.fillStyle(0xffffff, 1); g.fillCircle(20, 25, 7); g.fillTriangle(13.5, 23, 26.5, 23, 20, 8);
-      g.fillStyle(0xffa62a, 1); g.fillCircle(20, 26, 4.5); g.fillTriangle(16, 25, 24, 25, 20, 16);
-      g.fillStyle(0xff5a2a, 1); g.fillCircle(20, 27, 2);
-    });
-    emblem('aether', g => {
-      g.fillStyle(0xffffff, 1);
-      g.fillTriangle(20, 8, 23, 20, 17, 20); g.fillTriangle(20, 32, 23, 20, 17, 20);
-      g.fillTriangle(8, 20, 20, 17, 20, 23); g.fillTriangle(32, 20, 20, 17, 20, 23);
-      g.fillStyle(0x5d2a91, 1); g.fillCircle(20, 20, 2.5);
-    });
+    Object.keys(ELEMENT_MOTIFS).forEach(el => emblem(el, ELEMENT_MOTIFS[el]));
 
     make(scene, 'icon_power', 20, 20, g => {
       g.fillStyle(0xffd34d, 0.3); g.fillCircle(10, 10, 10);
@@ -1777,7 +1791,15 @@ window.EL = window.EL || {};
     };
     make(scene, 'core', 192, 192, coreDraw);
     // v63: Portal Core (4x4): the Core's square fortress built around the Portal's ring and vortex
-    const portalKeep = (key, st) => make(scene, key, 192, 192, g => {
+    // v73: with `el` the vortex, runes and crystal take that element's colour and carry its symbol
+    portalKeepDraw = (g, base, el) => {
+      const col = el ? colorNum(EL.ELEMENT_COLORS[el]) : 0;
+      const st = !el ? base : Object.assign({}, base, {
+        rune: mixColor(col, 0xffffff, 0.2),
+        arm: [mixColor(col, 0xffffff, 0.85), mixColor(col, 0xffffff, 0.55), mixColor(col, 0xffffff, 0.25)],
+        vortex: [0.65, 0.48, 0.32, 0.16, 0].map(a => mixColor(col, 0x000000, a)),
+        crystal: [mixColor(col, 0xffffff, 0.8), col]
+      });
       g.fillStyle(0x000000, 0.3); g.fillEllipse(96, 176, 184, 28);
       // keep body, stone courses and battlements, as on the Core
       g.fillStyle(st.wall[0], 1); g.fillRoundedRect(14, 44, 164, 130, 14);
@@ -1830,15 +1852,25 @@ window.EL = window.EL || {};
       g.fillStyle(st.crystal[0], 1); g.fillTriangle(cx - 12, cy, cx + 12, cy, cx, cy - 25); g.fillTriangle(cx - 12, cy, cx + 12, cy, cx, cy + 25);
       g.fillStyle(st.crystal[1], 1); g.fillTriangle(cx, cy, cx + 12, cy, cx, cy - 25); g.fillTriangle(cx, cy, cx + 12, cy, cx, cy + 25);
       g.fillStyle(0xffffff, 0.9); g.fillTriangle(cx - 6, cy - 6, cx - 2, cy - 17, cx - 1, cy - 6);
+      if (el) { g.lineStyle(4, col, 1); g.strokeCircle(cx, cy, 44); }
       if (st.wheat) wheatWreath(g, cx, cy, 60, 7, 1.1);
+      if (el) {
+        // medallion with the element's symbol, over the crystal (its tips still show)
+        g.fillStyle(col, 0.3); g.fillCircle(cx, cy, 28);
+        g.fillStyle(0x23262f, 1); g.fillCircle(cx, cy, 23);
+        g.fillStyle(col, 1); g.fillCircle(cx, cy, 21);
+        g.fillStyle(mixColor(col, 0x000000, 0.55), 1); g.fillCircle(cx, cy, 17.5);
+        g.save(); g.translateCanvas(cx - 24, cy - 24); g.scaleCanvas(1.2, 1.2); ELEMENT_MOTIFS[el](g); g.restore();
+      }
       // element gems on the ring: the five base ones, plus the Portal kind's own
       const gems = EL.ELEMENTS.map(el => EL.ELEMENT_COLORS[el]);
       if (st.wheat) gems.push(EL.ELEMENT_COLORS.wheat || 0xf0c648);
       gems.forEach((col, i) => {
         const a = -Math.PI / 2 + i * Math.PI * 2 / gems.length;
         const x = cx + Math.cos(a) * 51, y = cy + Math.sin(a) * 51;
-        g.fillStyle(0x23262f, 1); g.fillCircle(x, y, 9.5);
-        g.fillStyle(col, 1); g.fillCircle(x, y, 7);
+        const on = el && EL.ELEMENTS[i] === el; // the chosen element's gem is larger, in a white setting
+        g.fillStyle(on ? 0xffffff : 0x23262f, 1); g.fillCircle(x, y, on ? 12.5 : 9.5);
+        g.fillStyle(col, 1); g.fillCircle(x, y, on ? 9.5 : 7);
         g.fillStyle(0xffffff, 0.8); g.fillCircle(x - 2, y - 2, 1.8);
       });
       // stone steps up to the ring, where the Core has its gate
@@ -1862,9 +1894,9 @@ window.EL = window.EL || {};
         g.fillStyle(0x1c1e26, 1); g.fillRect(x - 2, y + 8, 4, 8);
       });
       if (st.wheat) [[55, 182], [72, 184], [120, 184], [137, 182]].forEach(p => wheatSheaf(g, p[0], p[1], 1));
-    });
-    portalKeep('portalcore', PORTAL_STYLE);
-    portalKeep('portalcore_farm', FARM_STYLE);
+    };
+    make(scene, 'portalcore', 192, 192, g => portalKeepDraw(g, PORTAL_STYLE));
+    make(scene, 'portalcore_farm', 192, 192, g => portalKeepDraw(g, FARM_STYLE));
     // v64: Crafter results (64x64). Free-standing objects with a dark outline, no round emblem.
     const O = 0x2a1c10;
     make(scene, 'craft_flour', 64, 64, g => {
@@ -2875,6 +2907,16 @@ window.EL = window.EL || {};
   };
 
   // Generic minion texture 'enemy_<id>' (never overwrites the hand-drawn built-ins).
+  // v73: the Portal Core with its chosen base element. baseKey is 'portalcore' or 'portalcore_farm';
+  // returns '<baseKey>_<el>' (built once, with the element colour of that moment), else baseKey.
+  EL.makePortalCoreTexture = function (scene, baseKey, el) {
+    const st = baseKey === 'portalcore' ? PORTAL_STYLE : baseKey === 'portalcore_farm' ? FARM_STYLE : null;
+    if (!st || !portalKeepDraw || !Object.prototype.hasOwnProperty.call(ELEMENT_MOTIFS, el)) return baseKey;
+    const key = baseKey + '_' + el;
+    make(scene, key, 192, 192, g => portalKeepDraw(g, st, el));
+    return key;
+  };
+
   EL.makeMinionTexture = function (scene, id, color, size, flying) {
     if (EL.hasDrawnMinion(id)) return;
     const col = typeof color === 'string' ? parseInt(color.replace('#', ''), 16) : (color | 0);
