@@ -1100,6 +1100,16 @@ window.EL = window.EL || {};
       const n = m ? Math.round(m.split || 0) : 0;
       return n > 0 ? 'Breaks into ' + n + ' small one' + (n === 1 ? '' : 's') : '';
     },
+    // v84: whom a minion with target 'summoner' goes for (Fumarole Naiad), else ''
+    huntText(m) {
+      return m && m.target === 'summoner' ? 'Hunts enemy minions and Lodges' : '';
+    },
+    // v84: 'Its hits poison minions: 8 HP/s for 4 s, 25% misses' for a minion with poison
+    venomText(m) {
+      if (!m || !(m.poison > 0) || !(m.poisonTime > 0)) return '';
+      return 'Its hits poison minions: ' + Math.round(m.poison * 10) / 10 + ' HP/s for ' + Math.round(m.poisonTime / 100) / 10 + ' s' +
+        (m.poisonMiss > 0 ? ', ' + Math.round(m.poisonMiss * 100) + '% misses' : '');
+    },
     // v77 tile fields: Limestone, Metal Ore, Meteorite
     mendText(o) {
       return o && o.mend > 0 ? 'Heals touching structures and blocks ' + Math.round(o.mend * 10) / 10 + ' HP/s' : '';

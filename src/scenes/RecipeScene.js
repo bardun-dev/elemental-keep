@@ -179,7 +179,7 @@ window.EL = window.EL || {};
         const mn = (EL.MINIONS || {})[(d.minion && d.minion.id) || C];
         const desc = on ? (d.desc || '') + (mn && mn.element === C ? '  |  Minion: ' + (mn.name || C) : '') : r.reason;
         const dt = this.dynText(236, y + 13, desc, 12, on ? '#c9d0ee' : '#ffb347', false, 0);
-        dt.setWordWrapWidth(on ? 400 : 460); dt.setFontSize(dt.height > (on ? 32 : 18) ? 11 : 12);   // reasons: one line
+        dt.setWordWrapWidth(on ? 470 : 460); dt.setFontSize(dt.height > (on ? 32 : 18) ? 11 : 12);   // reasons: one line
 
         const costs = [];
         const pw = (el, t) => Math.round((t ? ((EL.ELEMENT_DEFS[el] || {}).tile || {}).power : (EL.ELEMENT_DEFS[el] || {}).power) || 0);

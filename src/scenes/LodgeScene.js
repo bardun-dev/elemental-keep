@@ -236,10 +236,18 @@ window.EL = window.EL || {};
       if (!own && H.trailText) own = H.trailText(d).split(', ')[0].replace('Burns enemies it passes: ', 'Burns foes: ');
       const guard = H.guardText ? H.guardText(d) : '';
       const join = g => [own, g].filter(Boolean).join('; ');
-      let str = join(guard);
+      const hunt = H.huntText ? H.huntText(d) : '', venom = H.venomText ? H.venomText(d) : '';
+      const two = !!(hunt || venom);   // v84: hunting and poison go on two smaller lines
+      const lines = (g, v) => [[join(g), hunt].filter(Boolean).join('; '), v].filter(Boolean).join('\n');
+      let str = lines(guard, venom);
       if (!str) return;
-      const room = right - left, n = this.dynText(0, y, str, 12, GREY, true, 0);
-      if (guard && n.width > room) { str = join(guard.replace(/^Takes .* for friends/, 'Guards friends')); n.setText(str); }
+      const room = right - left, n = this.dynText(0, y, str, two ? 10 : 12, GREY, true, 0);
+      if (two) n.setAlign('center');
+      if (n.width > room) {
+        str = lines(guard.replace(/^Takes .* for friends/, 'Guards friends'),
+          venom.replace(/^Its hits poison minions: (.*) for /, 'Poisons: $1, '));
+        n.setText(str);
+      }
       if (n.width > room) n.setScale(room / n.width);
       n.x = Math.max(left, Math.min(300, right - n.displayWidth));
     }
@@ -307,7 +315,7 @@ window.EL = window.EL || {};
           const names = types.map(k => this.mname(k));   // v74: every allowed minion, the Portal Core's too
           if (names.length) line4 = ((cd && cd.name) || core.element) + ' Core: ' + names.join(' + ') + ' unlocked';
         }
-        const line = line4 ? line4 : cm ? (((cd && cd.name) || core.element) + ' Core: ' + this.mname(cmId) + ' unlocked' + (cm.evade > 0 ? ' (' + EL.Hud.evadeText(cm) + ')' : '') + (cm.guard > 0 && EL.Hud.guardText(cm) ? ' (' + EL.Hud.guardText(cm) + ')' : '') + (cm.split > 0 ? ' (' + EL.Hud.splitText(cm) + ')' : '')) : 'Level 3 Cores unlock a minion';
+        const line = line4 ? line4 : cm ? (((cd && cd.name) || core.element) + ' Core: ' + this.mname(cmId) + ' unlocked' + (cm.evade > 0 ? ' (' + EL.Hud.evadeText(cm) + ')' : '') + (cm.guard > 0 && EL.Hud.guardText(cm) ? ' (' + EL.Hud.guardText(cm) + ')' : '') + (cm.split > 0 ? ' (' + EL.Hud.splitText(cm) + ')' : '') + [EL.Hud.huntText(cm), EL.Hud.venomText(cm)].filter(Boolean).map(x => ' (' + x + ')').join('')) : 'Level 3 Cores unlock a minion';
         const lineT = this.dynText(272, 600, line, 12, GREY, true);
         if (lineT.width > 496) lineT.setScale(496 / lineT.width);
       }

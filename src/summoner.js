@@ -422,8 +422,9 @@ EL.Summoner = {
         a.poisonT -= dt;
         this.damageAlly(scene, a, (a.poisonDps || 0) * dt / 1000, true);
         if (a.dead) continue;
-        if (a.poisonT <= 0) { a.poisonT = 0; a.poisonDps = 0; }
+        if (a.poisonT <= 0) { a.poisonT = 0; a.poisonDps = 0; a.poisonMiss = 0; }
       }
+      if (a.missTxtT > 0) a.missTxtT -= dt;
       let blind = false;
       if (a.blindT > 0) {
         a.blindT -= dt;
@@ -457,7 +458,10 @@ EL.Summoner = {
           a.cd -= dt;
           if (a.cd <= 0) {
             a.cd = a.def.rate;
-            if (!EL.Minions.dodgeRoll(scene, t)) EL.Minions.damage(scene, t, a.damage * (a.dmgMul || 1));
+            if (!EL.Minions.attackMissed(scene, a) && !EL.Minions.dodgeRoll(scene, t)) {   // v84: a poisoned ally can miss
+              EL.Minions.damage(scene, t, a.damage * (a.dmgMul || 1));
+              EL.Minions.venom(scene, a, t);
+            }
             EL.Minions.punch(scene, a);
           }
         } else {

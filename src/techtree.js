@@ -171,10 +171,14 @@ EL.Tech = (function () {
     // v77: small ones left behind on death
     split: { min: 0, max: 6, step: 1, default: 0 },
     splitHp: { min: 0.05, max: 1, step: 0.05, default: 0.3 },
-    splitDamage: { min: 0.05, max: 1, step: 0.05, default: 0.3 }
+    splitDamage: { min: 0.05, max: 1, step: 0.05, default: 0.3 },
+    // v84: hits poison enemy minions
+    poison: { min: 0, max: 30, step: 0.5, default: 0 },
+    poisonTime: { min: 0, max: 10000, step: 250, default: 0 },
+    poisonMiss: { min: 0, max: 0.9, step: 0.05, default: 0 }
   };
   const MINION_NUM = Object.keys(MINION_FALLBACK);
-  const MINION_TARGETS = ['any', 'defense', 'resource', 'core'];
+  const MINION_TARGETS = ['any', 'defense', 'resource', 'core', 'summoner'];
   let builtinMinionIds = [];   // ids in EL.MINIONS from config.js: never deleted
   function mlim(k) {
     const L = EL.TECH_MINION_LIMITS && EL.TECH_MINION_LIMITS[k];

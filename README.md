@@ -30,7 +30,7 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
   (Water Spring + Fire, or Steam + Aether), **Shimmerpool** (Mirage + Water, or Water Spring + Air) and **Gas** (Steam + Air). A level 4 Core keeps every recipe and minion its level 3 type had.
   Three level 5 Cores exist (500 Matter each). They keep everything the level 4 Core had, allow more and higher-level buildings, and each opens its own Portal
   and has four recipes of its own (tier 5): **Farm** (a Wheat Core + Earth), with the Peasant and its own level 2 Crafter recipes,
-  **Stone** (a Gravel Core + Earth), with the Stone Golem and its own level 2 Crafter recipes, and **Fumarole Lake** (a Hot Spring Core + Fire).
+  **Stone** (a Gravel Core + Earth), with the Stone Golem and its own level 2 Crafter recipes, and **Fumarole Lake** (a Hot Spring Core + Fire), with the Fumarole Naiad.
   The Core's level (1 / 2 / 3 / 4 / 5) sets the limits:
   Mage Towers 1 / 2 / 3 / 4 / 5, Cisterns 1 / 2 / 2 / 3 / 3, Conduits 0 / 2 / 5 / 6 / 8, Generators 1 / 2 / 3 / 4 / 6, Summoner's Lodges 0 / 1 / 2 / 2 / 3,
   Crafter 0 / 0 / 0 / 1 / 1. The Core fires a weak bolt at minions near it.
@@ -309,7 +309,7 @@ the one your Core started with is allowed, plus that of the element you give a P
 
 Ground minions find their way around walls and towers when a detour is cheaper than breaking through,
 and break the weakest point when it is not. Minions have favourites: Stone Golems and Sand Golems go for towers, Gust Wisps fly over walls to steal Matter,
-Aether Shades head for the Core, and Cinder Imps, Tide Slimes and Earth Golems attack whatever is closest. The **Stone Golem** (level 5 Stone Core, 40 energy) is the tank: 360 HP, slow, 36 damage.
+Aether Shades head for the Core, and Cinder Imps, Tide Slimes and Earth Golems attack whatever is closest. The **Stone Golem** (level 5 Stone Core, 40 energy) is the tank: 360 HP, slow, 36 damage. The **Fumarole Naiad** (level 5 Fumarole Lake Core, 35 energy) goes for enemy minions and Summoner's Lodges first; her hits poison minions (8 HP/s for 4 s, and they miss 25% of attacks).
 
 ## Dev Mode: create new elements without agents
 

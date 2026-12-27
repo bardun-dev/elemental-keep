@@ -148,10 +148,14 @@ EL.Minions = {
 
   // Pick the nearest structure this minion likes; fall back to anything that is not a wall.
   // 'any' = nearest non-wall, 'defense' = towers (attuned first), 'resource' = wells,
-  // 'core' (alias 'hall') = the Core.
+  // 'core' (alias 'hall') = the Core. v84 'summoner' = a Summoner's Lodge (enemy minions: see hunt), else as 'any'.
   findTarget(scene, e) {
     const lure = this.findLure(scene, e);
     if (lure) return lure;
+    if (e.def.target === 'summoner') {
+      const lodge = this.nearestLodge(scene, e);
+      if (lodge) return lodge;
+    }
     // earth blocks are obstacles only, never a primary target
     // v49: blocks with tile.fakeAs ('tower' / 'cistern') count as that kind (Mirror, Fata Morgana)
     const kindOf = b => b.kind === 'block' ? ((this.tileDef(b) || {}).fakeAs || 'block') : b.kind;
@@ -179,6 +183,67 @@ EL.Minions = {
       if (d < bestD) { bestD = d; best = b; }
     }
     return best;
+  },
+
+  // v84: nearest standing Summoner's Lodge (fake buildings are blocks, so they never count), or null.
+  nearestLodge(scene, e) {
+    let best = null, bestD = Infinity;
+    for (const b of scene.state.structures) {
+      if (b.kind !== 'lodge' || !this.up(b) || this.floatsOver(e, b)) continue;
+      const d = Math.hypot(b.x - e.x, b.y - e.y);
+      if (d < bestD) { bestD = d; best = b; }
+    }
+    return best;
+  },
+
+  // v84 target 'summoner', once per walking frame: the nearest of the enemy's minions (home allies, never in a raid) and Lodges.
+  // An ally being hunted is e.prey; e.target is then e.preySpot, a stand-in that follows it for the pathing and is never
+  // damaged (the hit is the contact with touchingAlly). Lures come first; with neither, the nearest building as 'any'.
+  hunt(scene, e, dt) {
+    const spot = e.preySpot;
+    if (e.prey && (e.prey.dead || e.target !== spot)) this.dropPrey(e);
+    if (e.target && (e.target === spot ? !e.prey : !this.up(e.target) || this.floatsOver(e, e.target))) e.target = null;
+    e.preyT = (e.preyT || 0) - dt;
+    if (e.target && e.preyT > 0) {   // between choices the spot keeps up with the prey
+      if (e.prey) { spot.x = e.prey.x; spot.y = e.prey.y; }
+      return;
+    }
+    e.preyT = 300;                   // allies move and appear
+    let b = this.findLure(scene, e), prey = null;
+    if (!b) {
+      b = this.nearestLodge(scene, e);
+      const al = scene.isRaid ? null : scene.state.allies;
+      if (al) {
+        let bd = b ? Math.hypot(b.x - e.x, b.y - e.y) : Infinity;
+        for (const a of al) {
+          if (a.dead) continue;
+          const d = Math.hypot(a.x - e.x, a.y - e.y);
+          if (d < bd) { bd = d; prey = a; }
+        }
+      }
+    }
+    if (prey) { this.chase(e, prey); return; }
+    if (e.prey) this.dropPrey(e);
+    if (!b) b = e.target || this.findTarget(scene, e);
+    if (b !== e.target) { e.target = b; e.brk = null; e.path = null; }
+  },
+
+  // v84: make `prey` the hunted ally, moving the spot to it. A spot in a new cell drops brk (it may no longer be in the
+  // way) and asks nextWaypoint for a new path, keeping the old one until that exists.
+  chase(e, prey) {
+    const spot = e.preySpot || (e.preySpot = { x: 0, y: 0, c: 0, r: 0, size: 1, kind: 'spot', dead: false });
+    const c = Math.max(0, Math.min(EL.COLS - 1, Math.floor((prey.x - EL.GRID_X) / EL.TILE)));
+    const r = Math.max(0, Math.min(EL.ROWS - 1, Math.floor((prey.y - EL.GRID_Y) / EL.TILE)));
+    if (e.target !== spot) { e.target = spot; e.brk = null; e.path = null; }
+    else if (c !== spot.c || r !== spot.r) { e.brk = null; e.pdrift = EL.TILE; }
+    e.prey = prey;
+    spot.x = prey.x; spot.y = prey.y; spot.c = c; spot.r = r;
+  },
+
+  // v84: stop hunting an ally.
+  dropPrey(e) {
+    e.prey = null;
+    if (e.preySpot && e.target === e.preySpot) { e.target = null; e.brk = null; e.path = null; }
   },
 
   // v26: nearest living lure tile (tile.lure cells, Chebyshev by cell) for a walker not carrying loot, or null.
@@ -568,6 +633,12 @@ EL.Minions = {
     e.poisonT = Math.max(e.poisonT || 0, ms);
   },
 
+  // v84: a hit of minion `by` landed on the enemy minion `victim`: poison it, if `by` has poison (Fumarole Naiad).
+  venom(scene, by, victim) {
+    const d = by.def;
+    if (d && d.poison > 0 && !victim.dead && !this.newborn(victim)) this.poison(scene, victim, d.poison, d.poisonTime, d.poisonMiss);
+  },
+
   // v43: true when a poisoned attacker's swing misses (small throttled "miss" text).
   // v49: vs the player's structures at home (structure = true) 'structureMiss' (v68 Haze) adds a miss chance: 1-(1-a)(1-b).
   attackMissed(scene, e, structure) {
@@ -619,7 +690,7 @@ EL.Minions = {
     e.grabX = b.x; e.grabY = b.y;         // a moved tower lets go
     e.hypnoT = 0; e.hypnoVic = null; e.stickT = 0; e.blindT = 0; e.confuseT = 0; e.confSpot = null;
     e.kbT = e.kbX = e.kbY = 0;
-    e.target = null; e.brk = null; e.path = null;
+    e.target = null; e.brk = null; e.path = null; e.prey = null;
     return true;
   },
 
@@ -680,7 +751,7 @@ EL.Minions = {
       e.cd -= dt;
       if (e.cd <= 0) {
         e.cd = e.def.rate;
-        if (!this.attackMissed(scene, e) && !this.dodgeRoll(scene, v)) this.damage(scene, v, e.def.damage);
+        if (!this.attackMissed(scene, e) && !this.dodgeRoll(scene, v)) { this.damage(scene, v, e.def.damage); this.venom(scene, e, v); }
         this.punch(scene, e);
       }
     } else {
@@ -1120,9 +1191,11 @@ EL.Minions = {
         if (this.flee(scene, e, dt, mul)) continue;   // escaped
       }
       if (shoved || blind) { e.path = null; e.brk = null; }
+      if (e.prey && (shoved || blind || confused || fleeing || hyp)) this.dropPrey(e);
       if (hyp) this.hypnoAct(scene, e, dt, mul);
       if (!shoved && !blind && !confused && !fleeing && !hyp) {
-        if (!e.target || !this.up(e.target) || this.floatsOver(e, e.target)) e.target = this.findTarget(scene, e);
+        if (e.def.target === 'summoner') this.hunt(scene, e, dt);
+        else if (!e.target || !this.up(e.target) || this.floatsOver(e, e.target)) e.target = this.findTarget(scene, e);
         else if (!e.flying && !(e.carry > 0) && !(this.tileDef(e.target) || {}).lure) {
           e.lureT = (e.lureT || 0) - dt;   // a lure placed later still catches walkers
           if (e.lureT <= 0) { e.lureT = 500; const l = this.findLure(scene, e); if (l) { e.target = l; e.brk = null; e.path = null; } }
@@ -1135,7 +1208,7 @@ EL.Minions = {
         e.cd -= dt;
         if (e.cd <= 0) {
           e.cd = e.def.rate;
-          if (!this.attackMissed(scene, e) && !EL.Summoner.dodged(scene, al)) EL.Summoner.damageAlly(scene, al, e.def.damage);
+          if (!this.attackMissed(scene, e) && !EL.Summoner.dodged(scene, al)) { EL.Summoner.damageAlly(scene, al, e.def.damage); this.venom(scene, e, al); }
           this.punch(scene, e);
         }
         if (Math.abs(al.x - e.x) > 2) e.sprite.setFlipX(al.x < e.x);
@@ -1146,7 +1219,8 @@ EL.Minions = {
         // can be reached from a corner too
         const edge = Math.hypot(Math.max(Math.abs(dx) - half, 0), Math.max(Math.abs(dy) - half, 0));
         const reach = t.size > 1 ? e.size * 0.7 + 4 : half + e.size * 0.7;
-        if (t.size > 1 ? edge <= reach : dist <= reach) {
+        const spot = t === e.preySpot;   // v84: only walked to, never attacked
+        if (!spot && (t.size > 1 ? edge <= reach : dist <= reach)) {
           if (t.kind === 'block') {
             const bd = this.tileDef(t);
             if (bd) {
@@ -1190,7 +1264,8 @@ EL.Minions = {
             this.punch(scene, e);
           }
         } else {
-          const step = e.speed * mul * dt / 1000;
+          let step = e.speed * mul * dt / 1000;
+          if (spot) step = Math.min(step, dist);
           // aim at the next path cell centre (ground minions), else straight at the target
           let ax = dx, ay = dy, adist = dist;
           if (!e.flying && !e.brk) {

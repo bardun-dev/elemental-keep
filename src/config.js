@@ -646,7 +646,7 @@ EL.TECH_BOOL_DEFAULTS = { hitsAir: true, lob: false, inert: false, cloud: false 
 // ============================================================================
 // MINIONS
 // ============================================================================
-// target: 'any' (nearest structure), 'defense' (towers), 'resource' (cisterns and conduits), 'core'
+// target: 'any' (nearest structure), 'defense' (towers), 'resource' (cisterns and conduits), 'core', 'summoner' (v84: enemy minions and Summoner's Lodges)
 // reward = 0 for all (v14: kills give no Power; field kept for compatibility). steal = Matter taken from a Cistern per theft (then flees); only the Wisp steals (v15.1).
 EL.MINIONS = {
   slime:  { name: 'Tide Slime',    category: 'minion', element: 'water',  hp: 60,  speed: 42, damage: 10, rate: 800,  reward: 0,  score: 10, target: 'any',      size: 14, summonCost: 10 },
@@ -741,5 +741,9 @@ EL.TECH_MINION_LIMITS = {
   // v77: small ones left behind when it dies (Sand Golem); health and damage as a share of the parent's
   split:         { min: 0, max: 6,    step: 1,   default: 0 },
   splitHp:       { min: 0.05, max: 1, step: 0.05, default: 0.3 },
-  splitDamage:   { min: 0.05, max: 1, step: 0.05, default: 0.3 }
+  splitDamage:   { min: 0.05, max: 1, step: 0.05, default: 0.3 },
+  // v84: its hits poison enemy minions (Fumarole Naiad): HP/s, ms, chance that the poisoned one misses
+  poison:        { min: 0, max: 30,   step: 0.5, default: 0 },
+  poisonTime:    { min: 0, max: 10000, step: 250, default: 0 },
+  poisonMiss:    { min: 0, max: 0.9,  step: 0.05, default: 0 }
 };

@@ -1112,7 +1112,8 @@ window.EL = window.EL || {};
         size: [8, 40, 1, 14], score: [0, 500, 1, 10], steal: [0, 100, 1, 0], summonCost: [1, 200, 1, 10], evade: [0, 0.6, 0.05, 0], dodge: [0, 0.9, 0.05, 0], group: [1, 5, 1, 1],
         trailBurn: [0, 20, 1, 0], trailBurnTime: [0, 6000, 250, 0], trailRadius: [0, 80, 2, 0], trailDps: [0, 40, 1, 0],
         guard: [0, 1, 0.05, 0], guardRadius: [0, 240, 8, 0],
-        split: [0, 6, 1, 0], splitHp: [0.05, 1, 0.05, 0.3], splitDamage: [0.05, 1, 0.05, 0.3] };
+        split: [0, 6, 1, 0], splitHp: [0.05, 1, 0.05, 0.3], splitDamage: [0.05, 1, 0.05, 0.3],
+        poison: [0, 30, 0.5, 0], poisonTime: [0, 10000, 250, 0], poisonMiss: [0, 0.9, 0.05, 0] };
       const out = {};
       Object.keys(d).forEach(k => { out[k] = Object.assign({ min: d[k][0], max: d[k][1], step: d[k][2], default: d[k][3] }, L[k] || {}); });
       return out;
@@ -1147,12 +1148,16 @@ window.EL = window.EL || {};
       mf.nums = {};
       const grid = mk('div', { className: 'stats' });
       const labels = { group: 'Group (minions per summon)', guard: 'Guard: share of friends\' damage it takes', guardRadius: 'Guard radius in px (48 = 1 cell)',
-        split: 'Split: small ones left when it dies', splitHp: 'Split: health of each (share of max)', splitDamage: 'Split: damage of each (share)' };
+        split: 'Split: small ones left when it dies', splitHp: 'Split: health of each (share of max)', splitDamage: 'Split: damage of each (share)',
+        poison: 'Poison: HP/s on minions it hits', poisonTime: 'Poison lasts (ms)', poisonMiss: 'Poisoned minion\'s miss chance' };
       const tips = { guard: 'Share of the damage nearby friendly minions take that this minion takes instead: 1 = all, 0.6 = 60%, 0 = no guard.',
         guardRadius: 'Friends this close (px) are guarded. 48 px = 1 cell. 0 = no guard.',
         split: 'When it dies, this many smaller ones of its kind appear. 0 = none. The small ones never split.',
         splitHp: 'Health of each small one, as a share of the parent\'s max health.',
-        splitDamage: 'Damage of each small one, as a share of the parent\'s damage.' };
+        splitDamage: 'Damage of each small one, as a share of the parent\'s damage.',
+        poison: 'Every hit on an enemy minion poisons it (flyers too). Buildings can\'t be poisoned. 0 = no poison.',
+        poisonTime: 'How long the poison lasts after the last hit. 0 = no poison.',
+        poisonMiss: 'Chance that a poisoned minion\'s attack misses: 0.25 = 25%.' };
       Object.keys(L).forEach(k => {
         const inp = num(m[k] != null ? m[k] : L[k].default, L[k].min, L[k].max, L[k].step);
         inp._orig = m[k] != null ? m[k] : undefined;
@@ -1162,7 +1167,8 @@ window.EL = window.EL || {};
       });
       inner.appendChild(grid);
       mf.target = mk('select');
-      ['any', 'defense', 'resource', 'core'].forEach(t => { const o = mk('option', { value: t, text: t }); if ((m.target || 'any') === t) o.selected = true; mf.target.appendChild(o); });
+      const targetNames = { summoner: 'summoner (enemy minions and Lodges)' };
+      ['any', 'defense', 'resource', 'core', 'summoner'].forEach(t => { const o = mk('option', { value: t, text: targetNames[t] || t }); if ((m.target || 'any') === t) o.selected = true; mf.target.appendChild(o); });
       mf.target._init = mf.target.value;
       inner.appendChild(field('Target', mf.target));
       mf.flags = {};
@@ -1796,7 +1802,7 @@ window.EL = window.EL || {};
       if (hasT) { this.preview = this.add.image(x, 680, 'tower_' + id).setScale(2); keep(this.preview); x += 70; names.push('tower_' + id); }
       if (hasTile) { this.preview2 = this.add.image(x, 680, 'tile_' + id).setScale(1.5); keep(this.preview2); x += 50; names.push('tile_' + id); }
       if (mkey) { this.preview3 = this.add.image(x, 680, mkey).setScale(1.5); keep(this.preview3); x += 50; names.push(mkey); }
-      this.previewLabel.setPosition(x, 672).setText('Preview: ' + names.join(' + '));
+      this.previewLabel.setPosition(x, 672).setWordWrapWidth(548 - x).setText('Preview: ' + names.join(' + '));
       this.showPreviewTab();
     }
   };

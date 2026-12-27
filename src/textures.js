@@ -808,6 +808,24 @@ window.EL = window.EL || {};
     g.fillStyle(0xffffff, 0.45); g.fillCircle(8, 12, 4); g.fillCircle(27, 8, 3.5); g.fillCircle(30, 22, 3);
     g.fillStyle(0x2a6c80, 1); g.fillCircle(14, 13, 1.8); g.fillCircle(20, 13, 1.8);
   }
+  // v84 Fumarole Naiad: sister of the Spring and Steam Naiads (soft, no outline), in the colours
+  // of a toxic lake, with sulphur crystals for horns and lime poison drops.
+  function drawFumaroleNaiad(g) {
+    g.fillStyle(0xd8e24a, 0.22); g.fillCircle(17, 19, 16);                      // pale halo
+    g.fillStyle(0xf0f2c0, 0.45); g.fillCircle(6, 11, 4); g.fillCircle(28, 7, 3.5); g.fillCircle(29, 20, 3);   // steam
+    g.fillStyle(0x4f6e1c, 1); g.fillTriangle(5, 38, 29, 38, 17, 14); g.fillEllipse(17, 36, 28, 8);            // dark pool
+    g.fillStyle(0xc9a524, 1); g.fillTriangle(8, 35, 26, 35, 17, 12);            // ochre gown
+    g.fillStyle(0xbfcc36, 1); g.fillTriangle(11.5, 26, 22.5, 26, 17, 12); g.fillCircle(17, 13, 8);            // yellow-green top
+    g.fillStyle(0xf6dc2a, 1); g.fillTriangle(8.5, 9, 14, 5.5, 9.5, 0); g.fillTriangle(25.5, 9, 20, 5.5, 24.5, 0);   // sulphur crystals
+    g.fillTriangle(14.5, 6.5, 19.5, 6.5, 17, 1.5);
+    g.fillStyle(0xfffbc0, 1); g.fillTriangle(10, 2, 12.5, 6, 11, 7); g.fillTriangle(24, 2, 21.5, 6, 23, 7);
+    g.fillStyle(0xfff6a0, 0.7); g.fillEllipse(13, 28, 4, 8);
+    [[25, 27, 2.4], [6, 24, 1.9], [21, 23, 1.4]].forEach(([x, y, r]) => {       // poison drops
+      g.fillStyle(0xb6ff28, 1); g.fillCircle(x, y, r); g.fillTriangle(x - r, y - r * 0.2, x + r, y - r * 0.2, x, y - r * 2.4);
+      g.fillStyle(0xf4ffc8, 1); g.fillCircle(x - r * 0.3, y - r * 0.2, r * 0.35);
+    });
+    g.fillStyle(0x2e4208, 1); g.fillCircle(14, 13, 1.8); g.fillCircle(20, 13, 1.8);
+  }
   function drawHotspring(g) {
     g.fillStyle(0xff6a3a, 0.22); g.fillCircle(24, 25, 23);                    // warm glow
     g.fillStyle(0x6b3a30, 1);    g.fillCircle(24, 26, 20);                    // scorched stone rim
@@ -1710,6 +1728,7 @@ window.EL = window.EL || {};
       [[44, 44], [102, 40], [30, 72], [114, 74], [60, 10], [86, 14]].forEach(p => g.fillCircle(p[0], p[1], 3));
     });
     make(scene, 'enemy_steamnaiad', 34, 40, drawSteamNaiad);
+    make(scene, 'enemy_fumarolenaiad', 34, 40, drawFumaroleNaiad);
     make(scene, 'tile_gateway', T, T, drawGateway);
     make(scene, 'tile_illusion', T, T, drawIllusionTile);
 

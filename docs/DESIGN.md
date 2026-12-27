@@ -747,6 +747,17 @@ All tile-only (`tower: null`), all unlock 0.
   (balance-designer). Added to the defence energy (home) **and** to the raid attack energy (lead, RaidScene).
 - Lodge screen shows the bonus ("Energy 100 + 6 from Grass/Wheat").
 
+## v84: Fumarole Naiad (user, 2026-12-27)
+The minion of Fumarole Lake (`fumarolenaiad`, element `sulfurlake`), for armies of a Fumarole Lake Core. HP 200, speed 42, damage 12 every 1000 ms, size 15, 35 energy, walker. In no wave yet.
+- **New minion target `summoner`**: the nearest of the enemy's minions and standing Summoner's Lodges; with neither, the nearest building as 'any'. Lures still come first, as for every walker.
+  - As a **raider** at home: enemy minions = the player's `state.allies`. It re-chooses every 300 ms (allies move and appear), walks to an ally by the usual pathing (breaking through what blocks it) and hits it when they touch. A building it is already hitting is left for an ally only when that one is nearer than the next Lodge.
+  - In the **player's raid**: the base has no minions, so Lodges first. Fake buildings (`fakeAs`) don't count as Lodges.
+  - As a **home ally** of the player: allies only fight raiders, nothing changes.
+- **New minion fields** `poison` (HP/s, 0-30), `poisonTime` (ms), `poisonMiss` (chance to miss): every hit that lands on an enemy **minion** poisons it by the usual rules (strongest counts, time refreshes, flyers too). Naiad: 8, 4000, 0.25. Buildings can't be poisoned; they take its plain damage.
+  Works for raiders hitting allies, allies hitting raiders, and hypnotized ones hitting raiders. A poisoned ally also misses by `poisonMiss` (Malt's poison has 0).
+
+**Owners**: enemy-engineer: minions.js, summoner.js. art-director: `enemy_fumarolenaiad`. ui-engineer: hud.js, DevScene, LodgeScene texts. lead: config, the element's data and techtree.js (small), tests, docs.
+
 ## v83: Fumarole Lake Core (level 5) and its four recipes (user, 2026-12-27)
 **Fumarole Lake Core**: `EL.CORE_TYPES_L5` gains `sulfurlake`: a level 4 **Hot Spring** Core + Fire. Portal: `EL.PORTAL_KINDS.sulfurlake` (Fumarole Portal, Fumarole Portal Base, Fumarole Portal Core); its base can place the Fumarole Lake tile, as Wheat and Stone in theirs. Its Crafter keeps Hot Spring's recipes; no level 2 recipes yet. Until there are some, its Crafter can't be upgraded (it would cost 200 Matter for nothing). Fumarole Lake + Air is open.
 

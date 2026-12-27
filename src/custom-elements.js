@@ -2572,7 +2572,24 @@ EL.CUSTOM_ELEMENTS = [
       "areaPoison": 4,
       "discountNeedsFlow": false
     },
-    "minion": null
+    "minion": {
+      "id": "fumarolenaiad",
+      "name": "Fumarole Naiad",
+      "target": "summoner",
+      "flying": false,
+      "boss": false,
+      "hp": 200,
+      "speed": 42,
+      "damage": 12,
+      "rate": 1000,
+      "size": 15,
+      "score": 36,
+      "steal": 0,
+      "summonCost": 35,
+      "poison": 8,
+      "poisonTime": 4000,
+      "poisonMiss": 0.25
+    }
   },
   {
     "id": "boilingriver",
