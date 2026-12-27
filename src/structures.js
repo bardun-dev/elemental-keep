@@ -623,6 +623,8 @@ EL.Structures = {
         return { max: true };
       }
     }
+    // v83: a level 2 Crafter only takes a third element; a Core without such recipes (Hot Spring's) gains nothing from it.
+    if (b.kind === 'crafter' && EL.Crafter && !EL.Crafter.recipes(sc).some(r => r.plus)) return { blocked: 'No level 2 recipes for this Core yet' };
     if (b.level >= this.maxLevel(b) || (b.kind === 'core' && this.coreAtTop(b))) return { max: true };
     if (b.kind === 'core') {
       if (b.level === 1) return { element: true, matter: b.def.levels[1].matter };

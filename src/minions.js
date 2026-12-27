@@ -202,7 +202,7 @@ EL.Minions = {
 
   // v26: turn a minion around toward its spawn point for ms. False if confused, immune or dead.
   confuse(scene, e, ms) {
-    if (!(ms > 0) || e.dead || e.grabbedBy || e.confuseT > 0 || e.immuneConfT > 0) return false;
+    if (!(ms > 0) || e.dead || e.grabbedBy || e.thrall || e.confuseT > 0 || e.immuneConfT > 0) return false;
     const cc = EL.CONFUSE || { immune: 2000, bossMult: 0.4 };
     e.confuseT = ms * (e.def.boss ? cc.bossMult : 1);
     e.target = null; e.brk = null; e.path = null;
@@ -421,7 +421,7 @@ EL.Minions = {
 
   // Blind a minion for ms (boss multiplier applied). False if already blind, immune or steady. Caller checks flyers.
   blind(scene, e, ms) {
-    if (!(ms > 0) || e.dead || e.grabbedBy || e.blindT > 0 || e.immuneT > 0 || this.steady(scene, e)) return false;
+    if (!(ms > 0) || e.dead || e.grabbedBy || e.thrall || e.blindT > 0 || e.immuneT > 0 || this.steady(scene, e)) return false;
     const bc = EL.BLIND || { turn: 500, immune: 3000, bossMult: 0.4 };
     e.blindT = ms * (e.def.boss ? bc.bossMult : 1);
     e.headT = 0;
@@ -613,7 +613,7 @@ EL.Minions = {
   // (safeT) or one of the player's home allies. Held = no walking, attacking, stealing, fleeing, trail, shoves or
   // status that would move it; damage over time and other hits still count.
   grab(scene, e, b) {
-    if (!e || !b || e.dead || e.ally || e.grabbedBy || e.safeT > 0) return false;
+    if (!e || !b || e.dead || e.ally || e.grabbedBy || e.thrall || e.safeT > 0) return false;
     e.grabbedBy = b;
     e.grabHp = e.hp;                      // ceiling for devour: healing since the last bite is undone
     e.grabX = b.x; e.grabY = b.y;         // a moved tower lets go
@@ -639,17 +639,35 @@ EL.Minions = {
     return true;
   },
 
+  // v83: a living thrall of a `hypnoKeep` tile (a boss only while the tile still holds it).
+  isThrall(m) { return !!(m && m.thrall && !m.dead); },
+
+  // v83 Symbiont Spring: the walker e on the `hypnoKeep` tile becomes its thrall, for good (a boss for EL.HYPNO.bossKeep ms).
+  // Immunity from earlier hypnosis doesn't protect and a running timed hypnosis is replaced; keptT does (a boss just set
+  // free). False for flyers, held minions, the player's, or while the tile's thrall lives.
+  enthrall(scene, e, tile) {
+    if (scene.isRaid || !e || e.dead || e.ally || e.flying || e.grabbedBy || e.thrall || e.keptT > 0) return false;
+    for (const m of scene.state.minions) if (m.thrall === tile && !m.dead) return false;
+    e.thrall = tile;
+    e.hypnoT = e.def.boss ? ((EL.HYPNO && EL.HYPNO.bossKeep) || 10000) : Infinity;
+    e.hypnoVic = null; e.hypnoScan = 0;
+    // wandering states wait out hypnosis, which would never end here
+    e.blindT = 0; e.confuseT = 0; e.confSpot = null;
+    e.target = null; e.brk = null; e.path = null;
+    return true;
+  },
+
   // v49: one frame of hypnotised behaviour: hit the nearest other raider in range (walkers pick walkers), else stand still.
   hypnoAct(scene, e, dt, mul) {
     const hc = EL.HYPNO || { range: 200 };
     e.hypnoScan = (e.hypnoScan || 0) - dt;
     let v = e.hypnoVic;
-    if (v && (v.dead || v === e)) v = e.hypnoVic = null;
+    if (v && (v.dead || v === e || (e.thrall && v.thrall))) v = e.hypnoVic = null;
     if (!v || e.hypnoScan <= 0) {
       e.hypnoScan = 300;
-      v = null; let bd = hc.range;
+      v = null; let bd = e.thrall ? Infinity : hc.range;   // v83: a thrall hunts across the map
       for (const m of scene.state.minions) {
-        if (m.dead || m === e || (m.flying && !e.flying)) continue;
+        if (m.dead || m === e || (m.flying && !e.flying) || (e.thrall && m.thrall)) continue;   // thralls leave each other alone
         const d = Math.hypot(m.x - e.x, m.y - e.y);
         if (d <= bd) { bd = d; v = m; }
       }
@@ -905,6 +923,7 @@ EL.Minions = {
     for (const e of s.minions) {
       if (e.dead) continue;
       if (e.safeT > 0) e.safeT -= dt;   // v67: Elixir
+      if (e.keptT > 0) e.keptT -= dt;   // v83: a boss freed by a Symbiont Spring
       if (e.grabbedBy) {                // v71: the tower let go (destroyed, wrecked, sold, moved, changed)
         const b = e.grabbedBy;
         if (!this.up(b) || !(b.form && b.form.devour > 0) || b.x !== e.grabX || b.y !== e.grabY) this.release(e);
@@ -966,7 +985,8 @@ EL.Minions = {
               if (cheb === 0 && td.poison > 0) { if (!poisonBest || td.poison > poisonBest.dps) poisonBest = { dps: td.poison, ms: td.poisonTime || 3000, miss: td.poisonMiss || 0 }; }
               else if (cheb > 0 && td.areaPoison > 0) { if (!poisonBest || td.areaPoison > poisonBest.dps) poisonBest = { dps: td.areaPoison, ms: td.poisonTime || 3000, miss: td.poisonMiss || 0 }; }
             }
-            if (hasArea && !e.flying && !(cheb === 0 && td.dps > 0)) areaBest = Math.max(areaBest, td.areaDps);   // v43: strongest area source
+            // v43: strongest area source; v83 areaDpsFlyers. Never on top of the same tile's own dps.
+            if (hasArea && (!e.flying || td.areaDpsFlyers) && !(cheb === 0 && td.dps > 0 && (!e.flying || td.dpsFlyers))) areaBest = Math.max(areaBest, td.areaDps);
             const sl = (td.slow || 0) * this.mult(td.slowMult, e.element);
             if (sl > 0 && !steady && (!e.flying || td.slowFlyers)) mul = Math.min(mul, 1 - Math.min(sl, 0.95));   // stronger slow wins
             const dps = (hasArea && cheb > 0) ? 0 : (td.dps || 0) * this.mult(td.dpsMult, e.element);   // v43: with areaDps, dps is only for the tile itself
@@ -1009,6 +1029,8 @@ EL.Minions = {
             }
             // v49: hypnosis tile (v71: flyers too with hypnoFlyers; hypnotize() respects immunity)
             if (td.hypno > 0 && (!e.flying || td.hypnoFlyers)) this.hypnotize(scene, e, td.hypno, td.hypnoPause);
+            // v83: hypnosis that keeps (walkers on the tile itself, one living thrall per tile)
+            if (td.hypnoKeep && cheb === 0) this.enthrall(scene, e, ter);
             // confusion: once per tile instance, walkers only
             if (td.confuseTime > 0 && !e.flying) {
               if (!e.confTiles) e.confTiles = new Set();
@@ -1069,7 +1091,11 @@ EL.Minions = {
       let hyp = e.hypnoT > 0 && !shoved;   // v49: hypnosis overrides blind / confused wandering and fleeing
       if (hyp) {
         e.hypnoT -= dt;
-        if (e.hypnoT <= 0) { e.hypnoT = 0; hyp = false; e.hypnoVic = null; e.target = null; e.path = null; e.brk = null; e.immuneHypT = (EL.HYPNO || { immune: 3000 }).immune; }
+        if (e.hypnoT <= 0) {
+          e.hypnoT = 0; hyp = false; e.hypnoVic = null; e.target = null; e.path = null; e.brk = null;
+          e.immuneHypT = (EL.HYPNO || { immune: 3000 }).immune;
+          if (e.thrall) { e.thrall = null; e.keptT = e.immuneHypT; }   // v83: a boss is free again
+        }
       }
       let blind = false;
       if (e.blindT > 0 && !hyp) {

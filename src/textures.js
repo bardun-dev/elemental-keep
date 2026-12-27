@@ -79,6 +79,14 @@ window.EL = window.EL || {};
     stones: true
   };
 
+  // v83: Fumarole Portal: yellow-ochre sulphur crust, steam vents in place of obelisks
+  const SULFUR_STYLE = {
+    base: [0x46360f, 0x80621c, 0xb08c2a, 0xe6c84e], wall: [0x55441a, 0x9c8034, 0x7a6428, 0xc4a64c],
+    spire: [0x6e5612, 0xf2de3a], rune: 0xd8f05a, arm: [0xffffe4, 0xf6e862, 0xc4da3a],
+    vortex: [0x26260a, 0x52520e, 0x848016, 0xb8a426, 0xe6dc5a], crystal: [0xfffff0, 0xe6cc34],
+    vents: true
+  };
+
   // Filled or outlined polygon from [x, y] pairs.
   const polyFill = (g, pts, col, a) => { g.fillStyle(col, a === undefined ? 1 : a); g.fillPoints(pts.map(p => ({ x: p[0], y: p[1] })), true); };
   const polyLine = (g, pts, col, w, a) => { g.lineStyle(w, col, a === undefined ? 1 : a); g.strokePoints(pts.map(p => ({ x: p[0], y: p[1] })), true, true); };
@@ -421,16 +429,30 @@ window.EL = window.EL || {};
     bank: 0x5a2208, bankSolid: 0x6d2c0d, c1: 0x8a3a14, c2: 0xd8601e, c3: 0xff8c3a, hi: 0xffc27a,
     dash: 0xffe6c4, minor: 0xffd2a0, foam: 0xfff0d0, bubbles: true
   };
+  // v83: the Anoxic River: purple-magenta dead water between pale sulphur banks.
+  const BEND_ANOXIC = {
+    bank: 0x8a7420, bankSolid: 0xe6da86, c1: 0xe6da86, c2: 0x3e1248, c3: 0x8e2f7e, hi: 0xc856a8,
+    dash: 0xeeb0e0, minor: 0xe89ad4, foam: 0xf4ecb0, bubbles: false, crust: true
+  };
+  // One lump of sulphur crust on a bank.
+  function sulphurLump(g, x, y, r) {
+    g.fillStyle(0xb8982a, 1); g.fillCircle(x, y + 0.5, r);
+    g.fillStyle(0xfff6a8, 1); g.fillCircle(x - 0.3, y - 0.3, r * 0.7);
+  }
   function drawRiverBend(g, p) {
     const cx = 0, cy = T, A0 = -Math.PI / 2, A1 = 0;
     const slice = (r, col, a) => { g.fillStyle(col, a === undefined ? 1 : a); g.slice(cx, cy, r, A0, A1, false); g.fillPath(); };
     const arc = (r, a0, a1) => { g.beginPath(); g.arc(cx, cy, r, a0, a1, false); g.strokePath(); };
     // outside the channel: bank / dark water so the tile stays full
     g.fillStyle(p.bankSolid, 1); g.fillRect(0, 0, T, T);
-    g.fillStyle(p.bank, 1);
-    [[30, 10, 9], [42, 22, 7], [20, 4, 6], [44, 4, 5]].forEach(b => g.fillCircle(b[0], b[1], b[2]));
-    g.fillStyle(p.c1, 0.35);
-    [[40, 12, 3], [26, 7, 2.5], [45, 27, 2]].forEach(b => g.fillCircle(b[0], b[1], b[2]));
+    if (p.crust) {
+      [[30, 6, 3], [42, 8, 4], [40, 20, 2.4], [22, 3, 2], [45, 30, 2.2]].forEach(b => sulphurLump(g, b[0], b[1], b[2]));
+    } else {
+      g.fillStyle(p.bank, 1);
+      [[30, 10, 9], [42, 22, 7], [20, 4, 6], [44, 4, 5]].forEach(b => g.fillCircle(b[0], b[1], b[2]));
+      g.fillStyle(p.c1, 0.35);
+      [[40, 12, 3], [26, 7, 2.5], [45, 27, 2]].forEach(b => g.fillCircle(b[0], b[1], b[2]));
+    }
     // channel bands by radius (same bands as the straight tile)
     slice(48, p.c1);
     slice(44, p.c2); slice(4, p.c1);
@@ -472,6 +494,12 @@ window.EL = window.EL || {};
       if (i === 0) g.moveTo(x, y); else g.lineTo(x, y);
     }
     g.strokePath();
+    if (p.crust) {
+      [[46, [6, 18, 30, 42], 2.4], [2, [12, 36], 2]].forEach(([r, xs, rad]) => xs.forEach(x => {
+        const a = A0 + x / T * Math.PI / 2;
+        sulphurLump(g, cx + Math.cos(a) * r, cy + Math.sin(a) * r, rad);
+      }));
+    }
     if (p.bubbles) {
       [[12, 22, 2.2], [26, 32, 2.4], [18, 12, 1.6]].forEach(b => { g.lineStyle(1, p.foam, 0.9); g.strokeCircle(b[0], b[1], b[2]); });
       g.fillStyle(0xffffff, 0.45); g.fillCircle(30, 22, 3); g.fillCircle(8, 30, 2.5);
@@ -479,6 +507,218 @@ window.EL = window.EL || {};
   }
   function drawRiverBendBlue(g) { drawRiverBend(g, BEND_RIVER); }
   function drawRiverBendBoiling(g) { drawRiverBend(g, BEND_BOILING); }
+  function drawRiverBendAnoxic(g) { drawRiverBend(g, BEND_ANOXIC); }
+
+  // --- v83: Anoxic River, Caldera, Primordial Lake, Symbiont Spring -------------
+  function anoxicBase(g) {
+    g.fillStyle(0xe6da86, 1); g.fillRect(0, 0, T, T);
+    g.fillStyle(0x3e1248, 1); g.fillRect(0, 4, T, T - 8);
+    g.fillStyle(0x8e2f7e, 1); g.fillRect(0, 7, T, T - 14);
+    g.fillStyle(0xc856a8, 0.5); g.fillRect(0, 9, T, 5);
+    g.fillStyle(0x8a7420, 0.6); g.fillRect(0, 0, T, 2); g.fillRect(0, T - 2, T, 2);
+    // crust, period 24 along the flow (lumps at x 0 and 48 are the two halves of one)
+    [6, 18, 30, 42].forEach(x => { sulphurLump(g, x, 2, 2.4); sulphurLump(g, x, T - 2, 2.4); });
+    [12, 36].forEach(x => { sulphurLump(g, x, 46, 2); sulphurLump(g, x, 2, 2); });
+  }
+  function drawAnoxicRiver(g) {
+    anoxicBase(g);
+    g.lineStyle(1.5, 0xeeb0e0, 0.8);
+    [[15, 0], [33, 12]].forEach(r => {
+      for (let x = r[1]; x < T; x += 24) { g.beginPath(); g.moveTo(x + 1, r[0]); g.lineTo(x + 11, r[0]); g.strokePath(); }
+    });
+    g.lineStyle(3, 0xffe8fa, 0.95);
+    [[12, 24], [36, 24]].forEach(c => {
+      g.beginPath(); g.moveTo(c[0] - 4, c[1] - 7); g.lineTo(c[0] + 3, c[1]); g.lineTo(c[0] - 4, c[1] + 7); g.strokePath();
+    });
+    g.lineStyle(1.5, 0xe89ad4, 0.9);
+    [[24, 13], [24, 35]].forEach(c => {
+      g.beginPath(); g.moveTo(c[0] - 3, c[1] - 4); g.lineTo(c[0] + 2, c[1]); g.lineTo(c[0] - 3, c[1] + 4); g.strokePath();
+    });
+    // black dead mats, away from the left and right edges
+    g.fillStyle(0x1c0622, 0.75);
+    [[20, 30, 7, 3], [42, 17, 6, 3], [6, 16, 5, 2.5]].forEach(m => g.fillEllipse(m[0], m[1], m[2], m[3]));
+  }
+  function drawAnoxicRiverStill(g) {
+    anoxicBase(g);
+    g.lineStyle(1.5, 0xeeb0e0, 0.75);
+    g.strokeEllipse(14, 18, 12, 6); g.strokeEllipse(34, 31, 14, 7);
+    g.lineStyle(1, 0xffe8fa, 0.55);
+    g.strokeEllipse(14, 18, 5, 2.5); g.strokeEllipse(34, 31, 7, 3.5);
+    g.fillStyle(0x1c0622, 0.75); g.fillEllipse(29, 16, 11, 6); g.fillEllipse(14, 33, 10, 5); g.fillEllipse(40, 22, 5, 3);
+    g.fillStyle(0xf4ecb0, 0.9); g.fillCircle(24, 25, 1.3); g.fillCircle(8, 27, 1); g.fillCircle(40, 13, 1.1);
+  }
+
+  // Points of a lumpy ring round (x, y): radius r, unevenness j, n points.
+  const ragged = (x, y, r, j, n) => Array.from({ length: n }, (_, i) => {
+    const a = i * Math.PI * 2 / n, k = r + j * Math.sin(i * 2.7 + 1) + (i % 2 ? -j : j) * 0.5;
+    return [x + Math.cos(a) * k, y + Math.sin(a) * k * 0.94];
+  });
+
+  // A volcanic crater seen from above: ridged cone, shadowed inner wall, a small lake round a glowing vent.
+  function drawCaldera(g) {
+    g.fillStyle(0x000000, 0.3); g.fillEllipse(24, 43, 44, 8);
+    const foot = ragged(24, 25, 22, 1.8, 18);
+    polyFill(g, foot, 0x3c2a26); polyLine(g, foot, 0x170e0c, 1.5);
+    for (let i = 0; i < 9; i++) {                                              // ridges and gullies down the flanks
+      const a = i * Math.PI * 2 / 9 + 0.3, at = (b, r) => [24 + Math.cos(b) * r, 25 + Math.sin(b) * r * 0.94];
+      polyFill(g, [at(a - 0.12, 15), at(a + 0.12, 15), at(a + 0.06, 21.5)], 0x8a6a56);
+      g.lineStyle(1.2, 0x170e0c, 0.9); g.beginPath(); g.moveTo(...at(a + 0.35, 16)); g.lineTo(...at(a + 0.42, 20.5)); g.strokePath();
+    }
+    polyFill(g, ragged(24, 24, 16.5, 1.3, 14), 0xb08a6c);                      // sharp crater rim
+    polyFill(g, ragged(24, 25, 14, 1, 14), 0x241412);                          // inner wall
+    g.fillStyle(0xff6a1a, 0.35); g.fillEllipse(24, 27, 24, 20);
+    g.fillStyle(0x7a1c0c, 1); g.fillEllipse(24, 27, 21, 17);                   // vent lake
+    g.fillStyle(0xe2571f, 1); g.fillEllipse(24, 27.5, 17, 13);
+    g.fillStyle(0xffa832, 1); g.fillEllipse(23, 28, 10, 7);
+    g.fillStyle(0xfff0a0, 1); g.fillEllipse(23, 28, 5, 3.5);
+    g.lineStyle(1.2, 0x3a140c, 1);                                             // dark crust on the lake
+    g.lineBetween(16, 26, 20, 24); g.lineBetween(28, 31, 31, 28); g.lineBetween(27, 23, 31, 25);
+    g.fillStyle(0xd8d0cc, 0.8); g.fillCircle(31, 16, 4); g.fillCircle(35, 10, 4.6); g.fillCircle(39, 5, 3.6);  // vent smoke
+    g.fillStyle(0xffffff, 0.6); g.fillCircle(34, 8.5, 2.2); g.fillCircle(30, 15, 1.8);
+    g.fillStyle(0xffd040, 1); g.fillRect(16, 16, 2, 2); g.fillRect(21, 13, 1.5, 1.5); g.fillRect(9, 26, 1.5, 1.5);
+  }
+
+  // A stromatolite: a layered dome of microbial mats, foot centre (x, y), half width w.
+  function stromatolite(g, x, y, w) {
+    g.fillStyle(0x17261a, 0.6); g.fillEllipse(x, y + 1, w * 2.5, w * 0.9);
+    [[1, 0, 0x5a4a2c], [0.82, 0.28, 0x8e7a48], [0.62, 0.52, 0x6a5a34], [0.42, 0.74, 0xbca66a], [0.2, 0.9, 0x86b060]]
+      .forEach(([k, up, c]) => { g.fillStyle(c, 1); g.fillEllipse(x, y - w * up, w * 2 * k, w * 1.1 * k); });
+    g.lineStyle(1, 0x2e2414, 0.9); g.strokeEllipse(x, y, w * 2, w * 1.1);
+  }
+  // A first cell of radius r with its nucleus.
+  function cell(g, x, y, r) {
+    g.fillStyle(0xd8ffb8, 0.85); g.fillCircle(x, y, r);
+    g.lineStyle(1, 0x2a5a30, 1); g.strokeCircle(x, y, r);
+    g.fillStyle(0x2a6a50, 1); g.fillCircle(x + r * 0.25, y - r * 0.1, r * 0.4);
+  }
+  function drawPrimordialLake(g) {
+    const shore = ragged(24, 24, 22.5, 1.4, 16);
+    polyFill(g, shore, 0x4a3c26); polyLine(g, shore, 0x1e170c, 1.5);
+    polyFill(g, ragged(24, 24, 19.5, 1.2, 16), 0x274a30);
+    polyFill(g, ragged(24, 24, 17, 1.5, 14), 0x477c50);
+    g.fillStyle(0x5f9e6a, 1); g.fillEllipse(22, 22, 27, 21);
+    g.fillStyle(0x86a83c, 0.55); g.fillEllipse(17, 29, 15, 7); g.fillEllipse(31, 15, 12, 5);   // murk
+    stromatolite(g, 14, 16, 7.5);
+    stromatolite(g, 35, 33, 8.5);
+    stromatolite(g, 37, 17, 4.5);
+    cell(g, 25, 24, 4); cell(g, 17, 34, 2.8); cell(g, 27, 10, 2);
+    g.lineStyle(1.6, 0xe8ffd0, 1);                                             // a first swimmer
+    g.beginPath(); g.moveTo(31, 24); g.lineTo(34, 22); g.lineTo(36, 24.5); g.lineTo(39, 23); g.strokePath();
+    g.fillStyle(0xe8ffd0, 1); g.fillCircle(31, 24, 2);
+    [[9, 28, 2.2], [23, 38, 1.6], [21, 15, 1.4], [28, 34, 1.2]].forEach(([x, y, r]) => {
+      g.lineStyle(1, 0xf0fff0, 0.95); g.strokeCircle(x, y, r); g.fillStyle(0xffffff, 0.8); g.fillCircle(x - r * 0.3, y - r * 0.3, 0.6);
+    });
+  }
+
+  // A heart centred on (x, y), half width about r.
+  function heart(g, x, y, r, col) {
+    g.fillStyle(col, 1);
+    g.fillCircle(x - r * 0.48, y - r * 0.25, r * 0.56); g.fillCircle(x + r * 0.48, y - r * 0.25, r * 0.56);
+    g.fillTriangle(x - r, y - r * 0.05, x + r, y - r * 0.05, x, y + r);
+  }
+  // A tapering tendril through pts, ending in a glowing polyp.
+  function tendril(g, pts, w) {
+    [[0x0c4a3c, 1.8], [0x35c9a5, 0]].forEach(([c, extra]) => {
+      for (let i = 0; i < pts.length - 1; i++) {
+        const lw = w * (1 - i / pts.length) + extra;
+        g.lineStyle(lw, c, 1); g.lineBetween(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1]);
+        g.fillStyle(c, 1); g.fillCircle(pts[i + 1][0], pts[i + 1][1], lw / 2);
+      }
+    });
+    const tip = pts[pts.length - 1];
+    g.fillStyle(0xff7ad0, 1); g.fillCircle(tip[0], tip[1], 2.2);
+    g.fillStyle(0xffffff, 0.95); g.fillCircle(tip[0] - 0.6, tip[1] - 0.6, 0.8);
+  }
+  function drawSymbiontTile(g) {
+    g.fillStyle(0x35c9a5, 0.2); g.fillCircle(24, 24, 24);
+    for (let i = 0; i < 12; i++) {                                             // living rim of polyps
+      const a = i * Math.PI / 6, x = 24 + Math.cos(a) * 18.5, y = 24 + Math.sin(a) * 18.5;
+      g.fillStyle(0x0c4a3c, 1); g.fillCircle(x, y, 5.5);
+      g.fillStyle(i % 2 ? 0x1f8a70 : 0x6a4a9a, 1); g.fillCircle(x, y, 4.2);
+      g.fillStyle(i % 2 ? 0xa8fce4 : 0xff9ade, 1); g.fillCircle(x, y, 1.5);
+    }
+    g.fillStyle(0x0e6a58, 1); g.fillCircle(24, 24, 17);
+    g.fillStyle(0x1a9c84, 1); g.fillCircle(24, 24, 14.5);
+    g.lineStyle(1.2, 0xc8fff0, 0.55); g.strokeCircle(24, 24, 12);
+    for (let k = 0; k < 4; k++) {
+      const a = k * Math.PI / 2 + Math.PI / 4;
+      tendril(g, [0, 1, 2, 3].map(i => {
+        const b = a + i * 0.4, r = 19 - i * 3.3;
+        return [24 + Math.cos(b) * r, 24 + Math.sin(b) * r];
+      }), 3.6);
+    }
+    g.fillStyle(0xff5ac0, 0.3); g.fillCircle(24, 24, 10);
+    heart(g, 24, 24, 8.5, 0x5a0e48); heart(g, 24, 23.8, 7, 0xff4ab4); heart(g, 24, 23.6, 4.4, 0xffc0ea); heart(g, 24, 23.5, 2, 0xc02088);
+  }
+  // Symbiont Mage Tower: a living spring creature on the plinth, a toothed maw on top, tendrils reaching out.
+  function drawSymbiontTower(g, col) {
+    plinth(g, col);
+    g.fillStyle(0x6d7284, 1); g.fillRoundedRect(12, 24, 24, 6, 3);             // spring basin
+    g.fillStyle(0x9ff4de, 1); g.fillEllipse(24, 25, 21, 4);
+    tendril(g, [[17, 24], [9, 23], [5, 17], [7, 11], [11, 9]], 4.2);
+    tendril(g, [[31, 24], [39, 23], [43, 17], [41, 11], [37, 9]], 4.2);
+    tendril(g, [[16, 26], [10, 30], [5, 29]], 3);
+    tendril(g, [[32, 26], [38, 30], [43, 29]], 3);
+    g.fillStyle(0x0c4a3c, 1); g.fillEllipse(24, 16, 25, 22);                   // bulb body
+    g.fillStyle(0x2aae8e, 1); g.fillEllipse(24, 16, 22, 19);
+    g.fillStyle(0x7af0d0, 0.8); g.fillEllipse(17, 15, 4, 8);
+    g.fillStyle(0x0c4a3c, 1); g.fillEllipse(24, 9, 21, 12);                    // lip
+    g.fillStyle(0xd85aa8, 1); g.fillEllipse(24, 9, 19, 10);
+    g.fillStyle(0x2a0620, 1); g.fillEllipse(24, 9, 14, 7);                     // maw
+    g.fillStyle(0xfffbe0, 1);
+    [[18, 6.6, 1], [22, 5.6, 1], [26, 5.6, 1], [30, 6.6, 1], [20, 12, -1], [24, 12.5, -1], [28, 12, -1]]
+      .forEach(([x, y, d]) => g.fillTriangle(x - 1.7, y, x + 1.7, y, x, y + d * 3.6));
+    g.fillStyle(0xff5ac0, 0.35); g.fillCircle(24, 20, 6.5);
+    heart(g, 24, 19.6, 5, 0x5a0e48); heart(g, 24, 19.4, 3.8, 0xff4ab4); heart(g, 24, 19.2, 1.6, 0xffd8f4);
+  }
+
+  function drawCalderaIcon(g) {
+    polyFill(g, [[6, 31], [13, 18], [27, 18], [34, 31]], 0x3c2a26);
+    polyFill(g, [[6, 31], [13, 18], [18, 18], [14, 31]], 0x8a6a56);
+    g.fillStyle(0xb08a6c, 1); g.fillEllipse(20, 18, 17, 8);
+    g.fillStyle(0xe2571f, 1); g.fillEllipse(20, 18, 13, 5.5);
+    g.fillStyle(0xfff0a0, 1); g.fillEllipse(20, 18, 6, 2.4);
+    g.fillStyle(0xe8e0dc, 0.95); g.fillCircle(21, 13, 3); g.fillCircle(25, 9, 3.6);
+    g.lineStyle(2, 0xffa832, 1); g.lineBetween(23, 21, 26, 31);
+  }
+  function drawPrimordialIcon(g) {
+    g.fillStyle(0x274a30, 1); g.fillCircle(20, 20, 13);
+    stromatolite(g, 18, 27, 8);
+    cell(g, 25, 15, 4.5); cell(g, 14, 15, 2.6);
+    g.lineStyle(1, 0xf0fff0, 0.95); g.strokeCircle(29, 24, 1.8); g.strokeCircle(21, 10, 1.3);
+  }
+  function drawAnoxicIcon(g) {
+    // a stretch of the river: sulphur banks, purple water, the current
+    [[8, 24, 0xe6da86], [10.5, 19, 0x3e1248], [13, 14, 0x8e2f7e]].forEach(([y, h, c]) => { g.fillStyle(c, 1); g.fillRect(7, y, 26, h); });
+    [9, 17, 25, 31].forEach((x, k) => sulphurLump(g, x, k % 2 ? 31 : 9, 2));
+    g.lineStyle(2.4, 0xffe8fa, 1);
+    [14, 23].forEach(x => { g.lineBetween(x, 15, x + 5, 20); g.lineBetween(x + 5, 20, x, 25); });
+  }
+  function drawSymbiontIcon(g) {
+    g.fillStyle(0x0e6a58, 1); g.fillCircle(20, 20, 13);
+    tendril(g, [[13, 30], [9, 22], [10, 15], [15, 11]], 3.4);
+    tendril(g, [[27, 30], [31, 22], [30, 15], [25, 11]], 3.4);
+    heart(g, 20, 22, 7.5, 0x5a0e48); heart(g, 20, 21.8, 6, 0xff4ab4); heart(g, 20, 21.6, 2.8, 0xffd8f4);
+  }
+
+  // v83: a fumarole chimney (foot centre (x, y), half width w, height h) breathing steam.
+  function fumarole(g, x, y, w, h) {
+    const cone = [[x - w, y], [x - w * 0.45, y - h], [x + w * 0.45, y - h], [x + w, y]];
+    polyFill(g, cone, 0x6e5612);
+    polyFill(g, [cone[0], cone[1], [x - w * 0.05, y - h], [x - w * 0.25, y]], 0xc49c2a);
+    polyLine(g, cone, 0x2e2408, 1.5);
+    g.fillStyle(0xf2de3a, 1); g.fillEllipse(x, y - h, w * 1.25, w * 0.55);      // sulphur lip
+    [[-0.3, 0.75, 0.2], [0.35, 0.6, 0.16], [0, 0.45, 0.13]].forEach(p => g.fillCircle(x + p[0] * w, y - h * p[1], w * p[2]));
+    g.fillStyle(0x221a06, 1); g.fillEllipse(x, y - h, w * 0.7, w * 0.28);
+    [[0, 0.3, 0.3, 0.9], [0.25, 0.75, 0.42, 0.75], [-0.1, 1.3, 0.5, 0.55]].forEach(([dx, dy, r, a]) => {
+      g.fillStyle(0xf4f4e4, a); g.fillCircle(x + dx * w, y - h - dy * w, r * w);
+    });
+  }
+  // Heap of sulphur crust, radius r.
+  function crust(g, x, y, r) {
+    rock(g, x, y, r, 0x6e5612, 0xd4b42c, 0xf6e65a);
+    g.fillStyle(0xfffbc0, 1); g.fillCircle(x + r * 0.35, y - r * 0.1, r * 0.22); g.fillCircle(x - r * 0.1, y + r * 0.35, r * 0.18);
+  }
 
   // --- v43 Hot Spring Core art ------------------------------------------------
   function drawSulfurLake(g) {
@@ -1444,6 +1684,13 @@ window.EL = window.EL || {};
     make(scene, 'tile_river_bend', T, T, drawRiverBendBlue);
     make(scene, 'tile_boilingriver_bend', T, T, drawRiverBendBoiling);
     make(scene, 'tile_geyser', T, T, drawGeyser);
+    make(scene, 'tile_caldera', T, T, drawCaldera);
+    make(scene, 'tile_primordiallake', T, T, drawPrimordialLake);
+    make(scene, 'tile_anoxicriver', T, T, drawAnoxicRiver);
+    make(scene, 'tile_anoxicriver_still', T, T, drawAnoxicRiverStill);
+    make(scene, 'tile_anoxicriver_bend', T, T, drawRiverBendAnoxic);
+    make(scene, 'tile_symbiont', T, T, drawSymbiontTile);
+    make(scene, 'tower_symbiont', T, T, g => drawSymbiontTower(g, 0x35c9a5));
     make(scene, 'tower_sulfur', T, T, g => drawSulfurTower(g, 0xd8c83a));
     make(scene, 'proj_sulfur', 16, 16, g => {
       g.fillStyle(0xa8c42a, 0.35); g.fillCircle(8, 8, 8);
@@ -1824,6 +2071,7 @@ window.EL = window.EL || {};
         g.fillStyle(0x6c7287, 1); g.fillRect(x - 9, 58, 11, 62);
         g.fillStyle(0x8a90a3, 1); g.fillRect(x - 10, 56, 20, 5);
         if (st.stones) menhir(g, x, 57, 11, 28, st.spire[0], st.spire[1]);
+        else if (st.vents) fumarole(g, x, 57, 12, 24);
         else {
           g.fillStyle(st.spire[0], 1); g.fillTriangle(x - 8, 56, x + 8, 56, x, 32);
           g.fillStyle(st.spire[1], 1); g.fillTriangle(x - 8, 56, x, 56, x, 32);
@@ -1869,6 +2117,7 @@ window.EL = window.EL || {};
       const gemList = [['water', 0x3fa9f5], ['air', 0xe8f8ff], ['earth', 0x8a6239], ['fire', 0xff5a2a], ['aether', 0xc77dff]];
       if (st.wheat) gemList.push(['wheat', 0xf0c648]);
       if (st.stones) gemList.push(['stone', 0x9a9a96]);
+      if (st.vents) gemList.push(['sulfurlake', 0xd8c43a]);
       gemList.forEach((e, k) => {
         const a = -Math.PI / 2 + k * Math.PI * 2 / gemList.length;
         const x = cx + Math.cos(a) * 50, y = cy + Math.sin(a) * 50;
@@ -1891,10 +2140,17 @@ window.EL = window.EL || {};
         [-2.75, -2.2, -0.94, -0.39, 0.3, 2.84].forEach((a, i) => rock(g, cx + Math.cos(a) * 58, cy + Math.sin(a) * 58, 8 + (i % 2) * 2, st.base[0], st.base[2], st.base[3]));
         [[12, 134, 9], [27, 138, 6], [132, 134, 9], [117, 138, 6]].forEach(p => rock(g, p[0], p[1], p[2], st.base[0], st.base[2], st.base[3]));
       }
+      if (st.vents) {
+        // sulphur crust round the ring, two small vents and yellow heaps at the foot
+        [-2.75, -2.2, -0.94, -0.39, 0.3, 2.84].forEach((a, i) => crust(g, cx + Math.cos(a) * 57, cy + Math.sin(a) * 57, 6 + (i % 2) * 2));
+        fumarole(g, 30, 138, 9, 16); fumarole(g, 114, 138, 9, 16);
+        [[11, 136, 8], [133, 136, 8], [45, 138, 5], [99, 138, 5]].forEach(p => crust(g, p[0], p[1], p[2]));
+      }
     });
     portalGate('portal', PORTAL_STYLE);
     portalGate('portal_farm', FARM_STYLE);
     portalGate('portal_stone', STONE_STYLE);
+    portalGate('portal_sulfurlake', SULFUR_STYLE);
     // v63: Crafter (2x2): open forge under a copper roof, big crucible, five element basins
     make(scene, 'crafter', T * 2, T * 2, g => {
       const ec = EL.ELEMENT_COLORS || {};
@@ -2129,6 +2385,8 @@ window.EL = window.EL || {};
       const gems = EL.ELEMENTS.map(el => EL.ELEMENT_COLORS[el]);
       if (st.wheat) gems.push(EL.ELEMENT_COLORS.wheat || 0xf0c648);
       if (st.stones) gems.push(colorNum(EL.ELEMENT_COLORS.stone || 0x9a9a96));
+      if (st.vents) gems.push(colorNum(EL.ELEMENT_COLORS.sulfurlake || 0xd8c43a));
+      if (st.vents) [-2.75, -2.2, -0.94, -0.39, 0.39, 2.75].forEach((a, i) => crust(g, cx + Math.cos(a) * 61, cy + Math.sin(a) * 61, 7 + (i % 2) * 2));
       gems.forEach((col, i) => {
         const a = -Math.PI / 2 + i * Math.PI * 2 / gems.length;
         const x = cx + Math.cos(a) * 51, y = cy + Math.sin(a) * 51;
@@ -2152,20 +2410,26 @@ window.EL = window.EL || {};
         g.fillStyle(0x6d7284, 1); g.fillCircle(x, y, 21);
         g.fillStyle(0x8a90a3, 1); g.fillCircle(x - 2, y - 2, 15);
         if (st.stones) menhir(g, x, y + 3, 14, 37, st.spire[0], st.spire[1]);
+        else if (st.vents) fumarole(g, x, y + 3, 15, 27);
         else {
           g.fillStyle(st.spire[0], 1); g.fillTriangle(x - 13, y + 2, x + 13, y + 2, x, y - 34);
           g.fillStyle(st.spire[1], 1); g.fillTriangle(x - 13, y + 2, x, y + 2, x, y - 34);
         }
         g.fillStyle(st.rune, 1); g.fillRect(x - 13, y + 1, 26, 3);
-        if (!st.stones) { g.fillStyle(st.arm[0], 1); g.fillCircle(x, y - 34, 3); }
+        if (!st.stones && !st.vents) { g.fillStyle(st.arm[0], 1); g.fillCircle(x, y - 34, 3); }
         g.fillStyle(0x1c1e26, 1); g.fillRect(x - 2, y + 8, 4, 8);
       });
       if (st.wheat) [[55, 182], [72, 184], [120, 184], [137, 182]].forEach(p => wheatSheaf(g, p[0], p[1], 1));
       if (st.stones) [[51, 176, 9], [65, 182, 6], [141, 176, 9], [127, 182, 6]].forEach(p => rock(g, p[0], p[1], p[2], st.base[0], st.base[2], st.base[3]));
+      if (st.vents) {
+        fumarole(g, 52, 184, 10, 18); fumarole(g, 140, 184, 10, 18);
+        [[66, 184, 6], [126, 184, 6]].forEach(p => crust(g, p[0], p[1], p[2]));
+      }
     };
     make(scene, 'portalcore', 192, 192, g => portalKeepDraw(g, PORTAL_STYLE));
     make(scene, 'portalcore_farm', 192, 192, g => portalKeepDraw(g, FARM_STYLE));
     make(scene, 'portalcore_stone', 192, 192, g => portalKeepDraw(g, STONE_STYLE));
+    make(scene, 'portalcore_sulfurlake', 192, 192, g => portalKeepDraw(g, SULFUR_STYLE));
     // v64: Crafter results (64x64). Free-standing objects with a dark outline, no round emblem.
     const O = 0x2a1c10;
     make(scene, 'craft_flour', 64, 64, g => {
@@ -3315,7 +3579,7 @@ window.EL = window.EL || {};
   // v73: the Portal Core with its chosen base element. baseKey is 'portalcore', 'portalcore_farm' or 'portalcore_stone';
   // returns '<baseKey>_<el>' (built once, with the element colour of that moment), else baseKey.
   EL.makePortalCoreTexture = function (scene, baseKey, el) {
-    const st = baseKey === 'portalcore' ? PORTAL_STYLE : baseKey === 'portalcore_farm' ? FARM_STYLE : baseKey === 'portalcore_stone' ? STONE_STYLE : null;
+    const st = baseKey === 'portalcore' ? PORTAL_STYLE : baseKey === 'portalcore_farm' ? FARM_STYLE : baseKey === 'portalcore_stone' ? STONE_STYLE : baseKey === 'portalcore_sulfurlake' ? SULFUR_STYLE : null;
     if (!st || !portalKeepDraw || !Object.prototype.hasOwnProperty.call(ELEMENT_MOTIFS, el)) return baseKey;
     const key = baseKey + '_' + el;
     make(scene, key, 192, 192, g => portalKeepDraw(g, st, el));
@@ -3451,6 +3715,12 @@ window.EL = window.EL || {};
       g.fillStyle(0xffd966, 1); g.fillRect(80, 40, 32, 3);
       [82, 96, 110].forEach(x => g.fillTriangle(x - 4, 40, x + 4, 40, x, 32));
       g.fillStyle(0xffffff, 0.9); g.fillCircle(94, 12, 2);
+    }
+    if (element === 'sulfurlake') {
+      // v83: steam vents on the upper turrets and at the foot, sulphur crust heaped round the walls
+      fumarole(g, 30, 45, 15, 27); fumarole(g, 162, 45, 15, 27);
+      fumarole(g, 57, 178, 12, 22); fumarole(g, 135, 178, 12, 22);
+      [[20, 120, 8], [172, 120, 8], [24, 70, 6], [168, 70, 6], [42, 172, 9], [150, 172, 9], [73, 178, 6], [119, 178, 6]].forEach(p => crust(g, p[0], p[1], p[2]));
     }
     if (lv === 5) {
       // violet-white outer ring
@@ -3680,6 +3950,7 @@ window.EL = window.EL || {};
     if (id === 'carnivorous') redo('tower_carnivorous', T, T, g => drawCarnivorousTower(g, col));
     if (id === 'limestone') redo('tower_limestone', T, T, g => drawLimestoneTower(g, col));
     if (id === 'lava') redo('tower_lava', T, T, g => drawLavaTower(g, col));
+    if (id === 'symbiont') redo('tower_symbiont', T, T, g => drawSymbiontTower(g, col));
     if (id === 'coal') redo('tower_coal', T, T, g => {
       plinth(g, col);
       g.fillStyle(0x2a2220, 1); g.fillRoundedRect(13, 13, 22, 16, 3);          // charred body
@@ -3734,7 +4005,7 @@ window.EL = window.EL || {};
       g.fillStyle(0x7ad4ff, 1); g.fillTriangle(24, 28, 21.5, 33, 26.5, 33); g.fillCircle(24, 33, 2.5);   // drip
       g.fillStyle(0xffffff, 0.9); g.fillCircle(23, 32.5, 0.8);
     });
-    if (id !== 'sand' && id !== 'mirage' && id !== 'vertigo' && id !== 'cactus' && id !== 'purifier' && id !== 'coal' && id !== 'stone' && id !== 'regolith' && id !== 'moss' && id !== 'gas' && id !== 'willowisp' && id !== 'hypnosis' && id !== 'shimmerpool' && id !== 'fireball' && id !== 'carnivorous' && id !== 'limestone' && id !== 'lava') redo('tower_' + id, T, T, g => {
+    if (id !== 'sand' && id !== 'mirage' && id !== 'vertigo' && id !== 'cactus' && id !== 'purifier' && id !== 'coal' && id !== 'stone' && id !== 'regolith' && id !== 'moss' && id !== 'gas' && id !== 'willowisp' && id !== 'hypnosis' && id !== 'shimmerpool' && id !== 'fireball' && id !== 'carnivorous' && id !== 'limestone' && id !== 'lava' && id !== 'symbiont') redo('tower_' + id, T, T, g => {
       plinth(g, col);
       g.fillStyle(0x6d7284, 1); g.fillRoundedRect(14, 12, 20, 16, 3);
       g.fillStyle(0x8a90a3, 1); g.fillRect(16, 12, 6, 16);
@@ -3836,6 +4107,10 @@ window.EL = window.EL || {};
       if (id === 'lava') { drawLavaIcon(g); return; }
       if (id === 'metalore') { drawMetalOreIcon(g); return; }
       if (id === 'meteorite') { drawMeteoriteIcon(g); return; }
+      if (id === 'caldera') { drawCalderaIcon(g); return; }
+      if (id === 'primordiallake') { drawPrimordialIcon(g); return; }
+      if (id === 'anoxicriver') { drawAnoxicIcon(g); return; }
+      if (id === 'symbiont') { drawSymbiontIcon(g); return; }
       if (id === 'illusion') { drawIllusionIcon(g, col); return; }
       if (id === 'vertigo') { drawVertigoIcon(g); return; }
       if (id === 'gas') { drawGasIcon(g); return; }
@@ -4093,6 +4368,13 @@ window.EL = window.EL || {};
     if (id === 'river') { redo(tkey, T, T, drawRiver); redo('tile_river_bend', T, T, drawRiverBendBlue); return; }
     if (id === 'boilingriver') { redo(tkey, T, T, drawBoilingRiver); redo('tile_boilingriver_bend', T, T, drawRiverBendBoiling); return; }
     if (id === 'sulfurlake') { redo(tkey, T, T, drawSulfurLake); return; }
+    if (id === 'caldera') { redo(tkey, T, T, drawCaldera); return; }
+    if (id === 'primordiallake') { redo(tkey, T, T, drawPrimordialLake); return; }
+    if (id === 'anoxicriver') {
+      redo(tkey, T, T, drawAnoxicRiver); redo('tile_anoxicriver_still', T, T, drawAnoxicRiverStill);
+      redo('tile_anoxicriver_bend', T, T, drawRiverBendAnoxic); return;
+    }
+    if (id === 'symbiont') { redo(tkey, T, T, drawSymbiontTile); return; }
     if (id === 'geyser') { redo(tkey, T, T, drawGeyser); return; }
     if (id === 'gas') { redo(tkey, T, T, drawGasTile); return; }
     if (id === 'mirror') { redo(tkey, T, T, drawMirrorTile); return; }

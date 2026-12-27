@@ -359,6 +359,7 @@ EL.Tech = (function () {
       filter: tclamp('filter', t.filter),
       filterTime: tclamp('filterTime', t.filterTime),
       areaDps: tclamp('areaDps', t.areaDps),
+      areaDpsFlyers: !!t.areaDpsFlyers,   // v83
       poison: tclamp('poison', t.poison),
       poisonTime: tclamp('poisonTime', t.poisonTime),
       poisonMiss: tclamp('poisonMiss', t.poisonMiss),
@@ -377,6 +378,7 @@ EL.Tech = (function () {
       shotRange: tclamp('shotRange', t.shotRange),
       hypno: kind === 'terrain' ? tclamp('hypno', t.hypno) : 0,
       hypnoPause: kind === 'terrain' ? tclamp('hypnoPause', t.hypnoPause) : 0,
+      hypnoKeep: kind === 'terrain' && !!t.hypnoKeep,   // v83
       energyBoost: tclamp('energyBoost', t.energyBoost),   // v70
       energyBoostRadius: tclamp('energyBoostRadius', t.energyBoostRadius),
       stick: kind === 'terrain' ? tclamp('stick', t.stick) : 0,
@@ -644,7 +646,7 @@ EL.Tech = (function () {
   const same = (a, b) => stable(a) === stable(b);
   const TILE_NUM = ['power', 'dps', 'slow', 'hp', 'push', 'blind', 'blindChance', 'discount', 'discountRadius', 'area', 'thorns', 'energy', 'heal', 'summon', 'bleed', 'bleedTime', 'bleedStacks', 'bleedEvery', 'confuseTime', 'lure', 'shield', 'burst', 'burstDamage', 'burstBleed', 'burstBleedTime', 'burstCooldown', 'filter', 'filterTime', 'areaDps', 'poison', 'poisonTime', 'poisonMiss', 'areaPoison', 'trapRange', 'trapDamage', 'trapRadius', 'trapScatter', 'trapBleed', 'mend', 'selfShield', 'shotDamage', 'shotRate', 'shotRange', 'hypno', 'hypnoPause', 'energyBoost', 'energyBoostRadius', 'stick', 'stickChance'];
   const TILE_MAPS = ['dpsMult', 'slowMult', 'resist'];
-  const TILE_BOOL = ['dpsFlyers', 'slowFlyers', 'blindFlyers', 'hypnoFlyers', 'poisonFlyers', 'blocksFlyers', 'discountTiles', 'discountNeedsFlow', 'flow', 'mimic'];
+  const TILE_BOOL = ['dpsFlyers', 'slowFlyers', 'blindFlyers', 'hypnoFlyers', 'hypnoKeep', 'areaDpsFlyers', 'poisonFlyers', 'blocksFlyers', 'discountTiles', 'discountNeedsFlow', 'flow', 'mimic'];
 
   function takeSnapshots() {
     if (snaps) return;
@@ -926,6 +928,8 @@ EL.Tech = (function () {
       if (tile.blind === undefined) tile.blind = 0;
       tile.blindFlyers = !!tile.blindFlyers;
       tile.hypnoFlyers = !!tile.hypnoFlyers;
+      tile.hypnoKeep = !!tile.hypnoKeep;
+      tile.areaDpsFlyers = !!tile.areaDpsFlyers;
       tile.poisonFlyers = !!tile.poisonFlyers;
       if (tile.blindChance === undefined) tile.blindChance = 0;
       tile.blocksFlyers = !!tile.blocksFlyers;

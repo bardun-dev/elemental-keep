@@ -95,7 +95,7 @@ EL.Towers = {
     let t = b.beamTarget;
     if (t) {
       const d = t.dead ? Infinity : Phaser.Math.Distance.Between(b.x, b.y, t.x, t.y);
-      if (d > st.range || d < (f.minRange || 0) || (t.flying && !f.hitsAir)) t = null;
+      if (d > st.range || d < (f.minRange || 0) || (t.flying && !f.hitsAir) || t.thrall) t = null;
     }
     if (!t) t = this.findTarget(scene, b, st.range);
     b.beamTarget = t;
@@ -196,6 +196,8 @@ EL.Towers = {
     const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy) || 1;
     const nx = -dy / len, ny = dx / len, time = b.devourAnim * 0.006, N = 10;
     const amp = Math.min(10, 3 + len * 0.08);
+    const col = b.form && b.form.element === 'symbiont'   // v83: teal tendrils
+      ? { mid: 0x178a78, side: 0x35c9a5, tip: 0xe8a0ff } : { mid: 0x2f7a24, side: 0x4fa833, tip: 0xcfe58a };
     for (let v = 0; v < 3; v++) {
       const pts = [];
       for (let i = 0; i <= N; i++) {
@@ -203,11 +205,11 @@ EL.Towers = {
         const off = Math.sin(k * Math.PI) * (Math.sin(k * 7 - time + v * 2.1) * amp + (v - 1) * 4);
         pts.push({ x: x1 + dx * k + nx * off, y: y1 + dy * k + ny * off });
       }
-      g.lineStyle(v === 1 ? 4 : 3, v === 1 ? 0x2f7a24 : 0x4fa833, 1);
+      g.lineStyle(v === 1 ? 4 : 3, v === 1 ? col.mid : col.side, 1);
       g.beginPath(); g.moveTo(pts[0].x, pts[0].y);
       for (let i = 1; i <= N; i++) g.lineTo(pts[i].x, pts[i].y);
       g.strokePath();
-      g.fillStyle(0xcfe58a, 1);
+      g.fillStyle(col.tip, 1);
       for (let i = 2 + v % 2; i < N; i += 3) {
         const p = pts[i], side = (i + v) % 2 ? 5 : -5;
         g.fillTriangle(p.x - dx / len * 2, p.y - dy / len * 2, p.x + dx / len * 2, p.y + dy / len * 2,
@@ -274,7 +276,7 @@ EL.Towers = {
     if (c.cd > 0) return;
     let target = null, bd = a.range;
     for (const e of scene.state.minions) {
-      if (e.dead) continue;
+      if (e.dead || e.thrall) continue;
       const d = Phaser.Math.Distance.Between(c.x, c.y, e.x, e.y);
       if (d <= bd) { bd = d; target = e; }
     }
@@ -323,7 +325,7 @@ EL.Towers = {
     const range = td.shotRange || 150;
     let target = null, bd = range;
     for (const e of scene.state.minions) {
-      if (e.dead) continue;
+      if (e.dead || e.thrall) continue;
       const dd = Phaser.Math.Distance.Between(t.x, t.y, e.x, e.y);
       if (dd <= bd) { bd = dd; target = e; }
     }
@@ -388,7 +390,7 @@ EL.Towers = {
     const s = scene.state, hall = s.core;
     let best = null, bestD = Infinity;
     for (const e of s.minions) {
-      if (e.dead || (e.flying && !f.hitsAir && b.form) || (skip && skip(e))) continue;
+      if (e.dead || e.thrall || (e.flying && !f.hitsAir && b.form) || (skip && skip(e))) continue;   // v83: thralls fight for the player
       const d = Phaser.Math.Distance.Between(b.x, b.y, e.x, e.y);
       if (d > range || d < (f.minRange || 0)) continue;
       const dh = hall ? Phaser.Math.Distance.Between(hall.x, hall.y, e.x, e.y) : d;

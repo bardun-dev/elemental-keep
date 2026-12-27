@@ -433,7 +433,7 @@ EL.Summoner = {
       }
       let t = null, bd = Infinity;
       if (!blind) for (const m of s.minions) {
-        if (m.dead) continue;
+        if (m.dead || EL.Minions.isThrall(m)) continue;   // v83: thralls fight for the player
         const d = Math.hypot(m.x - a.x, m.y - a.y);
         if (d < bd) { bd = d; t = m; }
       }

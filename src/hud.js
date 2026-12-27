@@ -506,7 +506,7 @@ window.EL = window.EL || {};
         { const mt = EL.Hud.mendText(td); if (mt) lines.push(mt); }
         if (td.selfShield > 0) lines.push(EL.Hud.selfShieldText(td));
         if (td.filter > 0) lines.push('Filters walkers: +' + Math.round(td.filter * 100) + '% damage for ' + Math.round((td.filterTime || 0) / 100) / 10 + ' s');
-        if (td.areaDps > 0) { const ar = Math.max(1, Math.round(td.area || 1)); lines.push('Burns walkers within ' + ar + ' cell' + (ar === 1 ? '' : 's') + ': ' + Math.round(td.areaDps * 10) / 10 + ' HP/s'); }
+        if (td.areaDps > 0) { const ar = Math.max(1, Math.round(td.area || 1)); lines.push('Burns walkers within ' + ar + ' cell' + (ar === 1 ? '' : 's') + ': ' + Math.round(td.areaDps * 10) / 10 + ' HP/s' + (td.areaDpsFlyers ? ', flyers too' : '')); }
         if (td.poison > 0 && td.poisonFlyers && td.areaPoison > 0 && td.areaPoison === td.poison) {
           const ap = Math.max(1, Math.round(td.area || 1));
           lines.push('Poisons everything within ' + ap + ' cell' + (ap === 1 ? '' : 's') + ', flyers too: ' + Math.round(td.poison * 10) / 10 + ' HP/s for ' + Math.round((td.poisonTime || 0) / 100) / 10 + ' s, ' + Math.round((td.poisonMiss || 0) * 100) + '% miss');
@@ -528,7 +528,8 @@ window.EL = window.EL || {};
         if (td.discountNeedsFlow && td.discount > 0) lines.push('While flowing: water elements within ' + (td.discountRadius || 1) + ' cell' + ((td.discountRadius || 1) === 1 ? '' : 's') + ' cost ' + Math.round(td.discount * 100) + '% less');
         if (td.shield > 0) lines.push('Shields touching structures: +' + Math.round(td.shield));
         // v77: the lines above already say what these tiles do, so the description goes first when the panel is full
-        if (td.mend > 0 || td.selfShield > 0 || td.trapScatter > 0) h.spareLine = td.desc || '';
+        if (td.mend > 0 || td.selfShield > 0 || td.trapScatter > 0 || td.areaDpsFlyers || td.hypnoKeep ||   // v83
+          (td.energy > 0 && td.slow > 0) || (td.flow && td.poison > 0)) h.spareLine = td.desc || '';
         lines.push(td.desc || '');
         const sm = EL.Hud.tileSummary(td);
         if (elDef(b.type).compound && sm) lines.push(sm);
@@ -1059,12 +1060,21 @@ window.EL = window.EL || {};
     // 'Hypnotizes for 2.5 s: they attack other raiders' for anything with hypno > 0;
     // tiles with an area or hypnoFlyers (v71, Flower Field) say how far and whom
     hypnoText(o) {
+      if (o && o.hypnoKeep) return 'Hypnotizes one walker for good; takes the next when it dies';   // v83
       if (o && o.hypno > 0 && (o.area > 0 || o.hypnoFlyers)) {
         const n = Math.round(o.area || 0);
         return 'Hypnotizes ' + (n > 0 ? 'within ' + n + ' cell' + (n === 1 ? '' : 's') + ' ' : '') + 'for ' + Math.round(o.hypno / 100) / 10 + ' s' +
           (o.hypnoFlyers ? ', flyers too' : '') + ': they attack each other';
       }
       return o && o.hypno > 0 ? 'Hypnotizes for ' + Math.round(o.hypno / 100) / 10 + ' s: they attack other raiders' : '';
+    },
+    // v83: whom a hypnoKeep tile holds, '' while it has no living thrall (bosses are held only for a while)
+    thrallText(tile, state) {
+      const m = tile && state && (state.minions || []).find(e => e && e.thrall === tile && !e.dead && e.hp > 0);
+      if (!m) return '';
+      const name = (m.def && m.def.name) || m.name || 'a walker';
+      return isFinite(m.hypnoT) ? 'Holds ' + name + ' for ' + Math.ceil(m.hypnoT / 1000) + ' s more (a boss), then takes another'
+        : 'Holds ' + name + ' for good; takes the next when it dies';
     },
     // 'Shoots 12 damage every 0.7 s, range 160'
     shotText(o) {
@@ -1104,7 +1114,10 @@ window.EL = window.EL || {};
       if (!o) return '';
       const trap = o.trapScatter > 0 && o.trapDamage > 0 ? 'Once a wave: lands up to ' + cells(o.trapScatter) + ' off, ' +
         Math.round(o.trapDamage) + ' damage, radius ' + Math.round(o.trapRadius || 0) + ' px' : '';
-      return [EL.Hud.mendText(o), EL.Hud.selfShieldText(o), trap, EL.Hud.trapBleedText(o)].filter(Boolean).join(' \u2022 ');
+      // v83: Caldera (the burn around it reaches flyers) and Primordial Lake (energy and slow)
+      const burn = o.areaDpsFlyers && o.areaDps > 0 ? (o.dps > 0 ? num(o.dps) + ' dmg/s on it, ' : '') + num(o.areaDps) + ' around, flyers too' : '';
+      const lake = o.energy > 0 && o.slow > 0 ? '+' + o.energy + ' Summoner energy, slow ' + Math.round(o.slow * 100) + '%' : '';
+      return [EL.Hud.mendText(o), EL.Hud.selfShieldText(o), trap, EL.Hud.trapBleedText(o), burn, lake].filter(Boolean).join(' \u2022 ');
     },
     minionDef(id) {
       if (EL.MINIONS && EL.MINIONS[id]) return EL.MINIONS[id];
@@ -1173,7 +1186,7 @@ window.EL = window.EL || {};
       }
       { const fk = EL.Hud.fakeText(td); if (fk) p.push(fk); }
       { const sh = EL.Hud.shotText(td); if (sh) p.push(sh); }
-      { const hy = EL.Hud.hypnoText(td); if (hy) p.push(hy); }
+      { const hy = EL.Hud.thrallText(inst, state) || EL.Hud.hypnoText(td); if (hy) p.push(hy); }
       if (td.area > 0) { const n = 2 * Math.round(td.area) + 1; p.push('Area: ' + n + 'x' + n); }
       if (td.confuseTime > 0) p.push('Turns walkers around once for ' + (td.confuseTime / 1000) + ' s');
       if (td.lure > 0) p.push('Lures walkers within ' + Math.round(td.lure) + ' cells: they attack it instead');

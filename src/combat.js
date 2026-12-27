@@ -144,7 +144,7 @@ EL.Combat = {
     const nearest = (c) => {
       let next = null, nd = range;
       for (const e of s.minions) {
-        if (e.dead || hit.has(e) || (p.groundOnly && e.flying)) continue;
+        if (e.dead || e.thrall || hit.has(e) || (p.groundOnly && e.flying)) continue;
         const dd = Phaser.Math.Distance.Between(c.x, c.y, e.x, e.y);
         if (dd < nd) { nd = dd; next = e; }
       }

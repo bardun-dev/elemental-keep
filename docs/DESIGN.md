@@ -747,6 +747,35 @@ All tile-only (`tower: null`), all unlock 0.
   (balance-designer). Added to the defence energy (home) **and** to the raid attack energy (lead, RaidScene).
 - Lodge screen shows the bonus ("Energy 100 + 6 from Grass/Wheat").
 
+## v83: Fumarole Lake Core (level 5) and its four recipes (user, 2026-12-27)
+**Fumarole Lake Core**: `EL.CORE_TYPES_L5` gains `sulfurlake`: a level 4 **Hot Spring** Core + Fire. Portal: `EL.PORTAL_KINDS.sulfurlake` (Fumarole Portal, Fumarole Portal Base, Fumarole Portal Core); its base can place the Fumarole Lake tile, as Wheat and Stone in theirs. Its Crafter keeps Hot Spring's recipes; no level 2 recipes yet. Until there are some, its Crafter can't be upgraded (it would cost 200 Matter for nothing). Fumarole Lake + Air is open.
+
+**Recipes** (tier 5, need a Fumarole Lake Core; entries in `custom-elements.js`, all strongVs/weakVs empty, unlock 0, minion null; prices derived as always)
+
+| Recipe | id, name, colour | Tower | Tile (terrain, hp 80) |
+|---|---|---|---|
+| + Fire | `caldera` Caldera #e2571f | none | `area` 1, `dps` 24 on it, `dpsFlyers` true, `areaDps` 12 around it, **`areaDpsFlyers`** true |
+| + Earth | `primordiallake` Primordial Lake #5f9e6a | none | `energy` 6, `slow` 0.4 (walkers) |
+| + Water | `anoxicriver` Anoxic River #a8508c | none | `flow` true, `push` 40, `pushDir` 'flow', `pushFlyers` false; `poison` 10, `poisonTime` 3000, `poisonMiss` 0.25, walkers only. No slow, no discount |
+| + Aether | `symbiont` Symbiont Spring #35c9a5 | "Symbiont Mage Tower": as the Carnivorous Plant's: `devour` 40, range 95, rate 1000, hp 300, hitsAir false | **`hypnoKeep`** true |
+
+The user wrote "Anoxyc River"; the usual spelling is used.
+
+**New tile fields** (terrain only, booleans, default false):
+- `areaDpsFlyers`: `areaDps` hits flyers too. As before only the strongest area source counts, and it isn't added to a tile's own `dps`.
+- `hypnoKeep`: a walker stepping on the tile becomes its **thrall**: `minion.thrall = tile`, `hypnoT = Infinity`. It attacks other raiders until it dies. A tile has one living thrall at a time; when it dies the next walker to step on it is taken. Raiders only, at home only, as all hypnosis (immunity from earlier hypnosis doesn't protect).
+  A minion under timed hypnosis can be taken too. Bosses: `EL.HYPNO.bossKeep` ms, then free (no thrall any more), then the usual immunity.
+  - A thrall hunts the nearest walker anywhere on the map (timed hypnosis: `EL.HYPNO.range`). Thralls never attack thralls (a timed-hypnotised raider still attacks anyone). Towers (Core bolt, beams, chains, plants included) and the player's allies don't aim at thralls; area effects still hurt them.
+  - Removing, moving or losing the tile doesn't free its thrall.
+  - **End of a wave**: when the spawn queue is empty and every living raider is a thrall for good (bosses aren't), they all die at once (ordinary kills with score), so the wave ends. Losing by time is judged as before.
+
+- `EL.TECH_TILE_LIMITS.power.max` 80 -> 100 (Caldera's derived list price is 82).
+- **Measured** (level 5 Fumarole Lake Core, random towers, 2 Lodges, 3 to 6 bases each; average Core health left): w4c: no tiles 49%, 10 Symbiont Springs 94%, 10 Calderas 90%. w4d: no tiles 79%, 4 Symbiont Springs 88%, 10 88%, 10 Calderas 93%. All were won. Ten such tiles cost most of a run's Power.
+- **Alternates** (picked by the user): Primordial Lake: Sand + Hot Spring. Anoxic River: Boiling River + Fire, Steam + Hot Spring, Sunbeam + Mist. Symbiont Spring: Geyser + Fire, Sunbeam + Hot Spring. Caldera has none. Rejected: Sunbeam + Clay for Primordial Lake.
+
+**Owners**: base-builder: custom-elements.js, techtree.js (the two fields everywhere `hypnoFlyers` is handled), elements.js / basecode.js if a list of level 5 types or flow tiles needs it. enemy-engineer: minions.js, summoner.js, waves.js (`areaDpsFlyers`, `hypnoKeep`, wave end; helper `EL.Minions.isThrall(m)`).
+art-director: tiles and icons of the four (Anoxic River with straight, bend and still art like Boiling River), `tower_symbiont`, `portal_sulfurlake`, `portalcore_sulfurlake` (style for `makePortalCoreTexture` too), Fumarole Lake Core look if the generic one is poor. ui-engineer: hud.js, DevScene, other texts. lead: config, towers.js/combat.js (aiming, vine colour by element), tests, docs.
+
 ## v82: Regolith trap, hidden traps, Stone in Stone Portal Bases, Aether's tile price, Earth Golem (user, 2026-12-27)
 - **Traps**: a terrain tile with `trapDamage` > 0 or the new **`trapBleed`** > 0 (HP/s, 0-20, terrain only). Each goes off once per wave or raid. They never count in minions' pathfinding.
   **In a raid every trap is invisible to the attacker until it goes off**; then it shows dimmed, as a spent one. The owner always sees their own.

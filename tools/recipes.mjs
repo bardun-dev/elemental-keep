@@ -22,6 +22,7 @@ const REJECTED = [
   { for: 'kelpfarm', pair: ['earth', 'overgrowth'], why: 'user, 2026-12-25' },
   { for: 'lava', pair: ['sand', 'gravel'], why: 'user, 2026-12-26' },
   { for: 'meteorite', pair: ['grass', 'gravel'], why: 'user, 2026-12-26' },
+  { for: 'primordiallake', pair: ['sunbeam', 'clay'], why: 'user, 2026-12-27' },
 ];
 
 // ---- load the game headless -------------------------------------------------

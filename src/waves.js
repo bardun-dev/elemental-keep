@@ -123,6 +123,17 @@ EL.Waves = {
     s.spawnQueue = [];
   },
 
+  // v83: nothing left to spawn and every living raider is a Symbiont Spring thrall for good (no boss): they all die (ordinary kills), so
+  // the wave can end. A thrall golem's small ones are ordinary raiders: the wave then goes on. Never in a raid.
+  releaseThralls(scene) {
+    const s = scene.state;
+    if (scene.isRaid || s.spawnQueue.length) return;
+    const living = s.minions.filter(m => !m.dead);   // a copy: splitting adds to s.minions
+    if (!living.length || !living.every(m => EL.Minions.isThrall(m) && m.hypnoT === Infinity)) return;
+    for (const m of living) EL.Minions.kill(scene, m);
+    s.minions = s.minions.filter(m => !m.dead);
+  },
+
   call(scene) {
     if (scene.state.phase !== 'build') return;
     this.start(scene);
@@ -133,6 +144,7 @@ EL.Waves = {
   update(scene, dt) {
     const s = scene.state;
     if (s.phase === 'build') { this.refresh(scene); return; }
+    this.releaseThralls(scene);   // v83: before the clock, so a won wave isn't counted as out of time
     if (this.timeLimit() > 0) {
       s.timeLeft = Math.max(0, s.timeLeft - dt);
       if (s.timeLeft <= 0 && (s.spawnQueue.length || s.minions.some(m => !m.dead))) {

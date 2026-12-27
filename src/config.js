@@ -99,7 +99,7 @@ EL.ELEMENT_DEFS = {
 
 // Dev Mode limits for tile numbers (about 0 to 2.5x the base tiles; defaults = a mid Fire Patch / Water Pool).
 EL.TECH_TILE_LIMITS = {
-  power: { min: 1,  max: 80,  step: 1,    default: 15 },   // base tiles cost 8-18 EP
+  power: { min: 1,  max: 100,  step: 1,    default: 15 },   // base tiles cost 8-18 EP
   dps:   { min: 0,  max: 40,  step: 1,    default: 8 },     // base 0-10
   slow:  { min: 0,  max: 0.9, step: 0.05, default: 0.4 },   // base 0-0.4
   hp:    { min: 10, max: 1000, step: 10,  default: 80 },    // base block 80; v36: max raised so the Tree (hp 900) is not clamped
@@ -165,7 +165,7 @@ EL.VOLATILE = { radius: 96, push: 110 };
 // v70 held by a tile (`stick`): ms of immunity afterwards; bosses are held for that share of the time
 EL.STICK = { immune: 3000, bossMult: 0.4 };
 // v49 Hypnosis: immune = ms of immunity after it ends; bossMult = bosses are hypnotised for that share of the time; range = px a hypnotised minion looks for a victim
-EL.HYPNO = { immune: 3000, bossMult: 0.5, range: 200 };
+EL.HYPNO = { immune: 3000, bossMult: 0.5, range: 200, bossKeep: 10000 };   // v83 bossKeep: ms a tile with hypnoKeep holds a boss (anyone else: for good)
 // v17: compounds allowed on a level-2 Core to make it level 3 (costs levels[2].matter EM, no Power).
 // v24: dust removed (Mirage replaces it); a legacy L3 Dust Core in old saves/base codes still loads, it just can't be made.
 EL.CORE_TYPES_L3 = ['grass', 'spring', 'sand', 'steam', 'mirage'];
@@ -179,7 +179,7 @@ EL.CORE_TYPES_L4_OLD = ['pollen', 'moss', 'cactus', 'river', 'gateway', 'glass',
 // v56: compounds a level 4 Core may take to become level 5 (v61: Farm = Wheat Core + Earth). Empty = level 4 is the top.
 // To add one: create a tier 4 compound whose recipe contains a level 4 type, then put its id in this list.
 // Optional: a minion, waves with core: 5.
-EL.CORE_TYPES_L5 = ['farm', 'stone'];   // v77: stone = Gravel Core + Earth
+EL.CORE_TYPES_L5 = ['farm', 'stone', 'sulfurlake'];   // v77: stone = Gravel Core + Earth; v83: sulfurlake = Hot Spring Core + Fire
 // v8 Blindness: blinded minions wander in random directions.
 EL.BLIND = {
   turn: 500,     // ms between random heading changes while blind
@@ -341,6 +341,10 @@ EL.PORTAL_KINDS = {
   stone: {   // v82: the Stone tile
     name: 'Stone Portal', baseName: 'Stone Portal Base', coreName: 'Stone Portal Core', texture: 'portal_stone', coreTexture: 'portalcore_stone',
     elements: ['stone']
+  },
+  sulfurlake: {   // v83: the Fumarole Lake tile
+    name: 'Fumarole Portal', baseName: 'Fumarole Portal Base', coreName: 'Fumarole Portal Core', texture: 'portal_sulfurlake', coreTexture: 'portalcore_sulfurlake',
+    elements: ['sulfurlake']
   }
 };
 // v70: `plus` = what a level 2 Crafter makes when a third element (`with`) joins that result; others make nothing.
