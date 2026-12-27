@@ -57,6 +57,11 @@ window.EL = window.EL || {};
     scald: v => 'Enemy minions that hit your structures (Core included, not barrier blocks) burn: ' + v.dps + ' damage per second for ' +
       v.time / 1000 + ' s. A missed attack does nothing',
     lastStand: v => 'Each of your minions survives its first deadly damage with 1 health, once per minion, and nothing can hurt it for ' + v / 1000 + ' s after that',
+    lastStandHp: v => 'They survive that hit with ' + pct(v) + ' of their max health instead of 1',
+    coreRegen: v => 'Your Core regains ' + Math.round(v * 1000) / 10 + '% of its max health per second, even during waves',
+    vitriol: v => 'They are also poisoned: ' + v.poison + ' damage per second for ' + v.time / 1000 + ' s, and miss ' + pct(v.miss) + ' of their attacks meanwhile',
+    allyProof: () => 'Burning and poison do not hurt your minions, at home and in raids. Burning ground (tiles) still does',
+    allyRateMult: v => 'Minion attack speed ' + change(v) + ', at home and in raids',
     allyRegen: v => 'Your minions regenerate ' + pct(v) + ' of their health per second',
     allyHpMult: v => 'Minion health ' + change(v),
     allySpeedMult: v => 'Minion speed ' + change(v),

@@ -55,6 +55,8 @@ EL.Minions = {
     if (scene.isRaid || b.kind === 'block' || !EL.Crafter) return;
     const fx = EL.Crafter.value(scene, 'scald', null);
     if (fx && fx.dps > 0 && fx.time > 0) this.ignite(e, fx.dps, fx.time);
+    const v = EL.Crafter.value(scene, 'vitriol', null);   // v85: and poison
+    if (v && v.poison > 0) this.poison(scene, e, v.poison, v.time, v.miss);
   },
 
   // v68 Glare: a raider whose hit on a structure of the player's landed (not a block) may be blinded, by the normal
@@ -72,7 +74,7 @@ EL.Minions = {
     if (!(safe > 0)) return false;
     m.stood = true;
     m.safeT = safe;
-    m.hp = 1;
+    m.hp = Math.max(1, (m.maxHp || 0) * EL.Crafter.value(scene, 'lastStandHp', 0));   // v85: Phoenix Elixir
     this.blip(scene, m, 'fx_elixir');
     return true;
   },
@@ -484,6 +486,17 @@ EL.Minions = {
     return EL.Crafter.value(scene, 'allySteady', 0) > 0;
   },
 
+  // v85 'allyProof' (Mud Bath): burning and poison don't hurt the player's own minions (home allies, every minion in a raid).
+  proof(scene, m) {
+    if (!m || !(m.ally || scene.isRaid) || !EL.Crafter) return false;
+    return EL.Crafter.value(scene, 'allyProof', 0) > 0;
+  },
+  // v85 'allyRateMult' (Banya): ms between attacks of m; the player's own minions strike faster.
+  attackGap(scene, m) {
+    const k = (m.ally || scene.isRaid) && EL.Crafter ? EL.Crafter.value(scene, 'allyRateMult', 1) : 1;
+    return m.def.rate / (k > 0 ? k : 1);
+  },
+
   // Blind a minion for ms (boss multiplier applied). False if already blind, immune or steady. Caller checks flyers.
   blind(scene, e, ms) {
     if (!(ms > 0) || e.dead || e.grabbedBy || e.thrall || e.blindT > 0 || e.immuneT > 0 || this.steady(scene, e)) return false;
@@ -791,7 +804,7 @@ EL.Minions = {
     if (d.trailBurn > 0 && !scene.isRaid && scene.state.allies) {
       const rad = d.trailRadius || 26;
       for (const a of scene.state.allies.slice()) {
-        if (!a.dead && Math.hypot(a.x - e.x, a.y - e.y) <= rad + a.size * 0.5) EL.Summoner.damageAlly(scene, a, d.trailBurn * 0.25 * ((d.trailBurnTime || 2000) / 1000));
+        if (!a.dead && !this.proof(scene, a) && Math.hypot(a.x - e.x, a.y - e.y) <= rad + a.size * 0.5) EL.Summoner.damageAlly(scene, a, d.trailBurn * 0.25 * ((d.trailBurnTime || 2000) / 1000));
       }
     }
     this.trailPuff(scene, e);
@@ -1001,6 +1014,7 @@ EL.Minions = {
       }
 
       // status effects
+      if ((e.burnT > 0 || e.poisonT > 0) && this.proof(scene, e)) { e.burnT = 0; e.poisonT = 0; e.poisonDps = 0; e.poisonMiss = 0; }
       if (e.burnT > 0) {
         e.burnT -= dt;
         this.damage(scene, e, e.burnDps * dt / 1000 * EL.matchup('fire', e.element), true);
@@ -1230,7 +1244,7 @@ EL.Minions = {
           }
           e.cd -= dt;
           if (e.cd <= 0) {
-            e.cd = e.def.rate;
+            e.cd = this.attackGap(scene, e);
             let dmg = e.def.damage * (e.dmgMul || 1);   // v64: Malt (raid minions)
             if (t.kind === 'block') {
               const bt = this.tileDef(t);

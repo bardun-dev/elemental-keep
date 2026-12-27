@@ -3059,6 +3059,215 @@ window.EL = window.EL || {};
         g.fillStyle(0xf6e4ff, 1); g.fillCircle(x, y, w * 0.8);
       });
     });
+    // Level 2 Crafter results: each one echoes its level 1 parent.
+    // Mud Bath: the stone ring heaped with thick brown mud, glossy domed bubbles, mud slopping over
+    make(scene, 'craft_mudbath', 64, 64, g => {
+      g.fillStyle(0x000000, 0.3); g.fillEllipse(32, 56, 62, 13);
+      g.fillStyle(O, 1); g.fillEllipse(32, 45, 62, 34);
+      g.fillStyle(0x8a6a50, 1); g.fillEllipse(32, 45, 58, 30);
+      // rim stones, back ones first
+      const stone = k => {
+        const a = Math.PI + k * Math.PI / 6, x = 32 + Math.cos(a) * 25.5, y = 43 + Math.sin(a) * 12.5;
+        g.fillStyle(O, 1); g.fillEllipse(x, y + 1, 13, 10);
+        g.fillStyle(k % 2 ? 0xa2805e : 0xbd9a74, 1); g.fillEllipse(x, y, 11, 8);
+        g.fillStyle(0xe2c7a0, 1); g.fillEllipse(x - 1, y - 2, 6, 3);
+      };
+      for (let k = 0; k <= 6; k++) stone(k);
+      // a brimming pool of thick mud, heaped in the middle
+      g.fillStyle(O, 1); g.fillEllipse(32, 41, 49, 24);
+      g.fillStyle(0x4e2c14, 1); g.fillEllipse(32, 41, 46, 21);
+      g.fillStyle(0x6e4020, 1); g.fillEllipse(31, 40, 41, 17);
+      g.lineStyle(2, 0xa06c3a, 1);
+      g.strokeEllipse(23, 40, 17, 7); g.strokeEllipse(42, 43, 15, 6);
+      for (let k = 7; k < 12; k++) stone(k);
+      // one broad slop over the front rim
+      const slop = [[20, 46], [42, 47], [41, 53], [38, 57], [35, 53], [31, 55], [27, 61], [23, 58], [24, 52]];
+      poly(g, slop, 0x6e4020); rim(g, slop.slice(1).concat([slop[0]]), O, 1.5);
+      g.fillStyle(0x6e4020, 1); g.fillEllipse(31, 47, 22, 7);
+      g.fillStyle(0xb47c46, 1); g.fillEllipse(26, 55, 2.5, 4);
+      // big glossy bubbles swelling out of the mud, one bursting
+      [[25, 36, 8.5], [42, 40, 6.5], [33, 47, 3.5]].forEach(([x, y, r]) => {
+        g.fillStyle(0x3a1e0c, 1); g.fillCircle(x, y, r + 1.2);
+        g.fillStyle(0x8a5228, 1); g.fillCircle(x, y, r);
+        g.fillStyle(0xb47c46, 1); g.fillCircle(x - r * 0.2, y - r * 0.2, r * 0.6);
+        g.fillStyle(0xfbe4bc, 1); g.fillEllipse(x - r * 0.38, y - r * 0.42, r * 0.5, r * 0.35);
+        g.fillStyle(0x6e4020, 1); g.fillEllipse(x, y + r * 0.9, r * 2.6, r * 0.6);
+      });
+      g.lineStyle(2, 0xc08a52, 1);
+      [[46, 34, 41, 27], [49, 36, 49, 29], [52, 37, 57, 32]].forEach(([a, b, c, d]) => g.lineBetween(a, b, c, d));
+      [[37, 27, 2.6], [55, 24, 2], [13, 31, 2]].forEach(([x, y, r]) => {
+        g.fillStyle(O, 1); g.fillCircle(x, y, r + 1); g.fillStyle(0x8a5228, 1); g.fillCircle(x, y, r);
+      });
+      wisp(g, 17, 24, 18, 3, 3); wisp(g, 38, 25, 23, -3.5, 3.6); wisp(g, 52, 17, 12, 2.5, 2.6);
+    });
+    // Banya: a log-built stove of red-hot stones, a ladle of water, a birch twig bundle, a cloud of steam
+    make(scene, 'craft_banya', 64, 64, g => {
+      g.fillStyle(0x000000, 0.3); g.fillEllipse(32, 59, 62, 9);
+      // the great steam cloud
+      const cloud = [[18, 20, 10], [30, 13, 12], [43, 16, 10], [30, 25, 11], [20, 30, 7], [42, 27, 8]];
+      g.fillStyle(0x6c8298, 1); cloud.forEach(([x, y, r]) => g.fillCircle(x, y, r + 1.5));
+      g.fillStyle(0xd4e6f2, 1); cloud.forEach(([x, y, r]) => g.fillCircle(x, y, r));
+      g.fillStyle(0xffffff, 1); cloud.forEach(([x, y, r]) => g.fillCircle(x - 2, y - 2, r * 0.65));
+      // hot stones heaped on the stove
+      [[20, 37, 7], [31, 34, 8], [42, 37, 7], [15, 43, 6], [26, 43, 7], [37, 43, 7], [47, 43, 6]].forEach(([x, y, r]) => {
+        g.fillStyle(O, 1); g.fillCircle(x, y, r + 1.5);
+        g.fillStyle(0xd8481c, 1); g.fillCircle(x, y, r);
+        g.fillStyle(0x626876, 1); g.fillCircle(x, y - 1.5, r - 0.8);
+        g.fillStyle(0xaab0bc, 1); g.fillEllipse(x - 2, y - 3.5, r * 0.8, r * 0.5);
+      });
+      // log crib holding them: two courses with sawn ends
+      [46, 53].forEach(y => {
+        g.fillStyle(O, 1); g.fillRect(9, y - 1, 46, 9);
+        g.fillStyle(0xa8622c, 1); g.fillRect(11, y, 42, 6);
+        g.fillStyle(0xd08a44, 1); g.fillRect(11, y, 42, 2.5);
+        [9, 55].forEach(x => {
+          g.fillStyle(O, 1); g.fillCircle(x, y + 3.5, 5.5);
+          g.fillStyle(0xe8b878, 1); g.fillCircle(x, y + 3.5, 4);
+          g.lineStyle(1, 0x8a4a20, 1); g.strokeCircle(x, y + 3.5, 2);
+        });
+      });
+      // wooden ladle tipping water onto the stones
+      g.lineStyle(8, O, 1); g.lineBetween(49, 19, 63, 5);
+      g.lineStyle(4, 0xd08a44, 1); g.lineBetween(49, 19, 62.5, 5.5);
+      // round cup, tipped towards the stones
+      const cup = [];
+      for (let k = 0; k <= 8; k++) {
+        const a = -Math.PI / 5 + k * Math.PI / 8;
+        cup.push([46 + Math.cos(a) * 10, 20 + Math.sin(a) * 10]);
+      }
+      poly(g, cup, 0xb06c30); rim(g, cup, O, 2);
+      g.lineStyle(1.5, 0x7a4418, 1); g.lineBetween(44, 29, 54, 21);
+      g.fillStyle(0x1a5a9a, 1); g.fillTriangle(38, 24, 44, 29, 33, 37);
+      g.fillStyle(0x62cdf2, 1); g.fillTriangle(39, 25, 43, 28, 34, 35);
+      [[31, 38, 2.2], [37, 36, 1.5], [28, 35, 1.4]].forEach(([x, y, r]) => { g.fillStyle(0x8fdcff, 1); g.fillCircle(x, y, r); });
+      // birch twig whisk leaning on the stove: white stems, a red tie, a fan of pointed leaves
+      [[2, 33], [9, 29], [17, 33]].forEach(([x, y]) => {
+        g.lineStyle(4.5, O, 1); g.lineBetween(15, 61, x, y);
+        g.lineStyle(2, 0xf6f0de, 1); g.lineBetween(15, 61, x, y);
+      });
+      [[4, 24, -0.5], [12, 23, 0.2], [19, 28, 0.8], [3, 34, -1.1], [10, 32, -0.1], [17, 37, 1], [5, 41, -0.9]].forEach(([x, y, a]) => {
+        const ux = Math.sin(a), uy = -Math.cos(a);
+        const leaf = [[x + ux * 7, y + uy * 7], [x - uy * 4, y + ux * 4], [x - ux * 5, y - uy * 5], [x + uy * 4, y - ux * 4]];
+        poly(g, leaf, 0x63b038); rim(g, leaf, O, 1.5);
+        g.lineStyle(1.2, 0xc4ea70, 1); g.lineBetween(x - ux * 3, y - uy * 3, x + ux * 5, y + uy * 5);
+      });
+      g.lineStyle(6, O, 1); g.lineBetween(7, 49, 16, 45);
+      g.lineStyle(3, 0xe0402c, 1); g.lineBetween(7.5, 49, 15.5, 45.3);
+    });
+    // Marble: a polished, veined white column on a block, with a cold shine
+    make(scene, 'craft_marble', 64, 64, g => {
+      g.fillStyle(0x000000, 0.3); g.fillEllipse(32, 59, 60, 9);
+      const slab = (x, y, w, h) => {
+        g.fillStyle(O, 1); g.fillRect(x - 2, y - 2, w + 4, h + 4);
+        g.fillStyle(0xf4f5fa, 1); g.fillRect(x, y, w, h);
+        g.fillStyle(0xffffff, 1); g.fillRect(x, y, w, 2.5);
+        g.fillStyle(0xbcc0d2, 1); g.fillRect(x + w * 0.72, y + 2.5, w * 0.28, h - 2.5);
+      };
+      // shaft
+      slab(19, 17, 26, 32);
+      g.fillStyle(0xd4d8e6, 1); [24, 31, 38].forEach(x => g.fillRect(x, 17, 2.5, 30));
+      // capital with its two scrolls
+      slab(13, 5, 38, 8); slab(17, 14, 30, 4);
+      [15, 49].forEach(x => {
+        g.fillStyle(O, 1); g.fillCircle(x, 15, 7);
+        g.fillStyle(0xf4f5fa, 1); g.fillCircle(x, 15, 5);
+        g.lineStyle(1.5, 0x6a7090, 1); g.strokeCircle(x, 15, 2.3);
+      });
+      // base steps
+      slab(14, 47, 36, 5); slab(7, 53, 50, 7);
+      // veins
+      const vein = (pts, w) => {
+        g.lineStyle(w, 0x6a7296, 1);
+        g.strokePoints(pts.map(p => ({ x: p[0], y: p[1] })), false, false);
+      };
+      vein([[43, 19], [36, 25], [37, 30], [28, 36], [27, 42], [20, 46]], 2);
+      vein([[37, 30], [44, 37]], 1.3); vein([[28, 36], [21, 31]], 1.3);
+      vein([[11, 59], [19, 56], [24, 57], [30, 53]], 1.5); vein([[40, 6], [33, 9], [30, 12]], 1.3);
+      // polish shine and glints
+      g.fillStyle(0xffffff, 0.95); g.fillRect(21, 20, 2.5, 20);
+      [[55, 32, 7, 0xffffff], [9, 39, 5, 0xffffff], [24, 9, 4, 0xaee4ff]].forEach(([x, y, r, col]) => {
+        const w = r * 0.28;
+        poly(g, [[x, y - r], [x + w, y - w], [x + r, y], [x + w, y + w], [x, y + r], [x - w, y + w], [x - r, y], [x - w, y - w]], col);
+      });
+    });
+    // Vitriol: the cauldron of Boiling Water, now brimming with glowing acid that drips and eats the ground
+    make(scene, 'craft_vitriol', 64, 64, g => {
+      g.fillStyle(0xb8ff1a, 0.18); g.fillCircle(32, 32, 31);
+      // eaten ground: a cracked slab with an acid puddle in the hole
+      const ground = [[1, 56], [8, 48], [56, 48], [63, 55], [57, 62], [45, 60], [38, 63], [22, 61], [9, 63]];
+      poly(g, ground, 0x6a4a30); rim(g, ground, O, 2);
+      g.fillStyle(O, 1); g.fillEllipse(32, 56, 48, 12);
+      g.fillStyle(0x5c9a0c, 1); g.fillEllipse(32, 56, 44, 9);
+      g.fillStyle(0xc6f22a, 1); g.fillEllipse(32, 57, 34, 6);
+      // legs and belly, lifted off the puddle
+      [17, 47].forEach(x => { g.fillStyle(O, 1); g.fillTriangle(x - 6, 43, x + 6, 43, x + (x < 32 ? -3 : 3), 57); });
+      g.fillStyle(O, 1); g.fillEllipse(32, 38, 48, 30);
+      g.fillStyle(0x3a3e4a, 1); g.fillEllipse(32, 38, 44, 26);
+      g.fillStyle(0x6d7284, 1); g.fillEllipse(17, 38, 5, 11);
+      // rim and acid
+      g.fillStyle(O, 1); g.fillEllipse(32, 27, 50, 16);
+      g.fillStyle(0x8a90a3, 1); g.fillEllipse(32, 27, 46, 12);
+      g.fillStyle(0xa8dc10, 1); g.fillEllipse(32, 27, 39, 9);
+      g.fillStyle(0xeaff5a, 1); g.fillEllipse(30, 27, 27, 5);
+      // thick drips over the side
+      [[20, 30, 7, 19], [33, 32, 5, 11], [46, 30, 6, 23]].forEach(([x, y, w, h]) => {
+        g.fillStyle(O, 1); g.fillRoundedRect(x - w / 2 - 1.5, y - 1, w + 3, h + 1.5, (w + 2) / 2);
+        g.fillStyle(0xc6f22a, 1); g.fillRoundedRect(x - w / 2, y - 2, w, h + 1, w / 2);
+        g.fillStyle(0xf6ffb0, 1); g.fillRect(x - w / 2 + 1, y, 1.5, h - 5);
+      });
+      // bubbles and fumes
+      [[23, 23, 4.5], [37, 22, 6], [47, 25, 3], [31, 13, 3], [44, 10, 2.2]].forEach(([x, y, r]) => {
+        g.fillStyle(0x2e5004, 1); g.fillCircle(x, y, r + 1.3);
+        g.fillStyle(0xd4fa34, 1); g.fillCircle(x, y, r);
+        g.fillStyle(0xfdffd8, 1); g.fillCircle(x - r * 0.3, y - r * 0.35, r * 0.38);
+      });
+      [[12, 19, 17, 3, 3.6], [53, 18, 16, -3, 3.4], [21, 10, 9, 2.5, 2.6]].forEach(([x, y, h, amp, r]) => {
+        for (let k = 0; k <= 8; k++) {
+          const t = k / 8;
+          g.fillStyle(0xb4e83c, 0.85 - t * 0.45);
+          g.fillCircle(x + Math.sin(t * Math.PI * 2) * amp, y - t * h, r * (1 - t * 0.45));
+        }
+      });
+      // spits eating into the ground
+      [[5, 46, 2], [60, 45, 2.2], [57, 37, 1.4]].forEach(([x, y, r]) => {
+        g.fillStyle(O, 1); g.fillCircle(x, y, r + 1); g.fillStyle(0xd4fa34, 1); g.fillCircle(x, y, r);
+      });
+    });
+    // Phoenix Elixir: the Elixir flask filled with liquid fire, a flame for a stopper, phoenix wings
+    make(scene, 'craft_phoenixelixir', 64, 64, g => {
+      g.fillStyle(0xff8a1a, 0.2); g.fillCircle(32, 36, 31);
+      g.fillStyle(0x000000, 0.3); g.fillEllipse(32, 61, 34, 6);
+      // wings of flame feathers, one side mirrored from the other
+      [-1, 1].forEach(s => {
+        const at = pts => pts.map(([x, y]) => [32 + s * x, y]);
+        const wing = at([[9, 36], [17, 22], [31, 6], [28, 19], [32, 19], [27, 29], [31, 31], [24, 39], [28, 43], [20, 47], [11, 47]]);
+        poly(g, wing, 0xe0341a);
+        poly(g, at([[10, 37], [18, 25], [27, 13], [23, 27], [27, 25], [21, 36], [25, 36], [17, 44], [11, 44]]), 0xff8a1e);
+        poly(g, at([[11, 39], [18, 29], [23, 21], [19, 34], [22, 33], [15, 42]]), 0xffd84a);
+        rim(g, wing, O, 2);
+      });
+      // glass
+      g.fillStyle(O, 1); g.fillCircle(32, 43, 17); g.fillRect(24, 19, 16, 14);
+      g.fillStyle(0xffe6c0, 1); g.fillCircle(32, 43, 15); g.fillRect(26, 21, 12, 14);
+      // liquid fire: red at the top, white-gold at the bottom
+      const pool = (top, col) => {
+        const a = Math.asin((top - 43) / 13);
+        g.fillStyle(col, 1); g.beginPath(); g.arc(32, 43, 13, a, Math.PI - a, false); g.closePath(); g.fillPath();
+      };
+      pool(36, 0xd8241a); pool(43, 0xff6a14); pool(48, 0xffb01e); pool(52, 0xffec6a);
+      [[24, 37, 8], [32, 36, 11], [40, 37, 7]].forEach(([x, y, h]) => { g.fillStyle(0xd8241a, 1); g.fillTriangle(x - 4, y + 1, x + 4, y + 1, x + 1, y - h); });
+      g.fillStyle(0xffd84a, 1); g.fillTriangle(27, 49, 37, 49, 33, 38); g.fillCircle(32, 49, 5);
+      g.fillStyle(0xfff8c8, 1); g.fillCircle(32, 50, 2.8);
+      g.fillStyle(0xffffff, 0.85); g.fillEllipse(22, 40, 3.5, 9);
+      // gold lip and the flame rising out of the neck
+      g.fillStyle(O, 1); g.fillRoundedRect(22, 18, 20, 7, 3);
+      g.fillStyle(0xffc830, 1); g.fillRoundedRect(24, 20, 16, 3, 1.5);
+      const flame = [[25, 19], [23, 11], [27, 13], [29, 6], [33, 1], [34, 8], [39, 5], [38, 11], [42, 10], [39, 19]];
+      poly(g, flame, 0xe0341a); rim(g, flame, O, 1.5);
+      poly(g, [[27, 19], [27, 14], [30, 14], [33, 6], [34, 13], [38, 12], [37, 19]], 0xff8a1e);
+      poly(g, [[29, 19], [32, 10], [35, 19]], 0xffe45a);
+      [[13, 55, 1.8], [52, 56, 1.5], [17, 8, 1.5], [48, 3, 1.2]].forEach(([x, y, r]) => { g.fillStyle(0xffd84a, 1); g.fillCircle(x, y, r); });
+    });
     // v67: golden-violet flash ring when the Elixir keeps a minion alive
     make(scene, 'fx_elixir', 48, 48, g => {
       g.fillStyle(0xffd34d, 0.08); g.fillCircle(24, 24, 20);

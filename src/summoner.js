@@ -418,6 +418,7 @@ EL.Summoner = {
       if (a.dead) continue;
       if (a.safeT > 0) a.safeT -= dt;   // v67: Elixir
       // v64: poison and blindness after Malt (a blind ally wanders and attacks nothing)
+      if (a.poisonT > 0 && EL.Minions.proof(scene, a)) { a.poisonT = 0; a.poisonDps = 0; a.poisonMiss = 0; }   // v85: Mud Bath
       if (a.poisonT > 0) {
         a.poisonT -= dt;
         this.damageAlly(scene, a, (a.poisonDps || 0) * dt / 1000, true);
@@ -457,7 +458,7 @@ EL.Summoner = {
         if (bd <= reach) {
           a.cd -= dt;
           if (a.cd <= 0) {
-            a.cd = a.def.rate;
+            a.cd = EL.Minions.attackGap(scene, a);
             if (!EL.Minions.attackMissed(scene, a) && !EL.Minions.dodgeRoll(scene, t)) {   // v84: a poisoned ally can miss
               EL.Minions.damage(scene, t, a.damage * (a.dmgMul || 1));
               EL.Minions.venom(scene, a, t);

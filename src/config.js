@@ -398,15 +398,25 @@ EL.CRAFTS = {
   // v67. scald: burn damage per second, burn time in ms. lastStand: ms a saved minion cannot be hurt.
   hotspring: { base: 'hotspring', results: [
     { with: 'water', id: 'thermalbath', name: 'Thermal Bath', icon: 'craft_thermalbath', effect: { allyRegen: 0.02 },
-      desc: 'Your minions regain 2% of their health every second' },
+      desc: 'Your minions regain 2% of their health every second',
+      plus: [ { with: 'earth', id: 'mudbath', name: 'Mud Bath', icon: 'craft_mudbath', effect: { allyRegen: 0.03, allyProof: 1 },
+        desc: 'Your minions regain 3% of their health every second, and burning and poison do not hurt them' } ] },
     { with: 'air', id: 'sauna', name: 'Sauna', icon: 'craft_sauna', effect: { allySpeedMult: 1.2 },
-      desc: 'Your minions are 20% faster' },
+      desc: 'Your minions are 20% faster',
+      plus: [ { with: 'water', id: 'banya', name: 'Banya', icon: 'craft_banya', effect: { allySpeedMult: 1.2, allyRateMult: 1.2 },
+        desc: 'Your minions move and attack 20% faster' } ] },
     { with: 'earth', id: 'travertine', name: 'Travertine', icon: 'craft_travertine', effect: { buildingRegen: 0.01 },
-      desc: 'Your structures (not the Core) regain 1% of their health every second, even during waves' },
+      desc: 'Your structures (not the Core) regain 1% of their health every second, even during waves',
+      plus: [ { with: 'fire', id: 'marble', name: 'Marble', icon: 'craft_marble', effect: { buildingRegen: 0.02, coreRegen: 0.005 },
+        desc: 'Your structures regain 2% of their health every second, and your Core 0.5%, even during waves' } ] },
     { with: 'fire', id: 'boilingwater', name: 'Boiling Water', icon: 'craft_boilingwater', effect: { scald: { dps: 6, time: 3000 } },
-      desc: 'Enemies that hit your structures burn for 3 s (6 damage per second)' },
+      desc: 'Enemies that hit your structures burn for 3 s (6 damage per second)',
+      plus: [ { with: 'earth', id: 'vitriol', name: 'Vitriol', icon: 'craft_vitriol', effect: { scald: { dps: 6, time: 3000 }, vitriol: { poison: 4, time: 4000, miss: 0.25 } },
+        desc: 'Enemies that hit your structures burn for 3 s (6 damage per second) and are poisoned for 4 s (4 damage per second, and they miss 25% of attacks)' } ] },
     { with: 'aether', id: 'elixir', name: 'Elixir', icon: 'craft_elixir', effect: { lastStand: 2000 },
-      desc: 'Each of your minions survives its first deadly hit with 1 health, then nothing can hurt it for 2 s' }
+      desc: 'Each of your minions survives its first deadly hit with 1 health, then nothing can hurt it for 2 s',
+      plus: [ { with: 'fire', id: 'phoenixelixir', name: 'Phoenix Elixir', icon: 'craft_phoenixelixir', effect: { lastStand: 2000, lastStandHp: 0.3 },
+        desc: 'Each of your minions survives its first deadly hit with 30% of its health, then nothing can hurt it for 2 s' } ] }
   ] },
   // v68. shieldShare: share of max HP. glare: chance per hit, blind time in ms.
   shimmerpool: { base: 'shimmerpool', results: [

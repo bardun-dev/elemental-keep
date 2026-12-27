@@ -117,6 +117,11 @@ window.EL = window.EL || {};
     // v70: results with more than one effect come first
     if (e.homestead) return 'Lodges ' + more(e.homestead.energy) + ' energy, ' + more(e.homestead.hp) + ' HP';
     if (e.buildingHpMult && e.buildingRegen) return 'buildings ' + more(e.buildingHpMult) + ' HP, regain ' + pct(e.buildingRegen) + '/s';
+    if (e.allyProof) return 'minions regain ' + pct(e.allyRegen) + ' HP/s, no burn or poison';   // v85
+    if (e.allyRateMult) return 'minions ' + more(e.allySpeedMult) + ' speed, ' + more(e.allyRateMult) + ' attack speed';
+    if (e.coreRegen) return 'buildings regain ' + pct(e.buildingRegen) + ', Core ' + num(e.coreRegen * 100) + '% HP/s';
+    if (e.vitriol) return 'your attackers burn, are poisoned';
+    if (e.lastStandHp) return 'minions cheat death once, ' + pct(e.lastStandHp) + ' HP';
     if (e.malt && e.malt.damage > 1.5) return 'stronger boost, then poison';
     if (e.allySpeedMult || e.allyHpMult) {   // v66: Pumice has both, Runestone health only; v78: Light Concrete adds allySteady
       return 'minions ' + [e.allySpeedMult && more(e.allySpeedMult) + ' speed', e.allyHpMult && more(e.allyHpMult) + ' HP',

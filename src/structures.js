@@ -623,7 +623,7 @@ EL.Structures = {
         return { max: true };
       }
     }
-    // v83: a level 2 Crafter only takes a third element; a Core without such recipes (Hot Spring's) gains nothing from it.
+    // v83: a level 2 Crafter only takes a third element; a Core without such recipes (Shimmerpool's, Gas's) gains nothing from it.
     if (b.kind === 'crafter' && EL.Crafter && !EL.Crafter.recipes(sc).some(r => r.plus)) return { blocked: 'No level 2 recipes for this Core yet' };
     if (b.level >= this.maxLevel(b) || (b.kind === 'core' && this.coreAtTop(b))) return { max: true };
     if (b.kind === 'core') {
@@ -820,6 +820,9 @@ EL.Structures = {
         b.hp = Math.min(b.maxHp, b.hp + br * b.maxHp * dt / 1000);
       }
     }
+    // v85: Marble also mends the Core.
+    const cr = EL.Crafter ? EL.Crafter.value(scene, 'coreRegen', 0) : 0, co = s.core;
+    if (cr > 0 && co && !co.dead && !co.wrecked && co.hp > 0 && co.hp < co.maxHp) co.hp = Math.min(co.maxHp, co.hp + cr * co.maxHp * dt / 1000);
     // Elemental Generators: Matter trickle in the build phase only (v28), capped like the Core trickle.
     if (s.phase === 'build') {
       let gen = 0;

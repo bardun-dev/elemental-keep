@@ -747,6 +747,27 @@ All tile-only (`tower: null`), all unlock 0.
   (balance-designer). Added to the defence energy (home) **and** to the raid attack energy (lead, RaidScene).
 - Lodge screen shows the bonus ("Energy 100 + 6 from Grass/Wheat").
 
+## v85: Level 2 Crafter recipes for the Fumarole Lake Core (user approved the lead's draft, 2026-12-27)
+| Hot Spring + | Result | Effect (config.js, first guesses) |
+|---|---|---|
+| Water + Earth | `mudbath` Mud Bath | `allyRegen` 0.03 (Thermal Bath 0.02), **`allyProof`** 1 |
+| Air + Water | `banya` Banya | `allySpeedMult` 1.2 (as Sauna), **`allyRateMult`** 1.2 |
+| Earth + Fire | `marble` Marble | `buildingRegen` 0.02 (Travertine 0.01), **`coreRegen`** 0.005 |
+| Fire + Earth | `vitriol` Vitriol | `scald` as Boiling Water, **`vitriol`** { poison 4, time 4000, miss 0.25 } |
+| Aether + Fire | `phoenixelixir` Phoenix Elixir | `lastStand` 2000 (as Elixir), **`lastStandHp`** 0.3 |
+
+- `allyProof`: burn and poison statuses don't hurt the player's own minions (home allies, every minion in a raid), nor does a Fire Ghost's trail. Tiles' direct damage (Fire, Magma) and bleeding still do.
+- `allyRateMult`: time between attacks of the player's own minions divided by it (`EL.Minions.attackGap`).
+- `coreRegen`: share of the Core's max HP per second, also during waves; not a wrecked Core.
+- `vitriol`: goes with `scald`, on the same hits (attacks that land on the player's structures, Core included, not blocks; never in raids), by the usual poison rules.
+- `lastStandHp`: health share left by `lastStand` (at least 1 HP).
+- The level 2 Crafter upgrade is open to this Core again (v83 blocked it for want of recipes).
+
+- **Measured** (level 5 Fumarole Lake Core, 5 random bases, towers, 2 Lodges, no tiles; bases that survived, average Core health left):
+  w4c: none 5/5, 73%; Travertine 5/5, 81%; Marble 5/5, 100%; Boiling Water 5/5, 93%; Vitriol 5/5, 96%. w4c with 60% more raider health: none and Travertine 0/5; Marble 4/5, 33% (with `coreRegen` 0.003: 2/5, 20%); Boiling Water 5/5, 70%; Vitriol 5/5, 90%. The three minion results were not measured.
+
+**Owners**: lead: config, the small effects (minions.js, summoner.js, structures.js), hud.js and DevScene texts, tests, docs. art-director: `craft_mudbath`, `craft_banya`, `craft_marble`, `craft_vitriol`, `craft_phoenixelixir` (64x64).
+
 ## v84: Fumarole Naiad (user, 2026-12-27)
 The minion of Fumarole Lake (`fumarolenaiad`, element `sulfurlake`), for armies of a Fumarole Lake Core. HP 200, speed 42, damage 12 every 1000 ms, size 15, 35 energy, walker. In no wave yet.
 - **New minion target `summoner`**: the nearest of the enemy's minions and standing Summoner's Lodges; with neither, the nearest building as 'any'. Lures still come first, as for every walker.

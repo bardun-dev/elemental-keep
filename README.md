@@ -30,7 +30,7 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
   (Water Spring + Fire, or Steam + Aether), **Shimmerpool** (Mirage + Water, or Water Spring + Air) and **Gas** (Steam + Air). A level 4 Core keeps every recipe and minion its level 3 type had.
   Three level 5 Cores exist (500 Matter each). They keep everything the level 4 Core had, allow more and higher-level buildings, and each opens its own Portal
   and has four recipes of its own (tier 5): **Farm** (a Wheat Core + Earth), with the Peasant and its own level 2 Crafter recipes,
-  **Stone** (a Gravel Core + Earth), with the Stone Golem and its own level 2 Crafter recipes, and **Fumarole Lake** (a Hot Spring Core + Fire), with the Fumarole Naiad.
+  **Stone** (a Gravel Core + Earth), with the Stone Golem and its own level 2 Crafter recipes, and **Fumarole Lake** (a Hot Spring Core + Fire), with the Fumarole Naiad and its own level 2 Crafter recipes.
   The Core's level (1 / 2 / 3 / 4 / 5) sets the limits:
   Mage Towers 1 / 2 / 3 / 4 / 5, Cisterns 1 / 2 / 2 / 3 / 3, Conduits 0 / 2 / 5 / 6 / 8, Generators 1 / 2 / 3 / 4 / 6, Summoner's Lodges 0 / 1 / 2 / 2 / 3,
   Crafter 0 / 0 / 0 / 1 / 1. The Core fires a weak bolt at minions near it.
@@ -86,6 +86,13 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
   - Earth: **Travertine**, your structures (not the Core) regain 1% of their health every second, even during waves.
   - Fire: **Boiling Water**, enemies that hit your structures burn for 3 s (6 damage per second).
   - Aether: **Elixir**, each of your minions survives its first deadly hit with 1 health, then nothing can hurt it for 2 s.
+
+  Hot Spring, level 2 Crafter (Fumarole Lake Core) +
+  - Water + Earth: **Mud Bath**, your minions regain 3% of their health every second, and burning and poison don't hurt them.
+  - Air + Water: **Banya**, your minions move and attack 20% faster.
+  - Earth + Fire: **Marble**, your structures regain 2% of their health every second, and your Core 0.5%, even during waves.
+  - Fire + Earth: **Vitriol**, enemies that hit your structures burn for 3 s (6 damage per second) and are poisoned for 4 s (4 damage per second, and they miss 25% of attacks).
+  - Aether + Fire: **Phoenix Elixir**, each of your minions survives its first deadly hit with 30% of its health, then nothing can hurt it for 2 s.
 
   Shimmerpool +
   - Water: **Moonwater**, your Conduits give 20% more Power (also the ones already built).
