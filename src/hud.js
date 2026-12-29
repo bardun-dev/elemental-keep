@@ -1197,7 +1197,7 @@ window.EL = window.EL || {};
             const a2 = { '1,0': '→', '-1,0': '←', '0,-1': '↑', '0,1': '↓', '1,-1': '↗', '-1,-1': '↖', '1,1': '↘', '-1,1': '↙' }[Math.sign(fo.dx) + ',' + Math.sign(fo.dy)] || '';
             p.push('Flows ' + ar + ' (' + nm + '), then ' + a2);
           } else p.push('Flows ' + ar + ' (' + nm + ')');
-        } else p.push('Still water: place next to a Water Spring or River to make it flow');
+        } else p.push('Still water: place next to a ' + EL.Elements.flowSources(type).map(elName).join(', ') + ' or flowing river to make it flow');
       }
       { const fk = EL.Hud.fakeText(td); if (fk) p.push(fk); }
       { const sh = EL.Hud.shotText(td); if (sh) p.push(sh); }

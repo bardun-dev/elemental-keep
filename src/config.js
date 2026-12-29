@@ -643,6 +643,12 @@ EL.TECH_LIMITS = {
 // v21: 'flow' = along the river's flow; only meaningful for River tiles (uses the tile instance's flowDir).
 // v48: 'flow' is constant, every frame; its push value is a speed in px per second (follows bends via flowOut).
 EL.PUSH_DIRS = ['away', 'toward', 'random', 'back', 'flow'];
+// v86: which tiles start each river's flow ('default' = every other flowing tile). Any flowing river also feeds the next one.
+EL.FLOW_SOURCES = {
+  default: ['spring'],
+  boilingriver: ['hotspring'],
+  anoxicriver: ['caldera', 'primordiallake']
+};
 EL.PUSH = {
   time: 220,       // ms a shove takes to play out
   bossMult: 0.3,   // bosses are shoved only 30% as far

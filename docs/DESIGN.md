@@ -747,6 +747,16 @@ All tile-only (`tower: null`), all unlock 0.
   (balance-designer). Added to the defence energy (home) **and** to the raid attack energy (lead, RaidScene).
 - Lodge screen shows the bonus ("Energy 100 + 6 from Grass/Wheat").
 
+## v86: each river has its own source (user, 2026-12-29)
+- `EL.FLOW_SOURCES` (config.js): River and any other flowing tile: `spring` (default). Boiling River: `hotspring`. Anoxic River: `caldera`, `primordiallake`. A Water Spring no longer starts those two.
+- All v21/v37/v48 flow rules stay, with "Spring" read as the river's own source (`EL.Elements.feeds(tile, river)`). A river of any kind still carries on the flow of any flowing river that touches it, so mixed chains work as before.
+- No river flows into its own source, nor into a Water Spring.
+- Sources count as tiles that change prices (`isDiscounter`): a Hot Spring that starts or stops a Boiling River also updates the prices around that river (v75/v76 rules).
+- Base codes don't hold the flow: it is worked out by these rules when the base is built.
+- Panel: "Still water: place next to a Hot Spring or flowing river to make it flow".
+
+**Owners**: lead (config.js, elements.js, hud.js, tests, docs).
+
 ## v85: Level 2 Crafter recipes for the Fumarole Lake Core (user approved the lead's draft, 2026-12-27)
 | Hot Spring + | Result | Effect (config.js, first guesses) |
 |---|---|---|

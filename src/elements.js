@@ -268,8 +268,8 @@ EL.Elements = {
     return { price, pay: price - paid };
   },
 
-  // v75: tiles whose own type changes the price of others (Water Spring, Moss, a flowing River...).
-  isDiscounter(t) { const d = t && this.def(t.type); return !!(d && d.tile && (d.tile.discount > 0 || d.tile.flow)); },
+  // v75: tiles whose own type changes the price of others (Water Spring, Moss, a flowing River, what makes one flow...).
+  isDiscounter(t) { const d = t && this.def(t.type); return !!(d && d.tile && (d.tile.discount > 0 || d.tile.flow || this.startsFlow(t.type))); },
   stepsPrice(scene, t) { let n = 0; for (const [el, res] of t.steps) n += this.cost(scene, el, t, res).power; return n; },
 
   // v75: what every tile would cost if the tiles in `gone` left the map and `add` (a real or made-up tile, or null)
@@ -723,15 +723,23 @@ EL.Elements = {
 
   // ---- v21: River flow (DESIGN.md "River flow") -----------------------------------
   isRiver(t) { const d = t && !t.dead && t.kind === 'terrain' ? this.def(t.type) : null; return !!(d && d.tile && d.tile.flow); },
-  isSpringTile(t) { return !!t && !t.dead && t.kind === 'terrain' && t.type === 'spring'; },
+  // v86: the tile types that start the flow of river type `el` (EL.FLOW_SOURCES).
+  flowSources(el) { const S = EL.FLOW_SOURCES || {}; return (Object.prototype.hasOwnProperty.call(S, el) && S[el]) || S.default || ['spring']; },
+  // Whether tiles of type `el` start any river, and whether tile `t` starts the River tile `river`.
+  startsFlow(el) { return Object.values(EL.FLOW_SOURCES || { default: ['spring'] }).some(l => l.indexOf(el) >= 0); },
+  isSourceTile(t) { return !!t && !t.dead && t.kind === 'terrain' && this.startsFlow(t.type); },
+  feeds(t, river) { return !!t && !t.dead && t.kind === 'terrain' && this.flowSources(river.type).indexOf(t.type) >= 0; },
   flowAt(scene, c, r) { return this.terrainAt(scene, c, r); },
 
   // Direction {dx, dy} for the River `tile` from its 4 neighbours, or null (still water).
   decideFlow(scene, tile) {
     const D = [[1, 0], [-1, 0], [0, 1], [0, -1]], c = tile.c, r = tile.r;
     const nbs = D.map(([dx, dy]) => ({ dx, dy, t: this.terrainAt(scene, c + dx, r + dy) }));
-    const ok = (dx, dy) => !this.isSpringTile(this.terrainAt(scene, c + dx, r + dy));   // never flow into a spring
-    for (const n of nbs) if (this.isSpringTile(n.t) && ok(-n.dx, -n.dy)) return { dx: -n.dx, dy: -n.dy };
+    const ok = (dx, dy) => {   // never flow into its own source or a Water Spring
+      const t = this.terrainAt(scene, c + dx, r + dy);
+      return !this.feeds(t, tile) && !(t && !t.dead && t.type === 'spring');
+    };
+    for (const n of nbs) if (this.feeds(n.t, tile) && ok(-n.dx, -n.dy)) return { dx: -n.dx, dy: -n.dy };
     for (const n of nbs) {
       const f = this.isRiver(n.t) && n.t !== tile ? n.t.flowDir : null;
       if (f && n.t.c + f.dx === c && n.t.r + f.dy === r && ok(f.dx, f.dy)) return { dx: f.dx, dy: f.dy };
@@ -803,9 +811,9 @@ EL.Elements = {
   },
   _flowChanged(scene, tile) {
     if (this.isRiver(tile)) this.setFlow(scene, tile, this.decideFlow(scene, tile));
-    else if (!this.isSpringTile(tile)) return;
+    else if (!this.isSourceTile(tile)) return;
     const D = [[1, 0], [-1, 0], [0, 1], [0, -1]];
-    const q = [tile];   // a still River never makes another flow; a Spring or a flowing River can
+    const q = [tile];   // a still River never makes another flow; a source or a flowing River can
     while (q.length) {
       const t = q.shift();
       if (this.isRiver(t) && !t.flowDir) continue;
@@ -819,8 +827,8 @@ EL.Elements = {
   },
 
 
-  // v37: after a terrain tile was removed or moved away, drop the flow of Rivers that no longer have a Spring behind
-  // them (following the chain), then let still Rivers beside a Spring or flowing River pick a direction again.
+  // v37: after a terrain tile was removed or moved away, drop the flow of Rivers that no longer have a source behind
+  // them (following the chain), then let still Rivers beside a source or flowing River pick a direction again.
   reflowAll(scene) {
     this._reflowAll(scene);
     this.refreshBends(scene);
@@ -829,12 +837,12 @@ EL.Elements = {
     const s = scene.state, tiles = (s && s.tiles) || [];
     const rivers = tiles.filter(t => this.isRiver(t));
     if (!rivers.length) return;
-    const reached = new Set(), q = tiles.filter(t => this.isSpringTile(t));
+    const reached = new Set(), q = tiles.filter(t => this.isSourceTile(t));
     q.forEach(t => reached.add(t));
     while (q.length) {
       const t = q.shift();
       for (const n of rivers) {
-        if (reached.has(n) || !n.flowDir) continue;
+        if (reached.has(n) || !n.flowDir || (!this.isRiver(t) && !this.feeds(t, n))) continue;
         if (n.c - n.flowDir.dx === t.c && n.r - n.flowDir.dy === t.r) { reached.add(n); q.push(n); }
       }
     }
