@@ -747,6 +747,44 @@ All tile-only (`tower: null`), all unlock 0.
   (balance-designer). Added to the defence energy (home) **and** to the raid attack energy (lead, RaidScene).
 - Lodge screen shows the bonus ("Energy 100 + 6 from Grass/Wheat").
 
+## v90: Electricity Core (level 5), its four recipes, the Spark, Stardust and level 2 Crafter recipes (user, 2026-12-31)
+**Core**: `EL.CORE_TYPES_L5` gains `electricity`: a level 4 **Gas** Core + Earth. Portal: `EL.PORTAL_KINDS.electricity` (Electric Portal, Electric Portal Base, Electric Portal Core); its base can place the Electricity tile. Its Crafter keeps Gas's recipes.
+
+**Recipes** (tier 5, need an Electricity Core; `custom-elements.js`, strongVs/weakVs empty, unlock 0, prices derived as always: `power` 10, tile `power` 20, tile `hp` 80)
+
+| Recipe | id, name, colour | Tower | Tile (terrain) |
+|---|---|---|---|
+| + Air | `thunder` Thunder #ffd84a | "Thunder Mage Tower": damage 12, rate 4700 (over stun + immunity even with Overcharge, so every attack stuns), range 150, hp 260, hitsAir, `nova`, `stun` 1000 | trap: `trapStun` 2500, `trapRadius` 120, flyers too |
+| + Water | `electrifiedpond` Electrified Pond #3fb8ff | none | `slow` 0.4, `dps` 18; walkers only |
+| + Fire | `lightning` Lightning #fff27a | "Lightning Mage Tower": damage 130, rate 3000, range 185, hp 260, splash 44, hitsAir false, `strike` | trap: `trapDamage` 280, `trapRadius` 84, `trapFlyers` false |
+| + Aether | `magnetism` Magnetism #ff5a6e | none | `pull` 40, `area` 2; flyers too |
+
+**Electricity gets a tile** (user, 2026-12-31): `Live Wire`, terrain, `power` 20, `dps` 16, walkers only. Without it Electrified Pond and Magnetism, which are tiles only, could not be made from Electricity on the map.
+
+**New engine rules**
+- **`nova`** (tower switch): when a foe is in range and the tower is ready, one attack hits **every** foe in range at once (flyers only with hitsAir; thralls never), each through `Combat.apply` with `aimed` false (dodge counts, evade doesn't). No projectile. Look: a yellow shock ring to the full range (`fx_thunder`, natural radius 100).
+- **`stun`** (tower number, ms): a hit that lands stuns, by `EL.Minions.stun`'s usual rules (immunity, bosses shorter, never together with blindness). Works with any firing tower, not beams, auras or clouds.
+- **`strike`** (tower switch): the shot has no flight: it lands on the target at once (`Combat.hit` with its `splash`), drawn as a jagged bolt from the sky (`fx_lightning`, 48x160, its bottom centre is the impact point) and a blast ring.
+- **`trapStun`** (tile, ms): makes a terrain tile a trap (`isTrap`), once per wave like the others: stuns every foe within `trapRadius` (`trapFlyers` respected). Look: `fx_thunder`. A Lightning trap (`trapDamage` of `lightning`) shows `fx_lightning`.
+- **`pull`** (tile, px per second): each frame every enemy within `area` cells, flyers too, is moved `pull` px/s straight towards the tile's centre, on top of its own walking, and stops at the centre. The amount is fixed: slows, bosses and several tiles don't change it (the nearest pulling tile counts). Only the first `EL.MAGNET.max` (2) standing pulling tiles of a base work. Structures and blocks stop a pulled walker (`moveBy`). Not for held (`grabbedBy`) minions or thralls; stunned and stuck ones are pulled. So whoever is slower than 40 can't leave: Stone Golem, Hot Air Balloon, Pebble Swarm, Earth Golem. It must not count as "stuck" for the pathing. Works in raids on the player's minions (`allySteady` doesn't protect).
+- **`arcRange`** (minion, px): when its attack lands and a second foe is within `arcRange` px of the first, each takes **half** the damage and a small spark arc (`state.beams`) is drawn; alone, the target takes it all. Second foe of a raider at home or of a raid minion: the nearest other standing structure or block (never a floating one, never terrain) or home ally; of a home ally or a hypnotised minion: the nearest other raider. Only the plain damage is split off (block `resist` counts; no thorns, stealing or Crafter answers from the second one).
+- **`towerRateMult`** (Crafter): `b.rateMult` on Mage Towers, applied in `Towers.stats` only: `rate` and `ghostEvery` divided by it; `beam`, `aura` and `devour` multiplied by it, as they have no pauses. Plain towers too.
+- **`windTurbines`**: Conduits get the name "Wind Turbine" and texture `windturbine` (as Sky Cisterns do), in both of the player's bases, never in raids.
+
+**Spark** (`spark`, minion of `electricity`): HP 14 (12 died to one Earth Golem hit before striking), speed 100, damage 6, rate 500, size 8, 5 energy, score 5, target any, walker, `arcRange` 90. In no wave.
+
+**Stardust** is Nebula's new name (id `nebula` and icon stay).
+
+**Level 2 Crafter** (Gas +): Water + Fire `propellant` Propellant (`skyCistern` 0.8, Aerosol has 0.6; 1.2 was too strong for the user); Air + Earth `turbines` Turbines (`conduitPowerMult` 1.4, `windTurbines`, no Tailwind); Earth + Water `fireextinguisher` Fire Extinguisher (`deathPush`, `buildingRegen` 0.01); Fire + Earth `overcharge` Overcharge (`towerDamageMult` 1.1, `towerRateMult` 1.15); Aether + Earth `starcore` Star Core (`towerRangeMult` 1.2).
+
+**Measured** (random towers and 2 Lodges, Electricity Core, Boiling Siege with raider HP x1.4; 3-5 battles per set, so rough; won, Core health left): nothing added 1/5, 16% and 2/5, 11%. One extra tower: Thunder (at 4.5 s; 4.7 s was not measured) 4/5, 53% and 3/5, 42%; Lightning 5/5, 67% and 5/5, 82%; Fireball for comparison 5/5, 81% and 5/5, 67%. Tiles in a ring round the Core: 4 Thunder 2/5, 30%; 4 Lightning 3/5, 40%; 8 Electrified Ponds 3/5, 34%; 8 Live Wires 3/5, 32%; 8 Lava 3/4, 46%. Magnetism without a limit: 8 tiles 4/4, 93%, always by the time limit, so `EL.MAGNET.max` 2: 3/3, 44% and 3/4, 57%, battles still long (165-179 s). Crafter: Overcharge 4/5, 39%; Star Core 3/5, 34%; Fire Extinguisher 5/5, 41%. Propellant, Turbines and the Spark were checked in the game but not measured in battles.
+
+**Decided while building**: Dev Mode limits for compound towers raised: `damage` 100 -> 200, `rate` 3000 -> 5000 (they silently capped Lightning and Thunder). Ghost Field towers follow `rateMult` too (ghosts.js). Old level 4 Electricity Cores in saves still load and get the Spark.
+
+**Alternates** (user, 2026-12-31): Thunder = Earth + Helium, Dust + Gas. Electrified Pond = Earth + Hydrogen, Mud + Gas, Dust + Mist. Lightning = Earth + Fireball, Flame + Clay, Sand + Gas. Magnetism = Fire + Mirror, Steam + Pollen, Dust + Hot Spring, Sand + Shimmerpool, Mirage + Clay. Some need ingredients no Electricity Core can have today; the user wants them in anyway. Rejected (in `tools/recipes.mjs`): Splash + Clay (Pond), Splash + Glass (Lightning), Splash + Cactus and Grass + Gas (Magnetism). Not added because nothing can combine them: Air + Sulfur, Flame + Moss (Magnetism).
+
+**Owners**: lead: config, crafter, ghosts.js, scenes, tests, docs. base-builder: custom-elements.js, techtree.js, structures.js (rateMult, Wind Turbines). combat-engineer: towers.js, combat.js. enemy-engineer: minions.js, summoner.js. art-director: `tile_`, tower, icons and projectile of the four, `fx_thunder`, `fx_lightning`, `enemy_spark`, `portal_electricity`, `portalcore_electricity`, Electricity Core look, `windturbine`, `craft_propellant`, `craft_turbines`, `craft_fireextinguisher`, `craft_overcharge`, `craft_starcore`. ui-engineer: hud.js, DevScene, LodgeScene and other texts.
+
 ## v89: minion types (user, 2026-12-30)
 - A minion's **type** follows from its `target`: `EL.MINION_ROLES` / `EL.minionRole(def)` in config.js. any = Grunt, **`barrier`** (new) = Sieger, resource = Robber, minion and summoner = Fighter, defense = Tank (the user's name for anti-tower), core = Core Hunter.
 - **`barrier`**: the nearest standing barrier block, wherever it is; blocks with `fakeAs` (Mirror, Fata Morgana) don't count, as they look like buildings. With none, the nearest building as 'any'. Lures come first, as for every walker.

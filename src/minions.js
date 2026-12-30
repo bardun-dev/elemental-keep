@@ -713,6 +713,82 @@ EL.Minions = {
     return true;
   },
 
+  // v90 `arcRange` (Spark): call when a hit of minion `by` (raider, raid minion or home ally) lands on `first`, with the
+  // plain damage (Malt included, before block resist). With a second foe within arcRange of the first, the second takes
+  // half here and half is returned for the first; alone, all of it is returned. The second hit is plain damage only.
+  arcShare(scene, by, first, amount) {
+    const range = (by.def && by.def.arcRange) || 0;
+    if (!(range > 0) || !(amount > 0)) return amount;
+    const o = this.arcSecond(scene, by, first, range);
+    if (!o) return amount;
+    const half = amount / 2;
+    this.arcBeam(scene, first, o);
+    if (o.kind) {
+      const bd = o.kind === 'block' ? this.tileDef(o) : null;
+      EL.Structures.damage(scene, o, half * this.mult(bd && bd.resist, by.element));
+    } else if (!this.dodgeRoll(scene, o)) {
+      if (o.ally) EL.Summoner.damageAlly(scene, o, half); else this.damage(scene, o, half);
+    }
+    return half;
+  },
+
+  // The nearest second foe within range of `first`, or null. `first` a structure or home ally: another standing,
+  // non-floating structure or block, or a home ally. `first` a raider: another raider (a home ally never hits thralls,
+  // nor does a thrall). Buildings bigger than one cell are measured that much closer.
+  arcSecond(scene, by, first, range) {
+    const s = scene.state;
+    const extra = o => (o.kind && o.size > 1 ? (o.size - 1) * EL.TILE / 2 : 0);
+    let best = null, bestD = Infinity;
+    const see = o => {
+      const d = Math.max(0, Math.hypot(o.x - first.x, o.y - first.y) - extra(o) - extra(first));
+      if (d <= range && d < bestD) { bestD = d; best = o; }
+    };
+    if (first.kind || first.ally) {
+      for (const b of s.structures) if (b !== first && !b.floating && this.up(b)) see(b);
+      if (!scene.isRaid) for (const a of s.allies || []) if (a !== first && !a.dead && !this.newborn(a)) see(a);
+    } else {
+      const noThralls = by.ally || !!by.thrall;
+      for (const m of s.minions) if (m !== first && m !== by && !m.dead && !this.newborn(m) && !(noThralls && m.thrall)) see(m);
+    }
+    return best;
+  },
+
+  // A small two-colour spark from a to b, with a kink in the middle.
+  arcBeam(scene, a, b) {
+    const beams = scene.state.beams;
+    if (!beams) return;
+    const ay = a.y - (a.flying ? 18 : 0), by = b.y - (b.flying ? 18 : 0);
+    const dx = b.x - a.x, dy = by - ay, len = Math.hypot(dx, dy) || 1;
+    const k = (Math.random() < 0.5 ? -1 : 1) * Math.min(8, len * 0.2);
+    const mx = a.x + dx / 2 - dy / len * k, my = ay + dy / 2 + dx / len * k;
+    beams.push({ x1: a.x, y1: ay, x2: mx, y2: my, life: 180, color: 0xffe45a });
+    beams.push({ x1: mx, y1: my, x2: b.x, y2: by, life: 180, color: 0x4fb8ff });
+  },
+
+  // v90: the pulling tiles that work: the first EL.MAGNET.max standing ones, in the order they were placed.
+  pullTiles(scene) {
+    const s = scene.state, v = s.layoutVersion || 0;
+    if (s._pullTiles && s._pullV === v) return s._pullTiles;
+    const max = (EL.MAGNET && EL.MAGNET.max) || Infinity, out = [];
+    for (const t of (s.tiles || [])) { const td = this.tileDef(t); if (td && td.pull > 0 && this.up(t) && out.length < max) out.push(t); }
+    s._pullTiles = out; s._pullV = v;
+    return out;
+  },
+
+  // v90 `pull` (Magnetism): move e px*dt towards (x,y), at most up to it. Walkers are stopped by structures (moveBy;
+  // phasing ones pass), flyers aren't. Counted as drift, like a river's: not the walker's own progress for the stuck
+  // check, and a walker dragged far gets a new path.
+  magnet(scene, e, x, y, px, dt) {
+    const dx = x - e.x, dy = y - e.y, dist = Math.hypot(dx, dy);
+    if (dist < 0.001) return;
+    const step = Math.min(dist, px * dt / 1000), mx = dx / dist * step, my = dy / dist * step;
+    const ox = e.x, oy = e.y;
+    if (e.flying) { e.x += mx; e.y += my; }
+    else this.moveBy(scene, e, mx, my);
+    e.drX = (e.drX || 0) + e.x - ox; e.drY = (e.drY || 0) + e.y - oy;
+    e.pdrift = (e.pdrift || 0) + Math.hypot(e.x - ox, e.y - oy);
+  },
+
   // v49: hypnotise a raider for ms (boss x bossMult): it attacks other raiders instead of buildings. False if already hypnotised, immune, dead, or the player's.
   // v71: pause (tile hypnoPause) = ms such tiles must wait after it ends before they catch the same minion again; other sources ignore it.
   hypnotize(scene, e, ms, pause) {
@@ -796,7 +872,7 @@ EL.Minions = {
       e.cd -= dt;
       if (e.cd <= 0) {
         e.cd = e.def.rate;
-        if (!this.attackMissed(scene, e) && !this.dodgeRoll(scene, v)) { this.damage(scene, v, e.def.damage); this.venom(scene, e, v); }
+        if (!this.attackMissed(scene, e) && !this.dodgeRoll(scene, v)) { this.damage(scene, v, this.arcShare(scene, e, v, e.def.damage)); this.venom(scene, e, v); }
         this.punch(scene, e);
       }
     } else {
@@ -923,8 +999,9 @@ EL.Minions = {
     }
   },
 
-  // v82: a trap is a terrain tile that hurts (trapDamage) or makes bleed (trapBleed, Regolith) once per wave.
-  isTrap(td) { return !!td && (td.trapDamage > 0 || td.trapBleed > 0); },
+  // v82: a trap is a terrain tile that hurts (trapDamage), makes bleed (trapBleed, Regolith) or stuns (v90 trapStun)
+  // once per wave.
+  isTrap(td) { return !!td && (td.trapDamage > 0 || td.trapBleed > 0 || td.trapStun > 0); },
 
   // v43: traps go off when an enemy comes near; spent until the next wave.
   trapTiles(scene) {
@@ -965,13 +1042,29 @@ EL.Minions = {
         if (!e.dead && !(e.flying && td.trapFlyers === false) && Math.hypot(e.x - t.x, e.y - t.y) <= rad) {
           if (td.trapBleed > 0) e.wound = Math.max(e.wound || 0, td.trapBleed);   // v82: bleeds until it dies
           if (td.trapDamage > 0) this.damage(scene, e, td.trapDamage);
+          if (td.trapStun > 0) this.stun(scene, e, td.trapStun);
         }
       }
-      const fxk = !(td.trapDamage > 0) && scene.textures && scene.textures.exists('fx_dust') ? 'fx_dust' : td.trapFlyers === false && scene.textures && scene.textures.exists('fx_hydrogen') ? 'fx_hydrogen' : 'fx_geyser';
-      if (scene.textures && scene.textures.exists(fxk)) {
-        const p = scene.add.image(t.x, t.y, fxk).setDepth(t.y + 3000).setAlpha(0.9).setScale(0.5);
-        scene.tweens.add({ targets: p, alpha: 0, scale: Math.max(1, rad / 40), duration: 600, onComplete: () => p.destroy() });
-      }
+      this.trapLook(scene, t, td, rad);
+    }
+  },
+
+  // v90: a Lightning trap is struck by a bolt, a stunning trap sends out a thunder ring; the others keep their puff.
+  trapLook(scene, t, td, rad) {
+    const has = k => !!(scene.textures && scene.textures.exists(k));
+    const bolt = t.type === 'lightning' && !!(EL.Combat && EL.Combat.boltAt);
+    const ring = td.trapStun > 0 && has('fx_thunder');
+    if (bolt) EL.Combat.boltAt(scene, t.x, t.y, rad);
+    if (ring) {
+      const k = rad / 100;   // fx_thunder: natural radius 100
+      const p = scene.add.image(t.x, t.y, 'fx_thunder').setDepth(t.y + 3000).setAlpha(0.95).setScale(k * 0.3);
+      scene.tweens.add({ targets: p, alpha: 0, scale: k, duration: 500, onComplete: () => p.destroy() });
+    }
+    if (bolt || ring) return;
+    const fxk = !(td.trapDamage > 0) && has('fx_dust') ? 'fx_dust' : td.trapFlyers === false && has('fx_hydrogen') ? 'fx_hydrogen' : 'fx_geyser';
+    if (has(fxk)) {
+      const p = scene.add.image(t.x, t.y, fxk).setDepth(t.y + 3000).setAlpha(0.9).setScale(0.5);
+      scene.tweens.add({ targets: p, alpha: 0, scale: Math.max(1, rad / 40), duration: 600, onComplete: () => p.destroy() });
     }
   },
 
@@ -990,7 +1083,7 @@ EL.Minions = {
       mark.lineBetween(x - 6, y, x + 6, y); mark.lineBetween(x, y - 6, x, y + 6);
     }
     (s.meteors || (s.meteors = [])).push({ x, y, t: (EL.METEOR && EL.METEOR.delay) || 500,
-      damage: td.trapDamage, radius: td.trapRadius || 96, flyers: td.trapFlyers !== false, mark });
+      damage: td.trapDamage, stun: td.trapStun || 0, radius: td.trapRadius || 96, flyers: td.trapFlyers !== false, mark });
   },
 
   updateMeteors(scene, dt) {
@@ -1003,7 +1096,9 @@ EL.Minions = {
       list.splice(list.indexOf(m), 1);
       if (m.mark) m.mark.destroy();
       for (const e of s.minions.slice()) {
-        if (!e.dead && !(e.flying && !m.flyers) && Math.hypot(e.x - m.x, e.y - m.y) <= m.radius) this.damage(scene, e, m.damage);
+        if (e.dead || (e.flying && !m.flyers) || Math.hypot(e.x - m.x, e.y - m.y) > m.radius) continue;
+        if (m.damage > 0) this.damage(scene, e, m.damage);
+        if (m.stun > 0) this.stun(scene, e, m.stun);
       }
       const fxk = scene.textures && ['fx_meteor', 'fx_geyser'].find(k => scene.textures.exists(k));
       if (fxk) {
@@ -1088,6 +1183,7 @@ EL.Minions = {
       if (e.immuneT > 0) e.immuneT -= dt;
       let dead = false;
       let onBleed = false;
+      let pull = 0, pullX = 0, pullY = 0, pullD = Infinity;   // v90: the nearest pulling tile
       const tcell = scene.state.terrain && EL.Elements && EL.Elements.terrainAt ? EL.Structures.tileAt(e.x, e.y) : null;
       if (tcell) {
         const M = this.maxArea();
@@ -1101,6 +1197,10 @@ EL.Minions = {
             if (!td) continue;
             const cheb = Math.max(Math.abs(c - tcell.c), Math.abs(r - tcell.r));
             if (cheb > (td.area || 0)) continue;
+            if (td.pull > 0 && this.pullTiles(scene).indexOf(ter) >= 0) {
+              const px = EL.GRID_X + (c + 0.5) * EL.TILE, py = EL.GRID_Y + (r + 0.5) * EL.TILE, d = Math.hypot(px - e.x, py - e.y);
+              if (d < pullD) { pullD = d; pull = td.pull; pullX = px; pullY = py; }
+            }
             const hasArea = td.areaDps > 0;
             if (!e.flying || td.poisonFlyers) {   // v44/v47: poison tiles (strongest source wins); flyers only with poisonFlyers
               if (cheb === 0 && td.poison > 0) { if (!poisonBest || td.poison > poisonBest.dps) poisonBest = { dps: td.poison, ms: td.poisonTime || 3000, miss: td.poisonMiss || 0 }; }
@@ -1206,6 +1306,8 @@ EL.Minions = {
         this.drawMinion(scene, e, dt, onFire);
         continue;
       }
+      // v90: Magnetism, on top of its own walking; no status or slow changes it
+      if (pull > 0 && !e.thrall) this.magnet(scene, e, pullX, pullY, pull, dt);
       e.blindSeen = e.blindNow || null; e.blindNow = null;
       e.stickSeen = e.stickNow || null; e.stickNow = null;
       e.stunSeen = e.stunNow || null; e.stunNow = null;
@@ -1268,7 +1370,7 @@ EL.Minions = {
         e.cd -= dt;
         if (e.cd <= 0) {
           e.cd = e.def.rate;
-          if (!this.attackMissed(scene, e) && !EL.Summoner.dodged(scene, al)) { EL.Summoner.damageAlly(scene, al, e.def.damage); this.venom(scene, e, al); }
+          if (!this.attackMissed(scene, e) && !EL.Summoner.dodged(scene, al)) { EL.Summoner.damageAlly(scene, al, this.arcShare(scene, e, al, e.def.damage)); this.venom(scene, e, al); }
           this.punch(scene, e);
         }
         if (Math.abs(al.x - e.x) > 2) e.sprite.setFlipX(al.x < e.x);
@@ -1291,11 +1393,6 @@ EL.Minions = {
           e.cd -= dt;
           if (e.cd <= 0) {
             e.cd = this.attackGap(scene, e);
-            let dmg = e.def.damage * (e.dmgMul || 1);   // v64: Malt (raid minions)
-            if (t.kind === 'block') {
-              const bt = this.tileDef(t);
-              dmg *= this.mult(bt && bt.resist, e.element);
-            }
             if (e.def.steal > 0 && !scene.isRaid && (t.kind === 'cistern' || (t.kind === 'core' && !s.structures.some(b => this.up(b) && b.kind === 'cistern' && !this.floatsOver(e, b)))) && !(e.carry > 0)) {
               const take = Math.floor(Math.min(e.def.steal, s.matter));
               if (take > 0) { e.carry = take; s.matter -= take; e.target = null; }
@@ -1310,7 +1407,14 @@ EL.Minions = {
               if (take > 0) { t.stock -= take; e.carry = take; e.target = null; }
             }
             const missed = this.attackMissed(scene, e, true);   // v44: a miss only skips the hit
-            if (!missed) { EL.Structures.damage(scene, t, dmg); this.scald(scene, e, t); if (!this.glare(scene, e, t)) this.shiver(scene, e, t); }
+            if (!missed) {
+              let dmg = this.arcShare(scene, e, t, e.def.damage * (e.dmgMul || 1));   // v64: Malt (raid minions)
+              if (t.kind === 'block') {
+                const bt = this.tileDef(t);
+                dmg *= this.mult(bt && bt.resist, e.element);
+              }
+              EL.Structures.damage(scene, t, dmg); this.scald(scene, e, t); if (!this.glare(scene, e, t)) this.shiver(scene, e, t);
+            }
             if (!missed && t.kind === 'block') {
               const bt = this.tileDef(t);
               if (bt && bt.thorns > 0) {

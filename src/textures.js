@@ -95,6 +95,14 @@ window.EL = window.EL || {};
     wisps: true
   };
 
+  // v90: Electric Portal: storm-blue steel, Tesla coils in place of obelisks, cyan runes
+  const ELECTRIC_STYLE = {
+    base: [0x141a30, 0x2e3a60, 0x50608c, 0x8c9cc8], wall: [0x1a2240, 0x54648e, 0x394870, 0x7a8ab6],
+    spire: [0xb8860c, 0xfff36a], rune: 0x7df9ff, arm: [0xffffff, 0xfff36a, 0x7df9ff],
+    vortex: [0x070c24, 0x101e54, 0x1c3c96, 0x2a86d0, 0x7df9ff], crystal: [0xfffff0, 0xffe23a],
+    coils: true
+  };
+
   // Filled or outlined polygon from [x, y] pairs.
   const polyFill = (g, pts, col, a) => { g.fillStyle(col, a === undefined ? 1 : a); g.fillPoints(pts.map(p => ({ x: p[0], y: p[1] })), true); };
   const polyLine = (g, pts, col, w, a) => { g.lineStyle(w, col, a === undefined ? 1 : a); g.strokePoints(pts.map(p => ({ x: p[0], y: p[1] })), true, true); };
@@ -1870,6 +1878,444 @@ window.EL = window.EL || {};
       });
     });
   }
+  // --- v90: Electricity Core, Thunder, Electrified Pond, Lightning, Magnetism ---
+  // Jagged arc from (x1, y1) to (x2, y2): a dark-blue or glow underlay, then the bright core.
+  function zapPts(x1, y1, x2, y2, n, amp) {
+    const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy) || 1, pts = [[x1, y1]];
+    for (let i = 1; i < n; i++) {
+      const t = i / n, o = (i % 2 ? amp : -amp) * (i % 3 ? 1 : 0.55);
+      pts.push([x1 + dx * t - dy / len * o, y1 + dy * t + dx / len * o]);
+    }
+    pts.push([x2, y2]);
+    return pts;
+  }
+  function strokeRun(g, pts, w, col, a) {
+    g.lineStyle(w, col, a === undefined ? 1 : a);
+    for (let i = 1; i < pts.length; i++) g.lineBetween(pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1]);
+    g.fillStyle(col, a === undefined ? 1 : a);
+    for (let i = 1; i < pts.length - 1; i++) g.fillCircle(pts[i][0], pts[i][1], w / 2);
+  }
+  function zap(g, x1, y1, x2, y2, n, amp, w, outer, inner) {
+    const pts = zapPts(x1, y1, x2, y2, n, amp);
+    strokeRun(g, pts, w * 2.4, outer === undefined ? 0x14306a : outer);
+    strokeRun(g, pts, w, inner === undefined ? 0xfff36a : inner);
+  }
+  // Fat lightning bolt: centre (x, y), height h.
+  function bolt(g, x, y, h, fill, edge) {
+    const k = h / 20;
+    const pts = [[2, -10], [-6, 2], [-1, 2], [-3, 10], [6, -2], [1, -2], [5, -10]].map(p => [x + p[0] * k, y + p[1] * k]);
+    polyFill(g, pts, fill === undefined ? 0xffe23a : fill);
+    polyLine(g, pts, edge === undefined ? 0x3a2600 : edge, Math.max(1, k * 1.2));
+  }
+  // Four-pointed spark.
+  function spark(g, x, y, r, col) {
+    g.fillStyle(col === undefined ? 0xffffff : col, 1);
+    g.fillTriangle(x - r, y, x + r, y, x, y - r * 0.32); g.fillTriangle(x - r, y, x + r, y, x, y + r * 0.32);
+    g.fillTriangle(x, y - r, x, y + r, x - r * 0.32, y); g.fillTriangle(x, y - r, x, y + r, x + r * 0.32, y);
+  }
+  // Storm cloud centred on (x, y), about 24k wide.
+  function stormCloud(g, x, y, k) {
+    const puffs = [[-7, 1, 5.5], [-1, -3, 7], [6, -1, 6], [9, 2, 4], [1, 2, 6]];
+    g.fillStyle(0x0e1228, 1); puffs.forEach(p => g.fillCircle(x + p[0] * k, y + p[1] * k, (p[2] + 1.4) * k));
+    g.fillStyle(0x4a5282, 1); puffs.forEach(p => g.fillCircle(x + p[0] * k, y + p[1] * k, p[2] * k));
+    g.fillStyle(0x7882b4, 1); [[-2, -5, 3.6], [-8, -0.5, 2.6], [5, -3, 2.8]].forEach(p => g.fillCircle(x + p[0] * k, y + p[1] * k, p[2] * k));
+  }
+  // Tesla coil post: foot centre (x, y), half width w, height h, a charged ball on top.
+  function teslaPost(g, x, y, w, h) {
+    const top = y - h * 0.82, r = w * 0.52;
+    polyFill(g, [[x - w * 0.8, y], [x - w * 0.5, y - h * 0.18], [x + w * 0.5, y - h * 0.18], [x + w * 0.8, y]], 0x1c2036);
+    g.fillStyle(0x10121f, 1); g.fillRect(x - w * 0.28 - 1, top, w * 0.56 + 2, h * 0.66);
+    g.fillStyle(0x6a7296, 1); g.fillRect(x - w * 0.28, top, w * 0.56, h * 0.64);
+    for (let i = 0; i < 4; i++) {
+      const cy = y - h * (0.26 + i * 0.13);
+      g.fillStyle(0x5a3008, 1); g.fillEllipse(x, cy, w * 1.18, h * 0.1);
+      g.fillStyle(0xe89a3a, 1); g.fillEllipse(x, cy - h * 0.012, w * 1.02, h * 0.062);
+    }
+    g.fillStyle(0x7df9ff, 0.3); g.fillCircle(x, top - r * 0.5, r * 1.9);
+    g.fillStyle(0x10121f, 1); g.fillCircle(x, top - r * 0.5, r + 1);
+    g.fillStyle(0x9adcf0, 1); g.fillCircle(x, top - r * 0.5, r);
+    g.fillStyle(0xffffff, 1); g.fillCircle(x - r * 0.3, top - r * 0.8, r * 0.4);
+    spark(g, x + r * 1.15, top - r * 1.35, r * 0.9, 0xfff36a);
+  }
+  // Live Wire: bare earth with two sagging black cables, their broken insulation arcing cyan.
+  function drawLiveWireTile(g) {
+    g.fillStyle(0x3a2c1c, 1); g.fillRoundedRect(1, 2, 46, 44, 12);
+    g.fillStyle(0x8a7048, 1); g.fillRoundedRect(3, 4, 42, 40, 10);
+    g.fillStyle(0x75603e, 1); g.fillRoundedRect(5, 6, 38, 34, 9);
+    g.fillStyle(0x5c4a30, 1); [[10, 24, 2], [38, 22, 2.4], [25, 9, 1.6], [22, 39, 2], [8, 11, 1.2], [41, 41, 1.3]].forEach(p => g.fillCircle(p[0], p[1], p[2]));
+    const wires = [
+      [[3, 11], [11, 17], [18, 23], [24, 26], [31, 31], [38, 38], [45, 40]],
+      [[44, 9], [36, 13], [30, 20], [24, 26], [16, 30], [11, 37], [3, 40]]
+    ];
+    wires.forEach(w => {
+      strokeRun(g, w, 6, 0x0c1020);
+      strokeRun(g, w, 3.4, 0x2a3048);
+      strokeRun(g, w, 1.2, 0x7df9ff);
+    });
+    g.fillStyle(0x7df9ff, 0.35); g.fillCircle(24, 26, 10);
+    zap(g, 24, 26, 25, 7, 4, 2.6, 1.2, 0x1a7a9a, 0x7df9ff);
+    zap(g, 24, 26, 41, 26, 4, 2.4, 1.2, 0x1a7a9a, 0x7df9ff);
+    zap(g, 24, 26, 25, 42, 3, 2.2, 1.1, 0x1a7a9a, 0x7df9ff);
+    zap(g, 24, 26, 7, 25, 4, 2.4, 1.2, 0x1a7a9a, 0x7df9ff);
+    spark(g, 24, 26, 8, 0x7df9ff); spark(g, 24, 26, 5);
+    spark(g, 11, 17, 3.5); spark(g, 36, 13, 3, 0x7df9ff); spark(g, 38, 38, 3.5); spark(g, 11, 37, 3, 0x7df9ff);
+  }
+  // Thunder trap: riveted steel plate, four electrodes charging a low storm cloud.
+  function drawThunderTile(g) {
+    g.fillStyle(0x12152a, 1); g.fillRoundedRect(1, 2, 46, 44, 9);
+    g.fillStyle(0x5c6486, 1); g.fillRoundedRect(3, 4, 42, 40, 7);
+    g.fillStyle(0x333a5c, 1); g.fillRoundedRect(6, 7, 36, 33, 5);
+    g.lineStyle(1.5, 0xffd84a, 0.9); g.strokeCircle(24, 25, 15.5);
+    [[9, 10], [39, 10], [9, 37], [39, 37]].forEach(p => {
+      zap(g, p[0], p[1], 24 + (p[0] - 24) * 0.3, 24 + (p[1] - 24) * 0.3, 4, 2.4, 1.3);
+      g.fillStyle(0x10121f, 1); g.fillCircle(p[0], p[1], 3.6);
+      g.fillStyle(0xffd84a, 1); g.fillCircle(p[0], p[1], 2.4);
+      g.fillStyle(0xffffff, 1); g.fillCircle(p[0] - 0.7, p[1] - 0.7, 0.9);
+    });
+    stormCloud(g, 23, 22, 1.15);
+    bolt(g, 25, 31, 17);
+    spark(g, 13, 24, 3, 0xfff36a); spark(g, 37, 27, 3.4, 0xfff36a);
+  }
+  // Electrified Pond: dark water in a rocky bank, crackling with cyan arcs.
+  function drawPondTile(g) {
+    const rim = [[3, 15], [10, 5], [21, 6], [31, 2], [42, 8], [46, 20], [43, 30], [46, 39], [36, 45], [25, 42], [12, 46], [3, 37], [5, 26]];
+    const inner = k => rim.map(p => [24 + (p[0] - 24) * k, 24 + (p[1] - 24) * k]);
+    polyFill(g, rim, 0x23262f);
+    polyFill(g, inner(0.92), 0x6e7080);
+    polyFill(g, inner(0.8), 0x0a1a4a);
+    polyFill(g, inner(0.68), 0x14367e);
+    g.fillStyle(0x1e52b0, 1); g.fillEllipse(23, 25, 24, 19);
+    g.lineStyle(1, 0x3fb8ff, 0.8); g.strokeEllipse(23, 25, 24, 17); g.strokeEllipse(23, 25, 12, 8);
+    zap(g, 10, 17, 37, 33, 7, 3.4, 1.4, 0x3fb8ff, 0xf0ffff);
+    zap(g, 35, 12, 14, 36, 6, 2.8, 1.1, 0x3fb8ff, 0xf0ffff);
+    zap(g, 23, 24, 40, 22, 4, 2.4, 0.9, 0x3fb8ff, 0xf0ffff);
+    spark(g, 10, 17, 4.5); spark(g, 37, 33, 4.5); spark(g, 35, 12, 3.5, 0xfff36a); spark(g, 14, 36, 3.5, 0xfff36a); spark(g, 40, 22, 2.8);
+  }
+  // Lightning trap: scorched earth, glowing cracks, a copper rod taking a bolt.
+  function drawLightningTile(g) {
+    g.fillStyle(0x2a1a10, 1); g.fillRoundedRect(1, 2, 46, 44, 13);
+    g.fillStyle(0x6a4a2c, 1); g.fillRoundedRect(3, 4, 42, 40, 11);
+    g.fillStyle(0x3a281a, 1); g.fillEllipse(24, 27, 39, 33);
+    g.fillStyle(0x170f0a, 1); g.fillEllipse(24, 32, 29, 21);
+    [[5, 24], [11, 42], [24, 44], [40, 40], [44, 25], [38, 14], [8, 12]].forEach(p => {
+      zap(g, 24, 33, p[0], p[1], 4, 2, 1, 0x1a0c04, 0xff8a1a);
+    });
+    g.fillStyle(0x10121f, 1); g.fillEllipse(24, 37, 17, 8);
+    g.fillStyle(0x8a8ea0, 1); g.fillEllipse(24, 36, 14, 5);
+    g.fillStyle(0x10121f, 1); g.fillRect(21.5, 17, 5, 19);
+    g.fillStyle(0xd8842a, 1); g.fillRect(22.5, 17, 3, 18);
+    g.fillStyle(0xfff27a, 0.35); g.fillCircle(24, 18, 9);
+    bolt(g, 24, 10, 19, 0xfff27a, 0x1a0c04);
+    g.fillStyle(0xffffff, 1); g.fillCircle(23.5, 19, 3);
+    spark(g, 14, 20, 4, 0xfff27a); spark(g, 35, 22, 3.5, 0xfff27a);
+  }
+  // Red horseshoe magnet, arms pointing down, centre (x, y), outer radius r.
+  function horseshoe(g, x, y, r) {
+    const shape = (e) => {
+      const o = r + e, i = r * 0.46 - e, leg = r * 0.95 + e, pts = [];
+      for (let k = 0; k <= 12; k++) { const a = Math.PI + k * Math.PI / 12; pts.push([x + Math.cos(a) * o, y + Math.sin(a) * o]); }
+      pts.push([x + o, y + leg], [x + i, y + leg]);
+      for (let k = 12; k >= 0; k--) { const a = Math.PI + k * Math.PI / 12; pts.push([x + Math.cos(a) * i, y + Math.sin(a) * i]); }
+      pts.push([x - i, y + leg], [x - o, y + leg]);
+      return pts;
+    };
+    polyFill(g, shape(1.4), 0x2a060c);
+    polyFill(g, shape(0), 0xe0283c);
+    g.lineStyle(Math.max(1, r * 0.16), 0xff8a94, 1);
+    g.beginPath(); g.arc(x, y, r * 0.8, Math.PI * 1.02, Math.PI * 1.55); g.strokePath();
+    [-1, 1].forEach(s => {
+      const lx = s < 0 ? x - r : x + r * 0.46;
+      g.fillStyle(0x3a3e4b, 1); g.fillRect(lx, y + r * 0.52, r * 0.54, r * 0.43);
+      g.fillStyle(0xe8ecf6, 1); g.fillRect(lx + 0.5, y + r * 0.52, r * 0.54 - 1, r * 0.34);
+    });
+  }
+  function drawMagnetismTile(g) {
+    g.fillStyle(0x1c0a16, 1); g.fillRoundedRect(1, 2, 46, 44, 12);
+    g.fillStyle(0x4a1e34, 1); g.fillRoundedRect(3, 4, 42, 40, 10);
+    g.fillStyle(0x321426, 1); g.fillRoundedRect(6, 7, 36, 33, 8);
+    // field lines looping from pole to pole
+    g.lineStyle(1.3, 0xff9aa8, 0.95);
+    [[12, 11], [18, 17], [21.5, 21]].forEach(([rx, ry]) => {
+      [-1, 1].forEach(s => {
+        const pts = [];
+        for (let k = 0; k <= 16; k++) {
+          const a = -Math.PI / 2 + k * Math.PI / 16;
+          pts.push([24 + s * (6 + Math.cos(a) * (rx - 4)), 26 + Math.sin(a) * ry]);
+        }
+        strokeRun(g, pts.filter(p => p[1] > 5 && p[1] < 42 && p[0] > 4 && p[0] < 44), 1.2, 0xff8a9a, 0.85);
+      });
+    });
+    horseshoe(g, 24, 22, 12);
+    // iron filings being dragged in
+    g.fillStyle(0xe8ecf6, 1);
+    [[10, 41, 6, -4], [24, 43, 0, -5], [38, 41, -6, -4]].forEach(([x, y, dx, dy]) => {
+      g.lineStyle(1.6, 0xe8ecf6, 1); g.lineBetween(x, y, x + dx * 0.7, y + dy * 0.7);
+      g.fillCircle(x + dx * 0.7, y + dy * 0.7, 1.5);
+    });
+  }
+  // Thunder Mage Tower: a storm drum wound in copper, a thundercloud above.
+  function drawThunderTower(g, col) {
+    plinth(g, col);
+    g.fillStyle(0x10121f, 1); g.fillRoundedRect(11, 16, 26, 15, 4);
+    g.fillStyle(0x4a5282, 1); g.fillRoundedRect(12, 17, 24, 13, 3);
+    g.lineStyle(1.2, 0xe89a3a, 1);
+    for (let x = 13; x < 35; x += 5.5) { g.lineBetween(x, 18, x + 2.7, 29); g.lineBetween(x + 2.7, 29, x + 5.5, 18); }
+    g.fillStyle(0x10121f, 1); g.fillEllipse(24, 17, 27, 7);
+    g.fillStyle(0xf0e6c0, 1); g.fillEllipse(24, 16.5, 23, 5);
+    g.fillStyle(col, 1); g.fillRect(12, 28.5, 24, 2);
+    bolt(g, 9, 19, 12); bolt(g, 39, 19, 12);
+    g.fillStyle(col, 0.28); g.fillCircle(24, 9, 14);
+    stormCloud(g, 23.5, 9, 1.05);
+    bolt(g, 24.5, 13, 11);
+    spark(g, 8, 6, 3.5, 0xfff36a); spark(g, 40, 7, 3, 0xfff36a);
+  }
+  // Lightning Mage Tower: a tall copper-ringed rod struck by a great bolt.
+  function drawLightningTower(g, col) {
+    plinth(g, col);
+    polyFill(g, [[13, 31], [20, 18], [28, 18], [35, 31]], 0x1c2036);
+    polyFill(g, [[15, 30], [21, 19], [24, 19], [22, 30]], 0x8a90a3);
+    polyFill(g, [[22, 30], [24, 19], [27, 19], [33, 30]], 0x5a6080);
+    [[28, 16], [24, 12], [20.5, 9]].forEach(([y, w]) => {
+      g.fillStyle(0x4a2406, 1); g.fillEllipse(24, y, w + 2, 4.4);
+      g.fillStyle(0xf0a040, 1); g.fillEllipse(24, y - 0.5, w, 2.6);
+    });
+    g.fillStyle(0x10121f, 1); g.fillRect(22, 14, 4, 6);
+    g.fillStyle(0xd8dcea, 1); g.fillRect(23, 14, 2, 6);
+    g.fillStyle(col, 0.35); g.fillCircle(24, 15, 10);
+    zap(g, 23, 15, 7, 23, 4, 2.2, 1.1);
+    zap(g, 25, 15, 41, 23, 4, 2.2, 1.1);
+    g.fillStyle(0x10121f, 1); g.fillCircle(24, 15, 4.5);
+    g.fillStyle(0xfffbd0, 1); g.fillCircle(24, 15, 3.3);
+    bolt(g, 25, 7, 15, 0xfff27a);
+    spark(g, 12, 9, 4, 0xfff27a); spark(g, 37, 10, 3.5, 0xfff27a);
+  }
+  function drawThunderProj(g) {
+    g.fillStyle(0xffd84a, 0.4); g.fillCircle(7, 7, 7);
+    g.fillStyle(0x3a2e00, 1); g.fillCircle(7, 7, 4.6);
+    g.fillStyle(0xffd84a, 1); g.fillCircle(7, 7, 3.6);
+    spark(g, 7, 7, 6, 0xffffff);
+  }
+  function drawLightningProj(g) {
+    g.fillStyle(0xfff27a, 0.35); g.fillCircle(7, 7, 7);
+    bolt(g, 7, 7, 13, 0xfffbd0);
+  }
+  function drawThunderIcon(g) {
+    g.fillStyle(0x2a2408, 1); g.fillCircle(20, 20, 13);
+    g.lineStyle(1.5, 0xffd84a, 1); g.strokeCircle(20, 20, 11.5);
+    stormCloud(g, 19.5, 17, 0.9);
+    bolt(g, 21, 26, 14);
+  }
+  function drawPondIcon(g) {
+    g.fillStyle(0x0a1a4a, 1); g.fillCircle(20, 20, 13);
+    g.fillStyle(0x1e62c8, 1); g.fillEllipse(20, 27, 23, 11);
+    g.lineStyle(1.2, 0xbff0ff, 1); g.strokeEllipse(20, 27, 15, 6);
+    bolt(g, 20, 17, 19, 0xbff6ff, 0x0a1a4a);
+    spark(g, 11, 24, 3.5); spark(g, 29, 25, 3.5, 0xfff36a);
+  }
+  function drawLightningIcon(g) {
+    g.fillStyle(0x2a1a10, 1); g.fillCircle(20, 20, 13);
+    g.fillStyle(0xff8a1a, 1); g.fillEllipse(20, 30, 17, 5);
+    g.fillStyle(0xfff27a, 1); g.fillEllipse(20, 30, 9, 3);
+    bolt(g, 20, 19, 24, 0xfff27a);
+  }
+  function drawMagnetismIcon(g) {
+    g.fillStyle(0x321426, 1); g.fillCircle(20, 20, 13);
+    horseshoe(g, 20, 18, 10);
+    spark(g, 11, 30, 3, 0xffc0c8); spark(g, 29, 30, 3, 0xffc0c8);
+  }
+  // Thunder's shock ring, natural radius 100: clear in the middle, jagged arcs on the rim.
+  function drawFxThunder(g) {
+    g.fillStyle(0xffd84a, 0.05); g.fillCircle(100, 100, 98);
+    g.lineStyle(14, 0xffd84a, 0.2); g.strokeCircle(100, 100, 91);
+    g.lineStyle(6, 0xffd84a, 0.65); g.strokeCircle(100, 100, 93);
+    g.lineStyle(2, 0xfffbe0, 1); g.strokeCircle(100, 100, 93);
+    const at = (a, r) => [100 + Math.cos(a) * r, 100 + Math.sin(a) * r];
+    for (let k = 0; k < 12; k++) {
+      const a = k * Math.PI / 6, p = at(a, 91), q = at(a + Math.PI / 6, 91);
+      zap(g, p[0], p[1], q[0], q[1], 5, 5, 2, 0xc88a10, 0xfff36a);
+    }
+    for (let k = 0; k < 8; k++) {
+      const a = k * Math.PI / 4 + 0.26, p = at(a, 90), q = at(a + 0.1, 58 + (k % 2) * 14);
+      zap(g, p[0], p[1], q[0], q[1], 4, 4.5, 1.6, 0xc88a10, 0xfffbd0);
+      spark(g, q[0], q[1], 5, 0xffffff);
+    }
+  }
+  // Lightning strike from the sky, 48x160; the bottom centre is the impact point.
+  function drawFxLightning(g) {
+    const main = [[29, 0], [18, 24], [31, 46], [15, 72], [30, 96], [17, 118], [29, 136], [24, 156]];
+    zap(g, 31, 46, 45, 80, 4, 4, 1.6, 0xc8a018, 0xfffbd0);
+    zap(g, 15, 72, 3, 108, 4, 4, 1.6, 0xc8a018, 0xfffbd0);
+    zap(g, 30, 96, 42, 122, 3, 3, 1.2, 0xc8a018, 0xfffbd0);
+    g.fillStyle(0xfff27a, 0.35); g.fillEllipse(24, 153, 46, 14);
+    strokeRun(g, main, 13, 0xfff27a, 0.25);
+    strokeRun(g, main, 7.5, 0xe8b818);
+    strokeRun(g, main, 4.5, 0xfff27a);
+    strokeRun(g, main, 2, 0xffffff);
+    g.fillStyle(0xfff27a, 1); g.fillEllipse(24, 155, 22, 8);
+    g.fillStyle(0xffffff, 1); g.fillEllipse(24, 155, 12, 5);
+    spark(g, 24, 149, 11, 0xffffff);
+  }
+  // Spark: a tiny crackling ball of charge on two quick legs, faces right.
+  function drawSparkMinion(g) {
+    const O = 0x0e1a48;
+    g.fillStyle(0x000000, 0.22); g.fillEllipse(13, 22, 13, 3);
+    g.fillStyle(0x7df9ff, 0.22); g.fillCircle(13, 12, 11);
+    const spikes = (grow) => {
+      const tips = [[21, 12], [19, 6], [14, 1], [11, 6], [3, 4], [6, 10], [0, 13], [6, 15], [4, 21], [11, 18], [15, 21], [18, 17]];
+      return tips.map(p => [13 + (p[0] - 13) * grow, 12 + (p[1] - 12) * grow]);
+    };
+    g.lineStyle(2.6, O, 1); g.lineBetween(11, 17, 8, 22); g.lineBetween(16, 17, 19, 22);
+    polyFill(g, spikes(1.12), O);
+    polyFill(g, spikes(0.98), 0x3ad8ff);
+    g.fillStyle(0xfff36a, 1); g.fillCircle(14, 12, 6.5);
+    g.fillStyle(0xfffce0, 1); g.fillCircle(13, 10.5, 3.4);
+    g.fillStyle(O, 1); g.fillEllipse(14.5, 11.5, 3.4, 4.4); g.fillEllipse(19, 11.5, 3, 4);
+    g.fillStyle(0xffffff, 1); g.fillCircle(15.2, 10.4, 0.9); g.fillCircle(19.5, 10.5, 0.8);
+    g.lineStyle(1.1, O, 1); g.lineBetween(14.5, 15.5, 18, 15.2);
+    spark(g, 23, 4, 2.8, 0xffffff); spark(g, 2, 8, 2, 0xfff36a);
+  }
+  // A Conduit turned wind turbine: same footing, white mast, three blades and a teal power light.
+  function drawWindTurbine(g) {
+    g.fillStyle(0x000000, 0.28); g.fillEllipse(24, 42, 36, 9);
+    g.fillStyle(0x4a4f5e, 1); g.fillRoundedRect(9, 35, 30, 9, 3);
+    g.fillStyle(0x8a90a3, 1); g.fillRoundedRect(9, 34, 30, 8, 3);
+    polyFill(g, [[19, 36], [22.5, 16], [25.5, 16], [29, 36]], 0xe8ecf6);
+    polyFill(g, [[24.5, 16], [25.5, 16], [29, 36], [25, 36]], 0xa8b0c4);
+    polyLine(g, [[19, 36], [22.5, 16], [25.5, 16], [29, 36]], 0x2a2e3c, 1.2);
+    const hx = 24, hy = 17;
+    [-Math.PI / 2, Math.PI / 6, Math.PI * 5 / 6].forEach(a => {
+      const at = (r, s) => [hx + Math.cos(a) * r - Math.sin(a) * s, hy + Math.sin(a) * r + Math.cos(a) * s];
+      const blade = [at(1, -2), at(7, -1.6), at(16.5, 0), at(15, 2.6), at(6, 4.2), at(1, 2)];
+      polyFill(g, blade, 0xf6f8ff); polyLine(g, blade, 0x2a2e3c, 1.2);
+      polyFill(g, [at(12.5, 0), at(16.2, 0.1), at(15, 2.3), at(12.5, 2.8)], 0x2fc0a8);
+    });
+    g.fillStyle(0x2a2e3c, 1); g.fillCircle(hx, hy, 3.8);
+    g.fillStyle(0xc4cada, 1); g.fillCircle(hx, hy, 2.6);
+    g.fillStyle(0x5fe0c8, 0.4); g.fillCircle(24, 37.5, 6);
+    g.fillStyle(0x14463f, 1); g.fillCircle(24, 37.5, 3.8);
+    g.fillStyle(0x5fe0c8, 1); g.fillCircle(24, 37.5, 2.8);
+    g.fillStyle(0xeafffa, 1); g.fillCircle(23.2, 36.7, 1.1);
+    g.fillStyle(0x5fe0c8, 1); g.fillRect(12, 37, 4, 2); g.fillRect(32, 37, 4, 2);
+  }
+
+  // Level 2 Crafter results (64x64)
+  function drawCraftPropellant(g) {
+    const O = 0x2a1c10;
+    g.fillStyle(0x000000, 0.3); g.fillEllipse(27, 59, 40, 8);
+    // rocket flame out of the nozzle, up and to the right
+    const flame = [[31, 12], [38, 3], [46, 8], [63, 2], [55, 13], [62, 20], [48, 20], [44, 27], [36, 19]];
+    polyFill(g, flame, 0xe8461a); polyLine(g, flame, O, 1.5);
+    polyFill(g, [[32, 12], [40, 7], [46, 11], [56, 7], [50, 15], [54, 18], [44, 18], [39, 17]], 0xffa62a);
+    polyFill(g, [[32, 12], [40, 10], [48, 11], [42, 14], [40, 16]], 0xfff6b0);
+    // can
+    g.fillStyle(O, 1); g.fillRoundedRect(11, 19, 32, 41, 8);
+    g.fillStyle(0xd8344a, 1); g.fillRoundedRect(13, 21, 28, 37, 6);
+    g.fillStyle(0xff6a74, 1); g.fillRoundedRect(16, 23, 7, 33, 3.5);
+    g.fillStyle(0xa81c34, 1); g.fillRect(35, 23, 6, 33);
+    g.fillStyle(0xfff4dc, 1); g.fillRect(13, 32, 28, 16);
+    polyFill(g, [[27, 34], [33, 42], [29, 41], [29, 46], [25, 46], [25, 41], [21, 42]], 0xe8721a);
+    g.fillStyle(O, 1); g.fillRoundedRect(16, 14, 22, 9, 4);
+    g.fillStyle(0xc4cada, 1); g.fillRoundedRect(18, 16, 18, 6, 3);
+    g.fillStyle(O, 1); g.fillRoundedRect(22, 7, 12, 10, 2);
+    g.fillStyle(0x8a90a3, 1); g.fillRect(24, 9, 8, 7);
+    g.fillStyle(O, 1); g.fillRect(31, 9, 4, 5);
+  }
+  function drawCraftTurbines(g) {
+    const O = 0x1c2030;
+    g.fillStyle(0x000000, 0.3); g.fillEllipse(30, 60, 48, 7);
+    const mill = (hx, hy, len, turn, foot) => {
+      const mast = [[hx - len * 0.17, foot], [hx - 1.5, hy], [hx + 1.5, hy], [hx + len * 0.17, foot]];
+      polyFill(g, mast, 0xd8dce8); polyLine(g, mast, O, 1.5);
+      for (let k = 0; k < 3; k++) {
+        const a = turn + k * Math.PI * 2 / 3;
+        const at = (r, s) => [hx + (Math.cos(a) * r - Math.sin(a) * s) * len, hy + (Math.sin(a) * r + Math.cos(a) * s) * len];
+        const blade = [at(0.05, -0.11), at(0.45, -0.1), at(1, 0), at(0.9, 0.16), at(0.35, 0.25), at(0.05, 0.12)];
+        polyFill(g, blade, 0xf8faff); polyLine(g, blade, O, 1.5);
+        polyFill(g, [at(0.74, 0), at(0.97, 0.01), at(0.9, 0.14), at(0.74, 0.17)], 0x2fc0a8);
+      }
+      g.fillStyle(O, 1); g.fillCircle(hx, hy, len * 0.18 + 1);
+      g.fillStyle(0x5fe0c8, 1); g.fillCircle(hx, hy, len * 0.14);
+    };
+    mill(47, 30, 15, -0.9, 57);
+    mill(23, 24, 22, -Math.PI / 2, 59);
+    g.lineStyle(2.5, 0xbfeee0, 1);
+    [[40, 8, 58], [45, 13, 61], [3, 48, 14]].forEach(([x, y, x2]) => g.lineBetween(x, y, x2, y));
+  }
+  function drawCraftExtinguisher(g) {
+    const O = 0x2a0e10;
+    g.fillStyle(0x000000, 0.3); g.fillEllipse(28, 59, 40, 8);
+    // foam jet
+    [[47, 19, 4], [52, 23, 5.5], [57, 29, 6], [54, 36, 5], [60, 40, 3.5]].forEach(p => {
+      g.fillStyle(0x3a8ac8, 1); g.fillCircle(p[0], p[1], p[2] + 1.3);
+    });
+    [[47, 19, 4], [52, 23, 5.5], [57, 29, 6], [54, 36, 5], [60, 40, 3.5]].forEach(p => {
+      g.fillStyle(0xe8f8ff, 1); g.fillCircle(p[0], p[1], p[2]);
+    });
+    // cylinder
+    g.fillStyle(O, 1); g.fillRoundedRect(12, 17, 30, 43, 11);
+    g.fillStyle(0xe0242c, 1); g.fillRoundedRect(14, 19, 26, 39, 9);
+    g.fillStyle(0xff6a5a, 1); g.fillRoundedRect(17, 23, 6, 31, 3);
+    g.fillStyle(0xa8101c, 1); g.fillRect(34, 26, 6, 27);
+    g.fillStyle(0xfff4dc, 1); g.fillRoundedRect(17, 33, 20, 15, 2);
+    g.fillStyle(0x2a7ad8, 1); g.fillCircle(27, 42, 4); g.fillTriangle(23.3, 40.5, 30.7, 40.5, 27, 34.5);
+    // valve, handle and hose
+    g.fillStyle(O, 1); g.fillRect(21, 9, 12, 10);
+    g.fillStyle(0xc4cada, 1); g.fillRect(23, 11, 8, 8);
+    g.lineStyle(5, O, 1); g.lineBetween(17, 6, 34, 9); g.lineBetween(31, 12, 45, 18);
+    g.lineStyle(2.5, 0x6c7287, 1); g.lineBetween(18, 6, 33, 9); g.lineBetween(31, 12, 44, 17);
+    g.fillStyle(O, 1); g.fillCircle(19, 15, 4);
+    g.fillStyle(0xffd34d, 1); g.fillCircle(19, 15, 2.6);
+  }
+  function drawCraftOvercharge(g) {
+    const O = 0x10121f;
+    g.fillStyle(0xffd84a, 0.16); g.fillCircle(32, 30, 30);
+    g.fillStyle(0x000000, 0.3); g.fillEllipse(32, 60, 44, 7);
+    const base = [[14, 60], [20, 48], [44, 48], [50, 60]];
+    polyFill(g, base, 0x6d7284); polyLine(g, base, O, 2);
+    g.fillStyle(O, 1); g.fillRect(27, 26, 10, 23);
+    g.fillStyle(0x8a90a3, 1); g.fillRect(29, 26, 6, 22);
+    [[45, 24], [38, 21], [31, 18]].forEach(([y, w]) => {
+      g.fillStyle(O, 1); g.fillEllipse(32, y, w + 3, 8);
+      g.fillStyle(0xe8721a, 1); g.fillEllipse(32, y, w, 5.5);
+      g.fillStyle(0xffd060, 1); g.fillEllipse(32, y - 1, w * 0.75, 2.2);
+    });
+    [[5, 12], [59, 12], [4, 40], [60, 40]].forEach(p => zap(g, 32, 17, p[0], p[1], 5, 4, 1.6));
+    g.fillStyle(O, 1); g.fillCircle(32, 17, 12);
+    g.fillStyle(0xffd84a, 1); g.fillCircle(32, 17, 10.5);
+    g.fillStyle(0xfffce0, 1); g.fillCircle(32, 17, 6.5);
+    bolt(g, 32, 17, 17, 0xff7a1a);
+    spark(g, 14, 27, 6, 0xffffff); spark(g, 51, 27, 6, 0xffffff); spark(g, 32, 3, 4, 0xfff36a);
+  }
+  function drawCraftStarCore(g) {
+    g.fillStyle(0x8a6cff, 0.16); g.fillCircle(32, 32, 31);
+    const star = (col, long, short, inner) => {
+      const pts = [];
+      for (let k = 0; k < 16; k++) {
+        const a = -Math.PI / 2 + k * Math.PI / 8, r = k % 2 ? inner : (k % 4 ? short : long);
+        pts.push([32 + Math.cos(a) * r, 32 + Math.sin(a) * r]);
+      }
+      polyFill(g, pts, col);
+    };
+    star(0x2a1660, 31, 23, 13); star(0x8a5cf0, 28.5, 20, 11.5);
+    // dense core with a tilted ring
+    const ring = (from, to) => {
+      const pts = [];
+      for (let k = 0; k <= 24; k++) {
+        const a = from + (to - from) * k / 24, x = Math.cos(a) * 25, y = Math.sin(a) * 8.5, t = -0.38;
+        pts.push([32 + x * Math.cos(t) - y * Math.sin(t), 32 + x * Math.sin(t) + y * Math.cos(t)]);
+      }
+      strokeRun(g, pts, 4.6, 0x3a2408); strokeRun(g, pts, 2.4, 0xffd860);
+    };
+    ring(Math.PI, Math.PI * 2);
+    g.fillStyle(0x2a1660, 1); g.fillCircle(32, 32, 15);
+    g.fillStyle(0xff9a3a, 1); g.fillCircle(32, 32, 13.5);
+    g.fillStyle(0xffd860, 1); g.fillCircle(31, 31, 11);
+    g.fillStyle(0xfffbe6, 1); g.fillCircle(29.5, 29.5, 7);
+    g.fillStyle(0xffffff, 1); g.fillCircle(28.5, 28.5, 3.5);
+    ring(0, Math.PI);
+    spark(g, 54, 11, 6); spark(g, 10, 51, 5, 0xbfe4ff); spark(g, 11, 12, 3.5, 0xffd8ff);
+  }
+
   function drawCarnivorousTile(g) {
     g.fillStyle(0x2a1420, 1); g.fillRoundedRect(1, 2, 46, 44, 14);
     g.fillStyle(0x4a2030, 1); g.fillRoundedRect(3, 4, 42, 40, 12);
@@ -1907,6 +2353,25 @@ window.EL = window.EL || {};
     make(scene, 'tower_phantomfire', T, T, g => drawPhantomFireTower(g, 0x7a5cff));
     make(scene, 'proj_phantomfire', 14, 14, drawPhantomFireProj);
     make(scene, 'proj_bone', 18, 10, drawBoneProj);
+    // v90 Electricity Core
+    make(scene, 'tile_electricity', T, T, drawLiveWireTile);
+    make(scene, 'tile_thunder', T, T, drawThunderTile);
+    make(scene, 'tile_electrifiedpond', T, T, drawPondTile);
+    make(scene, 'tile_lightning', T, T, drawLightningTile);
+    make(scene, 'tile_magnetism', T, T, drawMagnetismTile);
+    make(scene, 'tower_thunder', T, T, g => drawThunderTower(g, 0xffd84a));
+    make(scene, 'tower_lightning', T, T, g => drawLightningTower(g, 0xfff27a));
+    make(scene, 'proj_thunder', 14, 14, drawThunderProj);
+    make(scene, 'proj_lightning', 14, 14, drawLightningProj);
+    make(scene, 'fx_thunder', 200, 200, drawFxThunder);
+    make(scene, 'fx_lightning', 48, 160, drawFxLightning);
+    make(scene, 'enemy_spark', 26, 24, drawSparkMinion);
+    make(scene, 'windturbine', T, T, drawWindTurbine);
+    make(scene, 'craft_propellant', 64, 64, drawCraftPropellant);
+    make(scene, 'craft_turbines', 64, 64, drawCraftTurbines);
+    make(scene, 'craft_fireextinguisher', 64, 64, drawCraftExtinguisher);
+    make(scene, 'craft_overcharge', 64, 64, drawCraftOvercharge);
+    make(scene, 'craft_starcore', 64, 64, drawCraftStarCore);
     make(scene, 'fx_ghost', 26, 26, drawFxGhost);
     make(scene, 'fx_stun', 24, 15, drawFxStun);
     make(scene, 'fx_shiver', 22, 14, drawFxShiver);
@@ -2405,6 +2870,7 @@ window.EL = window.EL || {};
         if (st.stones) menhir(g, x, 57, 11, 28, st.spire[0], st.spire[1]);
         else if (st.vents) fumarole(g, x, 57, 12, 24);
         else if (st.wisps) wispPost(g, x, 57, 11, 30);
+        else if (st.coils) teslaPost(g, x, 57, 11, 32);
         else {
           g.fillStyle(st.spire[0], 1); g.fillTriangle(x - 8, 56, x + 8, 56, x, 32);
           g.fillStyle(st.spire[1], 1); g.fillTriangle(x - 8, 56, x, 56, x, 32);
@@ -2452,6 +2918,7 @@ window.EL = window.EL || {};
       if (st.stones) gemList.push(['stone', 0x9a9a96]);
       if (st.vents) gemList.push(['sulfurlake', 0xd8c43a]);
       if (st.wisps) gemList.push(['willowisp', 0x9ff0d0]);
+      if (st.coils) gemList.push(['electricity', 0x7df9ff]);
       gemList.forEach((e, k) => {
         const a = -Math.PI / 2 + k * Math.PI * 2 / gemList.length;
         const x = cx + Math.cos(a) * 50, y = cy + Math.sin(a) * 50;
@@ -2486,12 +2953,23 @@ window.EL = window.EL || {};
         wispSwarm(g, [-2.75, -2.2, -0.94, -0.39, 0.3, 2.84].map((a, i) => [cx + Math.cos(a) * 60, cy + Math.sin(a) * 60, 3 + (i % 2)]));
         wispSwarm(g, [[10, 132, 3.5], [133, 132, 3.5], [47, 136, 2.5], [97, 136, 2.5]]);
       }
+      if (st.coils) {
+        // arcs leaping round the ring, two small coils at the foot
+        const at = a => [cx + Math.cos(a) * 60, cy + Math.sin(a) * 60];
+        [[-2.8, -2.25], [-2.2, -1.75], [-1.39, -0.94], [-0.89, -0.34], [0.05, 0.5], [2.64, 3.09]].forEach(([a, b]) => {
+          const p = at(a), q = at(b);
+          zap(g, p[0], p[1], q[0], q[1], 5, 4, 1.6);
+          spark(g, p[0], p[1], 4); spark(g, q[0], q[1], 4);
+        });
+        teslaPost(g, 29, 141, 8, 24); teslaPost(g, 115, 141, 8, 24);
+      }
     });
     portalGate('portal', PORTAL_STYLE);
     portalGate('portal_farm', FARM_STYLE);
     portalGate('portal_stone', STONE_STYLE);
     portalGate('portal_sulfurlake', SULFUR_STYLE);
     portalGate('portal_willowisp', WISP_STYLE);
+    portalGate('portal_electricity', ELECTRIC_STYLE);
     // v63: Crafter (2x2): open forge under a copper roof, big crucible, five element basins
     make(scene, 'crafter', T * 2, T * 2, g => {
       const ec = EL.ELEMENT_COLORS || {};
@@ -2728,6 +3206,7 @@ window.EL = window.EL || {};
       if (st.stones) gems.push(colorNum(EL.ELEMENT_COLORS.stone || 0x9a9a96));
       if (st.vents) gems.push(colorNum(EL.ELEMENT_COLORS.sulfurlake || 0xd8c43a));
       if (st.wisps) gems.push(colorNum(EL.ELEMENT_COLORS.willowisp || 0x9ff0d0));
+      if (st.coils) gems.push(colorNum(EL.ELEMENT_COLORS.electricity || 0x7df9ff));
       if (st.vents) [-2.75, -2.2, -0.94, -0.39, 0.39, 2.75].forEach((a, i) => crust(g, cx + Math.cos(a) * 61, cy + Math.sin(a) * 61, 7 + (i % 2) * 2));
       gems.forEach((col, i) => {
         const a = -Math.PI / 2 + i * Math.PI * 2 / gems.length;
@@ -2754,12 +3233,13 @@ window.EL = window.EL || {};
         if (st.stones) menhir(g, x, y + 3, 14, 37, st.spire[0], st.spire[1]);
         else if (st.vents) fumarole(g, x, y + 3, 15, 27);
         else if (st.wisps) wispPost(g, x, y + 3, 13, 36);
+        else if (st.coils) teslaPost(g, x, y + 3, 13, 37);
         else {
           g.fillStyle(st.spire[0], 1); g.fillTriangle(x - 13, y + 2, x + 13, y + 2, x, y - 34);
           g.fillStyle(st.spire[1], 1); g.fillTriangle(x - 13, y + 2, x, y + 2, x, y - 34);
         }
         g.fillStyle(st.rune, 1); g.fillRect(x - 13, y + 1, 26, 3);
-        if (!st.stones && !st.vents && !st.wisps) { g.fillStyle(st.arm[0], 1); g.fillCircle(x, y - 34, 3); }
+        if (!st.stones && !st.vents && !st.wisps && !st.coils) { g.fillStyle(st.arm[0], 1); g.fillCircle(x, y - 34, 3); }
         g.fillStyle(0x1c1e26, 1); g.fillRect(x - 2, y + 8, 4, 8);
       });
       if (st.wheat) [[55, 182], [72, 184], [120, 184], [137, 182]].forEach(p => wheatSheaf(g, p[0], p[1], 1));
@@ -2772,12 +3252,19 @@ window.EL = window.EL || {};
         wispPost(g, 54, 184, 8, 24); wispPost(g, 138, 184, 8, 24);
         wispSwarm(g, [[68, 180, 4], [124, 180, 4], [24, 92, 5], [168, 92, 5], [33, 112, 3], [159, 70, 3], [62, 30, 4], [130, 30, 4]]);
       }
+      if (st.coils) {
+        teslaPost(g, 54, 184, 9, 27); teslaPost(g, 138, 184, 9, 27);
+        [[30, 44, 22, 132], [162, 44, 170, 132]].forEach(p => zap(g, p[0] + (p[0] < 96 ? -8 : 8), p[1] + 16, p[2], p[3], 9, 5, 1.5));
+        zap(g, 56, 164, 30, 148, 5, 4, 1.4); zap(g, 136, 164, 162, 148, 5, 4, 1.4);
+        [[40, 24], [152, 24], [68, 178], [124, 178]].forEach(p => spark(g, p[0], p[1], 6, 0xfff36a));
+      }
     };
     make(scene, 'portalcore', 192, 192, g => portalKeepDraw(g, PORTAL_STYLE));
     make(scene, 'portalcore_farm', 192, 192, g => portalKeepDraw(g, FARM_STYLE));
     make(scene, 'portalcore_stone', 192, 192, g => portalKeepDraw(g, STONE_STYLE));
     make(scene, 'portalcore_sulfurlake', 192, 192, g => portalKeepDraw(g, SULFUR_STYLE));
     make(scene, 'portalcore_willowisp', 192, 192, g => portalKeepDraw(g, WISP_STYLE));
+    make(scene, 'portalcore_electricity', 192, 192, g => portalKeepDraw(g, ELECTRIC_STYLE));
     // v64: Crafter results (64x64). Free-standing objects with a dark outline, no round emblem.
     const O = 0x2a1c10;
     make(scene, 'craft_flour', 64, 64, g => {
@@ -3958,7 +4445,7 @@ window.EL = window.EL || {};
       poly(g, [[37, 17], [45, 11], [51, 9], [44, 17], [41, 22]], 0xffffff);
       g.fillStyle(0x6ad0ff, 1); g.fillCircle(56, 22, 1.8); g.fillCircle(60, 14, 1.4);
     });
-    // Nebula: a two-armed violet and blue star cloud winding round a bright heart
+    // Stardust (id nebula): a two-armed violet and blue star cloud winding round a bright heart
     make(scene, 'craft_nebula', 64, 64, g => {
       g.fillStyle(0x7a4ae0, 0.18); g.fillCircle(32, 32, 30);
       const arms = [];
@@ -4259,7 +4746,7 @@ window.EL = window.EL || {};
   // v73: the Portal Core with its chosen base element. baseKey is 'portalcore', 'portalcore_farm' or 'portalcore_stone';
   // returns '<baseKey>_<el>' (built once, with the element colour of that moment), else baseKey.
   EL.makePortalCoreTexture = function (scene, baseKey, el) {
-    const st = baseKey === 'portalcore' ? PORTAL_STYLE : baseKey === 'portalcore_farm' ? FARM_STYLE : baseKey === 'portalcore_stone' ? STONE_STYLE : baseKey === 'portalcore_sulfurlake' ? SULFUR_STYLE : baseKey === 'portalcore_willowisp' ? WISP_STYLE : null;
+    const st = baseKey === 'portalcore' ? PORTAL_STYLE : baseKey === 'portalcore_farm' ? FARM_STYLE : baseKey === 'portalcore_stone' ? STONE_STYLE : baseKey === 'portalcore_sulfurlake' ? SULFUR_STYLE : baseKey === 'portalcore_willowisp' ? WISP_STYLE : baseKey === 'portalcore_electricity' ? ELECTRIC_STYLE : null;
     if (!st || !portalKeepDraw || !Object.prototype.hasOwnProperty.call(ELEMENT_MOTIFS, el)) return baseKey;
     const key = baseKey + '_' + el;
     make(scene, key, 192, 192, g => portalKeepDraw(g, st, el));
@@ -4410,6 +4897,22 @@ window.EL = window.EL || {};
       wispSwarm(g, [[22, 116, 6], [170, 116, 6], [26, 72, 4], [166, 72, 4], [42, 172, 5], [150, 172, 5], [78, 178, 3], [114, 178, 3],
         [62, 22, 4], [130, 22, 4]]);
     }
+    if (element === 'electricity') {
+      // v90: Tesla coils on the upper turrets and at the foot, arcs running round a charged ring
+      g.lineStyle(3, 0xffe23a, 0.85); g.strokeCircle(96, 84, 52);
+      const at = a => [96 + Math.cos(a) * 55, 84 + Math.sin(a) * 55];
+      for (let k = 0; k < 6; k++) {
+        const p = at(k * Math.PI / 3 - 0.4), q = at(k * Math.PI / 3 + 0.3);
+        zap(g, p[0], p[1], q[0], q[1], 5, 4.5, 1.7);
+        spark(g, q[0], q[1], 5);
+      }
+      teslaPost(g, 30, 46, 13, 38); teslaPost(g, 162, 46, 13, 38);
+      teslaPost(g, 57, 180, 10, 30); teslaPost(g, 135, 180, 10, 30);
+      zap(g, 26, 34, 20, 118, 9, 5, 1.6); zap(g, 166, 34, 172, 118, 9, 5, 1.6);
+      zap(g, 58, 156, 24, 168, 5, 4, 1.4); zap(g, 134, 156, 168, 168, 5, 4, 1.4);
+      [[20, 122, 7], [172, 122, 7], [42, 174, 6], [150, 174, 6], [77, 178, 5], [115, 178, 5], [62, 22, 6], [130, 22, 6]]
+        .forEach((p, i) => spark(g, p[0], p[1], p[2], i % 2 ? 0x7df9ff : 0xfff36a));
+    }
     if (lv === 5) {
       // violet-white outer ring
       g.lineStyle(7, 0x7d4fc4, 0.95); g.strokeCircle(96, 96, 90);
@@ -4525,6 +5028,7 @@ window.EL = window.EL || {};
         }
       });
       if (isClay) redo('tile_clay', T, T, drawClay);
+      else redo('tile_electricity', T, T, drawLiveWireTile);
       return;
     }
 
@@ -4636,6 +5140,8 @@ window.EL = window.EL || {};
     if (id === 'willowisp') redo('tower_willowisp', T, T, g => drawWillowispTower(g, col));
     if (id === 'ghostfield') redo('tower_ghostfield', T, T, g => drawGhostFieldTower(g, col));
     if (id === 'phantomfire') redo('tower_phantomfire', T, T, g => drawPhantomFireTower(g, col));
+    if (id === 'thunder') redo('tower_thunder', T, T, g => drawThunderTower(g, col));
+    if (id === 'lightning') redo('tower_lightning', T, T, g => drawLightningTower(g, col));
     if (id === 'hypnosis') redo('tower_hypnosis', T, T, g => drawHypnosisTower(g, col));
     if (id === 'carnivorous') redo('tower_carnivorous', T, T, g => drawCarnivorousTower(g, col));
     if (id === 'limestone') redo('tower_limestone', T, T, g => drawLimestoneTower(g, col));
@@ -4695,7 +5201,7 @@ window.EL = window.EL || {};
       g.fillStyle(0x7ad4ff, 1); g.fillTriangle(24, 28, 21.5, 33, 26.5, 33); g.fillCircle(24, 33, 2.5);   // drip
       g.fillStyle(0xffffff, 0.9); g.fillCircle(23, 32.5, 0.8);
     });
-    if (id !== 'sand' && id !== 'mirage' && id !== 'vertigo' && id !== 'cactus' && id !== 'purifier' && id !== 'coal' && id !== 'stone' && id !== 'regolith' && id !== 'moss' && id !== 'gas' && id !== 'willowisp' && id !== 'hypnosis' && id !== 'shimmerpool' && id !== 'fireball' && id !== 'carnivorous' && id !== 'limestone' && id !== 'lava' && id !== 'symbiont' && id !== 'ghostfield' && id !== 'phantomfire') redo('tower_' + id, T, T, g => {
+    if (id !== 'sand' && id !== 'mirage' && id !== 'vertigo' && id !== 'cactus' && id !== 'purifier' && id !== 'coal' && id !== 'stone' && id !== 'regolith' && id !== 'moss' && id !== 'gas' && id !== 'willowisp' && id !== 'hypnosis' && id !== 'shimmerpool' && id !== 'fireball' && id !== 'carnivorous' && id !== 'limestone' && id !== 'lava' && id !== 'symbiont' && id !== 'ghostfield' && id !== 'phantomfire' && id !== 'thunder' && id !== 'lightning') redo('tower_' + id, T, T, g => {
       plinth(g, col);
       g.fillStyle(0x6d7284, 1); g.fillRoundedRect(14, 12, 20, 16, 3);
       g.fillStyle(0x8a90a3, 1); g.fillRect(16, 12, 6, 16);
@@ -4715,6 +5221,8 @@ window.EL = window.EL || {};
     redo('proj_' + id, 14, 14, g => {
       if (id === 'vertigo') { drawVertigoProj(g); return; }
       if (id === 'phantomfire') { drawPhantomFireProj(g); return; }
+      if (id === 'thunder') { drawThunderProj(g); return; }
+      if (id === 'lightning') { drawLightningProj(g); return; }
       if (id === 'moss') { drawMossProj(g); return; }
       if (id === 'fireball') { drawFireballProj(g); return; }
       if (id === 'limestone') { drawLimestoneProj(g); return; }
@@ -4810,6 +5318,10 @@ window.EL = window.EL || {};
       if (id === 'willowisp') { drawWillowispIcon(g); return; }
       if (id === 'ghostfield') { drawGhostFieldIcon(g); return; }
       if (id === 'phantomfire') { drawPhantomFireIcon(g); return; }
+      if (id === 'thunder') { drawThunderIcon(g); return; }
+      if (id === 'electrifiedpond') { drawPondIcon(g); return; }
+      if (id === 'lightning') { drawLightningIcon(g); return; }
+      if (id === 'magnetism') { drawMagnetismIcon(g); return; }
       if (id === 'hauntedswamp') { drawHauntedSwampIcon(g); return; }
       if (id === 'underworld') { drawUnderworldIcon(g); return; }
       if (id === 'hypnosis') { drawHypnosisIcon(g); return; }
@@ -5077,6 +5589,10 @@ window.EL = window.EL || {};
     if (id === 'willowisp') { redo(tkey, T, T, drawWillowispTile); return; }
     if (id === 'ghostfield') { redo(tkey, T, T, drawGhostFieldTile); return; }
     if (id === 'phantomfire') { redo(tkey, T, T, drawPhantomFireTile); return; }
+    if (id === 'thunder') { redo(tkey, T, T, drawThunderTile); return; }
+    if (id === 'electrifiedpond') { redo(tkey, T, T, drawPondTile); return; }
+    if (id === 'lightning') { redo(tkey, T, T, drawLightningTile); return; }
+    if (id === 'magnetism') { redo(tkey, T, T, drawMagnetismTile); return; }
     if (id === 'hauntedswamp') { redo(tkey, T, T, drawHauntedSwampTile); return; }
     if (id === 'underworld') { redo(tkey, T, T, drawUnderworldTile); return; }
     if (id === 'hypnosis') { redo(tkey, T, T, drawHypnosisTile); return; }

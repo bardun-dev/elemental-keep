@@ -115,6 +115,9 @@ window.EL = window.EL || {};
   function craftShort(r) {
     const e = (r && r.effect) || {}, pct = v => Math.round(v * 100) + '%', more = v => (v < 1 ? '-' : '+') + pct(Math.abs(v - 1));
     // v70: results with more than one effect come first
+    if (e.windTurbines) return 'Wind Turbines' + (e.conduitPowerMult ? ': ' + more(e.conduitPowerMult) + ' Power' : '');   // v90
+    if (e.deathPush && e.buildingRegen) return 'ruins blast raiders, buildings regain ' + pct(e.buildingRegen) + '/s';
+    if (e.towerDamageMult && e.towerRateMult) return 'towers ' + more(e.towerDamageMult) + ' damage, ' + more(e.towerRateMult) + ' attack speed';
     if (e.conduitPowerMult && e.energyMult) return 'Conduits ' + more(e.conduitPowerMult) + ' Power, energy ' + more(e.energyMult);   // v87
     if (e.glare && e.shiver) return 'attackers: ' + pct(e.glare.chance) + ' blind, ' + pct(e.shiver.chance) + ' stun';
     if (e.shieldShare && e.shieldRegen) return 'wave shields, ' + pct(e.shieldShare) + ' HP, that grow back';   // v88
@@ -147,9 +150,10 @@ window.EL = window.EL || {};
     if (e.shieldShare) return 'wave shields, ' + pct(e.shieldShare) + ' HP';
     if (e.glare) return Math.round(e.glare.chance * 1000) / 10 + '% to blind attackers';
     if (e.allyDodge) return 'minion dodge ' + more(1 + e.allyDodge);
-    if (e.skyCistern) return 'flying Cisterns';
+    if (e.skyCistern) return 'flying Cisterns' + (e.skyCistern > 1 ? ', store ' + more(e.skyCistern) : '');
     if (e.deathPush) return 'ruins blast raiders';
     if (e.towerDamageMult) return 'towers ' + more(e.towerDamageMult) + ' damage';
+    if (e.towerRateMult) return 'towers ' + more(e.towerRateMult) + ' attack speed';
     if (e.towerRangeMult) return 'towers ' + more(e.towerRangeMult) + ' range';
     return (r && r.desc) || '';
   }
@@ -528,11 +532,18 @@ window.EL = window.EL || {};
           lines.push(EL.Hud.trapBleedText(td));
           h.spareLine = td.desc || '';
         }
+        if (td.trapStun > 0) {   // v90: Thunder
+          const spent = s.trapUsed && s.trapUsed[b.c + ',' + b.r], tr = Math.round(td.trapRange || 0);
+          lines.push('Trap, once per wave' + (tr > 0 ? ' (foe within ' + tr + ' px)' : '') + ': stuns all within ' + Math.round(td.trapRadius || 0) + ' px for ' +
+            Math.round(td.trapStun / 100) / 10 + ' s, ' + (td.trapFlyers === false ? 'walkers only' : 'flyers too') + (spent ? ' (spent until next wave)' : ''));
+          h.spareLine = td.desc || '';
+        }
+        { const pl = EL.Hud.pullText(td); if (pl) { lines.push(EL.Minions.pullTiles(scene).indexOf(b) < 0 ? 'Not working: only ' + EL.MAGNET.max + ' of these work per base' : pl); h.spareLine = td.desc || ''; } }
         if (td.trapDamage > 0) {
           const spent = s.trapUsed && s.trapUsed[b.c + ',' + b.r];
           const tr = Math.round(td.trapRange || 0);
           if (td.trapScatter > 0) lines.push('Once a wave, ' + (tr > 0 ? 'minion within ' + tr + ' px' : 'minion on it') + ': falls up to ' + cells(td.trapScatter) + ' off, ' + Math.round(td.trapDamage) + ' damage, radius ' + Math.round(td.trapRadius || 0) + ' px, ' + (td.trapFlyers === false ? 'walkers only' : 'flyers too') + (spent ? ' (spent)' : ''));
-          else lines.push('Erupts once per wave ' + (tr > 0 ? 'when a minion is within ' + tr + ' px' : 'when a minion steps on it') + ': ' + Math.round(td.trapDamage) + ' damage within ' + Math.round(td.trapRadius || 0) + ' px, ' + (td.trapFlyers === false ? 'walkers only' : 'flyers too') + (spent ? ' (spent until next wave)' : ''));
+          else lines.push((b.type === 'lightning' ? 'Strikes' : 'Erupts') + ' once per wave ' + (tr > 0 ? 'when a minion is within ' + tr + ' px' : 'when a minion steps on it') + ': ' + Math.round(td.trapDamage) + ' damage within ' + Math.round(td.trapRadius || 0) + ' px, ' + (td.trapFlyers === false ? 'walkers only' : 'flyers too') + (spent ? ' (spent until next wave)' : ''));
         }
         if (td.discountNeedsFlow && td.discount > 0) lines.push('While flowing: water elements within ' + (td.discountRadius || 1) + ' cell' + ((td.discountRadius || 1) === 1 ? '' : 's') + ' cost ' + Math.round(td.discount * 100) + '% less');
         if (td.shield > 0) lines.push('Shields touching structures: +' + Math.round(td.shield));
@@ -604,7 +615,12 @@ window.EL = window.EL || {};
               const nx = next(fe);
               if (nx) lines.push('Can become: ' + nx);
             } else if (st) {
-              lines.push('Damage ' + num(st.damage) + '  Range ' + Math.round(st.range));
+              const o = Object.assign({}, b.form, st), at = EL.Hud.attackText(o);   // v90: st.rate has the Crafter's attack speed
+              if (at) { lines.push(at); h.spareLine = 'Also placeable on the map'; }
+              else {
+                lines.push('Damage ' + num(st.damage) + '  Range ' + Math.round(st.range));
+                const sn = EL.Hud.stunText(o); if (sn) lines.push(sn);
+              }
               const nx = fd.compound ? '' : next(fe);
               if (nx) lines.push('Can become: ' + nx);
             }
@@ -628,7 +644,7 @@ window.EL = window.EL || {};
             if (s.pick && s.pick.cat === 'element') { lines.push(EL.Hud.towerCombineText(scene, fe, s.pick.type, b)); combineWarn = EL.Hud.lastCombineWarn; }
           } else {
             let wa = null;
-            try { wa = EL.Towers.stats(b); } catch (e) { wa = null; }   // v69: with Blowtorch / Nebula
+            try { wa = EL.Towers.stats(b); } catch (e) { wa = null; }   // v69: with Blowtorch / Stardust
             if (wa && wa.damage) lines.push('Weak bolt: Damage ' + num(wa.damage) + '  Range ' + Math.round(wa.range));
             lines.push('Pick an element and click this tower to make it stronger');
           }
@@ -830,7 +846,7 @@ window.EL = window.EL || {};
     limitText(scene, type) {
       const l = EL.Hud.limitOf(scene, type);
       const d = EL.STRUCTURES[type] || {};
-      const nm = type === 'mage' ? 'Towers' : ((type === 'lodge' && stName(scene, type)) || d.name || type).replace('Elemental ', '').replace(/y$/, 'ie') + 's';
+      const nm = type === 'mage' ? 'Towers' : (((type === 'lodge' || type === 'conduit') && stName(scene, type)) || d.name || type).replace('Elemental ', '').replace(/y$/, 'ie') + 's';
       return l ? nm + ' ' + l.n + '/' + l.max : '';
     },
 
@@ -1127,6 +1143,25 @@ window.EL = window.EL || {};
     rangeText(m) {
       return m && m.shootRange > 0 ? 'Shoots from range ' + Math.round(m.shootRange) + ', flyers too' : '';
     },
+    // v90: Thunder (nova) and Lightning (strike) towers; '' for any other
+    attackText(o) {
+      if (!o || !(o.nova || o.strike)) return '';
+      const sec = v => Math.round((v || 0) / 100) / 10, air = o.hitsAir === false ? ', walkers only' : ', flyers too';
+      const hit = num(o.damage || 0) + ' damage';
+      if (o.nova) return (o.stun > 0 ? 'Stuns every foe in range for ' + sec(o.stun) + 's' : 'Hits every foe in range') +
+        ': ' + hit + ' every ' + sec(o.rate) + ' s, range ' + Math.round(o.range || 0) + air;
+      return 'Lightning strikes every ' + sec(o.rate) + ' s: ' + hit + (o.splash > 0 ? ', blast ' + Math.round(o.splash) + ' px' : '') +
+        ', range ' + Math.round(o.range || 0) + air + (o.stun > 0 ? ', stuns ' + sec(o.stun) + 's' : '');
+    },
+    // v90: Magnetism
+    pullText(o) {
+      if (!o || !(o.pull > 0)) return '';
+      return 'Draws enemies within ' + cells(Math.max(1, o.area || 1)) + ' in, flyers too; only those faster than ' + Math.round(o.pull) + ' get away' + (EL.MAGNET && EL.MAGNET.max ? ' (' + EL.MAGNET.max + ' work per base)' : '');
+    },
+    // v90: Spark
+    arcText(m) {
+      return m && m.arcRange > 0 ? 'Its hits split between two foes close together' : '';
+    },
     // v87: Ghost Field tile and tower
     ghostText(o) {
       if (!o || !(o.ghostEvery > 0)) return '';
@@ -1180,7 +1215,11 @@ window.EL = window.EL || {};
       const burn = o.areaDpsFlyers && o.areaDps > 0 ? (o.dps > 0 ? num(o.dps) + ' dmg/s on it, ' : '') + num(o.areaDps) + ' around, flyers too' : '';
       const lake = o.energy > 0 && o.slow > 0 ? '+' + o.energy + ' Summoner energy, slow ' + Math.round(o.slow * 100) + '%' : '';
       const swamp = o.stun > 0 && o.slow > 0 ? 'Slows walkers ' + Math.round(o.slow * 100) + '%' : '';   // v87
-      return [EL.Hud.mendText(o), EL.Hud.selfShieldText(o), trap, EL.Hud.trapBleedText(o), burn, lake, swamp, EL.Hud.ghostText(o), EL.Hud.summonOnlyText(o, type)].filter(Boolean).join(' \u2022 ');
+      // v90: Thunder, Lightning, Magnetism
+      const thunder = o.trapStun > 0 ? 'Once a wave: stuns all within ' + Math.round(o.trapRadius || 0) + ' px for ' + Math.round(o.trapStun / 100) / 10 + ' s' : '';
+      const bolt = type === 'lightning' && o.trapDamage > 0 ? 'Once a wave: strikes for ' + Math.round(o.trapDamage) + ' within ' + Math.round(o.trapRadius || 0) + ' px' +
+        (o.trapFlyers === false ? ', walkers only' : '') : '';
+      return [thunder, bolt, EL.Hud.pullText(o), EL.Hud.mendText(o), EL.Hud.selfShieldText(o), trap, EL.Hud.trapBleedText(o), burn, lake, swamp, EL.Hud.ghostText(o), EL.Hud.summonOnlyText(o, type)].filter(Boolean).join(' \u2022 ');
     },
     minionDef(id) {
       if (EL.MINIONS && EL.MINIONS[id]) return EL.MINIONS[id];
@@ -1248,7 +1287,7 @@ window.EL = window.EL || {};
       { const fk = EL.Hud.fakeText(td); if (fk) p.push(fk); }
       { const sh = EL.Hud.shotText(td); if (sh) p.push(sh); }
       { const hy = EL.Hud.thrallText(inst, state) || EL.Hud.hypnoText(td); if (hy) p.push(hy); }
-      if (td.area > 0) { const n = 2 * Math.round(td.area) + 1; p.push('Area: ' + n + 'x' + n); }
+      if (td.area > 0 && !(td.pull > 0)) { const n = 2 * Math.round(td.area) + 1; p.push('Area: ' + n + 'x' + n); }
       if (td.confuseTime > 0) p.push('Turns walkers around once for ' + (td.confuseTime / 1000) + ' s');
       if (td.lure > 0) p.push('Lures walkers within ' + Math.round(td.lure) + ' cells: they attack it instead');
       if (td.thorns > 0) p.push('Thorns: ' + Math.round(td.thorns) + ' damage per hit');

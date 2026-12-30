@@ -3,25 +3,28 @@
 window.EL = window.EL || {};
 
 EL.Towers = {
-  // Stats after upgrades. b.dmgMult / b.rangeMult (v69 Blowtorch / Nebula; missing = 1) are applied
+  // Stats after upgrades. b.dmgMult / b.rangeMult (v69 Blowtorch / Stardust; missing = 1) are applied
   // here and nowhere else: hits, beams, auras and range. Never burn, bleed, poison or minRange.
+  // b.rateMult (v90 Overcharge; missing = 1), here only too: rate and ghostEvery divided by it;
+  // beam, aura and devour (they have no pauses) multiplied by it.
   stats(b) {
     const d = b && b.form;
-    const dm = (b && b.dmgMult) || 1, rm = (b && b.rangeMult) || 1;
+    const dm = (b && b.dmgMult) || 1, rm = (b && b.rangeMult) || 1, am = (b && b.rateMult) || 1;
     if (!d) {
       if (!b || b.kind !== 'tower') return null;
       const a = this.plainAttack();
       return {
-        inert: false, damage: (a.damage || 0) * dm, range: (a.range || 0) * rm, rate: Math.max(50, a.rate || 1000),
+        inert: false, damage: (a.damage || 0) * dm, range: (a.range || 0) * rm, rate: Math.max(50, (a.rate || 1000) / am),
         burn: 0, bleed: 0, filter: 0, filterTime: 0, poison: 0, poisonTime: 0, poisonMiss: 0,
-        hypno: 0, confuse: 0, confuseTime: 0, beam: 0, aura: 0, auraBlind: 0, cloud: false, devour: 0
+        hypno: 0, confuse: 0, confuseTime: 0, beam: 0, aura: 0, auraBlind: 0, cloud: false, devour: 0,
+        stun: 0, nova: false, strike: false
       };
     }
     return {
       inert: !!d.inert,
       damage: (d.damage || 0) * dm,
       range: d.inert ? 0 : (d.range || 0) * rm,
-      rate: Math.max(50, d.rate || 1000),
+      rate: Math.max(50, (d.rate || 1000) / am),
       burn: d.burn || 0,
       burnTime: d.burnTime || 0,
       bleed: d.bleed || 0,
@@ -33,16 +36,19 @@ EL.Towers = {
       confuse: d.confuse || 0,
       confuseTime: d.confuseTime || 0,
       hypno: d.hypno || 0,
-      beam: d.inert ? 0 : (d.beam || 0) * dm,
-      aura: d.inert ? 0 : (d.aura || 0) * dm,
+      beam: d.inert ? 0 : (d.beam || 0) * dm * am,
+      aura: d.inert ? 0 : (d.aura || 0) * dm * am,
       auraBlind: d.inert ? 0 : (d.auraBlind || 0),
       cloud: !d.inert && !!d.cloud,
-      devour: d.inert ? 0 : (d.devour || 0) * dm,
+      devour: d.inert ? 0 : (d.devour || 0) * dm * am,
       // v87 Ghost Field: rangeMult widens the hunt; dmgMult has nothing to raise.
-      ghostEvery: d.inert ? 0 : (d.ghostEvery || 0),
+      ghostEvery: d.inert ? 0 : (d.ghostEvery || 0) / am,
       ghostRange: d.inert ? 0 : (d.ghostRange || 0) * rm,
       ghostBlind: d.inert ? 0 : (d.ghostBlind || 0),
-      aetherBonus: d.aetherBonus || 0
+      aetherBonus: d.aetherBonus || 0,
+      stun: d.stun || 0,           // v90: ms a landing hit stuns
+      nova: !!d.nova,              // v90: one attack hits every foe in range
+      strike: !!d.strike           // v90: the shot lands at once, from the sky
     };
   },
 
@@ -387,6 +393,13 @@ EL.Towers = {
       if (b.cd > 0) continue;
       const st = st0;
       if (!st) continue;
+      if (st.nova) {
+        const foes = this.foesInRange(scene, b, st.range);
+        if (!foes.length) { b.cd = 0; continue; }
+        b.cd = st.rate;
+        this.nova(scene, b, foes, st);
+        continue;
+      }
       const target = this.findTarget(scene, b, st.range);
       if (!target) { b.cd = 0; continue; }
       b.cd = st.rate;
@@ -402,9 +415,8 @@ EL.Towers = {
     const s = scene.state, hall = s.core;
     let best = null, bestD = Infinity;
     for (const e of s.minions) {
-      if (e.dead || e.thrall || (e.flying && !f.hitsAir && b.form) || (skip && skip(e))) continue;   // v83: thralls fight for the player
+      if (!this.canReach(b, e, range) || (skip && skip(e))) continue;
       const d = Phaser.Math.Distance.Between(b.x, b.y, e.x, e.y);
-      if (d > range || d < (f.minRange || 0)) continue;
       const dh = hall ? Phaser.Math.Distance.Between(hall.x, hall.y, e.x, e.y) : d;
       if (dh < bestD) { bestD = dh; best = e; }
     }
@@ -414,11 +426,53 @@ EL.Towers = {
   fire(scene, b, target, st) {
     const d = b.form;
     if (!d) return;
-    // recoil
+    this.recoil(scene, b);
+    const p = this.payload(scene, b, target, st);
+    // v90 strike: no flight, it lands where the target stands.
+    if (st.strike) {
+      p.x = p.tx = target.x; p.y = p.ty = target.y;
+      p.strike = true; p.lob = false;
+      p.boltY = target.y - (target.flying ? 16 : 0);
+      EL.Combat.hit(scene, p);
+      return;
+    }
+    // Pure instant arc (no lob): the chain itself is the shot.
+    if (p.chain && !p.lob) { EL.Combat.chain(scene, { x: b.x, y: b.y - 22 }, target, p); return; }
+    EL.Combat.shoot(scene, p);
+  },
+
+  // May this tower hit e at all? Alive, not a thrall (v83: they fight for the player), air rules, range and minRange.
+  canReach(b, e, range) {
+    const f = b.form || {};
+    if (e.dead || e.thrall || (e.flying && !f.hitsAir && b.form)) return false;
+    const d = Phaser.Math.Distance.Between(b.x, b.y, e.x, e.y);
+    return d <= range && d >= (f.minRange || 0);
+  },
+
+  // v90: a new list, so minions dying or splitting during a nova don't disturb it.
+  foesInRange(scene, b, range) {
+    if (!b.form || b.form.inert || !(range > 0)) return [];
+    return scene.state.minions.filter(e => this.canReach(b, e, range) && !EL.Minions.newborn(e));
+  },
+
+  // v90 nova: every foe at once, nothing aimed (dodge counts, evade doesn't).
+  nova(scene, b, foes, st) {
+    this.recoil(scene, b);
+    EL.Combat.shockAt(scene, b.x, b.y, st.range, EL.ELEMENT_COLORS[b.form.element] || b.form.color);
+    const p = this.payload(scene, b, null, st);
+    for (const e of foes) EL.Combat.apply(scene, e, p, false);
+  },
+
+  recoil(scene, b) {
     scene.tweens.add({ targets: b.sprite, scaleY: b.sprite.scaleX * 0.88, duration: 60, yoyo: true });
+  },
+
+  // The projectile / hit data of an infused tower. target may be null (nova).
+  payload(scene, b, target, st) {
+    const d = b.form;
     const tex = 'proj_' + d.element;
     const p = {
-      x: b.x, y: b.y - 16, target, tx: target.x, ty: target.y,
+      x: b.x, y: b.y - 16, target, tx: target ? target.x : b.x, ty: target ? target.y : b.y,
       element: d.element, damage: st.damage,
       texture: scene.textures.exists(tex) ? tex : 'proj_arcane',
       speed: d.projSpeed || 400, lob: !!d.lob,
@@ -431,10 +485,10 @@ EL.Towers = {
       chain: d.chain || 0, chainRange: d.chainRange || 0,
       confuse: st.confuse || 0, confuseTime: st.confuseTime || 0, hypno: st.hypno || 0,
       push: d.push || 0, pushDir: d.pushDir || 'away', sx: b.x, sy: b.y,
-      aetherBonus: st.aetherBonus || 0
+      aetherBonus: st.aetherBonus || 0,
+      stun: st.stun || 0
     };
-    // Pure instant arc (no lob): the chain itself is the shot.
-    if (p.chain && !p.lob) { EL.Combat.chain(scene, { x: b.x, y: b.y - 22 }, target, p); return; }
-    EL.Combat.shoot(scene, p);  }
+    return p;
+  }
 };
 

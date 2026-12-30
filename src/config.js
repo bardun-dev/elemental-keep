@@ -170,10 +170,14 @@ EL.TECH_TILE_LIMITS = {
   ghostBlind:    { min: 0,   max: 6000, step: 250, default: 0 },
   stun:          { min: 0,   max: 4000, step: 250, default: 0 },    // ms a walker is stunned
   stunChance:    { min: 0,   max: 1,    step: 0.05, default: 0 },   // chance per step onto the tile (0 = always)
+  trapStun:      { min: 0,   max: 4000, step: 250, default: 0 },    // v90: ms a trap stuns everything in trapRadius (Thunder); makes the tile a trap, like trapDamage
+  pull:          { min: 0,   max: 100,  step: 5,   default: 0 },    // v90: px per second every enemy within `area` cells is drawn to the tile, flyers too (Magnetism)
   hypnoPause:    { min: 0,   max: 20000, step: 500, default: 0 }    // v71: ms after it ends before tiles with a pause can hypnotise the same minion again (0 = only EL.HYPNO.immune)
 };
 // v87 Stun: a stunned minion can't walk or attack. immune = ms of immunity afterwards; bosses are stunned for that share of the time
 EL.STUN = { immune: 3000, bossMult: 0.4 };
+// v90 Magnetism: how many pulling tiles work per base (the first ones placed). With 4 or more, slow raiders were pinned all around until the time limit and every wave was won.
+EL.MAGNET = { max: 2 };
 // v87 Ghosts (Ghost Field): speed in px per second; max = ghosts one tile or tower keeps waiting; scan = ms between looks for a foe
 EL.GHOST = { speed: 200, max: 5, scan: 200 };
 // v52, v69 Firedamp: radius and push distance in px when a friendly building is destroyed (bosses are pushed half as far).
@@ -191,11 +195,11 @@ EL.CORE_TYPES_L3 = ['grass', 'spring', 'sand', 'steam', 'mirage'];
 EL.CORE_TYPES_L4 = ['wheat', 'gravel', 'hotspring', 'shimmerpool', 'gas'];   // v49: shimmerpool finished; v52: gas finished
 // v48: types that used to be possible; base codes holding one still load (like legacy Dust Cores), they just can't be made.
 EL.CORE_TYPES_L4_OLD = ['pollen', 'moss', 'cactus', 'river', 'gateway', 'glass', 'clay',
-  'electricity', 'mist', 'illusion', 'vertigo'];   // v49: shimmerpool moved to CORE_TYPES_L4; v52: gas too
+  'electricity', 'mist', 'illusion', 'vertigo'];   // v90: Electricity is a level 5 type now; its old level 4 Cores still load   // v49: shimmerpool moved to CORE_TYPES_L4; v52: gas too
 // v56: compounds a level 4 Core may take to become level 5 (v61: Farm = Wheat Core + Earth). Empty = level 4 is the top.
 // To add one: create a tier 4 compound whose recipe contains a level 4 type, then put its id in this list.
 // Optional: a minion, waves with core: 5.
-EL.CORE_TYPES_L5 = ['farm', 'stone', 'sulfurlake', 'willowisp'];   // v87: willowisp = Shimmerpool Core + Fire   // v77: stone = Gravel Core + Earth; v83: sulfurlake = Hot Spring Core + Fire
+EL.CORE_TYPES_L5 = ['farm', 'stone', 'sulfurlake', 'willowisp', 'electricity'];   // v90: electricity = Gas Core + Earth   // v87: willowisp = Shimmerpool Core + Fire   // v77: stone = Gravel Core + Earth; v83: sulfurlake = Hot Spring Core + Fire
 // v8 Blindness: blinded minions wander in random directions.
 EL.BLIND = {
   turn: 500,     // ms between random heading changes while blind
@@ -365,6 +369,10 @@ EL.PORTAL_KINDS = {
   willowisp: {   // v87: the Will-o'-the-wisp tile
     name: 'Wisp Portal', baseName: 'Wisp Portal Base', coreName: 'Wisp Portal Core', texture: 'portal_willowisp', coreTexture: 'portalcore_willowisp',
     elements: ['willowisp']
+  },
+  electricity: {   // v90: the Electricity tile (Live Wire)
+    name: 'Electric Portal', baseName: 'Electric Portal Base', coreName: 'Electric Portal Core', texture: 'portal_electricity', coreTexture: 'portalcore_electricity',
+    elements: ['electricity']
   }
 };
 // v70: `plus` = what a level 2 Crafter makes when a third element (`with`) joins that result; others make nothing.
@@ -461,18 +469,28 @@ EL.CRAFTS = {
       plus: [ { with: 'air', id: 'phantomphlegm', name: 'Phantom Phlegm', icon: 'craft_phantomphlegm', effect: { allyDodge: 0.15, allyHpMult: 1.15 },
         desc: 'Your minions dodge 15% more hits and have 15% more health' } ] }
   ] },
-  // v69. skyCistern: share of the normal storage a floating Cistern keeps.
+  // v69. skyCistern: share of the normal storage a floating Cistern keeps. v90 windTurbines: Conduits look and are called Wind Turbines; towerRateMult: towers attack that much faster.
   gas: { base: 'gas', results: [
     { with: 'water', id: 'aerosol', name: 'Aerosol', icon: 'craft_aerosol', effect: { skyCistern: 0.6 },
-      desc: 'Your Cisterns become Sky Cisterns: they store 40% less, but only flying enemies can attack them' },
+      desc: 'Your Cisterns become Sky Cisterns: they store 40% less, but only flying enemies can attack them',
+      plus: [ { with: 'fire', id: 'propellant', name: 'Propellant', icon: 'craft_propellant', effect: { skyCistern: 0.8 },
+        desc: 'Your Cisterns become Sky Cisterns that store only 20% less instead of 40%, and only flying enemies can attack them' } ] },
     { with: 'air', id: 'tailwind', name: 'Tailwind', icon: 'craft_tailwind', effect: { allySpeedMult: 1.2 },
-      desc: 'Your minions are 20% faster' },
+      desc: 'Your minions are 20% faster',
+      plus: [ { with: 'earth', id: 'turbines', name: 'Turbines', icon: 'craft_turbines', effect: { conduitPowerMult: 1.4, windTurbines: 1 },
+        desc: 'Your Conduits become Wind Turbines, which give 40% more Power. Your minions lose the speed of Tailwind' } ] },
     { with: 'earth', id: 'firedamp', name: 'Firedamp', icon: 'craft_firedamp', effect: { deathPush: 1 },
-      desc: 'When one of your structures is destroyed, it blasts enemy minions within 2 cells away' },
+      desc: 'When one of your structures is destroyed, it blasts enemy minions within 2 cells away',
+      plus: [ { with: 'water', id: 'fireextinguisher', name: 'Fire Extinguisher', icon: 'craft_fireextinguisher', effect: { deathPush: 1, buildingRegen: 0.01 },
+        desc: 'When one of your structures is destroyed, it blasts enemy minions within 2 cells away. Your structures (not the Core) regain 1% of their health every second, even during waves' } ] },
     { with: 'fire', id: 'blowtorch', name: 'Blowtorch', icon: 'craft_blowtorch', effect: { towerDamageMult: 1.1 },
-      desc: 'Your towers deal 10% more damage' },
-    { with: 'aether', id: 'nebula', name: 'Nebula', icon: 'craft_nebula', effect: { towerRangeMult: 1.1 },
-      desc: 'Your towers have 10% more range' }
+      desc: 'Your towers deal 10% more damage',
+      plus: [ { with: 'earth', id: 'overcharge', name: 'Overcharge', icon: 'craft_overcharge', effect: { towerDamageMult: 1.1, towerRateMult: 1.15 },
+        desc: 'Your towers deal 10% more damage and attack 15% faster' } ] },
+    { with: 'aether', id: 'nebula', name: 'Stardust', icon: 'craft_nebula', effect: { towerRangeMult: 1.1 },
+      desc: 'Your towers have 10% more range',
+      plus: [ { with: 'earth', id: 'starcore', name: 'Star Core', icon: 'craft_starcore', effect: { towerRangeMult: 1.2 },
+        desc: 'Your towers have 20% more range' } ] }
   ] }
 };
 EL.STRUCTURE_ORDER = ['mage', 'cistern', 'conduit', 'generator', 'lodge', 'crafter', 'portal'];
@@ -635,9 +653,9 @@ EL.MAGE_FORMS = {
 EL.TECH_LIMITS = {
   power:      { min: 10,  max: 200,  step: 5,   default: 60 },    // EP cost to infuse
   unlock:     { min: 0,   max: 20,   step: 1,   default: 0 },     // waves cleared
-  damage:     { min: 1,   max: 100,  step: 1,   default: 12 },
+  damage:     { min: 1,   max: 200,  step: 1,   default: 12 },   // v90: was 100 (Lightning hits for 130)
   range:      { min: 80,  max: 300,  step: 5,   default: 160 },
-  rate:       { min: 200, max: 3000, step: 50,  default: 800 },   // ms between shots
+  rate:       { min: 200, max: 5000, step: 50,  default: 800 },   // ms between shots; v90: max was 3000
   projSpeed:  { min: 150, max: 800,  step: 10,  default: 450 },
   airBonus:   { min: 1,   max: 4,    step: 0.25, default: 1 },
   splash:     { min: 0,   max: 100,  step: 2,   default: 0 },
@@ -671,6 +689,7 @@ EL.TECH_LIMITS = {
   ghostRange:  { min: 0, max: 400,   step: 5,    default: 0 },
   ghostBlind:  { min: 0, max: 6000,  step: 250,  default: 0 },
   aetherBonus: { min: 0, max: 2,     step: 0.05, default: 0 },
+  stun:        { min: 0, max: 4000,  step: 250,  default: 0 },     // v90: ms a hit stuns (Thunder)
   devour:      { min: 0, max: 200,   step: 5,    default: 0 }      // v71: HP per second eaten from one grabbed minion (tower fires no projectiles); rate = pause after a kill
 };
 
@@ -692,8 +711,9 @@ EL.PUSH = {
 };
 // v23: inert = tower never targets or fires (Unfinished Sand Tower)
 // v47: cloud = tower fires nothing; it applies its poison/filter/auraBlind to every minion in range each frame (Gas)
-EL.TECH_BOOL = ['hitsAir', 'lob', 'inert', 'cloud'];
-EL.TECH_BOOL_DEFAULTS = { hitsAir: true, lob: false, inert: false, cloud: false };
+// v90: nova = each attack hits every minion in range at once (Thunder); strike = the shot lands at once, as a bolt from the sky (Lightning)
+EL.TECH_BOOL = ['hitsAir', 'lob', 'inert', 'cloud', 'nova', 'strike'];
+EL.TECH_BOOL_DEFAULTS = { hitsAir: true, lob: false, inert: false, cloud: false, nova: false, strike: false };
 
 // ============================================================================
 // MINIONS
@@ -810,5 +830,6 @@ EL.TECH_MINION_LIMITS = {
   poison:        { min: 0, max: 30,   step: 0.5, default: 0 },
   poisonTime:    { min: 0, max: 10000, step: 250, default: 0 },
   poisonMiss:    { min: 0, max: 0.9,  step: 0.05, default: 0 },
+  arcRange:      { min: 0, max: 200,  step: 5,   default: 0 },     // v90: px its hit jumps to a second foe; each then takes half the damage (Spark)
   shootRange:    { min: 0, max: 300,  step: 5,   default: 0 }      // v87: px a home ally shoots from (Skeleton); 0 = fights hand to hand
 };

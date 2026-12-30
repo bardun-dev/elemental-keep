@@ -469,7 +469,7 @@ EL.Summoner = {
           if (a.cd <= 0) {
             a.cd = EL.Minions.attackGap(scene, a);
             if (!EL.Minions.attackMissed(scene, a) && !EL.Minions.dodgeRoll(scene, t)) {   // v84: a poisoned ally can miss
-              EL.Minions.damage(scene, t, a.damage * (a.dmgMul || 1));
+              EL.Minions.damage(scene, t, EL.Minions.arcShare(scene, a, t, a.damage * (a.dmgMul || 1)));   // v90: Spark
               EL.Minions.venom(scene, a, t);
             }
             EL.Minions.punch(scene, a);

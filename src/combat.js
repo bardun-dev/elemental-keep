@@ -39,12 +39,13 @@ EL.Combat = {
 
   hit(scene, p) {
     p.dead = true;
-    p.sprite.destroy();
+    if (p.sprite) p.sprite.destroy();   // v90: a strike never had one
     const isBall = p.element === 'fireball';
     const color = EL.ELEMENT_COLORS[p.element] || (isBall ? 0xff7a2a : 0xffffff);
     let first = null;
+    if (p.strike) this.boltAt(scene, p.tx, p.boltY !== undefined ? p.boltY : p.ty, p.splash || 0);
     if (p.splash) {
-      this.ring(scene, p.tx, p.ty, p.splash, color);
+      if (!p.strike) this.ring(scene, p.tx, p.ty, p.splash, color);
       if (isBall) this.explosion(scene, p.tx, p.ty, p.splash, color);
       let bd = Infinity;
       for (const e of scene.state.minions) {
@@ -122,6 +123,7 @@ EL.Combat = {
     this.filter(scene, e, p.filter, p.filterTime);
     this.poison(scene, e, p.poison, p.poisonTime, p.poisonMiss);
     EL.Minions.damage(scene, e, dmg);
+    if (p.stun > 0 && !e.dead && EL.Minions.stun) EL.Minions.stun(scene, e, p.stun);   // v90: immunity and bosses are Minions' business
     if (aimed && p.confuse > 0 && p.confuseTime > 0 && !e.dead && Math.random() < p.confuse && EL.Minions.confuse) {
       EL.Minions.confuse(scene, e, p.confuseTime);
     }
@@ -195,6 +197,43 @@ EL.Combat = {
   },
 
   ring(scene, x, y, r, color) { scene.state.rings.push({ x, y, r, color, life: 260 }); },
+
+  // v90 Thunder: shock ring growing to `radius` and fading. fx_thunder has a natural radius of 100.
+  shockAt(scene, x, y, radius, color) {
+    if (!scene.textures.exists('fx_thunder')) { this.ring(scene, x, y, radius, color || 0xffd84a); return; }
+    const full = radius / 100;
+    const img = scene.add.image(x, y, 'fx_thunder').setDepth(4600).setScale(full * 0.3);
+    scene.tweens.add({
+      targets: img, scale: full, alpha: 0, duration: 420, ease: 'Quad.easeOut',
+      onComplete: () => img.destroy()
+    });
+  },
+
+  // v90 Lightning: a bolt from the sky striking (x, y), plus a blast ring of `radius` (none when 0).
+  boltAt(scene, x, y, radius) {
+    const color = (EL.ELEMENT_COLORS && EL.ELEMENT_COLORS.lightning) || 0xfff27a;
+    if (scene.textures.exists('fx_lightning')) {
+      const img = scene.add.image(x, y, 'fx_lightning').setOrigin(0.5, 1).setDepth(4601);   // 48x160
+      scene.tweens.add({
+        targets: img, alpha: 0, scaleX: 0.5, duration: 260, ease: 'Quad.easeIn',
+        onComplete: () => img.destroy()
+      });
+    }
+    // A jagged core, different every strike.
+    const g = scene.add.graphics().setDepth(4602);
+    const pts = [{ x, y: y - 160 }];
+    for (let i = 1; i < 6; i++) pts.push({ x: x + (i % 2 ? 1 : -1) * (4 + Math.random() * 9), y: y - 160 + i * 160 / 6 });
+    pts.push({ x, y });
+    for (const [w, c, a] of [[6, color, 0.5], [2, 0xffffff, 1]]) {
+      g.lineStyle(w, c, a);
+      g.beginPath(); g.moveTo(pts[0].x, pts[0].y);
+      for (let i = 1; i < pts.length; i++) g.lineTo(pts[i].x, pts[i].y);
+      g.strokePath();
+    }
+    scene.tweens.add({ targets: g, alpha: 0, duration: 180, ease: 'Quad.easeIn', onComplete: () => g.destroy() });
+    if (radius > 0) this.ring(scene, x, y, radius, color);
+    this.burst(scene, x, y, color, 6);
+  },
 
   // ms (optional): stay fully visible and in place for ms, then fade out in 400 ms. Returns the text.
   floatText(scene, x, y, str, color, ms) {

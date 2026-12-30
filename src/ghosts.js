@@ -51,20 +51,22 @@ EL.Ghosts = {
     let rec = s.ghostSources.get(obj);
     if (rec && (rec.key !== key || rec.x !== obj.x || rec.y !== obj.y)) { rec.gone = true; rec = null; }
     if (!rec) {
-      rec = { obj, key, x: obj.x, y: obj.y, cd: def.ghostEvery, n: 0, frame, gone: false, range: 0, blind: 0, mult: null };
+      rec = { obj, key, x: obj.x, y: obj.y, cd: def.ghostEvery, n: 0, frame, gone: false, range: 0, blind: 0, every: def.ghostEvery, mult: null, rate: null };
       s.ghostSources.set(obj, rec);
     }
     rec.frame = frame;
-    // A tower's range takes its rangeMult (Nebula), applied by Towers.stats.
-    const mult = obj.rangeMult || 1;
-    if (rec.mult !== mult) {
-      rec.mult = mult;
-      rec.range = obj.kind === 'tower' ? EL.Towers.stats(obj).ghostRange : (def.ghostRange || 0);
+    // A tower's range takes its rangeMult (Stardust) and its pace its rateMult (v90 Overcharge), applied by Towers.stats.
+    const mult = obj.rangeMult || 1, rate = obj.rateMult || 1;
+    if (rec.mult !== mult || rec.rate !== rate) {
+      rec.mult = mult; rec.rate = rate;
+      const st = obj.kind === 'tower' ? EL.Towers.stats(obj) : def;
+      rec.range = st.ghostRange || 0;
+      rec.every = st.ghostEvery;
       rec.blind = def.ghostBlind || 0;
     }
     rec.cd -= dt;
     if (rec.cd > 0) return;
-    rec.cd += def.ghostEvery;
+    rec.cd += rec.every;
     if (rec.n < ((EL.GHOST && EL.GHOST.max) || 3)) this.spawn(scene, rec);
   },
 

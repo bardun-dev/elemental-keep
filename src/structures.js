@@ -228,8 +228,15 @@ EL.Structures = {
     if (!one && typeof typeOrStructure.homestead === 'boolean') return typeOrStructure.homestead;
     return !!this.homestead(scene);
   },
+  // v90: is this Conduit (a placed one, or a type id for a new one) a Wind Turbine (the Crafter's "windTurbines")? Never in a raid.
+  isTurbine(scene, typeOrStructure) {
+    const one = typeof typeOrStructure === 'string', d = one ? this.def(typeOrStructure) : typeOrStructure && typeOrStructure.def;
+    if (!d || d.kind !== 'conduit') return false;
+    if (!one && typeof typeOrStructure.turbine === 'boolean') return typeOrStructure.turbine;
+    return !!scene && !scene.isRaid && !!EL.Crafter && EL.Crafter.value(scene, 'windTurbines', 0) > 0;
+  },
   // v69: the flags the Crafter's result puts on the player's structures (everybody else only reads them): `floating` on
-  // Cisterns (Aerosol), `homestead` on Lodges (v70), `dmgMult` and `rangeMult` on Mage Towers (Blowtorch, Nebula). A raid base never gets a result.
+  // Cisterns (Aerosol), `homestead` on Lodges (v70), v90: `turbine` on Conduits (Turbines), `dmgMult`, `rangeMult` and `rateMult` (v90) on Mage Towers (Blowtorch, Stardust, Overcharge). A raid base never gets a result.
   applyCraftFlags(scene, b) {
     if (b.kind === 'cistern') {
       const was = b.floating;
@@ -240,6 +247,11 @@ EL.Structures = {
       const was = b.homestead;
       b.homestead = !!this.homestead(scene);
       if (b.sprite && b.homestead !== was) b.sprite.setTexture(this.textureFor(scene, b.type));
+    } else if (b.kind === 'conduit') {
+      const was = b.turbine;
+      // ask by type id: the structure's own flag is what is being set
+      b.turbine = this.isTurbine(scene, b.type);
+      if (b.sprite && b.turbine !== !!was) b.sprite.setTexture(this.textureFor(scene, b.type));
     } else if (b.kind === 'tower') {
       const mult = (key) => {
         const m = !scene.isRaid && EL.Crafter ? EL.Crafter.value(scene, key, 1) : 1;
@@ -247,6 +259,7 @@ EL.Structures = {
       };
       b.dmgMult = mult('towerDamageMult');
       b.rangeMult = mult('towerRangeMult');
+      b.rateMult = mult('towerRateMult');   // v90: applied in Towers.stats only
     }
   },
   // v69 Firedamp (the old Volatile Materials): a home building that is destroyed or wrecked blasts nearby enemy minions away (once).
@@ -345,6 +358,7 @@ EL.Structures = {
     if (!d) return '';
     if (this.isSky(scene, typeOrStructure)) return 'Sky Cistern';
     if (this.isHomesteadLodge(scene, typeOrStructure)) return 'Homestead';
+    if (this.isTurbine(scene, typeOrStructure)) return 'Wind Turbine';
     const look = this.portalLook(scene, d);
     return (look && look.name) || d.name;
   },
@@ -354,6 +368,7 @@ EL.Structures = {
     const has = (k) => !!k && !!scene && !!scene.textures && scene.textures.exists(k);
     if (this.isSky(scene, type) && has('skycistern')) return 'skycistern';
     if (this.isHomesteadLodge(scene, type) && has('homestead')) return 'homestead';
+    if (this.isTurbine(scene, type) && has('windturbine')) return 'windturbine';
     const look = this.portalLook(scene, d);
     return look && has(look.texture) ? look.texture : d.texture;
   },

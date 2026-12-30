@@ -233,7 +233,7 @@ window.EL = window.EL || {};
       const H = EL.Hud;
       if (!H) return;
       const d = H.minionDef ? H.minionDef(t) : (EL.MINIONS || {})[t];
-      let own = (H.evadeText && H.evadeText(d)) || (H.dodgeText && H.dodgeText(d)) || (H.splitText && H.splitText(d)) || (H.rangeText && H.rangeText(d)) || '';
+      let own = (H.evadeText && H.evadeText(d)) || (H.dodgeText && H.dodgeText(d)) || (H.splitText && H.splitText(d)) || (H.rangeText && H.rangeText(d)) || (H.arcText && H.arcText(d)) || '';
       if (!own && H.trailText) own = H.trailText(d).split(', ')[0].replace('Burns enemies it passes: ', 'Burns foes: ');
       const guard = H.guardText ? H.guardText(d) : '';
       const join = g => [own, g].filter(Boolean).join('; ');
@@ -319,7 +319,7 @@ window.EL = window.EL || {};
           const names = types.map(k => this.mname(k));   // v74: every allowed minion, the Portal Core's too
           if (names.length) line4 = ((cd && cd.name) || core.element) + ' Core: ' + names.join(' + ') + ' unlocked';
         }
-        const line = line4 ? line4 : cm ? (((cd && cd.name) || core.element) + ' Core: ' + this.mname(cmId) + ' (' + EL.minionRole(cm).name + ') unlocked' + (cm.evade > 0 ? ' (' + EL.Hud.evadeText(cm) + ')' : '') + (cm.guard > 0 && EL.Hud.guardText(cm) ? ' (' + EL.Hud.guardText(cm) + ')' : '') + (cm.split > 0 ? ' (' + EL.Hud.splitText(cm) + ')' : '') + [EL.Hud.dodgeText(cm), EL.Hud.rangeText(cm), EL.Hud.huntText(cm), EL.Hud.phaseText(cm), EL.Hud.venomText(cm)].filter(Boolean).map(x => ' (' + x + ')').join('')) : 'Level 3 Cores unlock a minion';
+        const line = line4 ? line4 : cm ? (((cd && cd.name) || core.element) + ' Core: ' + this.mname(cmId) + ' (' + EL.minionRole(cm).name + ') unlocked' + (cm.evade > 0 ? ' (' + EL.Hud.evadeText(cm) + ')' : '') + (cm.guard > 0 && EL.Hud.guardText(cm) ? ' (' + EL.Hud.guardText(cm) + ')' : '') + (cm.split > 0 ? ' (' + EL.Hud.splitText(cm) + ')' : '') + [EL.Hud.dodgeText(cm), EL.Hud.rangeText(cm), EL.Hud.huntText(cm), EL.Hud.phaseText(cm), EL.Hud.venomText(cm), EL.Hud.arcText(cm)].filter(Boolean).map(x => ' (' + x + ')').join('')) : 'Level 3 Cores unlock a minion';
         const lineT = this.dynText(272, 600, line, 12, GREY, true);
         if (lineT.width > 496) lineT.setScale(496 / lineT.width);
       }

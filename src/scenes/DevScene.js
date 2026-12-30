@@ -79,15 +79,17 @@ window.EL = window.EL || {};
     conduitPowerMult: v => 'Power from Conduits ' + change(v),
     skyCistern: v => {
       const store = (EL.STRUCTURES && EL.STRUCTURES.cistern && EL.STRUCTURES.cistern.store) || 0;
-      return 'Every Cistern of yours is a Sky Cistern: it stores ' + pct(v) + ' as much Matter (' + Math.round(store * v) +
+      return 'Every Cistern of yours is a Sky Cistern: it stores ' + (v > 1 ? pct(v - 1) + ' more' : pct(v) + ' as much') + ' Matter (' + Math.round(store * v) +
         ' per level instead of ' + store + '). Walkers cannot reach it; flyers, thieves too, still can';
     },
+    windTurbines: () => 'Your Conduits become Wind Turbines (new name and look; not in raids)',
     deathPush: () => {
       const V = EL.VOLATILE || { radius: 96, push: 110 };
       return 'A structure of yours (not a barrier block) that is destroyed or wrecked blasts enemy minions within ' +
         Math.round(V.radius / EL.TILE * 10) / 10 + ' cells (' + V.radius + ' px) away: push ' + V.push + ' px (bosses half)';
     },
     towerDamageMult: v => 'Your Mage Towers deal ' + change(v) + ' damage: hits, splash, chains, beams and auras. Not burn, bleed or poison',
+    towerRateMult: v => 'Your Mage Towers attack ' + change(v) + ' faster: shots and ghosts come sooner; beams, auras and devouring do that much more per second',
     towerRangeMult: v => 'Your Mage Towers have ' + change(v) + ' range (minimum range does not change)',
     shiver: v => 'An enemy minion whose attack lands on your structure (Core included, not barrier blocks) has a ' +
       Math.round(v.chance * 1000) / 10 + '% chance to be stunned for ' + v.time / 1000 + ' s (it cannot walk or attack; not in raids)' +
@@ -149,10 +151,11 @@ window.EL = window.EL || {};
   // v87: tower numbers that are only stored once set
   const GHOST_STATS = {
     ghostEvery: 'Ghost every ms (0 = shoots)', ghostRange: 'Ghost hunting range px', ghostBlind: 'Ghost blinds for ms',
-    aetherBonus: 'Extra damage vs Aether-made minions (0.5 = +50%)'
+    aetherBonus: 'Extra damage vs Aether-made minions (0.5 = +50%)',
+    stun: 'Hits stun for ms (0 = no; not beams, auras, clouds)'   // v90
   };
   const boolStats = () => { const b = EL.TECH_BOOL || ['hitsAir', 'lob']; return b.indexOf('inert') < 0 ? b.concat('inert') : b; };
-  const boolLabel = k => k === 'inert' ? 'Does not attack (unfinished)' : k === 'cloud' ? 'Cloud (no shots; applies poison/filter/blind to all in range)' : k;
+  const boolLabel = k => k === 'nova' ? 'Nova (each attack hits every foe in range at once)' : k === 'strike' ? 'Strike (lands at once, as a bolt from the sky)' : k === 'inert' ? 'Does not attack (unfinished)' : k === 'cloud' ? 'Cloud (no shots; applies poison/filter/blind to all in range)' : k;
   const allDefs = () => (EL.Tech && EL.Tech.list ? EL.Tech.list() : []);
   const isBase = id => (EL.ELEMENTS || []).indexOf(id) >= 0;
   function colorNum(def) {
@@ -1083,6 +1086,7 @@ window.EL = window.EL || {};
       const bw = mk('div'); bw.style.marginTop = '8px';
       boolStats().forEach(k => {
         const cb = mk('input', { type: 'checkbox', checked: !!t[k] }); f.bools[k] = cb;
+        cb._absent = (k === 'nova' || k === 'strike') && t[k] == null;   // v90: only stored once set
         const l = mk('span', { className: 'chk' }); l.appendChild(cb); l.appendChild(document.createTextNode(boolLabel(k)));
         bw.appendChild(l);
       });
@@ -1129,7 +1133,7 @@ window.EL = window.EL || {};
         guard: [0, 1, 0.05, 0], guardRadius: [0, 240, 8, 0],
         split: [0, 6, 1, 0], splitHp: [0.05, 1, 0.05, 0.3], splitDamage: [0.05, 1, 0.05, 0.3],
         poison: [0, 30, 0.5, 0], poisonTime: [0, 10000, 250, 0], poisonMiss: [0, 0.9, 0.05, 0],
-        shootRange: [0, 300, 5, 0] };
+        shootRange: [0, 300, 5, 0], arcRange: [0, 200, 5, 0] };
       const out = {};
       Object.keys(d).forEach(k => { out[k] = Object.assign({ min: d[k][0], max: d[k][1], step: d[k][2], default: d[k][3] }, L[k] || {}); });
       return out;
@@ -1166,7 +1170,8 @@ window.EL = window.EL || {};
       const labels = { group: 'Group (minions per summon)', guard: 'Guard: share of friends\' damage it takes', guardRadius: 'Guard radius in px (48 = 1 cell)',
         split: 'Split: small ones left when it dies', splitHp: 'Split: health of each (share of max)', splitDamage: 'Split: damage of each (share)',
         poison: 'Poison: HP/s on minions it hits', poisonTime: 'Poison lasts (ms)', poisonMiss: 'Poisoned minion\'s miss chance',
-        shootRange: 'Shoots from range in px, home allies only (0 = hand to hand)' };
+        shootRange: 'Shoots from range in px, home allies only (0 = hand to hand)',
+        arcRange: 'Splits its hit with a second foe within px (0 = no)' };
       const tips = { guard: 'Share of the damage nearby friendly minions take that this minion takes instead: 1 = all, 0.6 = 60%, 0 = no guard.',
         guardRadius: 'Friends this close (px) are guarded. 48 px = 1 cell. 0 = no guard.',
         split: 'When it dies, this many smaller ones of its kind appear. 0 = none. The small ones never split.',
@@ -1175,7 +1180,8 @@ window.EL = window.EL || {};
         poison: 'Every hit on an enemy minion poisons it (flyers too). Buildings can\'t be poisoned. 0 = no poison.',
         poisonTime: 'How long the poison lasts after the last hit. 0 = no poison.',
         poisonMiss: 'Chance that a poisoned minion\'s attack misses: 0.25 = 25%.',
-        shootRange: 'Only as your own ally at home: it stops this far from the nearest raider (flyers too) and shoots. As a raider or in raids it fights hand to hand.' };
+        shootRange: 'Only as your own ally at home: it stops this far from the nearest raider (flyers too) and shoots. As a raider or in raids it fights hand to hand.',
+        arcRange: 'When a second foe is this close to the one it hits, each takes half the damage. Alone, the target takes it all. 0 = off.' };
       Object.keys(L).forEach(k => {
         const inp = num(m[k] != null ? m[k] : L[k].default, L[k].min, L[k].max, L[k].step);
         inp._orig = m[k] != null ? m[k] : undefined;
@@ -1343,7 +1349,7 @@ window.EL = window.EL || {};
       tf.trapRadius = num(nv(t.trapRadius, LTRD.default), LTRD.min, LTRD.max, LTRD.step);
       tf.v43 = { areaDps: t.areaDps, trapRange: t.trapRange, trapDamage: t.trapDamage, trapRadius: t.trapRadius };
       tf.v43lim = { areaDps: LAD, trapRange: LTR, trapDamage: LTD, trapRadius: LTRD };
-      r = mk('div', { className: 'row' }); r.appendChild(field('Area damage HP/s (uses Area)', tf.areaDps)); r.appendChild(field('Trap range (px, 0 = only on its own tile; a trap exists when trap damage or bleed > 0)', tf.trapRange)); box.appendChild(r);
+      r = mk('div', { className: 'row' }); r.appendChild(field('Area damage HP/s (uses Area)', tf.areaDps)); r.appendChild(field('Trap range (px, 0 = only on its own tile; a trap exists when trap damage, stun or bleed > 0)', tf.trapRange)); box.appendChild(r);
       r = mk('div', { className: 'row' }); r.appendChild(field('Trap damage (once per wave)', tf.trapDamage)); r.appendChild(field('Trap radius (px)', tf.trapRadius)); box.appendChild(r);
       // v77: Meteorite's scatter, Limestone's mending, Metal Ore's own shield
       const LTS = lm('trapScatter', { min: 0, max: 3, step: 1, default: 0 });
@@ -1442,16 +1448,17 @@ window.EL = window.EL || {};
       tf.blindChance = num(nv(t.blindChance, LBC.default), LBC.min, LBC.max, LBC.step);
       tf.blindChanceOrig = t.blindChance;
       r = mk('div', { className: 'row' }); r.appendChild(field('Blind chance (0..1, 0 = always)', tf.blindChance)); box.appendChild(r);
-      // v87: Ghost Field, Haunted Swamp
+      // v87: Ghost Field, Haunted Swamp; v90: Thunder trap, Magnetism
       const v87 = [['ghostEvery', 'Ghost every (ms, 0 = none)', 10000, 250], ['ghostRange', 'Ghost hunting range (px)', 400, 5], ['ghostBlind', 'Ghost blinds for (ms)', 6000, 250],
-        ['stun', 'Stun walkers (ms)', 4000, 250], ['stunChance', 'Stun chance (0..1, 0 = always)', 1, 0.05]];
+        ['stun', 'Stun walkers (ms)', 4000, 250], ['stunChance', 'Stun chance (0..1, 0 = always)', 1, 0.05],
+        ['trapStun', 'Trap stuns (ms, once per wave, uses Trap radius)', 4000, 250], ['pull', 'Pulls enemies (px/s, flyers too, uses Area)', 100, 5]];
       tf.v87 = {}; tf.v87lim = {};
       let row87 = null;
       v87.forEach((d, i) => {
         const k = d[0], lim87 = tf.v87lim[k] = lm(k, { min: 0, max: d[2], step: d[3], default: 0 });
         tf.v87[k] = t[k];
         tf[k] = num(nv(t[k], lim87.default), lim87.min, lim87.max, lim87.step);
-        if (i === 0 || i === 3) { row87 = mk('div', { className: 'row' }); box.appendChild(row87); }
+        if (i === 0 || i === 3 || i === 5) { row87 = mk('div', { className: 'row' }); box.appendChild(row87); }
         row87.appendChild(field(d[1], tf[k]));
       });
       const bfl = cbox('Blocks flyers (they cannot fly over it)', t.blocksFlyers); tf.blocksFlyers = bfl.cb; tf.blocksFlyersOrig = t.blocksFlyers;
@@ -1695,7 +1702,7 @@ window.EL = window.EL || {};
           if (isNaN(v)) v = L.default;
           tower[k] = Math.min(L.max, Math.max(L.min, v));
         });
-        Object.keys(f.bools).forEach(k => { tower[k] = f.bools[k].checked; });
+        Object.keys(f.bools).forEach(k => { const cb = f.bools[k]; if (!cb._absent || cb.checked) tower[k] = cb.checked; });
         Object.assign(tower, this.readPush(f.tpush));
       }
       const tile = f.useTile.checked ? this.readTile() : null;

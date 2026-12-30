@@ -28,10 +28,11 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
   Water + Aether makes Water Spring, Water + Fire Steam; Air + Aether makes Mirage. This adds the new type's own recipes, but no other two-element recipes. For **level 4** (320 Matter) add a third base element: the type becomes a tier 3
   compound. Five level 4 Cores exist so far: **Wheat** (Grass + Aether), **Gravel** (Sand + Earth), **Hot Spring**
   (Water Spring + Fire, or Steam + Aether), **Shimmerpool** (Mirage + Water, or Water Spring + Air) and **Gas** (Steam + Air). A level 4 Core keeps every recipe and minion its level 3 type had.
-  Four level 5 Cores exist (500 Matter each). They keep everything the level 4 Core had, allow more and higher-level buildings, and each opens its own Portal
+  Five level 5 Cores exist (500 Matter each). They keep everything the level 4 Core had, allow more and higher-level buildings, and each opens its own Portal
   and has four recipes of its own (tier 5): **Farm** (a Wheat Core + Earth), with the Peasant and its own level 2 Crafter recipes,
   **Stone** (a Gravel Core + Earth), with the Stone Golem and its own level 2 Crafter recipes, **Fumarole Lake** (a Hot Spring Core + Fire), with the Fumarole Naiad and its own level 2 Crafter recipes,
-  and **Will-o'-the-wisp** (a Shimmerpool Core + Fire), with the Phantom and its own level 2 Crafter recipes.
+  **Will-o'-the-wisp** (a Shimmerpool Core + Fire), with the Phantom and its own level 2 Crafter recipes,
+  and **Electricity** (a Gas Core + Earth), with the Spark and its own level 2 Crafter recipes.
   The Core's level (1 / 2 / 3 / 4 / 5) sets the limits:
   Mage Towers 1 / 2 / 3 / 4 / 5, Cisterns 1 / 2 / 2 / 3 / 3, Conduits 0 / 2 / 5 / 6 / 8, Generators 1 / 2 / 3 / 4 / 6, Summoner's Lodges 0 / 1 / 2 / 2 / 3,
   Crafter 0 / 0 / 0 / 1 / 1. The Core fires a weak bolt at minions near it.
@@ -47,7 +48,7 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
   way to grow your income (all Generators built at level 1: 6 / 7 / 8.5 per second; 11.5 with all three at level 2).
 - **Elemental Conduit** gives a fixed lump of Power when built (+30) and on its level 2 upgrade (+25), which needs a level 4 Core. Selling one
   takes that Power back; minions can destroy it.
-- **Crafter** (2x2, key **K**, 120 Matter, from a level 4 Core, one per base), for every Core from level 4 (a Farm Core uses the Wheat recipes, a Stone Core the Gravel ones, a Fumarole Lake Core the Hot Spring ones, a Will-o'-the-wisp Core the Shimmerpool ones).
+- **Crafter** (2x2, key **K**, 120 Matter, from a level 4 Core, one per base), for every Core from level 4 (a Farm Core uses the Wheat recipes, a Stone Core the Gravel ones, a Fumarole Lake Core the Hot Spring ones, a Will-o'-the-wisp Core the Shimmerpool ones, an Electricity Core the Gas ones).
   Select it and press **C**: it starts with your Core's element; add one base element to see what it makes, change it as you like, then lock it between waves.
   Only a locked result works, in your bases and in raids. It can't be changed, only lost by selling the Crafter.
   Wheat +
@@ -115,17 +116,24 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
   - Air: **Tailwind**, your minions are 20% faster.
   - Earth: **Firedamp**, when one of your structures is destroyed or wrecked, it blasts enemy minions within 2 cells away (bosses half as far).
   - Fire: **Blowtorch**, your towers deal 10% more damage (not burns, bleeding or poison).
-  - Aether: **Nebula**, your towers have 10% more range.
+  - Aether: **Stardust**, your towers have 10% more range.
+
+  Gas, level 2 Crafter (Electricity Core) +
+  - Water + Fire: **Propellant**, Sky Cisterns store only 20% less than normal Cisterns instead of 40% (120 per level).
+  - Air + Earth: **Turbines**, your Conduits become **Wind Turbines**, which give 40% more Power. Tailwind's speed is lost.
+  - Earth + Water: **Fire Extinguisher**, Firedamp's bonus, and your structures (not the Core) regain 1% of their health every second, even during waves.
+  - Fire + Earth: **Overcharge**, Blowtorch's bonus, and your towers attack 15% faster.
+  - Aether + Earth: **Star Core**, your towers have 20% more range.
 - **Elemental Portal** (3x3, key **O**): needs a level 5 Core, 300 Matter. Each Core type has its own Portal: a Farm Core
-  builds a **Farm Portal**, a Stone Core a **Stone Portal**, a Fumarole Lake Core a **Fumarole Portal**, a Will-o'-the-wisp Core a **Wisp Portal**. Press **E** (or "Enter") to go through it to your
+  builds a **Farm Portal**, a Stone Core a **Stone Portal**, a Fumarole Lake Core a **Fumarole Portal**, a Will-o'-the-wisp Core a **Wisp Portal**, an Electricity Core an **Electric Portal**. Press **E** (or "Enter") to go through it to your
   **secondary base**. Its **Portal Core** is also the way back: press **E** there too.
   - It starts with its own 120 Matter and 100 Power, separate from the main base. Both bases keep producing Matter while you are in the other one.
   - It stays at level 1 for now and has its own limits: 2 Mage Towers, 2 Cisterns, 2 Generators, 1 Summoner's Lodge and 3 Conduits,
     all at level 1. You can use the five base elements there.
   - **Give the Portal Core an element** (80 of that base's Matter, final): select it, press **Upgrade** and choose on its screen. It must be part of your main Core's full recipe
-    (Earth or Aether for a Farm Core, Earth or Fire for a Stone Core, the base elements of its own recipe for a Fumarole Lake or Will-o'-the-wisp Core). The two-element (tier 2) recipes with that element can then be made in **both** bases, and that element's own minion can join your army, also if you later sell the Portal.
+    (Earth or Aether for a Farm Core, Earth or Fire for a Stone Core, the base elements of its own recipe for a Fumarole Lake, Will-o'-the-wisp or Electricity Core). The two-element (tier 2) recipes with that element can then be made in **both** bases, and that element's own minion can join your army, also if you later sell the Portal.
     No tier 3 or higher elements can be made in the secondary base.
-  - A Farm Portal's base can also place **Wheat** on the map, a Stone Portal's base **Stone**, a Fumarole Portal's base **Fumarole Lake** and a Wisp Portal's base **Will-o'-the-wisp** (key **K**); they can't be combined there.
+  - A Farm Portal's base can also place **Wheat** on the map, a Stone Portal's base **Stone**, a Fumarole Portal's base **Fumarole Lake**, a Wisp Portal's base **Will-o'-the-wisp** and an Electric Portal's base **Electricity** (key **K**); they can't be combined there.
   - No waves or raids there for now. If you sell the Portal, the base is kept: build a new Portal to go back to it.
 - Every structure, and every block tile (Earth Block, Gravel Block, Shimmerpool...), repairs itself between waves.
 - **Summoner's Lodge** (2x2, from a level 2 Core). Its Summoner calls the minions of your **army**, a list you
@@ -183,7 +191,7 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
 | Steam + Aether | Hot Spring | — | Alternate recipe (see Water Spring + Fire) |
 | Steam + Water | Mist | — | Blinds walkers **and flyers** within 2 cells for 1.25 s, light slow |
 | Steam + Air, Flame + Water, or Splash + Fire | Gas | Gas Mage Tower: no shots; a large, weak poison cloud (range 200) does 3 HP/s to every minion inside, flyers too. The poison lasts 2 s after leaving, and poisoned minions miss 10% of their attacks | Gas Vent: the same poison within 2 cells (5x5), flyers too. Poison doesn't stack: the strongest source counts |
-| Gas + Earth, Clay + Air, or Steam + Dust (tier 4, Gas Core) | Electricity | Electricity Mage Tower: 20 damage every 0.5 s (40 per second), hits flyers, short range (130); each bolt jumps to a second foe within 70 px for 75% | — |
+| Gas + Earth, Clay + Air, or Steam + Dust (tier 4, Gas Core) | Electricity | Electricity Mage Tower: 20 damage every 0.5 s (40 per second), hits flyers, short range (130); each bolt jumps to a second foe within 70 px for 75% | Live Wire: 16 damage per second to walkers on it |
 | Steam + Earth, Mud + Fire, or Sand + Water | Clay | Clay shards that make minions **bleed**: 3 HP/s per stack, one stack per hit up to 5, 3 s | Clay Pit (from a Sand tile + Water): slows walkers 25%; each second on it adds a bleed stack (2 HP/s, up to 3), which lasts 3 s after they leave |
 | Sand + Earth | Gravel | A heavier Earth: lobbed splash 38, splash 72, range 210, 400 HP, ground only | Gravel Block: 280 HP, resists Water and Air, Air minions can't pass |
 | Gravel + Fire, or Sand + Sand (tier 4, Gravel Core) | Coal | Coal Mage Tower: 16 damage every 0.7 s, range 160, hits flyers; sets minions burning (5 HP/s for 2 s) | — (tower only) |
@@ -220,6 +228,10 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
 | Will-o'-the-wisp + Fire, Fumarole Lake + Air, Aether + Fireball, or Sunbeam + Gas (tier 5, Will-o'-the-wisp Core; Fumarole Lake + Air also with a Fumarole Lake Core) | Phantom Fire | Phantom Fire Mage Tower: 90 damage every 2 s, range 190, hits flyers; +50% damage to minions with Aether in their element | Burns walkers on it (30 HP/s) |
 | Will-o'-the-wisp + Water, Boiling River + Air, Steam + Shimmerpool, or Water Spring + Gas (tier 5, Will-o'-the-wisp Core) | Haunted Swamp | — | Slows walkers 45%; each walker that steps on it has a 25% chance to be blinded and a 25% chance to be stunned, for 1 s |
 | Will-o'-the-wisp + Earth (tier 5, Will-o'-the-wisp Core) | Underworld Gateway | — | In home defence, summons 1 Skeleton each wave (no Lodge needed; at most 2 gateways work): 90 HP, shoots any raider, flyers too, 8 damage every 0.9 s, range 170 |
+| Electricity + Air, Earth + Helium, or Dust + Gas (tier 5, Electricity Core) | Thunder | Thunder Mage Tower: every 4.7 s it stuns every enemy in range (150) for 1 s, flyers too, with 12 damage | Trap, once per wave: stuns every enemy within 2.5 cells for 2.5 s, flyers too |
+| Electricity + Water, Earth + Hydrogen, Mud + Gas, or Dust + Mist (tier 5, Electricity Core) | Electrified Pond | — | Slows walkers 40% and deals 18 damage per second |
+| Electricity + Fire, Earth + Fireball, Flame + Clay, or Sand + Gas (tier 5, Electricity Core) | Lightning | Lightning Mage Tower: a bolt from the sky every 3 s, 130 damage in a small blast (44 px), range 185, walkers only | Trap, once per wave: 280 damage to walkers within 84 px. Flyers don't set it off and aren't hit |
+| Electricity + Aether, Fire + Mirror, Steam + Pollen, Dust + Hot Spring, Sand + Shimmerpool, or Mirage + Clay (tier 5, Electricity Core) | Magnetism | — | Pulls every enemy within 2 cells towards it, flyers too, always at the same speed (40): slower ones can't get away. At most 2 work per base |
 | Fumarole Lake + Fire (tier 5, Fumarole Lake Core) | Caldera | — | Burns enemies on it (24 HP/s) and within 1 cell around it (12 HP/s), flyers too; Calderas side by side don't add up around them |
 | Fumarole Lake + Earth, or Sand + Hot Spring (tier 5, Fumarole Lake Core) | Primordial Lake | — | +6 Summoner energy per tile, and slows walkers 40% |
 | Fumarole Lake + Water, or Boiling River + Fire, Steam + Hot Spring, or Sunbeam + Mist (tier 5, Fumarole Lake Core) | Anoxic River | — | Flows like a River, but out of a **Caldera** or **Primordial Lake** instead of a Water Spring, and carries walkers along; poisons them (10 HP/s, they miss 25% of attacks) until 3 s after they leave. It doesn't slow them or make other tiles cheaper |
@@ -331,14 +343,14 @@ and break the weakest point when it is not. Every minion has a **type**, shown i
 
 | Type | Goes for | Minions |
 |---|---|---|
-| **Grunt** | whatever is closest | Tide Slime, Cinder Imp, Grasshopper, Field Mice, Peasant, Skeleton |
+| **Grunt** | whatever is closest | Tide Slime, Cinder Imp, Grasshopper, Field Mice, Peasant, Skeleton, Spark |
 | **Sieger** | barriers | Earth Golem |
 | **Robber** | resource buildings | Gust Wisp, Fire Ghost (both steal Matter) |
 | **Fighter** | minions | Phantom, Fumarole Naiad (Lodges too) |
 | **Tank** | towers | Steam Phantom, Sand Golem, Mirage Djinn, Hot Air Balloon, Pebble Swarm, Stone Golem |
 | **Core Hunter** | the Core | Aether Shade, Spring Naiad, Steam Naiad, Shade Illusion |
 
-When there is nothing of that kind, it attacks whatever is closest. The **Stone Golem** (level 5 Stone Core, 40 energy) is the sturdiest: 360 HP, slow, 36 damage. The **Fumarole Naiad** (level 5 Fumarole Lake Core, 35 energy) goes for enemy minions and Summoner's Lodges first; her hits poison minions (8 HP/s for 4 s, and they miss 25% of attacks). The **Phantom** (level 5 Will-o'-the-wisp Core, 24 energy) is a fast walker (90 HP) that goes straight through structures and barriers, dodges 30% of attacks and hunts enemy minions first.
+When there is nothing of that kind, it attacks whatever is closest. The **Stone Golem** (level 5 Stone Core, 40 energy) is the sturdiest: 360 HP, slow, 36 damage. The **Fumarole Naiad** (level 5 Fumarole Lake Core, 35 energy) goes for enemy minions and Summoner's Lodges first; her hits poison minions (8 HP/s for 4 s, and they miss 25% of attacks). The **Phantom** (level 5 Will-o'-the-wisp Core, 24 energy) is a fast walker (90 HP) that goes straight through structures and barriers, dodges 30% of attacks and hunts enemy minions first. The **Spark** (level 5 Electricity Core, 5 energy) is tiny, very fast and very fragile (14 HP, speed 100); its hits (6 damage) are split between two targets close together.
 
 ## Dev Mode: create new elements without agents
 
