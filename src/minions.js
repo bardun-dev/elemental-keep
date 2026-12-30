@@ -12,12 +12,15 @@ EL.Minions = {
 
   // v69: nothing about b stops walker e's next step: it floats, or e is already inside this Cistern (it stopped
   // floating, or was built, over the walker) and may walk out. Once out, it blocks like any other.
+  // v87 `phases` (Phantom): it walks through everything, the Core included. Its own target is stopped at by the reach check.
   ignores(scene, e, b) {
-    if (this.floatsOver(e, b)) return true;
+    if (this.phases(e) || this.floatsOver(e, b)) return true;
     if (!b || b.kind !== 'cistern') return false;
     const tl = EL.Structures.tileAt(e.x, e.y);
     return !!tl && EL.Structures.at(scene, tl.c, tl.r) === b;
   },
+
+  phases(e) { return !!(e && e.def && e.def.phases); },
 
   // v52: blast every living raider within radius away from (x,y) by dist px (bosses half); walls and the Core stop them.
   pushAway(scene, x, y, radius, dist) {
@@ -64,7 +67,9 @@ EL.Minions = {
   glare(scene, e, b) {
     if (scene.isRaid || b.kind === 'block' || !EL.Crafter) return;
     const fx = EL.Crafter.value(scene, 'glare', null);
-    if (fx && fx.time > 0 && Math.random() < fx.chance && this.blind(scene, e, fx.time)) this.blip(scene, e, 'fx_glare');
+    if (!(fx && fx.time > 0 && Math.random() < fx.chance && this.blind(scene, e, fx.time))) return false;
+    this.blip(scene, e, 'fx_glare');
+    return true;
   },
 
   // v67 Elixir: call when a minion of the player's (home ally or raid minion) is at 0 HP or less. True = it stays at 1 HP
@@ -77,6 +82,13 @@ EL.Minions = {
     m.hp = Math.max(1, (m.maxHp || 0) * EL.Crafter.value(scene, 'lastStandHp', 0));   // v85: Phoenix Elixir
     this.blip(scene, m, 'fx_elixir');
     return true;
+  },
+
+  // v87 Shiver: as Glare, but may stun. Called only when Glare did not blind on this hit.
+  shiver(scene, e, b) {
+    if (scene.isRaid || b.kind === 'block' || !EL.Crafter) return;
+    const fx = EL.Crafter.value(scene, 'shiver', null);
+    if (fx && fx.time > 0 && Math.random() < fx.chance && this.stun(scene, e, fx.time)) this.blip(scene, e, 'fx_shiver');
   },
 
   // Short fading effect on a minion, if the texture exists.
@@ -165,7 +177,10 @@ EL.Minions = {
     const want = { defense: 'tower', tower: 'tower', resource: ['cistern', 'conduit', 'generator'], core: 'core', hall: 'core' }[e.def.target];
     const wants = Array.isArray(want) ? want : [want];
     let cands = [];
-    if (e.def.target === 'resource') {
+    if (e.def.target === 'barrier') {
+      // v89 Siegers: any standing barrier block; fake buildings (Mirror, Fata Morgana) fool them too
+      cands = scene.state.structures.filter(b => this.up(b) && kindOf(b) === 'block' && !this.floatsOver(e, b));
+    } else if (e.def.target === 'resource') {
       // priority tiers: Cisterns, then Generators/Conduits, then the Core
       const tiers = e.def.steal > 0 ? [['cistern'], ['core']] : [['cistern'], ['generator', 'conduit'], ['core']];
       for (const tier of tiers) {
@@ -199,6 +214,7 @@ EL.Minions = {
   },
 
   // v84 target 'summoner', once per walking frame: the nearest of the enemy's minions (home allies, never in a raid) and Lodges.
+  // v87 target 'minion': the same, but Lodges are nothing special (any enemy minion, wherever it is).
   // An ally being hunted is e.prey; e.target is then e.preySpot, a stand-in that follows it for the pathing and is never
   // damaged (the hit is the contact with touchingAlly). Lures come first; with neither, the nearest building as 'any'.
   hunt(scene, e, dt) {
@@ -213,7 +229,7 @@ EL.Minions = {
     e.preyT = 300;                   // allies move and appear
     let b = this.findLure(scene, e), prey = null;
     if (!b) {
-      b = this.nearestLodge(scene, e);
+      b = e.def.target === 'summoner' ? this.nearestLodge(scene, e) : null;
       const al = scene.isRaid ? null : scene.state.allies;
       if (al) {
         let bd = b ? Math.hypot(b.x - e.x, b.y - e.y) : Infinity;
@@ -286,7 +302,7 @@ EL.Minions = {
     const dx = sp.x - e.x, dy = sp.y - e.y, dist = Math.hypot(dx, dy);
     if (dist < 4) return;
     let ax = dx, ay = dy, ad = dist;
-    if (!e.flying) {
+    if (!e.flying && !this.phases(e)) {
       e.target = sp;
       const wp = this.nextWaypoint(scene, e, dt);
       if (wp) { ax = wp.x - e.x; ay = wp.y - e.y; ad = Math.hypot(ax, ay) || 1; }
@@ -499,7 +515,7 @@ EL.Minions = {
 
   // Blind a minion for ms (boss multiplier applied). False if already blind, immune or steady. Caller checks flyers.
   blind(scene, e, ms) {
-    if (!(ms > 0) || e.dead || e.grabbedBy || e.thrall || e.blindT > 0 || e.immuneT > 0 || this.steady(scene, e)) return false;
+    if (!(ms > 0) || e.dead || e.grabbedBy || e.thrall || e.blindT > 0 || e.stunT > 0 || e.immuneT > 0 || this.steady(scene, e)) return false;
     const bc = EL.BLIND || { turn: 500, immune: 3000, bossMult: 0.4 };
     e.blindT = ms * (e.def.boss ? bc.bossMult : 1);
     e.headT = 0;
@@ -513,6 +529,22 @@ EL.Minions = {
     const sc = EL.STICK || { immune: 3000, bossMult: 0.4 };
     e.stickT = ms * (e.def.boss ? sc.bossMult : 1);
     return true;
+  },
+
+  // v87: stun a minion for ms (boss share EL.STUN.bossMult). False if already stunned, immune, blind, held by a plant,
+  // a thrall or dead. Stunned = update() gives it no action of its own; damage, tiles, shoves and drift still work.
+  stun(scene, e, ms) {
+    if (!(ms > 0) || !e || e.dead || e.grabbedBy || e.thrall || e.stunT > 0 || e.immuneStunT > 0 || e.blindT > 0) return false;
+    const sc = EL.STUN || { immune: 3000, bossMult: 0.4 };
+    e.stunT = ms * (e.def.boss ? sc.bossMult : 1);
+    return true;
+  },
+
+  stunIcon(scene, e, lift) {
+    if (e.stunT > 0) {
+      if (!e.stunFx && scene.textures.exists('fx_stun')) e.stunFx = scene.add.image(e.x, e.y, 'fx_stun');
+      if (e.stunFx) e.stunFx.setPosition(e.x, e.y - lift - e.size - (e.confuseFx || e.hypnoFx ? 24 : 10)).setDepth(e.y + 3100);
+    } else if (e.stunFx) { e.stunFx.destroy(); e.stunFx = null; }
   },
 
   stickIcon(scene, e) {
@@ -701,7 +733,7 @@ EL.Minions = {
     e.grabbedBy = b;
     e.grabHp = e.hp;                      // ceiling for devour: healing since the last bite is undone
     e.grabX = b.x; e.grabY = b.y;         // a moved tower lets go
-    e.hypnoT = 0; e.hypnoVic = null; e.stickT = 0; e.blindT = 0; e.confuseT = 0; e.confSpot = null;
+    e.hypnoT = 0; e.hypnoVic = null; e.stickT = 0; e.stunT = 0; e.blindT = 0; e.confuseT = 0; e.confSpot = null;
     e.kbT = e.kbX = e.kbY = 0;
     e.target = null; e.brk = null; e.path = null; e.prey = null;
     return true;
@@ -736,7 +768,7 @@ EL.Minions = {
     e.hypnoT = e.def.boss ? ((EL.HYPNO && EL.HYPNO.bossKeep) || 10000) : Infinity;
     e.hypnoVic = null; e.hypnoScan = 0;
     // wandering states wait out hypnosis, which would never end here
-    e.blindT = 0; e.confuseT = 0; e.confSpot = null;
+    e.stunT = 0; e.blindT = 0; e.confuseT = 0; e.confSpot = null;
     e.target = null; e.brk = null; e.path = null;
     return true;
   },
@@ -1041,6 +1073,10 @@ EL.Minions = {
         e.stickT -= dt;
         if (e.stickT <= 0) { e.stickT = 0; e.immuneStickT = (EL.STICK || { immune: 3000 }).immune; }
       } else if (e.immuneStickT > 0) e.immuneStickT -= dt;
+      if (e.stunT > 0) {   // v87: stunned, then immune for a while
+        e.stunT -= dt;
+        if (e.stunT <= 0) { e.stunT = 0; e.immuneStunT = (EL.STUN || { immune: 3000 }).immune; }
+      } else if (e.immuneStunT > 0) e.immuneStunT -= dt;
       let mul = 1;
       const steady = this.steady(scene, e);   // v78: no slow from an earlier hit or from tiles
       if (steady) e.slowT = 0;
@@ -1112,6 +1148,12 @@ EL.Minions = {
               e.stickNow.add(ter);
               if (!(e.stickSeen && e.stickSeen.has(ter)) && (!(td.stickChance > 0) || Math.random() < td.stickChance)) this.stick(scene, e, td.stick);
             }
+            // v87: stun tile (walkers): rolled once per step onto the tile, as stick (stunChance 0 = always)
+            if (td.stun > 0 && !e.flying) {
+              if (!e.stunNow) e.stunNow = new Set();
+              e.stunNow.add(ter);
+              if (!(e.stunSeen && e.stunSeen.has(ter)) && (!(td.stunChance > 0) || Math.random() < td.stunChance)) this.stun(scene, e, td.stun);
+            }
             // v49: hypnosis tile (v71: flyers too with hypnoFlyers; hypnotize() respects immunity)
             if (td.hypno > 0 && (!e.flying || td.hypnoFlyers)) this.hypnotize(scene, e, td.hypno, td.hypnoPause);
             // v83: hypnosis that keeps (walkers on the tile itself, one living thrall per tile)
@@ -1166,9 +1208,13 @@ EL.Minions = {
       }
       e.blindSeen = e.blindNow || null; e.blindNow = null;
       e.stickSeen = e.stickNow || null; e.stickNow = null;
+      e.stunSeen = e.stunNow || null; e.stunNow = null;
       // held: no steps of its own in any state; the path's stuck check starts over so the pause doesn't count
       if (e.stickT > 0) { mul = 0; e.lx = null; e.chkT = null; }
       if (!onBleed) e.tileBleedAcc = null;
+      // v87: stunned = nothing of its own (the hypnosis and confusion clocks keep running); not "stuck" either
+      const stunned = e.stunT > 0;
+      if (stunned) { e.lx = null; e.chkT = null; }
 
       const shoved = this.stepKnock(scene, e, dt);
       if (e.immuneHypT > 0) e.immuneHypT -= dt;
@@ -1198,17 +1244,17 @@ EL.Minions = {
       if (e.confuseT > 0 && !shoved && !blind && !hyp) {
         e.confuseT -= dt;
         if (e.confuseT <= 0) { e.confuseT = 0; e.target = null; e.path = null; e.confSpot = null; e.immuneConfT = cn.immune; }
-        else { confused = true; e.brk = null; this.confusedWalk(scene, e, dt, mul); }
+        else { confused = true; if (!stunned) { e.brk = null; this.confusedWalk(scene, e, dt, mul); } }
       }
       const fleeing = e.carry > 0 && !confused && !hyp;
-      if (fleeing && !shoved && !blind) {
+      if (fleeing && !shoved && !blind && !stunned) {
         if (this.flee(scene, e, dt, mul)) continue;   // escaped
       }
       if (shoved || blind) { e.path = null; e.brk = null; }
       if (e.prey && (shoved || blind || confused || fleeing || hyp)) this.dropPrey(e);
-      if (hyp) this.hypnoAct(scene, e, dt, mul);
-      if (!shoved && !blind && !confused && !fleeing && !hyp) {
-        if (e.def.target === 'summoner') this.hunt(scene, e, dt);
+      if (hyp && !stunned) this.hypnoAct(scene, e, dt, mul);
+      if (!shoved && !blind && !confused && !fleeing && !hyp && !stunned) {
+        if (e.def.target === 'summoner' || e.def.target === 'minion') this.hunt(scene, e, dt);
         else if (!e.target || !this.up(e.target) || this.floatsOver(e, e.target)) e.target = this.findTarget(scene, e);
         else if (!e.flying && !(e.carry > 0) && !(this.tileDef(e.target) || {}).lure) {
           e.lureT = (e.lureT || 0) - dt;   // a lure placed later still catches walkers
@@ -1216,8 +1262,8 @@ EL.Minions = {
         }
       }
       if (e.brk && (!this.up(e.brk) || this.floatsOver(e, e.brk))) e.brk = null;
-      const t = (shoved || blind || confused || fleeing || hyp) ? null : (e.brk || e.target);
-      const al = (!shoved && !blind && !confused && !fleeing && !hyp && !scene.isRaid) ? this.touchingAlly(scene, e) : null;
+      const t = (shoved || blind || confused || fleeing || hyp || stunned) ? null : (e.brk || e.target);
+      const al = (!shoved && !blind && !confused && !fleeing && !hyp && !stunned && !scene.isRaid) ? this.touchingAlly(scene, e) : null;
       if (al) {
         e.cd -= dt;
         if (e.cd <= 0) {
@@ -1264,7 +1310,7 @@ EL.Minions = {
               if (take > 0) { t.stock -= take; e.carry = take; e.target = null; }
             }
             const missed = this.attackMissed(scene, e, true);   // v44: a miss only skips the hit
-            if (!missed) { EL.Structures.damage(scene, t, dmg); this.scald(scene, e, t); this.glare(scene, e, t); }
+            if (!missed) { EL.Structures.damage(scene, t, dmg); this.scald(scene, e, t); if (!this.glare(scene, e, t)) this.shiver(scene, e, t); }
             if (!missed && t.kind === 'block') {
               const bt = this.tileDef(t);
               if (bt && bt.thorns > 0) {
@@ -1282,7 +1328,7 @@ EL.Minions = {
           if (spot) step = Math.min(step, dist);
           // aim at the next path cell centre (ground minions), else straight at the target
           let ax = dx, ay = dy, adist = dist;
-          if (!e.flying && !e.brk) {
+          if (!e.flying && !e.brk && !this.phases(e)) {
             const wp = this.nextWaypoint(scene, e, dt);
             if (wp) { ax = wp.x - e.x; ay = wp.y - e.y; adist = Math.hypot(ax, ay) || 1; }
           }
@@ -1307,7 +1353,7 @@ EL.Minions = {
         }
       }
 
-      this.trailUpdate(scene, e, dt);
+      if (!stunned) this.trailUpdate(scene, e, dt);
       if (e.dead) continue;
 
       this.drawMinion(scene, e, dt, onFire);
@@ -1317,7 +1363,7 @@ EL.Minions = {
 
   // Sprite, shadow, status icons and tint. A held minion stops bobbing.
   drawMinion(scene, e, dt, onFire) {
-    if (!e.grabbedBy) e.bob += dt / 160;
+    if (!e.grabbedBy && !(e.stunT > 0)) e.bob += dt / 160;
     const lift = e.flying ? 18 + Math.sin(e.bob) * 3 : Math.abs(Math.sin(e.bob)) * 2;
     e.sprite.setPosition(e.x, e.y - lift).setDepth(e.y + (e.flying ? 2000 : 0));
     e.shadow.setPosition(e.x, e.y + e.size * 0.6).setDepth(e.y - 1);
@@ -1328,6 +1374,7 @@ EL.Minions = {
     this.confuseIcon(scene, e, lift);
     this.hypnoIcon(scene, e, lift);
     this.stickIcon(scene, e);
+    this.stunIcon(scene, e, lift);
     if (e.carryFx) e.carryFx.setPosition(e.x, e.y - lift - e.size - (e.blindFx ? 24 : 8)).setDepth(e.y + 3000);
     if (e.flashT > 0) { e.flashT -= dt; e.sprite.setTint(0xffffff); }
     else if (e.safeT > 0) e.sprite.setTint(0xffe04a);   // v67: Elixir
@@ -1445,6 +1492,7 @@ EL.Minions = {
     if (e.confuseFx) { e.confuseFx.destroy(); e.confuseFx = null; }
     if (e.hypnoFx) { e.hypnoFx.destroy(); e.hypnoFx = null; }
     if (e.stickFx) { e.stickFx.destroy(); e.stickFx = null; }
+    if (e.stunFx) { e.stunFx.destroy(); e.stunFx = null; }
     if (e.carryFx) { e.carryFx.destroy(); e.carryFx = null; }
     if (e.maltFx) { e.maltFx.destroy(); e.maltFx = null; }
   },

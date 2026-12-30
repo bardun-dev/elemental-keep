@@ -71,6 +71,8 @@ window.EL = window.EL || {};
     structureMiss: v => 'Enemy minion attacks on your structures and barrier blocks miss ' + pct(v) + ' of the time',
     shieldShare: v => 'Your structures (Core included, not barrier blocks) have a shield worth ' + pct(v) +
       ' of their max health, refilled between waves; it adds to Stone block shields',
+    shieldRegen: v => 'A structure (Core included, not barrier blocks) not hit for ' + v.delay / 1000 + ' s regains shield worth ' +
+      Math.round(v.rate * 1000) / 10 + '% of its max health per second, even during waves, until the shield is full',
     glare: v => 'An enemy minion whose attack lands on your structure (Core included, not barrier blocks) has a ' +
       Math.round(v.chance * 1000) / 10 + '% chance to be blinded for ' + v.time / 1000 + ' s' +
       (EL.BLIND ? ', then cannot be blinded for ' + EL.BLIND.immune / 1000 + ' s (bosses are blinded ' + pct(EL.BLIND.bossMult) + ' as long)' : ''),
@@ -86,7 +88,10 @@ window.EL = window.EL || {};
         Math.round(V.radius / EL.TILE * 10) / 10 + ' cells (' + V.radius + ' px) away: push ' + V.push + ' px (bosses half)';
     },
     towerDamageMult: v => 'Your Mage Towers deal ' + change(v) + ' damage: hits, splash, chains, beams and auras. Not burn, bleed or poison',
-    towerRangeMult: v => 'Your Mage Towers have ' + change(v) + ' range (minimum range does not change)'
+    towerRangeMult: v => 'Your Mage Towers have ' + change(v) + ' range (minimum range does not change)',
+    shiver: v => 'An enemy minion whose attack lands on your structure (Core included, not barrier blocks) has a ' +
+      Math.round(v.chance * 1000) / 10 + '% chance to be stunned for ' + v.time / 1000 + ' s (it cannot walk or attack; not in raids)' +
+      (EL.STUN ? ', then cannot be stunned for ' + EL.STUN.immune / 1000 + ' s (bosses are stunned ' + pct(EL.STUN.bossMult) + ' as long)' : '')
   };
   const effectsOf = o => Object.keys(o.effect || {}).map(k => effectText(k, o.effect[k]));
   const effectText = (k, v) => Object.prototype.hasOwnProperty.call(EFFECTS, k) ? EFFECTS[k](v) : k + ': ' + v;
@@ -141,6 +146,11 @@ window.EL = window.EL || {};
     }
     return out;
   }
+  // v87: tower numbers that are only stored once set
+  const GHOST_STATS = {
+    ghostEvery: 'Ghost every ms (0 = shoots)', ghostRange: 'Ghost hunting range px', ghostBlind: 'Ghost blinds for ms',
+    aetherBonus: 'Extra damage vs Aether-made minions (0.5 = +50%)'
+  };
   const boolStats = () => { const b = EL.TECH_BOOL || ['hitsAir', 'lob']; return b.indexOf('inert') < 0 ? b.concat('inert') : b; };
   const boolLabel = k => k === 'inert' ? 'Does not attack (unfinished)' : k === 'cloud' ? 'Cloud (no shots; applies poison/filter/blind to all in range)' : k;
   const allDefs = () => (EL.Tech && EL.Tech.list ? EL.Tech.list() : []);
@@ -1063,8 +1073,8 @@ window.EL = window.EL || {};
         const L = lim[k];
         const inp = num(t[k] != null ? t[k] : L.default, L.min, L.max, L.step);
         f.stats[k] = inp;
-        if (k === 'devour') inp._absent = t[k] == null;
-        const text = k === 'beam' ? 'Beam damage per second (0 = shoots)' : k === 'devour' ? 'Devour HP per second (0 = shoots)' : k;
+        if (k === 'devour' || GHOST_STATS[k]) inp._absent = t[k] == null;
+        const text = k === 'beam' ? 'Beam damage per second (0 = shoots)' : k === 'devour' ? 'Devour HP per second (0 = shoots)' : GHOST_STATS[k] || k;
         grid.appendChild(field(text + ' (' + L.min + '..' + L.max + ')', inp));
       });
       towerBox.appendChild(grid);
@@ -1118,7 +1128,8 @@ window.EL = window.EL || {};
         trailBurn: [0, 20, 1, 0], trailBurnTime: [0, 6000, 250, 0], trailRadius: [0, 80, 2, 0], trailDps: [0, 40, 1, 0],
         guard: [0, 1, 0.05, 0], guardRadius: [0, 240, 8, 0],
         split: [0, 6, 1, 0], splitHp: [0.05, 1, 0.05, 0.3], splitDamage: [0.05, 1, 0.05, 0.3],
-        poison: [0, 30, 0.5, 0], poisonTime: [0, 10000, 250, 0], poisonMiss: [0, 0.9, 0.05, 0] };
+        poison: [0, 30, 0.5, 0], poisonTime: [0, 10000, 250, 0], poisonMiss: [0, 0.9, 0.05, 0],
+        shootRange: [0, 300, 5, 0] };
       const out = {};
       Object.keys(d).forEach(k => { out[k] = Object.assign({ min: d[k][0], max: d[k][1], step: d[k][2], default: d[k][3] }, L[k] || {}); });
       return out;
@@ -1154,7 +1165,8 @@ window.EL = window.EL || {};
       const grid = mk('div', { className: 'stats' });
       const labels = { group: 'Group (minions per summon)', guard: 'Guard: share of friends\' damage it takes', guardRadius: 'Guard radius in px (48 = 1 cell)',
         split: 'Split: small ones left when it dies', splitHp: 'Split: health of each (share of max)', splitDamage: 'Split: damage of each (share)',
-        poison: 'Poison: HP/s on minions it hits', poisonTime: 'Poison lasts (ms)', poisonMiss: 'Poisoned minion\'s miss chance' };
+        poison: 'Poison: HP/s on minions it hits', poisonTime: 'Poison lasts (ms)', poisonMiss: 'Poisoned minion\'s miss chance',
+        shootRange: 'Shoots from range in px, home allies only (0 = hand to hand)' };
       const tips = { guard: 'Share of the damage nearby friendly minions take that this minion takes instead: 1 = all, 0.6 = 60%, 0 = no guard.',
         guardRadius: 'Friends this close (px) are guarded. 48 px = 1 cell. 0 = no guard.',
         split: 'When it dies, this many smaller ones of its kind appear. 0 = none. The small ones never split.',
@@ -1162,7 +1174,8 @@ window.EL = window.EL || {};
         splitDamage: 'Damage of each small one, as a share of the parent\'s damage.',
         poison: 'Every hit on an enemy minion poisons it (flyers too). Buildings can\'t be poisoned. 0 = no poison.',
         poisonTime: 'How long the poison lasts after the last hit. 0 = no poison.',
-        poisonMiss: 'Chance that a poisoned minion\'s attack misses: 0.25 = 25%.' };
+        poisonMiss: 'Chance that a poisoned minion\'s attack misses: 0.25 = 25%.',
+        shootRange: 'Only as your own ally at home: it stops this far from the nearest raider (flyers too) and shoots. As a raider or in raids it fights hand to hand.' };
       Object.keys(L).forEach(k => {
         const inp = num(m[k] != null ? m[k] : L[k].default, L[k].min, L[k].max, L[k].step);
         inp._orig = m[k] != null ? m[k] : undefined;
@@ -1172,15 +1185,15 @@ window.EL = window.EL || {};
       });
       inner.appendChild(grid);
       mf.target = mk('select');
-      const targetNames = { summoner: 'summoner (enemy minions and Lodges)' };
-      ['any', 'defense', 'resource', 'core', 'summoner'].forEach(t => { const o = mk('option', { value: t, text: targetNames[t] || t }); if ((m.target || 'any') === t) o.selected = true; mf.target.appendChild(o); });
+      Object.keys(EL.MINION_ROLES).forEach(t => { const r = EL.MINION_ROLES[t], o = mk('option', { value: t, text: r.name + ' (goes for ' + r.goes + ')' }); if ((m.target || 'any') === t) o.selected = true; mf.target.appendChild(o); });
       mf.target._init = mf.target.value;
-      inner.appendChild(field('Target', mf.target));
+      inner.appendChild(field('Type (target)', mf.target));
       mf.flags = {};
       const fw = mk('div'); fw.style.marginTop = '6px';
-      ['flying', 'boss'].forEach(k => {
+      const flagNames = { phases: 'phases (walks through buildings and barriers)' };
+      ['flying', 'boss', 'phases'].forEach(k => {
         const cb = mk('input', { type: 'checkbox', checked: !!m[k] }); cb._init = cb.checked; mf.flags[k] = cb;
-        const c = mk('span', { className: 'chk' }); c.appendChild(cb); c.appendChild(document.createTextNode(k)); fw.appendChild(c);
+        const c = mk('span', { className: 'chk' }); c.appendChild(cb); c.appendChild(document.createTextNode(flagNames[k] || k)); fw.appendChild(c);
       });
       inner.appendChild(fw);
       const show = () => { inner.style.display = sw.checked ? 'block' : 'none'; };
@@ -1429,6 +1442,18 @@ window.EL = window.EL || {};
       tf.blindChance = num(nv(t.blindChance, LBC.default), LBC.min, LBC.max, LBC.step);
       tf.blindChanceOrig = t.blindChance;
       r = mk('div', { className: 'row' }); r.appendChild(field('Blind chance (0..1, 0 = always)', tf.blindChance)); box.appendChild(r);
+      // v87: Ghost Field, Haunted Swamp
+      const v87 = [['ghostEvery', 'Ghost every (ms, 0 = none)', 10000, 250], ['ghostRange', 'Ghost hunting range (px)', 400, 5], ['ghostBlind', 'Ghost blinds for (ms)', 6000, 250],
+        ['stun', 'Stun walkers (ms)', 4000, 250], ['stunChance', 'Stun chance (0..1, 0 = always)', 1, 0.05]];
+      tf.v87 = {}; tf.v87lim = {};
+      let row87 = null;
+      v87.forEach((d, i) => {
+        const k = d[0], lim87 = tf.v87lim[k] = lm(k, { min: 0, max: d[2], step: d[3], default: 0 });
+        tf.v87[k] = t[k];
+        tf[k] = num(nv(t[k], lim87.default), lim87.min, lim87.max, lim87.step);
+        if (i === 0 || i === 3) { row87 = mk('div', { className: 'row' }); box.appendChild(row87); }
+        row87.appendChild(field(d[1], tf[k]));
+      });
       const bfl = cbox('Blocks flyers (they cannot fly over it)', t.blocksFlyers); tf.blocksFlyers = bfl.cb; tf.blocksFlyersOrig = t.blocksFlyers;
       box.appendChild(bfl.l);
       const LCT = lm('confuseTime', { min: 0, max: 4000, step: 250, default: 0 });
@@ -1619,6 +1644,12 @@ window.EL = window.EL || {};
         if (o !== undefined && inp.value === inp._init) { tile[k] = o; return; }
         const v = cl(inp, lm2.min, lm2.max);
         if (v > 0 || o !== undefined) tile[k] = k === 'energyBoostRadius' ? Math.round(v) : v;
+      });
+      Object.keys(tf.v87).forEach(k => {
+        const inp = tf[k], o = tf.v87[k], lm2 = tf.v87lim[k];
+        if (o !== undefined && inp.value === inp._init) { tile[k] = o; return; }
+        const v = cl(inp, lm2.min, lm2.max);
+        if (v > 0 || o !== undefined) tile[k] = v;
       });
       ['trapScatter', 'trapBleed', 'mend', 'selfShield'].forEach(k => {
         const inp = tf[k], o = tf.v77[k], lm2 = tf.v77lim[k];

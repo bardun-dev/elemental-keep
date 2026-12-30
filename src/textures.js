@@ -87,6 +87,14 @@ window.EL = window.EL || {};
     vents: true
   };
 
+  // v87: Wisp Portal: blue-violet slate, wisp lanterns in place of obelisks, mint runes
+  const WISP_STYLE = {
+    base: [0x22254a, 0x454c7c, 0x6c75a8, 0xaab6e2], wall: [0x2c3058, 0x666e9e, 0x4c5482, 0x8c96c6],
+    spire: [0x3a6c72, 0x9ff0d0], rune: 0x9ff0d0, arm: [0xf4fffc, 0xa8f4d8, 0xb9a8ff],
+    vortex: [0x141238, 0x2e2a6a, 0x4a58a0, 0x4aa8a4, 0x9ff0d0], crystal: [0xf0fff9, 0x9ff0d0],
+    wisps: true
+  };
+
   // Filled or outlined polygon from [x, y] pairs.
   const polyFill = (g, pts, col, a) => { g.fillStyle(col, a === undefined ? 1 : a); g.fillPoints(pts.map(p => ({ x: p[0], y: p[1] })), true); };
   const polyLine = (g, pts, col, w, a) => { g.lineStyle(w, col, a === undefined ? 1 : a); g.strokePoints(pts.map(p => ({ x: p[0], y: p[1] })), true, true); };
@@ -1314,6 +1322,297 @@ window.EL = window.EL || {};
     g.fillStyle(0xffffff, 0.9); g.fillCircle(17.5, 17.5, 1.2);
   }
 
+  // --- v87 Will-o'-the-wisp Core: its four recipes, the Phantom and the Skeleton --------------
+  // A small pale ghost, centre (x, y), body half width r. Neutral greys so it keeps no colour cast.
+  function ghost(g, x, y, r, a) {
+    const k = a === undefined ? 1 : a;
+    const body = (grow, col, al) => {
+      const R = r + grow;
+      g.fillStyle(col, al); g.fillCircle(x, y - r * 0.2, R);
+      g.fillRect(x - R, y - r * 0.2, R * 2, r * 0.9 + grow);
+      [-2 / 3, 0, 2 / 3].forEach(p => g.fillCircle(x + p * r, y + r * 0.72, r / 3 + grow));
+    };
+    body(Math.max(0.8, r * 0.13), 0x4a4e58, 0.85 * k);
+    body(0, 0xe4e6ea, k);
+    g.fillStyle(0xffffff, k); g.fillCircle(x - r * 0.15, y - r * 0.4, r * 0.65);
+    g.fillStyle(0x23252c, k);
+    g.fillEllipse(x - r * 0.35, y - r * 0.2, r * 0.3, r * 0.45); g.fillEllipse(x + r * 0.35, y - r * 0.2, r * 0.3, r * 0.45);
+    g.fillEllipse(x, y + r * 0.28, r * 0.28, r * 0.25);
+  }
+  // A leaning headstone: foot centre (x, y), half width w, height h.
+  function tombstone(g, x, y, w, h, lean) {
+    const s = lean || 0;
+    const pts = [[x - w, y], [x - w + s * 0.6, y - h + w], [x - w * 0.7 + s * 0.8, y - h + w * 0.3], [x + s, y - h],
+      [x + w * 0.7 + s * 0.8, y - h + w * 0.3], [x + w + s * 0.6, y - h + w], [x + w, y]];
+    polyFill(g, pts, 0x8a90a8);
+    polyFill(g, [pts[0], pts[1], pts[2], pts[3], [x - w * 0.1, y]], 0xb4bad0);
+    polyLine(g, pts, 0x23263a, 1.3);
+    g.lineStyle(1.4, 0x3a3e56, 1);
+    g.lineBetween(x + s * 0.5, y - h * 0.75, x + s * 0.3, y - h * 0.3);
+    g.lineBetween(x - w * 0.45 + s * 0.5, y - h * 0.6, x + w * 0.45 + s * 0.5, y - h * 0.6);
+  }
+  function drawGhostFieldTile(g) {
+    g.fillStyle(0x262c40, 1); g.fillRoundedRect(1, 2, 46, 44, 12);
+    g.fillStyle(0x414a66, 1); g.fillRoundedRect(3, 4, 42, 40, 10);
+    g.fillStyle(0x56627f, 1); g.fillRoundedRect(5, 6, 38, 34, 9);
+    tombstone(g, 13, 24, 5.5, 15, -1.5);
+    tombstone(g, 35, 21, 5, 13, 1.5);
+    tombstone(g, 24, 39, 5, 12, 0.5);
+    [[10, 30, 20, 7], [34, 31, 22, 8], [22, 17, 16, 5], [28, 41, 28, 6]].forEach(p => {   // mist
+      g.fillStyle(0xdfe6ff, 0.28); g.fillEllipse(p[0], p[1], p[2], p[3]);
+    });
+    [[24, 11, 2.6], [39, 34, 2.2], [8, 37, 1.9]].forEach(p => wisp(g, p[0], p[1], p[2], 1, 0xb9c8ff, 0xf0f4ff));
+  }
+  // A ghostly tongue of flame: foot centre (x, y), half width w, height h, tip leaning by s.
+  function ghostFlame(g, x, y, w, h, s) {
+    const tongue = (k, col, a) => {
+      const W = w * k, H = h * k;
+      polyFill(g, [[x - W, y - W * 0.6], [x - W * 0.75, y - H * 0.5], [x - W * 0.15, y - H * 0.55], [x + s * k, y - H],
+        [x + W * 0.45, y - H * 0.55], [x + W * 0.95, y - H * 0.62], [x + W, y - W * 0.6]], col, a);
+      g.fillStyle(col, a); g.fillEllipse(x, y - W * 0.6, W * 2, W * 1.4);
+    };
+    tongue(1.18, 0x2a1670, 0.9); tongue(1, 0x7a5cff, 1); tongue(0.66, 0x8ab4ff, 1); tongue(0.36, 0xeef6ff, 1);
+  }
+  function drawPhantomFireTile(g) {
+    g.fillStyle(0x140e26, 1); g.fillRoundedRect(1, 2, 46, 44, 12);
+    g.fillStyle(0x241a44, 1); g.fillRoundedRect(3, 4, 42, 40, 10);
+    g.fillStyle(0x302258, 1); g.fillRoundedRect(5, 6, 38, 34, 9);
+    g.fillStyle(0x7a5cff, 0.22); g.fillEllipse(24, 31, 38, 22);
+    ghostFlame(g, 13, 25, 6, 19, -3);
+    ghostFlame(g, 35, 24, 5.5, 17, 3);
+    ghostFlame(g, 24, 39, 8.5, 31, 2);
+    ghostFlame(g, 10, 41, 4, 11, -1);
+    ghostFlame(g, 38, 40, 4.5, 12, 1);
+    g.fillStyle(0xbcd0ff, 0.95);
+    [[8, 10, 1.4], [28, 6, 1.2], [42, 27, 1.3], [17, 8, 0.9]].forEach(p => g.fillCircle(p[0], p[1], p[2]));
+  }
+  // A pair of glowing eyes, centre (x, y).
+  function bogEyes(g, x, y, r) {
+    g.fillStyle(0x0c140a, 0.9); g.fillEllipse(x, y, r * 7, r * 3.6);
+    g.fillStyle(0xe8ff4a, 0.3); g.fillCircle(x - r * 1.6, y, r * 1.9); g.fillCircle(x + r * 1.6, y, r * 1.9);
+    g.fillStyle(0xf2ff60, 1); g.fillCircle(x - r * 1.6, y, r); g.fillCircle(x + r * 1.6, y, r);
+    g.fillStyle(0x16200a, 1); g.fillRect(x - r * 1.6 - 0.4, y - r * 0.7, 0.8, r * 1.4); g.fillRect(x + r * 1.6 - 0.4, y - r * 0.7, 0.8, r * 1.4);
+  }
+  // Bare dead twig through the given points, with side shoots.
+  function twig(g, pts, shoots) {
+    const run = (w, col) => {
+      g.lineStyle(w, col, 1);
+      for (let i = 1; i < pts.length; i++) g.lineBetween(pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1]);
+      shoots.forEach(s => g.lineBetween(s[0], s[1], s[2], s[3]));
+    };
+    run(3.4, 0x10150a); run(1.6, 0x9a8a66);
+  }
+  function drawHauntedSwampTile(g) {
+    g.fillStyle(0x1a2412, 1); g.fillRoundedRect(1, 2, 46, 44, 12);
+    g.fillStyle(0x35472a, 1); g.fillRoundedRect(3, 4, 42, 40, 10);
+    g.fillStyle(0x4c6234, 1); g.fillRoundedRect(5, 6, 38, 34, 9);
+    [[14, 14, 18, 8], [33, 27, 20, 11], [16, 35, 18, 8]].forEach(p => {
+      g.fillStyle(0x24341c, 1); g.fillEllipse(p[0], p[1], p[2], p[3]);
+      g.lineStyle(1, 0x8aa85a, 0.7); g.strokeEllipse(p[0], p[1], p[2], p[3]);
+    });
+    g.fillStyle(0x8cae4a, 0.9);
+    [[27, 10, 2.5], [8, 24, 2], [25, 41, 2.2], [42, 40, 1.6]].forEach(p => g.fillCircle(p[0], p[1], p[2]));
+    twig(g, [[11, 30], [9, 21], [12, 16], [9, 7]], [[10, 22, 4, 18], [11, 17, 17, 13], [10, 11, 15, 6]]);
+    twig(g, [[37, 21], [39, 13], [36, 7]], [[39, 13, 44, 9], [38, 16, 33, 13]]);
+    bogEyes(g, 31, 27, 2.1);
+    bogEyes(g, 16, 36, 1.5);
+    g.lineStyle(1, 0xd6f08a, 0.9); g.strokeCircle(24, 18, 2.2); g.strokeCircle(40, 33, 1.6); g.strokeCircle(21, 22, 1.2);
+    g.fillStyle(0xd8e8c0, 0.16); g.fillEllipse(26, 33, 36, 7);
+  }
+  // A small skull, centre (x, y), radius r.
+  function skull(g, x, y, r) {
+    g.fillStyle(0x23221c, 1); g.fillCircle(x, y, r + 1); g.fillRect(x - r * 0.65 - 1, y, r * 1.3 + 2, r * 1.25 + 1);
+    g.fillStyle(0xece8d6, 1); g.fillCircle(x, y, r); g.fillRect(x - r * 0.65, y, r * 1.3, r * 1.25);
+    g.fillStyle(0x23221c, 1); g.fillCircle(x - r * 0.42, y + r * 0.1, r * 0.3); g.fillCircle(x + r * 0.42, y + r * 0.1, r * 0.3);
+    g.fillRect(x - 0.5, y + r * 0.7, 1, r * 0.55);
+  }
+  function drawUnderworldTile(g) {
+    g.fillStyle(0x17141e, 1); g.fillRoundedRect(1, 2, 46, 44, 10);
+    g.fillStyle(0x332e3e, 1); g.fillRoundedRect(3, 4, 42, 40, 8);
+    const oct = k => [[-9, -20], [9, -20], [20, -9], [20, 9], [9, 20], [-9, 20], [-20, 9], [-20, -9]].map(p => [24 + p[0] * k, 24 + p[1] * k]);
+    polyFill(g, oct(1), 0x6e687c);
+    polyFill(g, [oct(1)[6], oct(1)[7], oct(1)[0], oct(1)[1], oct(1)[2], oct(0.7)[2], oct(0.7)[1], oct(0.7)[0], oct(0.7)[7], oct(0.7)[6]], 0x928ca2);
+    polyLine(g, oct(1), 0x0c0a12, 1.5);
+    g.lineStyle(1.2, 0x2c2836, 1);
+    oct(1).forEach((p, i) => g.lineBetween(p[0], p[1], oct(0.7)[i][0], oct(0.7)[i][1]));
+    polyFill(g, oct(0.7), 0x06030c);
+    g.fillStyle(0x6b3fa0, 0.65); g.fillEllipse(24, 28, 22, 17);
+    g.fillStyle(0xa868ee, 0.85); g.fillEllipse(24, 30, 15, 10);
+    g.fillStyle(0xe8c8ff, 1); g.fillEllipse(24, 31, 7, 4);
+    [[17, 15, 14], [19, 20, 10]].forEach(([x, y, w]) => {                      // steps going down
+      g.fillStyle(0x57516a, 1); g.fillRect(x, y, w, 2.5); g.fillStyle(0x0c0a12, 1); g.fillRect(x, y + 2.5, w, 1.5);
+    });
+    g.lineStyle(1.5, 0xd8a8ff, 0.95); g.strokePoints(oct(0.7).map(p => ({ x: p[0], y: p[1] })), true, true);
+    skull(g, 24, 6.5, 4.2);
+    wisp(g, 9, 39, 1.6, 0.9, 0x9a5ee0, 0xe0c0ff); wisp(g, 40, 38, 1.4, 0.9, 0x9a5ee0, 0xe0c0ff);
+  }
+  // Ghost Field Mage Tower: a slate belfry with an arched window, a ghost rising out of its top.
+  function drawGhostFieldTower(g, col) {
+    plinth(g, col);
+    g.fillStyle(0x4a5270, 1); g.fillRoundedRect(14, 14, 20, 15, 2);
+    g.fillStyle(0x707a9c, 1); g.fillRect(16, 14, 6, 15);
+    g.fillStyle(0x2e3452, 1); g.fillRect(12, 12, 24, 4);
+    g.fillStyle(col, 1); g.fillRect(12, 12, 24, 1.5);
+    g.fillStyle(0x10142a, 1); g.fillCircle(24, 21, 4); g.fillRect(20, 21, 8, 7);
+    g.fillStyle(col, 0.95); g.fillCircle(22.3, 22.5, 1.1); g.fillCircle(25.7, 22.5, 1.1);
+    tombstone(g, 9, 31, 3.5, 10, -1); tombstone(g, 39, 31, 3.5, 10, 1);
+    g.fillStyle(col, 0.3); g.fillCircle(24, 8, 9);
+    ghost(g, 24, 8.2, 5.8);
+    wisp(g, 8, 11, 1.8, 0.9, col, 0xf0f4ff); wisp(g, 40, 14, 1.6, 0.9, col, 0xf0f4ff);
+  }
+  // Phantom Fire Mage Tower: a black iron brazier holding a tall ghost flame with a face.
+  function drawPhantomFireTower(g, col) {
+    plinth(g, col);
+    g.fillStyle(0x2a2440, 1); g.fillRoundedRect(17, 20, 14, 10, 2);
+    g.fillStyle(0x4a4270, 1); g.fillRect(19, 20, 4, 10);
+    ghostFlame(g, 24, 21, 9, 21, 3);
+    g.fillStyle(0x1c0f4a, 1); g.fillEllipse(21, 12, 2.4, 3.6); g.fillEllipse(27, 12, 2.4, 3.6);
+    polyFill(g, [[10, 17], [38, 17], [33, 24], [15, 24]], 0x171228);
+    g.fillStyle(0x6a5ea0, 1); g.fillRect(10, 16.5, 28, 2);
+    [[11, 17, -1], [37, 17, 1]].forEach(([x, y, s]) => { polyFill(g, [[x, y], [x + s * 5, y - 7], [x - s * 2, y - 1]], 0x171228); });
+    g.fillStyle(col, 1); g.fillCircle(18, 21, 1.3); g.fillCircle(24, 21, 1.3); g.fillCircle(30, 21, 1.3);
+    wisp(g, 7, 9, 1.6, 0.9, col, 0xdce8ff); wisp(g, 41, 11, 1.8, 0.9, col, 0xdce8ff);
+  }
+  function drawPhantomFireProj(g) {
+    g.fillStyle(0x7a5cff, 0.35); g.fillCircle(7, 7, 7);
+    g.fillStyle(0x2a1670, 1); g.fillCircle(7, 8, 5.2); g.fillTriangle(2.2, 6.5, 11.8, 6.5, 9, 0);
+    g.fillStyle(0x8a6cff, 1); g.fillCircle(7, 8, 4.2); g.fillTriangle(3.2, 7, 10.8, 7, 8.6, 1.5);
+    g.fillStyle(0xbcd4ff, 1); g.fillCircle(7, 8.6, 2.8);
+    g.fillStyle(0xffffff, 1); g.fillCircle(7, 9, 1.5);
+  }
+  // Bone arrow, head to the right (+x).
+  function drawBoneProj(g) {
+    const parts = (grow, col) => {
+      g.fillStyle(col, 1);
+      g.fillRect(3, 4 - grow, 10, 2 + grow * 2);
+      g.fillCircle(3, 3, 1.8 + grow); g.fillCircle(3, 7, 1.8 + grow);
+      g.fillTriangle(11 - grow, 1 - grow, 17 + grow, 5, 11 - grow, 9 + grow);
+    };
+    parts(1, 0x1c1a14); parts(0, 0xf2eedc);
+  }
+  function drawFxGhost(g) {
+    g.fillStyle(0xffffff, 0.14); g.fillCircle(13, 13, 13);
+    ghost(g, 13, 12.5, 9);
+  }
+  // Stunned: three fat gold stars circling on a ring (no swirl, unlike blind and confused).
+  function drawFxStun(g) {
+    const star = (cx, cy, ro) => {
+      const pts = [];
+      for (let i = 0; i < 10; i++) {
+        const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? ro * 0.48 : ro;
+        pts.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]);
+      }
+      polyFill(g, pts, 0xffe032); polyLine(g, pts, 0x5a3a00, 1);
+    };
+    g.lineStyle(2.6, 0x5a3a00, 0.55); g.strokeEllipse(12, 9, 19, 8);
+    g.lineStyle(1.2, 0xfff6c0, 1); g.strokeEllipse(12, 9, 19, 8);
+    star(12, 4.8, 4.6); star(4.6, 10.5, 4.4); star(19.4, 10.5, 4.4);
+  }
+  // Shiver: icy zigzags trembling on both sides of a small snow crystal.
+  function drawFxShiver(g) {
+    const zig = [[[4.5, 1.5], [2, 5], [5, 8], [2.5, 12.5]], [[17.5, 1.5], [20, 5], [17, 8], [19.5, 12.5]]];
+    [[3.4, 0x123a5c], [1.5, 0xc8f4ff]].forEach(([w, c]) => {
+      g.lineStyle(w, c, 1);
+      zig.forEach(p => { for (let i = 1; i < p.length; i++) g.lineBetween(p[i - 1][0], p[i - 1][1], p[i][0], p[i][1]); });
+    });
+    [[3.2, 0x123a5c], [1.3, 0xffffff]].forEach(([w, c]) => {
+      g.lineStyle(w, c, 1);
+      for (let k = 0; k < 3; k++) {
+        const a = Math.PI / 2 + k * Math.PI / 3, dx = Math.cos(a) * 4.5, dy = Math.sin(a) * 4.5;
+        g.lineBetween(11 - dx, 7 - dy, 11 + dx, 7 + dy);
+      }
+    });
+  }
+  // Phantom: a striding hooded wraith, faces right. Ink robe, wisp-green eyes, one boot forward.
+  function drawPhantomMinion(g) {
+    const O = 0x0a0c18;
+    g.fillStyle(0x9ff0d0, 0.14); g.fillCircle(19, 18, 16);
+    g.fillStyle(0x000000, 0.28); g.fillEllipse(19, 38.5, 22, 4);
+    g.fillStyle(O, 1); g.fillEllipse(14, 36.5, 7, 4); g.fillEllipse(25, 37, 8, 4.5);   // boots
+    const robe = [[14, 15], [9, 21], [2, 24], [7, 26], [1, 32], [9, 31], [8, 37], [14, 32], [18, 37], [21, 32], [28, 35], [27, 25], [26, 15]];
+    polyFill(g, robe, 0x262a4a); polyLine(g, robe, O, 1.6);
+    polyFill(g, [[19, 19], [26, 17], [26, 30], [22, 32]], 0x3e4672);
+    g.lineStyle(1.3, 0x8a96d8, 0.9); g.lineBetween(9, 22, 3, 24.5); g.lineBetween(8.5, 27, 3.5, 31);
+    const hood = [[10, 18], [12, 9], [7, 3], [17, 3], [25, 5], [30, 11], [30, 18], [25, 23], [15, 23]];
+    polyFill(g, hood, 0x30365c); polyLine(g, hood, O, 1.6);
+    g.lineStyle(1.5, 0x9aa8ec, 1); g.lineBetween(10, 4.5, 17, 4.2); g.lineBetween(17, 4.2, 24.5, 6); g.lineBetween(24.5, 6, 28.5, 11);
+    g.fillStyle(0x04050a, 1); g.fillEllipse(22.5, 15, 13, 13);
+    g.fillStyle(0x9ff0d0, 0.4); g.fillCircle(20, 14, 3.2); g.fillCircle(26, 14, 3.2);
+    g.fillStyle(0xb4ffe0, 1); g.fillTriangle(17.5, 12.5, 22, 14, 19, 16); g.fillTriangle(28.5, 12.5, 24, 14, 27, 16);
+    g.fillStyle(0xb9c8ff, 1);                                                   // reaching claw
+    g.fillCircle(29, 26, 2.4); g.fillTriangle(29, 24, 33.5, 24.5, 30, 26); g.fillTriangle(30, 26, 33.5, 28.5, 29, 28.5);
+  }
+  // Skeleton archer, faces right: skull, ribs, thin legs, a drawn bow with an arrow.
+  function drawSkeletonMinion(g) {
+    const O = 0x1c1a16, B = 0xece8d6;
+    const bone = (x1, y1, x2, y2) => {
+      g.lineStyle(3.8, O, 1); g.lineBetween(x1, y1, x2, y2);
+    };
+    const core = (x1, y1, x2, y2) => { g.lineStyle(1.9, B, 1); g.lineBetween(x1, y1, x2, y2); };
+    g.fillStyle(0x000000, 0.25); g.fillEllipse(15, 35.5, 20, 4);
+    const legs = [[13, 25, 10, 30], [10, 30, 10, 35], [16, 25, 19, 30], [19, 30, 19, 35], [10, 35, 13, 35], [19, 35, 22, 35]];
+    legs.forEach(l => bone(...l)); legs.forEach(l => core(...l));
+    const trunk = [[14, 16, 14, 25], [10, 25, 18, 25]];
+    const ribs = [[10, 18, 19, 18], [10.5, 21.5, 18.5, 21.5]];
+    trunk.concat(ribs).forEach(l => bone(...l)); trunk.concat(ribs).forEach(l => core(...l));
+    // bow, limbs curving forward, string drawn back to the pulling hand
+    const bow = [[24, 8], [28, 12], [29.5, 20], [28, 28], [24, 32]];
+    [[3.8, O], [2, 0xb07a43]].forEach(([w, c]) => {
+      g.lineStyle(w, c, 1);
+      for (let i = 1; i < bow.length; i++) g.lineBetween(bow[i - 1][0], bow[i - 1][1], bow[i][0], bow[i][1]);
+    });
+    g.lineStyle(1, 0xffffff, 0.9); g.lineBetween(24, 8, 18, 20); g.lineBetween(18, 20, 24, 32);
+    g.lineStyle(1.6, 0x8a6a40, 1); g.lineBetween(18, 20, 31, 20);
+    g.fillStyle(B, 1); g.fillTriangle(30, 17.5, 33.5, 20, 30, 22.5);
+    bone(14, 17, 29, 19); core(14, 17, 29, 19);                                 // bow arm
+    bone(13, 17, 9, 22); bone(9, 22, 18, 20); core(13, 17, 9, 22); core(9, 22, 18, 20);   // drawing arm
+    skull(g, 14.5, 7.5, 6.5);
+    g.fillStyle(0xb06cff, 1); g.fillCircle(11.8, 8.2, 1.2); g.fillCircle(17.2, 8.2, 1.2);
+  }
+  // Wisp lantern post: foot centre (x, y), half width w, height h, a wisp burning on top.
+  function wispPost(g, x, y, w, h) {
+    const post = [[x - w * 0.75, y], [x - w * 0.3, y - h * 0.6], [x + w * 0.3, y - h * 0.6], [x + w * 0.75, y]];
+    polyFill(g, post, 0x2a2e4c);
+    polyFill(g, [post[0], post[1], [x, y - h * 0.6], [x - w * 0.1, y]], 0x5a6292);
+    polyLine(g, post, 0x10121f, 1.5);
+    g.lineStyle(2.5, 0x10121f, 1);
+    g.beginPath(); g.arc(x, y - h * 0.78, w * 0.72, 0.15, Math.PI - 0.15); g.strokePath();
+    wisp(g, x, y - h * 0.82, w * 0.42, 1, 0x9ff0d0, 0xdcfff0);
+    g.fillStyle(0x9ff0d0, 0.95); g.fillTriangle(x - w * 0.36, y - h * 0.86, x + w * 0.36, y - h * 0.86, x, y - h * 1.2);
+    g.fillStyle(0xffffff, 0.9); g.fillTriangle(x - w * 0.16, y - h * 0.84, x + w * 0.16, y - h * 0.84, x, y - h);
+  }
+  // Loose wisps at [x, y, radius], mint and blue-violet by turns.
+  function wispSwarm(g, list) {
+    list.forEach((p, i) => wisp(g, p[0], p[1], p[2], 1, i % 2 ? 0xb9a8ff : 0x9ff0d0, i % 2 ? 0xe8e2ff : 0xdcfff0));
+  }
+  function drawGhostFieldIcon(g) {
+    g.fillStyle(0x1f2540, 1); g.fillCircle(20, 20, 13);
+    tombstone(g, 14, 30, 5, 15, -1);
+    g.fillStyle(0xdfe6ff, 0.4); g.fillEllipse(20, 30, 24, 5);
+    ghost(g, 25, 18, 6.5);
+  }
+  function drawPhantomFireIcon(g) {
+    g.fillStyle(0x140e2c, 1); g.fillCircle(20, 20, 13);
+    ghostFlame(g, 20, 31, 9, 22.5, 3);
+    g.fillStyle(0x1c0f4a, 1); g.fillEllipse(17, 24, 2.6, 4); g.fillEllipse(23, 24, 2.6, 4);
+  }
+  function drawHauntedSwampIcon(g) {
+    g.fillStyle(0x2c3e20, 1); g.fillCircle(20, 20, 13);
+    g.fillStyle(0x5f7d4a, 1); g.fillEllipse(20, 28, 24, 9);
+    twig(g, [[14, 27], [13, 17], [16, 12], [14, 7]], [[13, 18, 8, 14], [15, 13, 21, 9]]);
+    bogEyes(g, 23, 23, 2.3);
+    g.lineStyle(1, 0xd6f08a, 1); g.strokeCircle(27, 14, 2); g.strokeCircle(13, 31, 1.5);
+  }
+  function drawUnderworldIcon(g) {
+    g.fillStyle(0x17121f, 1); g.fillCircle(20, 20, 13);
+    g.fillStyle(0x928ca2, 1); g.fillCircle(20, 18, 10); g.fillRect(10, 18, 20, 14);
+    g.fillStyle(0x06030c, 1); g.fillCircle(20, 19, 6.5); g.fillRect(13.5, 19, 13, 13);
+    g.fillStyle(0x6b3fa0, 0.9); g.fillEllipse(20, 29, 12, 9);
+    g.fillStyle(0xc890ff, 1); g.fillEllipse(20, 30.5, 8, 4);
+    g.lineStyle(1.4, 0x17121f, 1); g.lineBetween(11, 25, 13.5, 25); g.lineBetween(26.5, 25, 29, 25);
+    skull(g, 20, 9.5, 3.8);
+  }
+
   // --- v52 Gas Core art: Helium Mine, Hydrogen Well, Fireball, Hot Air Balloon, Sky Cistern ---
   function drawHeliumMine(g) {
     g.fillStyle(0x000000, 0.25); g.fillEllipse(24, 42, 40, 7);
@@ -1599,6 +1898,20 @@ window.EL = window.EL || {};
     make(scene, 'tile_fatamorgana', T, T, drawFataMorganaTile);
     make(scene, 'tile_willowisp', T, T, drawWillowispTile);
     make(scene, 'tile_hypnosis', T, T, drawHypnosisTile);
+    // v87 Will-o'-the-wisp Core
+    make(scene, 'tile_ghostfield', T, T, drawGhostFieldTile);
+    make(scene, 'tile_phantomfire', T, T, drawPhantomFireTile);
+    make(scene, 'tile_hauntedswamp', T, T, drawHauntedSwampTile);
+    make(scene, 'tile_underworld', T, T, drawUnderworldTile);
+    make(scene, 'tower_ghostfield', T, T, g => drawGhostFieldTower(g, 0xb9c8ff));
+    make(scene, 'tower_phantomfire', T, T, g => drawPhantomFireTower(g, 0x7a5cff));
+    make(scene, 'proj_phantomfire', 14, 14, drawPhantomFireProj);
+    make(scene, 'proj_bone', 18, 10, drawBoneProj);
+    make(scene, 'fx_ghost', 26, 26, drawFxGhost);
+    make(scene, 'fx_stun', 24, 15, drawFxStun);
+    make(scene, 'fx_shiver', 22, 14, drawFxShiver);
+    make(scene, 'enemy_phantom', 34, 41, drawPhantomMinion);
+    make(scene, 'enemy_skeleton', 34, 38, drawSkeletonMinion);
     make(scene, 'enemy_fireghost', 34, 40, drawFireGhost);
     make(scene, 'fx_fireghost', 16, 16, drawFxFireGhost);
     make(scene, 'fx_hypno', 16, 16, drawFxHypno);
@@ -2091,6 +2404,7 @@ window.EL = window.EL || {};
         g.fillStyle(0x8a90a3, 1); g.fillRect(x - 10, 56, 20, 5);
         if (st.stones) menhir(g, x, 57, 11, 28, st.spire[0], st.spire[1]);
         else if (st.vents) fumarole(g, x, 57, 12, 24);
+        else if (st.wisps) wispPost(g, x, 57, 11, 30);
         else {
           g.fillStyle(st.spire[0], 1); g.fillTriangle(x - 8, 56, x + 8, 56, x, 32);
           g.fillStyle(st.spire[1], 1); g.fillTriangle(x - 8, 56, x, 56, x, 32);
@@ -2137,6 +2451,7 @@ window.EL = window.EL || {};
       if (st.wheat) gemList.push(['wheat', 0xf0c648]);
       if (st.stones) gemList.push(['stone', 0x9a9a96]);
       if (st.vents) gemList.push(['sulfurlake', 0xd8c43a]);
+      if (st.wisps) gemList.push(['willowisp', 0x9ff0d0]);
       gemList.forEach((e, k) => {
         const a = -Math.PI / 2 + k * Math.PI * 2 / gemList.length;
         const x = cx + Math.cos(a) * 50, y = cy + Math.sin(a) * 50;
@@ -2165,11 +2480,18 @@ window.EL = window.EL || {};
         fumarole(g, 30, 138, 9, 16); fumarole(g, 114, 138, 9, 16);
         [[11, 136, 8], [133, 136, 8], [45, 138, 5], [99, 138, 5]].forEach(p => crust(g, p[0], p[1], p[2]));
       }
+      if (st.wisps) {
+        // wisps drifting round the ring, two small lanterns at the foot
+        wispPost(g, 29, 139, 7, 20); wispPost(g, 115, 139, 7, 20);
+        wispSwarm(g, [-2.75, -2.2, -0.94, -0.39, 0.3, 2.84].map((a, i) => [cx + Math.cos(a) * 60, cy + Math.sin(a) * 60, 3 + (i % 2)]));
+        wispSwarm(g, [[10, 132, 3.5], [133, 132, 3.5], [47, 136, 2.5], [97, 136, 2.5]]);
+      }
     });
     portalGate('portal', PORTAL_STYLE);
     portalGate('portal_farm', FARM_STYLE);
     portalGate('portal_stone', STONE_STYLE);
     portalGate('portal_sulfurlake', SULFUR_STYLE);
+    portalGate('portal_willowisp', WISP_STYLE);
     // v63: Crafter (2x2): open forge under a copper roof, big crucible, five element basins
     make(scene, 'crafter', T * 2, T * 2, g => {
       const ec = EL.ELEMENT_COLORS || {};
@@ -2405,6 +2727,7 @@ window.EL = window.EL || {};
       if (st.wheat) gems.push(EL.ELEMENT_COLORS.wheat || 0xf0c648);
       if (st.stones) gems.push(colorNum(EL.ELEMENT_COLORS.stone || 0x9a9a96));
       if (st.vents) gems.push(colorNum(EL.ELEMENT_COLORS.sulfurlake || 0xd8c43a));
+      if (st.wisps) gems.push(colorNum(EL.ELEMENT_COLORS.willowisp || 0x9ff0d0));
       if (st.vents) [-2.75, -2.2, -0.94, -0.39, 0.39, 2.75].forEach((a, i) => crust(g, cx + Math.cos(a) * 61, cy + Math.sin(a) * 61, 7 + (i % 2) * 2));
       gems.forEach((col, i) => {
         const a = -Math.PI / 2 + i * Math.PI * 2 / gems.length;
@@ -2430,12 +2753,13 @@ window.EL = window.EL || {};
         g.fillStyle(0x8a90a3, 1); g.fillCircle(x - 2, y - 2, 15);
         if (st.stones) menhir(g, x, y + 3, 14, 37, st.spire[0], st.spire[1]);
         else if (st.vents) fumarole(g, x, y + 3, 15, 27);
+        else if (st.wisps) wispPost(g, x, y + 3, 13, 36);
         else {
           g.fillStyle(st.spire[0], 1); g.fillTriangle(x - 13, y + 2, x + 13, y + 2, x, y - 34);
           g.fillStyle(st.spire[1], 1); g.fillTriangle(x - 13, y + 2, x, y + 2, x, y - 34);
         }
         g.fillStyle(st.rune, 1); g.fillRect(x - 13, y + 1, 26, 3);
-        if (!st.stones && !st.vents) { g.fillStyle(st.arm[0], 1); g.fillCircle(x, y - 34, 3); }
+        if (!st.stones && !st.vents && !st.wisps) { g.fillStyle(st.arm[0], 1); g.fillCircle(x, y - 34, 3); }
         g.fillStyle(0x1c1e26, 1); g.fillRect(x - 2, y + 8, 4, 8);
       });
       if (st.wheat) [[55, 182], [72, 184], [120, 184], [137, 182]].forEach(p => wheatSheaf(g, p[0], p[1], 1));
@@ -2444,11 +2768,16 @@ window.EL = window.EL || {};
         fumarole(g, 52, 184, 10, 18); fumarole(g, 140, 184, 10, 18);
         [[66, 184, 6], [126, 184, 6]].forEach(p => crust(g, p[0], p[1], p[2]));
       }
+      if (st.wisps) {
+        wispPost(g, 54, 184, 8, 24); wispPost(g, 138, 184, 8, 24);
+        wispSwarm(g, [[68, 180, 4], [124, 180, 4], [24, 92, 5], [168, 92, 5], [33, 112, 3], [159, 70, 3], [62, 30, 4], [130, 30, 4]]);
+      }
     };
     make(scene, 'portalcore', 192, 192, g => portalKeepDraw(g, PORTAL_STYLE));
     make(scene, 'portalcore_farm', 192, 192, g => portalKeepDraw(g, FARM_STYLE));
     make(scene, 'portalcore_stone', 192, 192, g => portalKeepDraw(g, STONE_STYLE));
     make(scene, 'portalcore_sulfurlake', 192, 192, g => portalKeepDraw(g, SULFUR_STYLE));
+    make(scene, 'portalcore_willowisp', 192, 192, g => portalKeepDraw(g, WISP_STYLE));
     // v64: Crafter results (64x64). Free-standing objects with a dark outline, no round emblem.
     const O = 0x2a1c10;
     make(scene, 'craft_flour', 64, 64, g => {
@@ -3367,6 +3696,28 @@ window.EL = window.EL || {};
       rim(g, body, O, 2);
       glint(g, 17, 16, 7, 0xffffff); glint(g, 56, 45, 6, 0xffe6fa); glint(g, 7, 48, 4.5, 0xd8fff2);
     });
+    // Nacre (v88): Opal's stone as a pearl in an open mother-of-pearl shell
+    make(scene, 'craft_nacre', 64, 64, g => {
+      g.fillStyle(0xbfeee0, 0.12); g.fillCircle(32, 32, 31);
+      g.fillStyle(0x000000, 0.3); g.fillEllipse(32, 60, 40, 7);
+      const fan = [[32, 46], [8, 36], [3, 24], [9, 13], [20, 6], [32, 3], [44, 6], [55, 13], [61, 24], [56, 36]];
+      poly(g, fan, 0xd8c8ee);
+      const ribs = [[3, 24], [9, 13], [20, 6], [32, 3], [44, 6], [55, 13], [61, 24]], tones = [0xbfeee0, 0xf6c8e4, 0xfff4e8, 0xc4e4fa, 0xf8d8ea, 0xb8e8dc];
+      for (let i = 0; i < 6; i++) poly(g, [[32, 46], ribs[i], ribs[i + 1]], tones[i]);
+      g.lineStyle(1.4, 0x9c94c4, 0.9);
+      ribs.slice(1, 6).forEach(p => g.lineBetween(32, 44, p[0], p[1]));
+      rim(g, fan, O, 2);
+      const bowl = [[4, 40], [60, 40], [52, 52], [40, 59], [24, 59], [12, 52]];
+      poly(g, bowl, 0x8fb8d8);
+      poly(g, [[4, 40], [60, 40], [55, 46], [9, 46]], 0xd4ecf8);
+      rim(g, bowl, O, 2);
+      g.fillStyle(O, 1); g.fillCircle(32, 34, 13.5);
+      g.fillStyle(0xe9e4f2, 1); g.fillCircle(32, 34, 11.8);
+      g.fillStyle(0xf6c8e4, 0.8); g.fillEllipse(35, 39, 13, 8);
+      g.fillStyle(0x9fe8d8, 0.7); g.fillEllipse(27, 35, 7, 10);
+      g.fillStyle(0xffffff, 1); g.fillCircle(28, 29, 3.4);
+      glint(g, 53, 8, 6, 0xffffff); glint(g, 9, 7, 4.5, 0xd8fff2);
+    });
     // Glare: a white-gold sun flash with a squinting eye in its heart
     make(scene, 'craft_glare', 64, 64, g => {
       g.fillStyle(0xffe27a, 0.14); g.fillCircle(32, 32, 30);
@@ -3417,6 +3768,107 @@ window.EL = window.EL || {};
         g.lineStyle(w, c, 1);
         bolts.forEach(p => { for (let i = 1; i < p.length; i++) g.lineBetween(p[i - 1][0], p[i - 1][1], p[i][0], p[i][1]); });
       });
+    });
+    // v87 level 2. Spirit Water: Moonwater's footed bowl, now of violet spirit water, a spirit and its power rising
+    make(scene, 'craft_spiritwater', 64, 64, g => {
+      g.fillStyle(0xc77dff, 0.18); g.fillCircle(32, 19, 19);
+      g.fillStyle(0x000000, 0.3); g.fillEllipse(32, 59, 40, 8);
+      poly(g, [[25, 50], [39, 50], [46, 61], [18, 61]], O);
+      poly(g, [[27, 50], [37, 50], [43, 59], [21, 59]], 0x8a6ab8);
+      const belly = (col, rx, ry) => {
+        g.fillStyle(col, 1); g.beginPath(); g.moveTo(32 - rx, 37);
+        for (let k = 0; k <= 16; k++) { const a = Math.PI - k * Math.PI / 16; g.lineTo(32 + Math.cos(a) * rx, 37 + Math.sin(a) * ry); }
+        g.closePath(); g.fillPath();
+      };
+      belly(O, 31, 18); belly(0xb49ad8, 29, 16);
+      g.fillStyle(0xe8dcfa, 1); g.fillEllipse(17, 45, 9, 5);
+      g.fillStyle(O, 1); g.fillEllipse(32, 37, 62, 21);
+      g.fillStyle(0xf2e8ff, 1); g.fillEllipse(32, 37, 58, 17);
+      g.fillStyle(0x4a2a8a, 1); g.fillEllipse(32, 37.5, 50, 13);
+      g.lineStyle(1.5, 0x8ff6e0, 1); g.strokeEllipse(32, 38, 30, 7);
+      // the spirit: a water body rising from the bowl on a twisting tail
+      const tail = [[32, 39, 5], [35, 34, 4.6], [34, 29, 5.4], [31, 24, 6.6]];
+      tail.forEach(([x, y, r]) => { g.fillStyle(O, 1); g.fillCircle(x, y, r + 1.6); });
+      g.fillStyle(O, 1); g.fillCircle(31, 16, 12.5);
+      tail.forEach(([x, y, r]) => { g.fillStyle(0x8ff6e0, 1); g.fillCircle(x, y, r); });
+      g.fillStyle(0x8ff6e0, 1); g.fillCircle(31, 16, 11);
+      g.fillStyle(0xe4fffa, 1); g.fillCircle(29, 14, 7);
+      g.fillStyle(0x2a1250, 1); g.fillEllipse(27.5, 16, 3.4, 5.4); g.fillEllipse(35.5, 16, 3.4, 5.4);
+      // summoner energy
+      const bolt = [[53, 4], [45, 18], [51, 18], [46, 31], [60, 13], [53, 13], [59, 4]];
+      poly(g, bolt, 0xd896ff); rim(g, bolt, O, 1.5);
+      glint(g, 11, 14, 6, 0xf0dcff); glint(g, 8, 28, 3.5, 0xffffff);
+    });
+    // Ethereal Structures: a see-through keep (Haze's watchtower) with the mist showing through it
+    make(scene, 'craft_etherealstructures', 64, 64, g => {
+      g.fillStyle(0x9fc8ff, 0.16); g.fillCircle(32, 32, 30);
+      const mist = (x, y, w, h) => {
+        g.fillStyle(0x4a5c90, 0.85); g.fillRoundedRect(x - 1.5, y - 1.5, w + 3, h + 3, (h + 3) / 2);
+        g.fillStyle(0xdce8ff, 1); g.fillRoundedRect(x, y, w, h, h / 2);
+      };
+      mist(2, 28, 40, 7); mist(30, 44, 32, 7);
+      const keep = [[14, 60], [17, 24], [12, 24], [12, 8], [20, 8], [20, 14], [28, 14], [28, 3], [36, 3], [36, 14], [44, 14], [44, 8], [52, 8], [52, 24], [47, 24], [50, 60]];
+      poly(g, keep, 0x8ab4ff, 0.38);
+      rim(g, keep, 0x1c2a5c, 5);
+      rim(g, keep, 0xe8f4ff, 2.4);
+      g.lineStyle(1.2, 0xdcecff, 0.75);                                   // inner walls seen through the front
+      g.lineBetween(17, 24, 47, 24); g.lineBetween(24, 24, 23, 60); g.lineBetween(40, 24, 41, 60);
+      const door = [[27, 59], [27, 48], [32, 43], [37, 48], [37, 59]];
+      poly(g, door, 0x24346c, 0.55); rim(g, door, 0xe8f4ff, 1.5);
+      g.fillStyle(0xfff6c8, 0.95); g.fillRect(29, 29, 6, 8);
+      g.fillStyle(0xdce8ff, 0.7); g.fillRoundedRect(2, 52, 24, 5, 2.5); g.fillRoundedRect(40, 33, 22, 4, 2);
+      glint(g, 57, 12, 6, 0xffffff); glint(g, 7, 43, 4.5, 0xd0e4ff);
+    });
+    // Shiver: Glare's sun turned to ice, its wide eye trembling, icicles hanging and tremor lines
+    make(scene, 'craft_shiver', 64, 64, g => {
+      g.fillStyle(0x8adcff, 0.16); g.fillCircle(32, 29, 29);
+      const star = (long, short, inner) => {
+        const pts = [];
+        for (let k = 0; k < 16; k++) {
+          const a = k * Math.PI / 8, r = k % 2 ? inner : (k % 4 ? short : long);
+          pts.push([32 + Math.cos(a) * r, 29 + Math.sin(a) * r]);
+        }
+        return pts;
+      };
+      const outer = star(28, 23, 13);
+      poly(g, outer, 0x3a9ae8); rim(g, outer, O, 1.5);
+      poly(g, star(24, 18, 11), 0x9ae4ff);
+      g.fillStyle(0xeafcff, 1); g.fillCircle(32, 29, 14);
+      [[17, 38, 16], [25, 41, 22], [33, 42, 17], [41, 40, 21]].forEach(([x, y, h]) => {
+        const ice = [[x - 3.5, y], [x + 3.5, y], [x, y + h]];
+        poly(g, ice, 0xc8f0ff); rim(g, ice, O, 1.3);
+        g.lineStyle(1.2, 0xffffff, 1); g.lineBetween(x - 1.5, y + 2, x, y + h - 5);
+      });
+      const eye = [[19, 30], [24, 23], [32, 20], [40, 23], [45, 30], [40, 37], [32, 40], [24, 37]];
+      poly(g, eye, 0xffffff); rim(g, eye, O, 2);
+      g.fillStyle(0x2a7ad8, 1); g.fillCircle(32, 30, 6.5);
+      g.fillStyle(O, 1); g.fillCircle(32, 30, 2.6);
+      g.fillStyle(0xffffff, 1); g.fillCircle(29.5, 27.5, 1.6);
+      const tremor = [[[8, 34], [3, 39], [8, 43], [3, 49]], [[56, 34], [61, 39], [56, 43], [61, 49]]];
+      [[5, O], [2.4, 0xd8f8ff]].forEach(([w, c]) => {
+        g.lineStyle(w, c, 1);
+        tremor.forEach(p => { for (let i = 1; i < p.length; i++) g.lineBetween(p[i - 1][0], p[i - 1][1], p[i][0], p[i][1]); });
+      });
+    });
+    // Phantom Phlegm: a sagging ghostly slime blob, green with a violet heart, Phantom Plasma's hollow face
+    make(scene, 'craft_phantomphlegm', 64, 64, g => {
+      g.fillStyle(0x8a5cff, 0.16); g.fillCircle(32, 32, 30);
+      g.fillStyle(0x000000, 0.3); g.fillEllipse(32, 58, 56, 9);
+      const lumps = [[32, 30, 18], [21, 41, 13], [44, 40, 14], [32, 46, 14], [11, 52, 7], [53, 52, 8], [21, 53, 7], [42, 53, 8], [46, 19, 6]];
+      lumps.forEach(([x, y, r]) => { g.fillStyle(O, 1); g.fillCircle(x, y, r + 2); });
+      g.fillStyle(O, 1); g.fillRoundedRect(3, 49, 58, 12, 6);
+      lumps.forEach(([x, y, r]) => { g.fillStyle(0x6ac83a, 1); g.fillCircle(x, y, r); });
+      g.fillStyle(0x6ac83a, 1); g.fillRoundedRect(5, 51, 54, 8, 4);
+      g.fillStyle(0x9ae85a, 1); g.fillCircle(31, 29, 15); g.fillCircle(22, 39, 9); g.fillCircle(43, 38, 10);
+      g.fillStyle(0x8a4ae0, 0.75); g.fillEllipse(33, 45, 30, 17);
+      g.fillStyle(0xc89aff, 0.7); g.fillEllipse(34, 47, 17, 8);
+      g.fillStyle(0x2a1250, 1); g.fillEllipse(25, 28, 7, 10); g.fillEllipse(39, 27, 7, 10); g.fillEllipse(33, 41, 10, 7);
+      g.fillStyle(0xffffff, 1); g.fillCircle(24, 25.5, 1.6); g.fillCircle(38, 24.5, 1.6);
+      g.fillStyle(0xf0ffd8, 0.95); g.fillEllipse(23, 17, 9, 5); g.fillCircle(46, 17, 2); g.fillCircle(50, 37, 2.4);
+      // a drip and a floating gob
+      g.fillStyle(O, 1); g.fillCircle(10, 24, 5.5); g.fillTriangle(5, 23, 15, 23, 10, 12);
+      g.fillStyle(0xb48aff, 1); g.fillCircle(10, 24, 3.6); g.fillTriangle(7, 23, 13, 23, 10, 16);
+      glint(g, 55, 12, 6, 0xe8ffd0); glint(g, 6, 39, 4, 0xe0c8ff);
     });
     // v69: Gas Core Crafter results.
     // Aerosol: a mint spray can with a cloud of mist lifting off its nozzle
@@ -3807,7 +4259,7 @@ window.EL = window.EL || {};
   // v73: the Portal Core with its chosen base element. baseKey is 'portalcore', 'portalcore_farm' or 'portalcore_stone';
   // returns '<baseKey>_<el>' (built once, with the element colour of that moment), else baseKey.
   EL.makePortalCoreTexture = function (scene, baseKey, el) {
-    const st = baseKey === 'portalcore' ? PORTAL_STYLE : baseKey === 'portalcore_farm' ? FARM_STYLE : baseKey === 'portalcore_stone' ? STONE_STYLE : baseKey === 'portalcore_sulfurlake' ? SULFUR_STYLE : null;
+    const st = baseKey === 'portalcore' ? PORTAL_STYLE : baseKey === 'portalcore_farm' ? FARM_STYLE : baseKey === 'portalcore_stone' ? STONE_STYLE : baseKey === 'portalcore_sulfurlake' ? SULFUR_STYLE : baseKey === 'portalcore_willowisp' ? WISP_STYLE : null;
     if (!st || !portalKeepDraw || !Object.prototype.hasOwnProperty.call(ELEMENT_MOTIFS, el)) return baseKey;
     const key = baseKey + '_' + el;
     make(scene, key, 192, 192, g => portalKeepDraw(g, st, el));
@@ -3949,6 +4401,14 @@ window.EL = window.EL || {};
       fumarole(g, 30, 45, 15, 27); fumarole(g, 162, 45, 15, 27);
       fumarole(g, 57, 178, 12, 22); fumarole(g, 135, 178, 12, 22);
       [[20, 120, 8], [172, 120, 8], [24, 70, 6], [168, 70, 6], [42, 172, 9], [150, 172, 9], [73, 178, 6], [119, 178, 6]].forEach(p => crust(g, p[0], p[1], p[2]));
+    }
+    if (element === 'willowisp') {
+      // v87: wisp lanterns on the upper turrets and at the foot, will-o'-the-wisps drifting round the keep
+      g.lineStyle(3, 0xb9a8ff, 0.8); g.strokeCircle(96, 84, 52);
+      wispPost(g, 30, 46, 13, 36); wispPost(g, 162, 46, 13, 36);
+      wispPost(g, 57, 179, 10, 28); wispPost(g, 135, 179, 10, 28);
+      wispSwarm(g, [[22, 116, 6], [170, 116, 6], [26, 72, 4], [166, 72, 4], [42, 172, 5], [150, 172, 5], [78, 178, 3], [114, 178, 3],
+        [62, 22, 4], [130, 22, 4]]);
     }
     if (lv === 5) {
       // violet-white outer ring
@@ -4174,6 +4634,8 @@ window.EL = window.EL || {};
     if (id === 'shimmerpool') redo('tower_shimmerpool', T, T, g => drawShimmerpoolTower(g, col));
     if (id === 'fireball') redo('tower_fireball', T, T, g => drawFireballTower(g, col));
     if (id === 'willowisp') redo('tower_willowisp', T, T, g => drawWillowispTower(g, col));
+    if (id === 'ghostfield') redo('tower_ghostfield', T, T, g => drawGhostFieldTower(g, col));
+    if (id === 'phantomfire') redo('tower_phantomfire', T, T, g => drawPhantomFireTower(g, col));
     if (id === 'hypnosis') redo('tower_hypnosis', T, T, g => drawHypnosisTower(g, col));
     if (id === 'carnivorous') redo('tower_carnivorous', T, T, g => drawCarnivorousTower(g, col));
     if (id === 'limestone') redo('tower_limestone', T, T, g => drawLimestoneTower(g, col));
@@ -4233,7 +4695,7 @@ window.EL = window.EL || {};
       g.fillStyle(0x7ad4ff, 1); g.fillTriangle(24, 28, 21.5, 33, 26.5, 33); g.fillCircle(24, 33, 2.5);   // drip
       g.fillStyle(0xffffff, 0.9); g.fillCircle(23, 32.5, 0.8);
     });
-    if (id !== 'sand' && id !== 'mirage' && id !== 'vertigo' && id !== 'cactus' && id !== 'purifier' && id !== 'coal' && id !== 'stone' && id !== 'regolith' && id !== 'moss' && id !== 'gas' && id !== 'willowisp' && id !== 'hypnosis' && id !== 'shimmerpool' && id !== 'fireball' && id !== 'carnivorous' && id !== 'limestone' && id !== 'lava' && id !== 'symbiont') redo('tower_' + id, T, T, g => {
+    if (id !== 'sand' && id !== 'mirage' && id !== 'vertigo' && id !== 'cactus' && id !== 'purifier' && id !== 'coal' && id !== 'stone' && id !== 'regolith' && id !== 'moss' && id !== 'gas' && id !== 'willowisp' && id !== 'hypnosis' && id !== 'shimmerpool' && id !== 'fireball' && id !== 'carnivorous' && id !== 'limestone' && id !== 'lava' && id !== 'symbiont' && id !== 'ghostfield' && id !== 'phantomfire') redo('tower_' + id, T, T, g => {
       plinth(g, col);
       g.fillStyle(0x6d7284, 1); g.fillRoundedRect(14, 12, 20, 16, 3);
       g.fillStyle(0x8a90a3, 1); g.fillRect(16, 12, 6, 16);
@@ -4252,6 +4714,7 @@ window.EL = window.EL || {};
 
     redo('proj_' + id, 14, 14, g => {
       if (id === 'vertigo') { drawVertigoProj(g); return; }
+      if (id === 'phantomfire') { drawPhantomFireProj(g); return; }
       if (id === 'moss') { drawMossProj(g); return; }
       if (id === 'fireball') { drawFireballProj(g); return; }
       if (id === 'limestone') { drawLimestoneProj(g); return; }
@@ -4345,6 +4808,10 @@ window.EL = window.EL || {};
       if (id === 'mirror') { drawMirrorIcon(g); return; }
       if (id === 'fatamorgana') { drawFataMorganaIcon(g); return; }
       if (id === 'willowisp') { drawWillowispIcon(g); return; }
+      if (id === 'ghostfield') { drawGhostFieldIcon(g); return; }
+      if (id === 'phantomfire') { drawPhantomFireIcon(g); return; }
+      if (id === 'hauntedswamp') { drawHauntedSwampIcon(g); return; }
+      if (id === 'underworld') { drawUnderworldIcon(g); return; }
       if (id === 'hypnosis') { drawHypnosisIcon(g); return; }
       if (id === 'shimmerpool') {
         g.fillStyle(0xffffff, 1); g.fillCircle(20, 23, 6); g.fillTriangle(14.3, 21, 25.7, 21, 20, 10);   // drop
@@ -4608,6 +5075,10 @@ window.EL = window.EL || {};
     if (id === 'mirror') { redo(tkey, T, T, drawMirrorTile); return; }
     if (id === 'fatamorgana') { redo(tkey, T, T, drawFataMorganaTile); return; }
     if (id === 'willowisp') { redo(tkey, T, T, drawWillowispTile); return; }
+    if (id === 'ghostfield') { redo(tkey, T, T, drawGhostFieldTile); return; }
+    if (id === 'phantomfire') { redo(tkey, T, T, drawPhantomFireTile); return; }
+    if (id === 'hauntedswamp') { redo(tkey, T, T, drawHauntedSwampTile); return; }
+    if (id === 'underworld') { redo(tkey, T, T, drawUnderworldTile); return; }
     if (id === 'hypnosis') { redo(tkey, T, T, drawHypnosisTile); return; }
     if (id === 'sulfur') { redo('tower_sulfur', T, T, g => drawSulfurTower(g, col)); return; }
     if (id === 'gateway') { redo(tkey, T, T, drawGateway); return; }

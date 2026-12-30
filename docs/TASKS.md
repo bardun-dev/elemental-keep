@@ -160,6 +160,9 @@ Status: `[ ]` open · `[~]` in progress · `[x]` done
 - [x] **F88 / v72** (lead): tier 2 elements depend only on the Core's first element; levels 3+ add none. Saves, base codes and raid bases load under the old rule. Checked on all 31 Core paths; tier 3+ unchanged. Four alternate recipes can no longer be used on any Core: Electricity Steam + Dust; Will-o'-the-wisp Steam + Mirage, Splash + Sunbeam, Flame + Spring.
 - [x] **F89 / v73 An element for the Portal Core** (base-builder, ui-engineer, art-director, lead): limits 2/2/2/3; the Portal Core takes Earth or Aether (Farm) for 80 Matter and opens its tier 2 elements in both bases. Browser-tested with mouse and keyboard on both Farm paths, with the Portal sold and in a new run.
 - [x] **F90 / v74 Base minions follow the first element; moved tiles are re-priced** (lead): the Portal Core's element adds its base minion too; checked the minions of all 31 Core paths; browser-tested moving tiles in and out of a Water Spring's discount, merging, refunds and too little Power.
+- [x] **F104 / v89 Minion types (Grunt, Sieger, Robber, Fighter, Tank, Core Hunter), shown in the Lodge; Mirage Djinn is a Tank, Earth Golem a Sieger** (lead).
+- [x] **F103 / v88 Nacre (Opal + Water) and nine alternate recipes for Ghost Field, Phantom Fire and Haunted Swamp** (lead).
+- [x] **F102 / v87 Will-o'-the-wisp Core (level 5), Ghost Field, Phantom Fire, Haunted Swamp, Underworld Gateway, Phantom, four level 2 Crafter recipes** (all lanes): stun, ghosts, phasing and shooting allies are new rules.
 - [x] **F101 / v86 Boiling Rivers flow out of Hot Springs, Anoxic Rivers out of Calderas and Primordial Lakes** (lead).
 - [x] **F100 / v85 Level 2 Crafter for the Fumarole Lake Core: Mud Bath, Banya, Marble, Vitriol, Phoenix Elixir** (lead, art-director).
 - [x] **F99 / v84 Fumarole Naiad: hunts enemy minions and Lodges, her hits poison** (enemy-engineer, art-director, ui-engineer, lead).

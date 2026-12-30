@@ -115,6 +115,10 @@ window.EL = window.EL || {};
   function craftShort(r) {
     const e = (r && r.effect) || {}, pct = v => Math.round(v * 100) + '%', more = v => (v < 1 ? '-' : '+') + pct(Math.abs(v - 1));
     // v70: results with more than one effect come first
+    if (e.conduitPowerMult && e.energyMult) return 'Conduits ' + more(e.conduitPowerMult) + ' Power, energy ' + more(e.energyMult);   // v87
+    if (e.glare && e.shiver) return 'attackers: ' + pct(e.glare.chance) + ' blind, ' + pct(e.shiver.chance) + ' stun';
+    if (e.shieldShare && e.shieldRegen) return 'wave shields, ' + pct(e.shieldShare) + ' HP, that grow back';   // v88
+    if (e.allyDodge && e.allyHpMult) return 'minion dodge ' + more(1 + e.allyDodge) + ', HP ' + more(e.allyHpMult);
     if (e.homestead) return 'Lodges ' + more(e.homestead.energy) + ' energy, ' + more(e.homestead.hp) + ' HP';
     if (e.buildingHpMult && e.buildingRegen) return 'buildings ' + more(e.buildingHpMult) + ' HP, regain ' + pct(e.buildingRegen) + '/s';
     if (e.allyProof) return 'minions regain ' + pct(e.allyRegen) + ' HP/s, no burn or poison';   // v85
@@ -539,7 +543,8 @@ window.EL = window.EL || {};
         const sm = EL.Hud.tileSummary(td);
         if (elDef(b.type).compound && sm) lines.push(sm);
         const pt = EL.Hud.pushText(td); if (pt) lines.push(pt);
-        const bt = EL.Hud.blindText(td); if (bt) lines.push(bt);
+        const bt = [EL.Hud.blindText(td), EL.Hud.stunText(td)].filter(Boolean).join(', '); if (bt) lines.push(bt);
+        if (td.ghostEvery > 0 || td.summonOnly || td.stun > 0) h.spareLine = td.desc || '';   // v87: said by their own lines below
         const xt = EL.Hud.extraText(td, b.type, b, s); if (xt) lines.push(xt);
         if (mapOnly(scene, b.type)) lines.push(mapOnlyText(b.type));
         else if (s.pick && s.pick.cat === 'element') { lines.push(EL.Hud.tileCombineText(scene, s.pick.type, b)); combineWarn = EL.Hud.lastCombineWarn; }
@@ -566,10 +571,14 @@ window.EL = window.EL || {};
             try { st = EL.Towers.stats(b); } catch (e) { st = null; }
             const fe = b.form.element || b.element, fd = elDef(fe);
             const next = el => EL.Hud.inertNext(el, scene);
+            const gh = EL.Hud.ghostText(st && st.ghostEvery > 0 ? st : b.form);   // v87: sends ghosts, fires nothing
             if (b.form.inert) {
               lines.push('Unfinished — does not attack');
               const nx = next(fe);
               if (nx) lines.push('Can become: ' + nx);
+            } else if (gh) {
+              lines.push(gh);
+              devours = true;   // no damage, so no match-up or push lines
             } else if (((st && st.devour != null ? st.devour : b.form.devour) || 0) > 0) {
               // v71: fires nothing, so no damage or rate lines
               const dv = (st && st.devour != null) ? st.devour : b.form.devour;
@@ -599,7 +608,8 @@ window.EL = window.EL || {};
               const nx = fd.compound ? '' : next(fe);
               if (nx) lines.push('Can become: ' + nx);
             }
-            if (fd.compound && fd.recipe && !devours) lines.push('Recipe: ' + elName(fd.recipe[0]) + ' + ' + elName(fd.recipe[1]));
+            { const ab = EL.Hud.aetherText(st && st.aetherBonus > 0 ? st : b.form); if (ab) { lines.push(ab); h.spareLine = 'Also placeable on the map'; } }
+            if (fd.compound && fd.recipe && (!devours || gh)) lines.push('Recipe: ' + elName(fd.recipe[0]) + ' + ' + elName(fd.recipe[1]));
             { const cf = (st && st.confuse != null) ? st.confuse : b.form.confuse, ct = (st && st.confuseTime != null) ? st.confuseTime : b.form.confuseTime; if (cf > 0) lines.push('Turns foes around: ' + Math.round(cf * 100) + '% per hit, ' + ((ct || 0) / 1000) + ' s'); }
             { const hy = EL.Hud.hypnoText({ hypno: (st && st.hypno != null) ? st.hypno : b.form.hypno }); if (hy) lines.push(hy); }
             if (!devours) lines.push(EL.Hud.matchText(fe));   // devour ignores match-ups
@@ -614,7 +624,7 @@ window.EL = window.EL || {};
                 lines.push('Poisons: ' + Math.round(pz * 10) / 10 + ' HP/s for ' + Math.round(pTm / 100) / 10 + ' s, ' + Math.round(pm * 100) + '% miss');
               } }
             const pt = EL.Hud.pushText(b.form); if (pt) lines.push(pt);
-            if (fd.tile && !devours) lines.push('Also placeable on the map');
+            if (fd.tile && (!devours || gh)) lines.push('Also placeable on the map');
             if (s.pick && s.pick.cat === 'element') { lines.push(EL.Hud.towerCombineText(scene, fe, s.pick.type, b)); combineWarn = EL.Hud.lastCombineWarn; }
           } else {
             let wa = null;
@@ -692,7 +702,8 @@ window.EL = window.EL || {};
         else if (u.max) ut = 'Max level';
         else if (u.blocked) ut = 'Locked';
         else ut = (u.matter != null && isFinite(u.matter) ? u.matter : 0) + ' EM [U]';
-        if (u.blocked && b.kind !== 'lodge' && !scene.isPortal && !isPortalB && !isCrafter) lines.push(u.blocked);
+        if (u.blocked && b.kind !== 'lodge' && !scene.isPortal && !isPortalB && !isCrafter &&
+          !(b.form && (b.form.ghostEvery > 0 || b.form.aetherBonus > 0))) lines.push(u.blocked);   // v87: no room for it
         h.info.setText(lines.join('\n'));
         h.upBtn.txt.setText(ut);
         h.upBtn.txt.setColor(!isCore && u.matter != null && s.matter < u.matter ? RED : '#ffffff');
@@ -740,8 +751,8 @@ window.EL = window.EL || {};
           const ec = ecs.st;
           h.title.setText(elName(el) + ' - tile ' + ecs.tile.power + ' | tower ' + ec.power + ' EP');
           const dt = EL.Hud.discText(ecs.tile.discount > 0 ? ecs.tile : ec);
-          const pt = [dt,EL.Hud.pushText(tile), EL.Hud.blindText(tile), EL.Hud.fakeText(tile), EL.Hud.hypnoText(tile), EL.Hud.boostText(tile), EL.Hud.stickText(tile), tile.poison > 0 ? (tile.poisonFlyers ? 'Poisons flyers too' : 'Poisons walkers') : ''].filter(Boolean).join(' \u2022 ');
-          const nt = EL.Hud.newTileText(tile);   // v77: said instead of the description
+          const pt = [dt,EL.Hud.pushText(tile), EL.Hud.blindText(tile), EL.Hud.stunText(tile), EL.Hud.fakeText(tile), EL.Hud.hypnoText(tile), EL.Hud.boostText(tile), EL.Hud.stickText(tile), tile.poison > 0 ? (tile.poisonFlyers ? 'Poisons flyers too' : 'Poisons walkers') : ''].filter(Boolean).join(' \u2022 ');
+          const nt = EL.Hud.newTileText(tile, el);   // v77: said instead of the description
           h.info.setText(cut(EL.Hud.matchText(el), 38) + '\n' + (nt || cut(tile.desc || '', 38)) +
             (pt ? '\n' + pt : '') + '\nMage Tower: add - empty cell: tile');
         } else {
@@ -1105,9 +1116,45 @@ window.EL = window.EL || {};
       const n = m ? Math.round(m.split || 0) : 0;
       return n > 0 ? 'Breaks into ' + n + ' small one' + (n === 1 ? '' : 's') : '';
     },
-    // v84: whom a minion with target 'summoner' goes for (Fumarole Naiad), else ''
+    // v84: a Fighter that also goes for Lodges (Fumarole Naiad), else ''. The minion's type itself: EL.minionRole (v89)
     huntText(m) {
-      return m && m.target === 'summoner' ? 'Hunts enemy minions and Lodges' : '';
+      return m && m.target === 'summoner' ? 'Hunts Lodges too' : '';
+    },
+    // v87: Phantom, Skeleton
+    phaseText(m) {
+      return m && m.phases ? 'Walks through buildings and barriers' : '';
+    },
+    rangeText(m) {
+      return m && m.shootRange > 0 ? 'Shoots from range ' + Math.round(m.shootRange) + ', flyers too' : '';
+    },
+    // v87: Ghost Field tile and tower
+    ghostText(o) {
+      if (!o || !(o.ghostEvery > 0)) return '';
+      const sec = v => Math.round((v || 0) / 100) / 10;
+      return 'Sends a ghost every ' + sec(o.ghostEvery) + ' s, range ' + Math.round(o.ghostRange || 0) + ': blinds for ' + sec(o.ghostBlind) + ' s, flyers too';
+    },
+    aetherText(o) {
+      return o && o.aetherBonus > 0 ? '+' + Math.round(o.aetherBonus * 100) + '% damage to minions made with Aether' : '';
+    },
+    stunText(o) {
+      if (!o || !(o.stun > 0)) return '';
+      const c = o.stunChance, t = Math.round(o.stun / 100) / 10 + 's';
+      return c > 0 && c < 1 ? Math.round(c * 100) + '% chance to stun for ' + t : 'Stuns for ' + t;
+    },
+    // v87: how many tiles of one summonOnly type work per base
+    onlyMax(type) {
+      const S = EL.Summoner, C = EL.SUMMON || {};
+      if (S && S.onlyMax) return S.onlyMax(type);
+      return (C.onlyMax && C.onlyMax[type]) || C.illusionMax || 0;
+    },
+    // a summonOnly tile's line (Illusion, Underworld Gateway)
+    summonOnlyText(td, type) {
+      if (!td || !(td.summon > 0) || !td.summonOnly) return '';
+      const mn = EL.Hud.minionDef(td.summonOnly), name = (mn && mn.name) || td.summonOnly;
+      const c = (EL.Summoner && EL.Summoner.armyCost ? EL.Summoner.armyCost(td.summonOnly) : 0) || (mn && mn.summonCost) || 0;
+      const max = EL.Hud.onlyMax(type), n = c > 0 ? Math.floor(td.summon / c) : 0;
+      if (type === 'underworld' && n > 0) return 'Summons ' + n + ' ' + name + (n === 1 ? '' : 's') + ' each home wave' + (max ? ', max ' + max + ' gateways work' : '');
+      return 'Summons ' + name + 's: ' + Math.round(td.summon) + ' energy per home wave (each costs ' + c + ')' + (max ? ', max ' + max + ' work' : '');
     },
     // v84: 'Its hits poison minions: 8 HP/s for 4 s, 25% misses' for a minion with poison
     venomText(m) {
@@ -1125,14 +1172,15 @@ window.EL = window.EL || {};
     trapBleedText(o) {
       return o && o.trapBleed > 0 ? (o.trapFlyers === false ? 'Walkers' : 'Foes') + ' within ' + cells(Math.max(1, (o.trapRadius || 96) / EL.TILE - 0.5)) + ' bleed ' + o.trapBleed + ' HP/s until they die' : '';
     },
-    newTileText(o) {
+    newTileText(o, type) {
       if (!o) return '';
       const trap = o.trapScatter > 0 && o.trapDamage > 0 ? 'Once a wave: lands up to ' + cells(o.trapScatter) + ' off, ' +
         Math.round(o.trapDamage) + ' damage, radius ' + Math.round(o.trapRadius || 0) + ' px' : '';
       // v83: Caldera (the burn around it reaches flyers) and Primordial Lake (energy and slow)
       const burn = o.areaDpsFlyers && o.areaDps > 0 ? (o.dps > 0 ? num(o.dps) + ' dmg/s on it, ' : '') + num(o.areaDps) + ' around, flyers too' : '';
       const lake = o.energy > 0 && o.slow > 0 ? '+' + o.energy + ' Summoner energy, slow ' + Math.round(o.slow * 100) + '%' : '';
-      return [EL.Hud.mendText(o), EL.Hud.selfShieldText(o), trap, EL.Hud.trapBleedText(o), burn, lake].filter(Boolean).join(' \u2022 ');
+      const swamp = o.stun > 0 && o.slow > 0 ? 'Slows walkers ' + Math.round(o.slow * 100) + '%' : '';   // v87
+      return [EL.Hud.mendText(o), EL.Hud.selfShieldText(o), trap, EL.Hud.trapBleedText(o), burn, lake, swamp, EL.Hud.ghostText(o), EL.Hud.summonOnlyText(o, type)].filter(Boolean).join(' \u2022 ');
     },
     minionDef(id) {
       if (EL.MINIONS && EL.MINIONS[id]) return EL.MINIONS[id];
@@ -1147,7 +1195,8 @@ window.EL = window.EL || {};
     },
     blindText(o) {
       if (!o || !(o.blind > 0)) return '';
-      return 'Blinds for ' + (Math.round(o.blind / 100) / 10) + 's' + (o.blindFlyers ? ' (flyers too)' : '') + (o.area > 0 ? ', within ' + o.area + ' tile' + (o.area > 1 ? 's' : '') : '');
+      const c = o.blindChance;
+      return (c > 0 && c < 1 ? Math.round(c * 100) + '% chance to blind for ' : 'Blinds for ') + (Math.round(o.blind / 100) / 10) + 's' + (o.blindFlyers ? ' (flyers too)' : '') + (o.area > 0 ? ', within ' + o.area + ' tile' + (o.area > 1 ? 's' : '') : '');
     },
 
     // 'a, b or c'
@@ -1176,12 +1225,9 @@ window.EL = window.EL || {};
         p.push('Heals allies ' + Math.round(td.heal * 10) / 10 + ' HP/s ' +
           (td.area > 0 ? 'within ' + Math.round(td.area) + ' cell' + (Math.round(td.area) === 1 ? '' : 's') : 'on this tile'));
       }
+      { const gh = EL.Hud.ghostText(td); if (gh) p.push(gh); }
       if (td.summon > 0 && td.summonOnly) {
-        let mn = EL.MINIONS && EL.MINIONS[td.summonOnly];
-        if (!mn) for (const k in (EL.ELEMENT_DEFS || {})) { const m = EL.ELEMENT_DEFS[k].minion; if (m && m.id === td.summonOnly) { mn = m; break; } }
-        const c = EL.Summoner && EL.Summoner.armyCost ? EL.Summoner.armyCost(td.summonOnly) : (mn && mn.summonCost) || 0;
-        const im = EL.SUMMON && EL.SUMMON.illusionMax;
-        p.push('Summons ' + ((mn && mn.name) || td.summonOnly) + 's: ' + Math.round(td.summon) + ' energy per home wave (each costs ' + c + ')' + (im ? ', max ' + im + ' work' : ''));
+        p.push(EL.Hud.summonOnlyText(td, type));
       } else if (td.summon > 0) {
         const gm = EL.SUMMON && EL.SUMMON.gatewayMax;
         p.push('Summons your army: ' + Math.round(td.summon) + ' energy per wave (home only)' + (gm ? ', max ' + gm + ' total' : ''));

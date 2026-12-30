@@ -56,6 +56,12 @@ EL.matchup = function (atk, def) {
   if (EL.BEATS[def] === atk) return EL.WEAK;
   return 1;
 };
+// v87: is base element `base` part of `el` (its recipe, taken apart down to the base elements)?
+EL.madeOf = function (el, base, depth) {
+  if (el === base) return true;
+  const d = EL.ELEMENT_DEFS && EL.ELEMENT_DEFS[el];
+  return !!(d && d.compound && Array.isArray(d.recipe) && (depth || 0) < 16 && d.recipe.some(r => EL.madeOf(r, base, (depth || 0) + 1)));
+};
 // Which element beats this one (for UI hints).
 EL.weakTo = function (el) {
   for (const k in EL.BEATS) if (EL.BEATS[k] === el) return k;
@@ -158,8 +164,18 @@ EL.TECH_TILE_LIMITS = {
   stick:             { min: 0, max: 5000, step: 250,  default: 0 },  // ms a walker is held in place
   stickChance:       { min: 0, max: 1,    step: 0.05, default: 0 },  // chance per step onto the tile (0 = always)
   hypno:         { min: 0,   max: 8000, step: 250, default: 0 },    // ms a walker on the tile attacks other enemy minions
+  // v87: Ghost Field (ms between ghosts, 0 = none; px from the tile they hunt in; ms they blind) and Haunted Swamp
+  ghostEvery:    { min: 0,   max: 10000, step: 250, default: 0 },
+  ghostRange:    { min: 0,   max: 400,  step: 5,   default: 0 },
+  ghostBlind:    { min: 0,   max: 6000, step: 250, default: 0 },
+  stun:          { min: 0,   max: 4000, step: 250, default: 0 },    // ms a walker is stunned
+  stunChance:    { min: 0,   max: 1,    step: 0.05, default: 0 },   // chance per step onto the tile (0 = always)
   hypnoPause:    { min: 0,   max: 20000, step: 500, default: 0 }    // v71: ms after it ends before tiles with a pause can hypnotise the same minion again (0 = only EL.HYPNO.immune)
 };
+// v87 Stun: a stunned minion can't walk or attack. immune = ms of immunity afterwards; bosses are stunned for that share of the time
+EL.STUN = { immune: 3000, bossMult: 0.4 };
+// v87 Ghosts (Ghost Field): speed in px per second; max = ghosts one tile or tower keeps waiting; scan = ms between looks for a foe
+EL.GHOST = { speed: 200, max: 5, scan: 200 };
 // v52, v69 Firedamp: radius and push distance in px when a friendly building is destroyed (bosses are pushed half as far).
 EL.VOLATILE = { radius: 96, push: 110 };
 // v70 held by a tile (`stick`): ms of immunity afterwards; bosses are held for that share of the time
@@ -179,7 +195,7 @@ EL.CORE_TYPES_L4_OLD = ['pollen', 'moss', 'cactus', 'river', 'gateway', 'glass',
 // v56: compounds a level 4 Core may take to become level 5 (v61: Farm = Wheat Core + Earth). Empty = level 4 is the top.
 // To add one: create a tier 4 compound whose recipe contains a level 4 type, then put its id in this list.
 // Optional: a minion, waves with core: 5.
-EL.CORE_TYPES_L5 = ['farm', 'stone', 'sulfurlake'];   // v77: stone = Gravel Core + Earth; v83: sulfurlake = Hot Spring Core + Fire
+EL.CORE_TYPES_L5 = ['farm', 'stone', 'sulfurlake', 'willowisp'];   // v87: willowisp = Shimmerpool Core + Fire   // v77: stone = Gravel Core + Earth; v83: sulfurlake = Hot Spring Core + Fire
 // v8 Blindness: blinded minions wander in random directions.
 EL.BLIND = {
   turn: 500,     // ms between random heading changes while blind
@@ -345,6 +361,10 @@ EL.PORTAL_KINDS = {
   sulfurlake: {   // v83: the Fumarole Lake tile
     name: 'Fumarole Portal', baseName: 'Fumarole Portal Base', coreName: 'Fumarole Portal Core', texture: 'portal_sulfurlake', coreTexture: 'portalcore_sulfurlake',
     elements: ['sulfurlake']
+  },
+  willowisp: {   // v87: the Will-o'-the-wisp tile
+    name: 'Wisp Portal', baseName: 'Wisp Portal Base', coreName: 'Wisp Portal Core', texture: 'portal_willowisp', coreTexture: 'portalcore_willowisp',
+    elements: ['willowisp']
   }
 };
 // v70: `plus` = what a level 2 Crafter makes when a third element (`with`) joins that result; others make nothing.
@@ -418,18 +438,28 @@ EL.CRAFTS = {
       plus: [ { with: 'fire', id: 'phoenixelixir', name: 'Phoenix Elixir', icon: 'craft_phoenixelixir', effect: { lastStand: 2000, lastStandHp: 0.3 },
         desc: 'Each of your minions survives its first deadly hit with 30% of its health, then nothing can hurt it for 2 s' } ] }
   ] },
-  // v68. shieldShare: share of max HP. glare: chance per hit, blind time in ms.
+  // v68. shieldShare: share of max HP. v88 shieldRegen: after `delay` ms without a hit the shield regains `rate` of max HP per second. glare: chance per hit, blind time in ms.
   shimmerpool: { base: 'shimmerpool', results: [
     { with: 'water', id: 'moonwater', name: 'Moonwater', icon: 'craft_moonwater', effect: { conduitPowerMult: 1.2 },
-      desc: 'Your Conduits give 20% more Power' },
+      desc: 'Your Conduits give 20% more Power',
+      plus: [ { with: 'aether', id: 'spiritwater', name: 'Spirit Water', icon: 'craft_spiritwater', effect: { conduitPowerMult: 1.2, energyMult: 1.2 },
+        desc: 'Your Conduits give 20% more Power, and your Summoners have 20% more energy in waves and raids' } ] },
     { with: 'air', id: 'haze', name: 'Haze', icon: 'craft_haze', effect: { structureMiss: 0.15 },
-      desc: 'Enemy minions miss 15% of their attacks on your structures' },
+      desc: 'Enemy minions miss 15% of their attacks on your structures',
+      plus: [ { with: 'air', id: 'etherealstructures', name: 'Ethereal Structures', icon: 'craft_etherealstructures', effect: { structureMiss: 0.25 },
+        desc: 'Enemy minions miss 25% of their attacks on your structures' } ] },
     { with: 'earth', id: 'opal', name: 'Opal', icon: 'craft_opal', effect: { shieldShare: 0.15 },
-      desc: 'Your structures start each wave with a shield worth 15% of their health' },
+      desc: 'Your structures start each wave with a shield worth 15% of their health',
+      plus: [ { with: 'water', id: 'nacre', name: 'Nacre', icon: 'craft_nacre', effect: { shieldShare: 0.15, shieldRegen: { delay: 5000, rate: 0.015 } },
+        desc: 'Your structures start each wave with a shield worth 15% of their health; when not hit for 5 s, it slowly grows back' } ] },
     { with: 'fire', id: 'glare', name: 'Glare', icon: 'craft_glare', effect: { glare: { chance: 0.05, time: 500 } },
-      desc: 'Enemy minions that hit your structures have a 5% chance to be blinded for 0.5 s' },
+      desc: 'Enemy minions that hit your structures have a 5% chance to be blinded for 0.5 s',
+      plus: [ { with: 'earth', id: 'shiver', name: 'Shiver', icon: 'craft_shiver', effect: { glare: { chance: 0.05, time: 500 }, shiver: { chance: 0.05, time: 500 } },
+        desc: 'Enemy minions that hit your structures have a 5% chance to be blinded for 0.5 s, and a 5% chance to be stunned for 0.5 s' } ] },
     { with: 'aether', id: 'phantomplasma', name: 'Phantom Plasma', icon: 'craft_phantomplasma', effect: { allyDodge: 0.15 },
-      desc: 'Your minions dodge 15% more hits' }
+      desc: 'Your minions dodge 15% more hits',
+      plus: [ { with: 'air', id: 'phantomphlegm', name: 'Phantom Phlegm', icon: 'craft_phantomphlegm', effect: { allyDodge: 0.15, allyHpMult: 1.15 },
+        desc: 'Your minions dodge 15% more hits and have 15% more health' } ] }
   ] },
   // v69. skyCistern: share of the normal storage a floating Cistern keeps.
   gas: { base: 'gas', results: [
@@ -470,6 +500,7 @@ EL.SUMMON = {
   // v25: max living Illusion-style tiles (summonOnly set) per base, counted apart from gatewayMax.
   // 2 x 16 = 32 energy/wave = 4 Shade Illusions (160 HP, 24 dps total): a cheap screen, well under one real Shade squad.
   illusionMax: 2,
+  onlyMax: { underworld: 2 },   // v87: the same limit for one tile type; types not listed use illusionMax. Counted per type
   // v22: a raid uses the best Lodge's attackEnergy + this share x each other Lodge's attackEnergy (+ tile energy; v56: up to 3 Lodges).
   // 0.5: two L3 Lodges = 240 + 120 = 360, not 480. Raid base HP is fixed (raidHpMult/raidCoreHpMult, base 3 beatable
   // with 180), so the second Lodge (90 EM + upgrades) is a margin/speed bonus, not a requirement.
@@ -635,6 +666,11 @@ EL.TECH_LIMITS = {
   poisonTime:  { min: 0, max: 10000, step: 250,  default: 0 },
   poisonMiss:  { min: 0, max: 0.9,   step: 0.05, default: 0 },
   hypno:       { min: 0, max: 8000,  step: 250,  default: 0 },     // v49: ms a hit minion attacks other enemy minions (Hypnosis)
+  // v87: Ghost Field tower (as the tile's; it sends ghosts instead of shooting) and Phantom Fire (extra share of damage to minions made with Aether)
+  ghostEvery:  { min: 0, max: 10000, step: 250,  default: 0 },
+  ghostRange:  { min: 0, max: 400,   step: 5,    default: 0 },
+  ghostBlind:  { min: 0, max: 6000,  step: 250,  default: 0 },
+  aetherBonus: { min: 0, max: 2,     step: 0.05, default: 0 },
   devour:      { min: 0, max: 200,   step: 5,    default: 0 }      // v71: HP per second eaten from one grabbed minion (tower fires no projectiles); rate = pause after a kill
 };
 
@@ -662,13 +698,25 @@ EL.TECH_BOOL_DEFAULTS = { hitsAir: true, lob: false, inert: false, cloud: false 
 // ============================================================================
 // MINIONS
 // ============================================================================
-// target: 'any' (nearest structure), 'defense' (towers), 'resource' (cisterns and conduits), 'core', 'summoner' (v84: enemy minions and Summoner's Lodges)
+// target: 'any' (nearest structure), 'barrier' (v89: barrier blocks), 'resource' (cisterns, generators, conduits), 'minion' (v87: enemy minions),
+//         'summoner' (v84: enemy minions and Summoner's Lodges), 'defense' (towers), 'core'
+// v89: a minion's type follows from its target. EL.minionRole(def) gives the entry.
+EL.MINION_ROLES = {
+  any:      { name: 'Grunt',       color: '#d5d9e6', goes: 'whatever is closest' },
+  barrier:  { name: 'Sieger',      color: '#f0a860', goes: 'barriers' },
+  resource: { name: 'Robber',      color: '#5fe6c4', goes: 'resource buildings' },
+  minion:   { name: 'Fighter',     color: '#ff8f8f', goes: 'minions' },
+  summoner: { name: 'Fighter',     color: '#ff8f8f', goes: 'minions and Lodges' },
+  defense:  { name: 'Tank',        color: '#ffd75e', goes: 'towers' },
+  core:     { name: 'Core Hunter', color: '#cda6ff', goes: 'the Core' }
+};
+EL.minionRole = def => EL.MINION_ROLES[def && def.target] || EL.MINION_ROLES.any;
 // reward = 0 for all (v14: kills give no Power; field kept for compatibility). steal = Matter taken from a Cistern per theft (then flees); only the Wisp steals (v15.1).
 EL.MINIONS = {
   slime:  { name: 'Tide Slime',    category: 'minion', element: 'water',  hp: 60,  speed: 42, damage: 10, rate: 800,  reward: 0,  score: 10, target: 'any',      size: 14, summonCost: 10 },
   wisp:   { name: 'Gust Wisp',     category: 'minion', element: 'air',    hp: 30,  speed: 90, damage: 2,  rate: 600,  reward: 0,  score: 12, target: 'resource', size: 14, flying: true, steal: 40, summonCost: 14 },   // v15.1: the thief (fast, fragile, flies); 2 dmg so it only matters when it steals
   imp:    { name: 'Cinder Imp',    category: 'minion', element: 'fire',   hp: 52,  speed: 66, damage: 14, rate: 700,  reward: 0,  score: 15, target: 'any',      size: 14, steal: 0, summonCost: 15 },
-  golem:  { name: 'Earth Golem',   category: 'minion', element: 'earth',  hp: 75,  speed: 36, damage: 12, rate: 900,  reward: 0,  score: 12, target: 'any',      size: 15, summonCost: 10 },   // v77: close to a Tide Slime, a little slower and tougher; the tank is now the Stone Golem (custom-elements.js)
+  golem:  { name: 'Earth Golem',   category: 'minion', element: 'earth',  hp: 75,  speed: 36, damage: 12, rate: 900,  reward: 0,  score: 12, target: 'barrier',  size: 15, summonCost: 10 },   // v77: close to a Tide Slime, a little slower and tougher; the tank is now the Stone Golem (custom-elements.js)
   // v15.1: the boss Wraith is gone; Aether Shade is a normal summonable (sturdier than an imp, cheaper and weaker than a golem; heads for the Core)
   shade:  { name: 'Aether Shade',  category: 'minion', element: 'aether', hp: 120, speed: 40, damage: 16, rate: 1000, reward: 0,  score: 30, target: 'core',     size: 16, summonCost: 25 }
 };
@@ -761,5 +809,6 @@ EL.TECH_MINION_LIMITS = {
   // v84: its hits poison enemy minions (Fumarole Naiad): HP/s, ms, chance that the poisoned one misses
   poison:        { min: 0, max: 30,   step: 0.5, default: 0 },
   poisonTime:    { min: 0, max: 10000, step: 250, default: 0 },
-  poisonMiss:    { min: 0, max: 0.9,  step: 0.05, default: 0 }
+  poisonMiss:    { min: 0, max: 0.9,  step: 0.05, default: 0 },
+  shootRange:    { min: 0, max: 300,  step: 5,   default: 0 }      // v87: px a home ally shoots from (Skeleton); 0 = fights hand to hand
 };

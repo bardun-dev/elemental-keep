@@ -455,7 +455,16 @@ EL.Summoner = {
       }
       if (t) {
         const reach = (a.size + t.size) * 0.7 + 4;
-        if (bd <= reach) {
+        const range = a.def.shootRange || 0;   // v87: Skeleton
+        if (range > 0 && bd <= range) {
+          a.cd -= dt;
+          if (a.cd <= 0) {
+            a.cd = EL.Minions.attackGap(scene, a);
+            if (!EL.Minions.attackMissed(scene, a)) this.shootAlly(scene, a, t);   // the projectile handles dodging
+            EL.Minions.punch(scene, a);
+          }
+          if (Math.abs(t.x - a.x) > 2) a.sprite.setFlipX(t.x < a.x);
+        } else if (!(range > 0) && bd <= reach) {
           a.cd -= dt;
           if (a.cd <= 0) {
             a.cd = EL.Minions.attackGap(scene, a);
@@ -486,20 +495,46 @@ EL.Summoner = {
     s.allies = s.allies.filter(a => !a.dead);
   },
 
+  // v87 `shootRange`: an ordinary projectile from a home ally at raider t (flyers too).
+  shootAlly(scene, a, t) {
+    const d = a.def;
+    EL.Combat.shoot(scene, {
+      x: a.x, y: a.y - 16, target: t, tx: t.x, ty: t.y,
+      element: a.element, damage: a.damage * (a.dmgMul || 1),
+      texture: scene.textures.exists('proj_bone') ? 'proj_bone' : 'proj_arcane',
+      speed: d.projSpeed || 400, lob: false, splash: 0, groundOnly: false, airBonus: 1,
+      slow: 0, slowTime: 0, burn: 0, burnTime: 0, bleed: 0, bleedTime: 0, bleedStacks: 1, chain: 0, chainRange: 0,
+      poison: d.poison || 0, poisonTime: d.poisonTime || 0, poisonMiss: d.poisonMiss || 0,
+      push: 0, pushDir: 'away', sx: a.x, sy: a.y
+    });
+  },
+
   // Living Spiritual Gateways (tiles with summon > 0), in placement order, limited by SUMMON.gatewayMax.
+  // summonOnly tiles are limited per tile type instead (onlyMax).
   _summonTiles(state, only) {
-    const out = [];
+    const out = [], count = {};
     for (const t of (state && state.tiles) || []) {
       if (!EL.Minions.up(t)) continue;
       const d = EL.ELEMENT_DEFS && EL.ELEMENT_DEFS[t.type];
-      if (d && d.tile && d.tile.summon > 0 && !!d.tile.summonOnly === only) out.push(t);
+      if (!(d && d.tile && d.tile.summon > 0 && !!d.tile.summonOnly === only)) continue;
+      if (only) {
+        const lim = this.onlyMax(t.type);
+        count[t.type] = (count[t.type] || 0) + 1;
+        if (lim > 0 && count[t.type] > lim) continue;
+      }
+      out.push(t);
     }
-    const max = EL.SUMMON && EL.SUMMON[only ? 'illusionMax' : 'gatewayMax'];
+    const max = !only && EL.SUMMON && EL.SUMMON.gatewayMax;
     return max > 0 ? out.slice(0, max) : out;
+  },
+  // v87: how many tiles of one summonOnly type work per base (0 = no limit).
+  onlyMax(type) {
+    const sm = EL.SUMMON || {}, own = sm.onlyMax && sm.onlyMax[type];
+    return (own != null ? own : sm.illusionMax) || 0;
   },
   // Gateways: summoning tiles WITHOUT summonOnly (use the Lodge army).
   gateways(state) { return this._summonTiles(state, false); },
-  // Illusion-style tiles: summonOnly set, capped by SUMMON.illusionMax.
+  // Illusion-style tiles: summonOnly set, capped per type (onlyMax).
   illusionTiles(state) { return this._summonTiles(state, true); },
 
   // Total Gateway energy left (for the info panel). Excludes illusion tiles.

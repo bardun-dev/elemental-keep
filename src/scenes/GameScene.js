@@ -393,6 +393,7 @@ EL.GameScene = class extends Phaser.Scene {
     EL.Minions.update(this, dt);
     EL.Towers.update(this, dt);
     EL.Combat.update(this, dt);
+    if (EL.Ghosts) EL.Ghosts.update(this, dt);
     EL.Structures.update(this, dt);
     this.tickOtherBase(dt);
     if (EL.Summoner) EL.Summoner.update(this, dt);

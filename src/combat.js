@@ -32,6 +32,7 @@ EL.Combat = {
       if (dist <= step + 4) { p.x = p.tx; p.y = p.ty; this.hit(scene, p); continue; }
       p.x += dx / dist * step; p.y += dy / dist * step;
       p.sprite.setPosition(p.x, p.y);
+      if (p.texture === 'proj_bone') p.sprite.setRotation(Math.atan2(dy, dx));   // v87: an arrow points where it flies
     }
     s.projectiles = s.projectiles.filter(p => !p.dead);
   },
@@ -108,6 +109,7 @@ EL.Combat = {
     }
     let dmg = p.damage * EL.matchup(p.element, e.element);
     if (e.flying) dmg *= p.airBonus || 1;
+    if (p.aetherBonus > 0 && EL.madeOf(e.element, 'aether')) dmg *= 1 + p.aetherBonus;   // v87 Phantom Fire
     if (p.slow && !(EL.Minions.steady && EL.Minions.steady(scene, e))) { e.slowT = p.slowTime || 0; e.slowAmt = Math.max(e.slowAmt || 0, p.slow); }
     if (p.burn) { e.burnDps = e.burnT > 0 ? Math.max(e.burnDps || 0, p.burn) : p.burn; e.burnT = p.burnTime || 0; }
     if (p.bleed > 0) {

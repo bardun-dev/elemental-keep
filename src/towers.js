@@ -37,7 +37,12 @@ EL.Towers = {
       aura: d.inert ? 0 : (d.aura || 0) * dm,
       auraBlind: d.inert ? 0 : (d.auraBlind || 0),
       cloud: !d.inert && !!d.cloud,
-      devour: d.inert ? 0 : (d.devour || 0) * dm
+      devour: d.inert ? 0 : (d.devour || 0) * dm,
+      // v87 Ghost Field: rangeMult widens the hunt; dmgMult has nothing to raise.
+      ghostEvery: d.inert ? 0 : (d.ghostEvery || 0),
+      ghostRange: d.inert ? 0 : (d.ghostRange || 0) * rm,
+      ghostBlind: d.inert ? 0 : (d.ghostBlind || 0),
+      aetherBonus: d.aetherBonus || 0
     };
   },
 
@@ -356,6 +361,13 @@ EL.Towers = {
         continue;
       }
       const st0 = this.stats(b);
+      // v87: a ghost tower fires nothing itself; ghosts.js makes and moves its ghosts.
+      if (st0 && st0.ghostEvery > 0) {
+        if (b.auraFx) b.auraFx.setVisible(false);
+        if (b.beamFx || b.beamTarget) this.beamHide(b);
+        if (b.devourTarget) this.devourStop(b);
+        continue;
+      }
       if (st0 && st0.devour > 0) {
         if (b.auraFx) b.auraFx.setVisible(false);
         if (b.beamFx || b.beamTarget) this.beamHide(b);
@@ -418,7 +430,8 @@ EL.Towers = {
       poison: st.poison || 0, poisonTime: st.poisonTime || 0, poisonMiss: st.poisonMiss || 0,
       chain: d.chain || 0, chainRange: d.chainRange || 0,
       confuse: st.confuse || 0, confuseTime: st.confuseTime || 0, hypno: st.hypno || 0,
-      push: d.push || 0, pushDir: d.pushDir || 'away', sx: b.x, sy: b.y
+      push: d.push || 0, pushDir: d.pushDir || 'away', sx: b.x, sy: b.y,
+      aetherBonus: st.aetherBonus || 0
     };
     // Pure instant arc (no lob): the chain itself is the shot.
     if (p.chain && !p.lob) { EL.Combat.chain(scene, { x: b.x, y: b.y - 22 }, target, p); return; }

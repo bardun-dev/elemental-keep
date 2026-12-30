@@ -44,7 +44,12 @@ EL.Tech = (function () {
     poisonTime: { min: 0, max: 10000, step: 250, default: 0 },
     poisonMiss: { min: 0, max: 0.9, step: 0.05, default: 0 },
     hypno: { min: 0, max: 8000, step: 250, default: 0 },
-    devour: { min: 0, max: 200, step: 5, default: 0 }   // v71
+    devour: { min: 0, max: 200, step: 5, default: 0 },   // v71
+    // v87
+    ghostEvery: { min: 0, max: 10000, step: 250, default: 0 },
+    ghostRange: { min: 0, max: 400, step: 5, default: 0 },
+    ghostBlind: { min: 0, max: 6000, step: 250, default: 0 },
+    aetherBonus: { min: 0, max: 2, step: 0.05, default: 0 }
   };
   const RETIRED = ['magma', 'storm', 'stream'];   // built-ins that no longer exist; stale saved copies are dropped
   const BASE_STORAGE_KEY ='elemental-keep-basestats-v1';
@@ -129,7 +134,13 @@ EL.Tech = (function () {
     energyBoost: { min: 0, max: 2, step: 0.05, default: 0 },
     energyBoostRadius: { min: 0, max: 4, step: 1, default: 0 },
     stick: { min: 0, max: 5000, step: 250, default: 0 },
-    stickChance: { min: 0, max: 1, step: 0.05, default: 0 }
+    stickChance: { min: 0, max: 1, step: 0.05, default: 0 },
+    // v87
+    ghostEvery: { min: 0, max: 10000, step: 250, default: 0 },
+    ghostRange: { min: 0, max: 400, step: 5, default: 0 },
+    ghostBlind: { min: 0, max: 6000, step: 250, default: 0 },
+    stun: { min: 0, max: 4000, step: 250, default: 0 },
+    stunChance: { min: 0, max: 1, step: 0.05, default: 0 }
   };
   function tlim(k) {
     const L = EL.TECH_TILE_LIMITS && EL.TECH_TILE_LIMITS[k];
@@ -175,10 +186,12 @@ EL.Tech = (function () {
     // v84: hits poison enemy minions
     poison: { min: 0, max: 30, step: 0.5, default: 0 },
     poisonTime: { min: 0, max: 10000, step: 250, default: 0 },
-    poisonMiss: { min: 0, max: 0.9, step: 0.05, default: 0 }
+    poisonMiss: { min: 0, max: 0.9, step: 0.05, default: 0 },
+    // v87: px a home ally shoots from
+    shootRange: { min: 0, max: 300, step: 5, default: 0 }
   };
   const MINION_NUM = Object.keys(MINION_FALLBACK);
-  const MINION_TARGETS = ['any', 'defense', 'resource', 'core', 'summoner'];
+  const MINION_TARGETS = ['any', 'barrier', 'resource', 'minion', 'summoner', 'defense', 'core'];
   let builtinMinionIds = [];   // ids in EL.MINIONS from config.js: never deleted
   function mlim(k) {
     const L = EL.TECH_MINION_LIMITS && EL.TECH_MINION_LIMITS[k];
@@ -206,7 +219,7 @@ EL.Tech = (function () {
       id,
       name: typeof m.name === 'string' && m.name.trim() ? m.name.trim().slice(0, 24) : name,
       target: MINION_TARGETS.indexOf(m.target) >= 0 ? m.target : 'any',
-      flying: !!m.flying, boss: !!m.boss
+      flying: !!m.flying, boss: !!m.boss, phases: !!m.phases
     };
     for (const k of MINION_NUM) out[k] = mclamp(k, m[k]);
     return out;
@@ -387,6 +400,11 @@ EL.Tech = (function () {
       energyBoostRadius: tclamp('energyBoostRadius', t.energyBoostRadius),
       stick: kind === 'terrain' ? tclamp('stick', t.stick) : 0,
       stickChance: kind === 'terrain' ? tclamp('stickChance', t.stickChance) : 0,
+      ghostEvery: kind === 'terrain' ? tclamp('ghostEvery', t.ghostEvery) : 0,   // v87
+      ghostRange: kind === 'terrain' ? tclamp('ghostRange', t.ghostRange) : 0,
+      ghostBlind: kind === 'terrain' ? tclamp('ghostBlind', t.ghostBlind) : 0,
+      stun: kind === 'terrain' ? tclamp('stun', t.stun) : 0,
+      stunChance: kind === 'terrain' ? tclamp('stunChance', t.stunChance) : 0,
       fakeAs: kind === 'block' ? normFakeAs(t.fakeAs) : '',
       mimic: kind === 'block' && !!t.mimic
     };
@@ -499,7 +517,7 @@ EL.Tech = (function () {
       if (MINION_TARGETS.indexOf(m.target) < 0) return 'Bad minion target';
       for (const k of MINION_NUM) {
         const v = m[k], l = mlim(k);
-        if (v === undefined && (k === 'dodge' || k.indexOf('split') === 0)) continue;
+        if (v === undefined && (k === 'dodge' || k === 'shootRange' || k.indexOf('split') === 0)) continue;
         if (typeof v !== 'number' || !isFinite(v) || v < l.min || v > l.max) return 'minion ' + k + ' must be ' + l.min + '-' + l.max;
       }
     }
@@ -517,7 +535,7 @@ EL.Tech = (function () {
       if (tl.pushDir !== undefined && pushDirs().indexOf(tl.pushDir) < 0) return 'Bad tile pushDir';
       if (tl.summonOnly !== undefined && (typeof tl.summonOnly !== 'string' || !/^[a-z0-9_]*$/.test(tl.summonOnly.trim().toLowerCase()))) return 'tile summonOnly must be a minion id';
       if (tl.discountFor !== undefined && !discountForOk(tl.discountFor, map)) return 'tile discountFor must be an element id or a list of them';
-      for (const k of ['power', 'dps', 'slow', 'hp', 'push', 'blind', 'blindChance', 'discount', 'discountRadius', 'area', 'thorns', 'energy', 'heal', 'summon', 'bleed', 'bleedTime', 'bleedStacks', 'bleedEvery', 'confuseTime', 'lure', 'shield', 'burst', 'burstDamage', 'burstBleed', 'burstBleedTime', 'burstCooldown', 'filter', 'filterTime', 'areaDps', 'poison', 'poisonTime', 'poisonMiss', 'areaPoison', 'trapRange', 'trapDamage', 'trapRadius', 'trapScatter', 'trapBleed', 'mend', 'selfShield', 'shotDamage', 'shotRate', 'shotRange', 'hypno', 'hypnoPause', 'energyBoost', 'energyBoostRadius', 'stick', 'stickChance']) {
+      for (const k of ['power', 'dps', 'slow', 'hp', 'push', 'blind', 'blindChance', 'discount', 'discountRadius', 'area', 'thorns', 'energy', 'heal', 'summon', 'bleed', 'bleedTime', 'bleedStacks', 'bleedEvery', 'confuseTime', 'lure', 'shield', 'burst', 'burstDamage', 'burstBleed', 'burstBleedTime', 'burstCooldown', 'filter', 'filterTime', 'areaDps', 'poison', 'poisonTime', 'poisonMiss', 'areaPoison', 'trapRange', 'trapDamage', 'trapRadius', 'trapScatter', 'trapBleed', 'mend', 'selfShield', 'shotDamage', 'shotRate', 'shotRange', 'hypno', 'hypnoPause', 'energyBoost', 'energyBoostRadius', 'stick', 'stickChance', 'ghostEvery', 'ghostRange', 'ghostBlind', 'stun', 'stunChance']) {
         const v = tl[k], l = tlim(k);
         if (v === undefined) continue;
         if (k === 'hp' && v === 1 && tl.mimic) continue;   // v49: Mirror breaks on any hit
@@ -648,7 +666,7 @@ EL.Tech = (function () {
     return JSON.stringify(v);
   }
   const same = (a, b) => stable(a) === stable(b);
-  const TILE_NUM = ['power', 'dps', 'slow', 'hp', 'push', 'blind', 'blindChance', 'discount', 'discountRadius', 'area', 'thorns', 'energy', 'heal', 'summon', 'bleed', 'bleedTime', 'bleedStacks', 'bleedEvery', 'confuseTime', 'lure', 'shield', 'burst', 'burstDamage', 'burstBleed', 'burstBleedTime', 'burstCooldown', 'filter', 'filterTime', 'areaDps', 'poison', 'poisonTime', 'poisonMiss', 'areaPoison', 'trapRange', 'trapDamage', 'trapRadius', 'trapScatter', 'trapBleed', 'mend', 'selfShield', 'shotDamage', 'shotRate', 'shotRange', 'hypno', 'hypnoPause', 'energyBoost', 'energyBoostRadius', 'stick', 'stickChance'];
+  const TILE_NUM = ['power', 'dps', 'slow', 'hp', 'push', 'blind', 'blindChance', 'discount', 'discountRadius', 'area', 'thorns', 'energy', 'heal', 'summon', 'bleed', 'bleedTime', 'bleedStacks', 'bleedEvery', 'confuseTime', 'lure', 'shield', 'burst', 'burstDamage', 'burstBleed', 'burstBleedTime', 'burstCooldown', 'filter', 'filterTime', 'areaDps', 'poison', 'poisonTime', 'poisonMiss', 'areaPoison', 'trapRange', 'trapDamage', 'trapRadius', 'trapScatter', 'trapBleed', 'mend', 'selfShield', 'shotDamage', 'shotRate', 'shotRange', 'hypno', 'hypnoPause', 'energyBoost', 'energyBoostRadius', 'stick', 'stickChance', 'ghostEvery', 'ghostRange', 'ghostBlind', 'stun', 'stunChance'];
   const TILE_MAPS = ['dpsMult', 'slowMult', 'resist'];
   const TILE_BOOL = ['dpsFlyers', 'slowFlyers', 'blindFlyers', 'hypnoFlyers', 'hypnoKeep', 'areaDpsFlyers', 'poisonFlyers', 'blocksFlyers', 'discountTiles', 'discountNeedsFlow', 'flow', 'mimic'];
 
@@ -664,7 +682,7 @@ EL.Tech = (function () {
       for (const mid of builtinMinionIds) {
         const m = EL.MINIONS[mid];
         if (!minion && m && m.element === id) {
-          minion = { id: mid, name: m.name || mid, target: m.target || 'any', flying: !!m.flying, boss: !!m.boss };
+          minion = { id: mid, name: m.name || mid, target: m.target || 'any', flying: !!m.flying, boss: !!m.boss, phases: !!m.phases };
           for (const k of MINION_NUM) minion[k] = m[k] !== undefined ? m[k] : mlim(k).default;
         }
       }
@@ -787,7 +805,7 @@ EL.Tech = (function () {
         const v = mclamp(k, t[k]);
         if (v !== s.minion[k]) out[k] = v;
       }
-      for (const k of ['flying', 'boss']) {
+      for (const k of ['flying', 'boss', 'phases']) {
         if (t[k] !== undefined && !!t[k] !== !!s.minion[k]) out[k] = !!t[k];
       }
       if (t.target !== undefined && t.target !== s.minion.target) out.target = t.target;
@@ -941,7 +959,7 @@ EL.Tech = (function () {
       if (tile.discountRadius === undefined) tile.discountRadius = 0;
       tile.discountFor = discountForId(tile.discountFor);
       tile.discountTiles = !!tile.discountTiles;
-      for (const k of ['area', 'thorns', 'energy', 'heal', 'summon', 'bleed', 'bleedTime', 'confuseTime', 'lure', 'shield', 'burst', 'burstDamage', 'burstBleed', 'burstBleedTime', 'filter', 'filterTime', 'areaDps', 'poison', 'poisonTime', 'poisonMiss', 'areaPoison', 'trapRange', 'trapDamage', 'trapRadius', 'trapScatter', 'trapBleed', 'mend', 'selfShield', 'shotDamage', 'shotRate', 'shotRange', 'hypno', 'hypnoPause', 'energyBoost', 'energyBoostRadius', 'stick', 'stickChance']) if (tile[k] === undefined) tile[k] = 0;
+      for (const k of ['area', 'thorns', 'energy', 'heal', 'summon', 'bleed', 'bleedTime', 'confuseTime', 'lure', 'shield', 'burst', 'burstDamage', 'burstBleed', 'burstBleedTime', 'filter', 'filterTime', 'areaDps', 'poison', 'poisonTime', 'poisonMiss', 'areaPoison', 'trapRange', 'trapDamage', 'trapRadius', 'trapScatter', 'trapBleed', 'mend', 'selfShield', 'shotDamage', 'shotRate', 'shotRange', 'hypno', 'hypnoPause', 'energyBoost', 'energyBoostRadius', 'stick', 'stickChance', 'ghostEvery', 'ghostRange', 'ghostBlind', 'stun', 'stunChance']) if (tile[k] === undefined) tile[k] = 0;
       if (tile.burstCooldown === undefined) tile.burstCooldown = 1000;
       if (tile.shotRate === undefined) tile.shotRate = 1000;
       tile.fakeAs = normFakeAs(tile.fakeAs);

@@ -23,6 +23,10 @@ const REJECTED = [
   { for: 'lava', pair: ['sand', 'gravel'], why: 'user, 2026-12-26' },
   { for: 'meteorite', pair: ['grass', 'gravel'], why: 'user, 2026-12-26' },
   { for: 'primordiallake', pair: ['sunbeam', 'clay'], why: 'user, 2026-12-27' },
+  { for: 'phantomfire', pair: ['flame', 'hotspring'], why: 'user, 2026-12-29' },
+  { for: 'hauntedswamp', pair: ['aether', 'hydrogen'], why: 'user, 2026-12-29' },
+  { for: 'hauntedswamp', pair: ['splash', 'hotspring'], why: 'user, 2026-12-29' },
+  { for: 'underworld', pair: ['fire', 'mirror'], why: 'user, 2026-12-29' },
 ];
 
 // ---- load the game headless -------------------------------------------------

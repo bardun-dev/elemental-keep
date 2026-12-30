@@ -91,6 +91,7 @@ window.EL = window.EL || {};
       const m = (EL.MINIONS || {})[t];
       return ((m && m.name) || t) + (m && m.group > 1 ? ' ×' + m.group : '');
     }
+    role(t) { return EL.minionRole((EL.MINIONS || {})[t]); }
     cost(t) {
       if (EL.Summoner && EL.Summoner.armyCost) { const v = EL.Summoner.armyCost(t); if (v != null) return v; }
       const m = (EL.MINIONS || {})[t];
@@ -232,13 +233,14 @@ window.EL = window.EL || {};
       const H = EL.Hud;
       if (!H) return;
       const d = H.minionDef ? H.minionDef(t) : (EL.MINIONS || {})[t];
-      let own = (H.evadeText && H.evadeText(d)) || (H.splitText && H.splitText(d)) || '';
+      let own = (H.evadeText && H.evadeText(d)) || (H.dodgeText && H.dodgeText(d)) || (H.splitText && H.splitText(d)) || (H.rangeText && H.rangeText(d)) || '';
       if (!own && H.trailText) own = H.trailText(d).split(', ')[0].replace('Burns enemies it passes: ', 'Burns foes: ');
       const guard = H.guardText ? H.guardText(d) : '';
       const join = g => [own, g].filter(Boolean).join('; ');
       const hunt = H.huntText ? H.huntText(d) : '', venom = H.venomText ? H.venomText(d) : '';
-      const two = !!(hunt || venom);   // v84: hunting and poison go on two smaller lines
-      const lines = (g, v) => [[join(g), hunt].filter(Boolean).join('; '), v].filter(Boolean).join('\n');
+      const phase = H.phaseText ? H.phaseText(d) : '';
+      const two = !!(hunt || venom || phase);   // v84: hunting and poison (v87: phasing) go on two smaller lines
+      const lines = (g, v) => [[join(g), hunt].filter(Boolean).join('; '), v, phase].filter(Boolean).join('\n');
       let str = lines(guard, venom);
       if (!str) return;
       const room = right - left, n = this.dynText(0, y, str, two ? 10 : 12, GREY, true, 0);
@@ -249,7 +251,7 @@ window.EL = window.EL || {};
         n.setText(str);
       }
       if (n.width > room) n.setScale(room / n.width);
-      n.x = Math.max(left, Math.min(300, right - n.displayWidth));
+      n.x = Math.max(left, Math.min(310, right - n.displayWidth));
     }
 
     redraw() {
@@ -272,7 +274,8 @@ window.EL = window.EL || {};
           }
           const nameT = this.dynText(74, y, (i + 1) + '. ' + this.mname(t), 16, '#ffffff', true, 0);
           const costT = this.dynText(500, y, this.cost(t) + ' energy', 14, VIOLET, true, 1);
-          this.armyNote(t, y, 74 + nameT.width + 10, 500 - costT.width - 10);
+          const role = this.role(t), roleT = this.dynText(74 + nameT.width + 8, y, role.name, 13, role.color, true, 0);   // v89
+          this.armyNote(t, y, roleT.x + roleT.width + 10, 500 - costT.width - 10);
         } else this.dynText(74, y, (i + 1) + '. (empty)', 14, GREY, false, 0);
       }
       const rowsEnd = 140 + max * 34;
@@ -292,17 +295,18 @@ window.EL = window.EL || {};
       const fit = t => { if (t.width > bw - 8) t.setScale((bw - 8) / t.width); return t; };
       types.forEach((t, i) => {
         this.dynBtn(bx(i), by(i), bw, bh, '', 13, () => this.addType(t), this.army.length < max);
-        const label = fit(this.dynText(bx(i), by(i), this.mname(t) + '  ' + this.cost(t) + ' [' + (i + 1) + ']', 13, '#ffffff', true));
-        if (this.army.length >= max) label.setAlpha(0.6);
+        const label = fit(this.dynText(bx(i), by(i) - 5, this.mname(t) + '  ' + this.cost(t) + ' [' + (i + 1) + ']', bh < 30 ? 12 : 13, '#ffffff', true));
+        const kind = this.dynText(bx(i), by(i) + (bh < 30 ? 6 : 8), this.role(t).name, bh < 30 ? 10 : 11, this.role(t).color, true);   // v89
+        if (this.army.length >= max) { label.setAlpha(0.6); kind.setAlpha(0.6); }
       });
       locked.forEach((t, j) => {
         const i = types.length + j, x = bx(i), y = by(i);
         const nm = this.mname(t), why = this.refusal(t);
         this.dynBtn(x, y, bw, bh, '', 13, () => this.say(nm + ': ' + why, RED), false);
         if (cols === 3) {   // name above, reason below
-          fit(this.dynText(x, y - 6, nm, 11, '#ffb347', true));
+          fit(this.dynText(x, y - 6, nm + ' (' + this.role(t).name + ')', 11, '#ffb347', true));
           fit(this.dynText(x, y + 7, why.replace(/^Needs a Core that started as (.+), or \1 in your Portal Base$/, 'Needs a $1 start, or a $1 Portal Core'), 9, '#ffb347', false));
-        } else fit(this.dynText(x, y, nm + ' - ' + why, 11, '#ffb347', false));
+        } else fit(this.dynText(x, y, nm + ' (' + this.role(t).name + ') - ' + why, 11, '#ffb347', false));
       });
       {
         const core = (this.st.structures || []).find(b => b.kind === 'core' && !b.dead);
@@ -315,10 +319,16 @@ window.EL = window.EL || {};
           const names = types.map(k => this.mname(k));   // v74: every allowed minion, the Portal Core's too
           if (names.length) line4 = ((cd && cd.name) || core.element) + ' Core: ' + names.join(' + ') + ' unlocked';
         }
-        const line = line4 ? line4 : cm ? (((cd && cd.name) || core.element) + ' Core: ' + this.mname(cmId) + ' unlocked' + (cm.evade > 0 ? ' (' + EL.Hud.evadeText(cm) + ')' : '') + (cm.guard > 0 && EL.Hud.guardText(cm) ? ' (' + EL.Hud.guardText(cm) + ')' : '') + (cm.split > 0 ? ' (' + EL.Hud.splitText(cm) + ')' : '') + [EL.Hud.huntText(cm), EL.Hud.venomText(cm)].filter(Boolean).map(x => ' (' + x + ')').join('')) : 'Level 3 Cores unlock a minion';
+        const line = line4 ? line4 : cm ? (((cd && cd.name) || core.element) + ' Core: ' + this.mname(cmId) + ' (' + EL.minionRole(cm).name + ') unlocked' + (cm.evade > 0 ? ' (' + EL.Hud.evadeText(cm) + ')' : '') + (cm.guard > 0 && EL.Hud.guardText(cm) ? ' (' + EL.Hud.guardText(cm) + ')' : '') + (cm.split > 0 ? ' (' + EL.Hud.splitText(cm) + ')' : '') + [EL.Hud.dodgeText(cm), EL.Hud.rangeText(cm), EL.Hud.huntText(cm), EL.Hud.phaseText(cm), EL.Hud.venomText(cm)].filter(Boolean).map(x => ' (' + x + ')').join('')) : 'Level 3 Cores unlock a minion';
         const lineT = this.dynText(272, 600, line, 12, GREY, true);
         if (lineT.width > 496) lineT.setScale(496 / lineT.width);
       }
+      // v89: what the types go for
+      const roles = [];
+      for (const k in EL.MINION_ROLES) if (!roles.some(r => r.name === EL.MINION_ROLES[k].name)) roles.push(EL.MINION_ROLES[k]);
+      const parts2 = roles.map(r => [this.dynText(0, 672, r.name, 13, r.color, true, 0), this.dynText(0, 672, r.goes, 13, GREY, false, 0)]);
+      let lx = EL.W / 2 - (parts2.reduce((w, p) => w + p[0].width + 4 + p[1].width, 0) + 14 * (parts2.length - 1)) / 2;
+      parts2.forEach(([a, b]) => { a.x = lx; b.x = lx + a.width + 4; lx = b.x + b.width + 14; });
       const total = this.army.reduce((n, t) => n + this.cost(t), 0), en = this.raidEnergy();
       this.dynText(272, 620, 'Army cost ' + total + '   |   Raid energy ' + en + (this.tileBonus() > 0 ? ' (incl. ' + this.tileBonus() + ' from tiles)' : '') + (total > en ? '  (too many)' : ''),
         13, total > en ? RED : GOLD, true);
@@ -335,19 +345,24 @@ window.EL = window.EL || {};
         if (t.width > 496) t.setScale(496 / t.width);
       }
       let gw = 0, il = 0;
+      const ilBy = {};   // v87: summonOnly tiles, per minion (Illusions, Skeletons)
+      const addOnly = td => { il += td.summon || 0; ilBy[td.summonOnly] = (ilBy[td.summonOnly] || 0) + (td.summon || 0); };
       (this.st.structures || []).forEach(b => {
         if (!b || b.dead || b.category !== 'element') return;
         const d = EL.ELEMENT_DEFS && EL.ELEMENT_DEFS[b.type], td = d && d.tile;
-        if (td && td.summon > 0) { if (td.summonOnly) il += td.summon; else gw += td.summon; }
+        if (td && td.summon > 0) { if (td.summonOnly) addOnly(td); else gw += td.summon; }
       });
       const gmx = EL.SUMMON && EL.SUMMON.gatewayMax;
       if (gmx > 0) gw = Math.min(gw, gmx);
       if (gw > 0) this.dynText(272, 640, 'Gateways: +' + Math.round(gw) + ' energy per home wave', 12, GREY, true);
       if (EL.Summoner && EL.Summoner.illusionTiles) {
-        il = 0;
-        EL.Summoner.illusionTiles(this.st).forEach(t => { const d = EL.ELEMENT_DEFS && EL.ELEMENT_DEFS[t.type]; if (d && d.tile) il += d.tile.summon || 0; });
+        il = 0; Object.keys(ilBy).forEach(k => delete ilBy[k]);
+        EL.Summoner.illusionTiles(this.st).forEach(t => { const d = EL.ELEMENT_DEFS && EL.ELEMENT_DEFS[t.type]; if (d && d.tile) addOnly(d.tile); });
       }
-      if (il > 0) this.dynText(272, 658, 'Illusions: +' + Math.round(il) + ' energy per home wave', 12, GREY, true);
+      if (il > 0) {
+        const parts = Object.keys(ilBy).map(k => (k === 'illusion' ? 'Illusion' : this.mname(k)) + 's +' + Math.round(ilBy[k]));
+        this.dynText(272, 658, parts.join(', ') + ' energy per home wave', 12, GREY, true);
+      }
 
       // targets
       const n = this.targets.length;

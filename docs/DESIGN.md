@@ -747,6 +747,54 @@ All tile-only (`tower: null`), all unlock 0.
   (balance-designer). Added to the defence energy (home) **and** to the raid attack energy (lead, RaidScene).
 - Lodge screen shows the bonus ("Energy 100 + 6 from Grass/Wheat").
 
+## v89: minion types (user, 2026-12-30)
+- A minion's **type** follows from its `target`: `EL.MINION_ROLES` / `EL.minionRole(def)` in config.js. any = Grunt, **`barrier`** (new) = Sieger, resource = Robber, minion and summoner = Fighter, defense = Tank (the user's name for anti-tower), core = Core Hunter.
+- **`barrier`**: the nearest standing barrier block, wherever it is; blocks with `fakeAs` (Mirror, Fata Morgana) don't count, as they look like buildings. With none, the nearest building as 'any'. Lures come first, as for every walker.
+- **Mirage Djinn** any -> defense (Tank); **Earth Golem** any -> barrier (Sieger). Fire Ghost was already resource with `steal` 40.
+- The Lodge shows the type, in its colour, on every army row, add button and locked minion, with a legend under the panels. Dev Mode's target list names the types.
+- **Measured** (random bases without barriers, 5-8 battles, before -> after): Mirage Tide 8/8 -> 8/8, Core 81% -> 87%; Ghostlight Drift 5/5 -> 4/5, Core 39% -> 37%; Ember Quarry unchanged (8/8, 90%). Waves left as they are. Bases with barriers were not measured.
+- **Owner**: lead (all files, small change).
+
+## v88: Nacre and the Will-o'-the-wisp alternates (user, 2026-12-29)
+- **Nacre** (`nacre`, Shimmerpool + Earth + Water, Will-o'-the-wisp Core): Opal's `shieldShare` 0.15 + new effect **`shieldRegen`** { delay 5000 ms, rate 0.015 }: a structure (Core included, not blocks, terrain or wrecks) not hit for `delay` regains `rate` of its max HP per second as shield, up to `maxShield`. `b.calmT` counts ms since the last `Structures.damage`. Home only. Measured (Boiling Siege, raider HP x1.2, 4 battles each, rough): nothing 3/4 won, Core 29%; Opal 3/4, 54%; Nacre 3/4, 59%.
+- **Alternates**: Ghost Field = Fire + Fata Morgana, Aether + Helium, Flame + Shimmerpool. Phantom Fire = Air + Fumarole Lake (so Fumarole Lake Cores can make it too), Aether + Fireball, Sunbeam + Gas. Haunted Swamp = Air + Boiling River, Steam + Shimmerpool, Water Spring + Gas. Rejected by the user (in `tools/recipes.mjs`): Flame + Hot Spring, Aether + Hydrogen, Splash + Hot Spring, Fire + Mirror.
+- **Owner**: lead (all files, small change).
+
+## v87: Will-o'-the-wisp Core (level 5), its four recipes, the Phantom and level 2 Crafter recipes (user, 2026-12-29)
+**Core**: `EL.CORE_TYPES_L5` gains `willowisp`: a level 4 **Shimmerpool** Core + Fire. Portal: `EL.PORTAL_KINDS.willowisp` (Wisp Portal, Wisp Portal Base, Wisp Portal Core); its base can place the Will-o'-the-wisp tile. Its Crafter keeps Shimmerpool's recipes.
+
+**Recipes** (tier 5, need a Will-o'-the-wisp Core; `custom-elements.js`, strongVs/weakVs empty, unlock 0, prices derived as always, tile `hp` 80, `power` 20)
+
+| Recipe | id, name, colour | Tower | Tile (terrain) |
+|---|---|---|---|
+| + Air | `ghostfield` Ghost Field #b9c8ff | "Ghost Field Mage Tower": damage 1, rate 1000, hp 260, range 220, hitsAir; `ghostEvery` 500, `ghostRange` 220, `ghostBlind` 2500 | `ghostEvery` 4000, `ghostRange` 120, `ghostBlind` 1500 |
+| + Fire | `phantomfire` Phantom Fire #7a5cff | "Phantom Fire Mage Tower": damage 90, rate 2000, range 190, projSpeed 480, hp 260, hitsAir; `aetherBonus` 0.5 | `dps` 30, walkers only |
+| + Water | `hauntedswamp` Haunted Swamp #5f7d4a | none | `slow` 0.45, `blind` 1000 with `blindChance` 0.25, `stun` 1000 with `stunChance` 0.25; walkers only |
+| + Earth | `underworld` Underworld Gateway #6b3fa0 | none | `summonOnly` 'skeleton', `summon` 20 (= one Skeleton per home wave) |
+
+**New engine rules**
+- **Ghosts** (new file `src/ghosts.js`, `EL.Ghosts`): not minions. A tile or tower with `ghostEvery` > 0 makes a ghost every `ghostEvery` ms while enemies can come (home wave running, or a raid running), and keeps at most `EL.GHOST.max` alive. A ghost hovers around its source until an enemy (flyers too, thralls never) is within `ghostRange` px **of the source**, then flies to it at `EL.GHOST.speed`; on touching it, it blinds it for `ghostBlind` ms by the usual rules (`EL.Minions.blind`: immunity, bosses shorter) and vanishes, also when the attack is dodged or blindness fails. No damage. It prefers the nearest foe that can be blinded now (not blind, not immune, not stunned, not held) and that no other ghost is after; it doesn't spend itself on others. A foe that leaves the range by more than 60 px, or dies, is let go. Nothing can attack ghosts. They vanish when their source is gone, wrecked, moved or changed, and at the end of a wave or raid.
+  API: `update(scene, dt)`, `clear(scene)`; list in `scene.state.ghosts`. A tower with `ghostEvery` fires nothing else. In a raid the raided base's ghosts blind the player's minions (`steady` respected).
+- **`aetherBonus`** (tower number): a hit does `1 + aetherBonus` times the damage to a minion whose element has Aether in it (`EL.madeOf(e.element, 'aether')`), Aether itself included.
+- **Stun** (`EL.STUN`, `EL.Minions.stun(scene, e, ms)`, `e.stunT`, `e.immuneStunT`): a stunned minion doesn't walk, attack, flee or shoot; shoves, rivers and damage still work. Bosses `bossMult`. False if already stunned, immune, blind, held by a plant, a thrall or dead. A stunned minion can't be blinded either: one or the other. Icon `fx_stun` over the head.
+  Tile fields `stun`, `stunChance`: rolled once per step onto the tile, walkers only, as `stick`.
+- **`EL.SUMMON.onlyMax`**: how many tiles of one `summonOnly` type work per base (else `illusionMax`), now counted per tile type.
+- **Skeleton** (`skeleton`, minion of `underworld`): new minion number **`shootRange`** (px): as the player's **home ally** it stops at that distance from the nearest raider, flyers too, and shoots it: an ordinary projectile (`EL.Combat.shoot`, texture `proj_bone`, damage its own x Malt) at its normal attack rate. As raider or in raids it fights hand to hand. HP 90, speed 40, damage 8, rate 900, `shootRange` 170, 20 energy, size 14, target any, walker.
+
+**Phantom** (`phantom`, minion of `willowisp`): HP 90, speed 84, damage 12, rate 700, `dodge` 0.3, size 14, 24 energy, walker, score 30. In no wave yet.
+- New minion switch **`phases`** (boolean): it walks straight through structures, barrier blocks and the Core, without a path (no thorns or contact damage from what it only passes), and still stops to attack its target. Ground tiles and ground-only towers affect it as any walker.
+- New minion target **`minion`**: the nearest enemy minion, wherever it is (hunting as `summoner` does, but Lodges are nothing special); with none, the nearest building as 'any'. Lures come first, as for every walker.
+
+**Level 2 Crafter** (Shimmerpool +): Water + Aether `spiritwater` Spirit Water (`conduitPowerMult` 1.2, `energyMult` 1.2); Air + Air `etherealstructures` Ethereal Structures (`structureMiss` 0.25, Haze has 0.15); Fire + Earth `shiver` Shiver (Glare's `glare` + new **`shiver`** { chance 0.05, time 500 }: a hit that lands on the player's structure, Core included, not blocks, may stun the attacker; never in raids); Aether + Air `phantomphlegm` Phantom Phlegm (`allyDodge` 0.15, `allyHpMult` 1.15). A Crafter locked on a result without a level 2 recipe can't be upgraded (Opal's came in v88).
+
+**Measured** (base with a Will-o'-the-wisp Core, random towers and 2 Lodges, Boiling Siege with 40% more raider HP; only 3-6 battles each, so rough): nothing added 1/4 won, Core at 12%. Skeleton with 16 damage and 4 gateways 6/6, 89%: too strong, so now 8 damage and `EL.SUMMON.onlyMax` 2: 4/4, 56%. Ghost Field tower (one extra tower) at 1500/1500 ms, speed 130, max 3: 0/8, no help; now 500/2500, `EL.GHOST` speed 200, max 5: 2/5, 25%, like Hypnosis (2/3, 27%). One extra Phantom Fire tower 4/4, 63%, like Fireball (4/4, 64%). 6 Haunted Swamps 1/4, 12%; 6 Phantom Fire tiles 1/3, 17% (placed at random, seldom walked over). Shiver 1/4, 14%; Ethereal Structures 2/4, 19%. Spirit Water and Phantom Phlegm not measured.
+
+**Decided while building**: grabbing or enthralling a stunned minion ends the stun; hypnosis and confusion clocks run on during it. Skeleton arrows are ordinary projectiles, so element matchups count. Enemy bases have no minions, so in raids the Phantom goes for the nearest building.
+
+**Alternates**: see v88.
+
+**Owners**: lead: config, crafter/structures upgrade rule, index.html, scene hooks, tests, docs. base-builder: custom-elements.js, techtree.js. combat-engineer: ghosts.js, towers.js, combat.js. enemy-engineer: minions.js, summoner.js. art-director: `tile_`, tower, icons and `proj_phantomfire` of the four, `tower_ghostfield`, `tower_phantomfire`, `fx_ghost`, `fx_stun`, `fx_shiver`, `proj_bone`, `enemy_phantom`, `enemy_skeleton`, `portal_willowisp`, `portalcore_willowisp`, Will-o'-the-wisp Core look, `craft_spiritwater`, `craft_etherealstructures`, `craft_shiver`, `craft_phantomphlegm`. ui-engineer: hud.js, DevScene, LodgeScene and other texts.
+
 ## v86: each river has its own source (user, 2026-12-29)
 - `EL.FLOW_SOURCES` (config.js): River and any other flowing tile: `spring` (default). Boiling River: `hotspring`. Anoxic River: `caldera`, `primordiallake`. A Water Spring no longer starts those two.
 - All v21/v37/v48 flow rules stay, with "Spring" read as the river's own source (`EL.Elements.feeds(tile, river)`). A river of any kind still carries on the flow of any flowing river that touches it, so mixed chains work as before.

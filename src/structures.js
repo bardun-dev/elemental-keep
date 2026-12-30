@@ -623,8 +623,12 @@ EL.Structures = {
         return { max: true };
       }
     }
-    // v83: a level 2 Crafter only takes a third element; a Core without such recipes (Shimmerpool's, Gas's) gains nothing from it.
+    // v83: a level 2 Crafter only takes a third element; a Core without such recipes (Gas's) gains nothing from it. v87: nor does a locked result without one (Opal).
     if (b.kind === 'crafter' && EL.Crafter && !EL.Crafter.recipes(sc).some(r => r.plus)) return { blocked: 'No level 2 recipes for this Core yet' };
+    if (b.kind === 'crafter' && EL.Crafter && EL.Crafter.isLocked(sc)) {
+      const f = EL.Crafter.first(sc);
+      if (f && !(f.plus && f.plus.length)) return { blocked: 'No level 2 recipe for ' + f.name + ' yet' };
+    }
     if (b.level >= this.maxLevel(b) || (b.kind === 'core' && this.coreAtTop(b))) return { max: true };
     if (b.kind === 'core') {
       if (b.level === 1) return { element: true, matter: b.def.levels[1].matter };
@@ -715,6 +719,7 @@ EL.Structures = {
   damage(scene, b, amount) {
     if (b.dead || b.wrecked) return;
     b.flashT = 90;
+    b.calmT = 0;   // v88: ms since the last hit (Nacre)
     amount = this.absorbShield(scene, b, amount);
     if (!(amount > 0)) return;
     b.hp -= amount;
@@ -818,6 +823,16 @@ EL.Structures = {
       for (const b of s.structures) {
         if (b.dead || b.wrecked || b.kind === 'core' || b.kind === 'terrain' || b.kind === 'block' || !(b.hp > 0) || b.hp >= b.maxHp) continue;
         b.hp = Math.min(b.maxHp, b.hp + br * b.maxHp * dt / 1000);
+      }
+    }
+    // v88: Nacre: a shield grows back on structures (Core included, not blocks) that were not hit for a while.
+    const sr = EL.Crafter ? EL.Crafter.value(scene, 'shieldRegen', null) : null;
+    if (sr) {
+      for (const b of s.structures) {
+        if (b.dead || b.wrecked || b.kind === 'terrain' || b.kind === 'block') continue;
+        b.calmT = (b.calmT || 0) + dt;
+        if (b.calmT < sr.delay || !((b.shield || 0) < b.maxShield)) continue;
+        b.shield = Math.min(b.maxShield, (b.shield || 0) + sr.rate * b.maxHp * dt / 1000);
       }
     }
     // v85: Marble also mends the Core.
