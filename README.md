@@ -357,7 +357,7 @@ When there is nothing of that kind, it attacks whatever is closest. An **Earth G
 ## Dev Mode: create new elements without agents
 
 Dev Mode has two tabs: **Elements [1]**, described below, and **Crafting [2]**, a view-only tree of the Crafter recipes
-each Core offers and how to reach that Core. Click a Core or a recipe for its details.
+each Core unlocks and how to reach that Core (a level 5 Core shows only its own level 2 Crafter recipes; it also keeps those of its level 4 Core). Click a Core or a recipe for its details.
 
 Main menu → **Dev Mode**. The left side shows the tech tree (base elements, then compounds by tier,
 with lines from each ingredient). The tree opens fitted to its panel; **drag** it (or W / A / D, Shift+arrows) to move

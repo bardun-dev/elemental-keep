@@ -747,6 +747,13 @@ All tile-only (`tower: null`), all unlock 0.
   (balance-designer). Added to the defence energy (home) **and** to the raid attack energy (lead, RaidScene).
 - Lodge screen shows the bonus ("Energy 100 + 6 from Grass/Wheat").
 
+## v93: Crafting tab, level 5 recipes (user, 2027-01-01)
+A level 5 Core lists only the recipes it unlocks itself: the three-element results built on the level 4 Core of its **main** recipe. The recipes kept from level 4 stay with that level 4 Core (its panel says a level 5 Core keeps them). Display only: the game's Crafter is unchanged, so a Will-o'-the-wisp Core grown from Hot Spring still uses Hot Spring's.
+
+## v92: Dev Mode layout (user, 2027-01-01)
+**Elements tab**: inside each tier's column, elements with the same first ingredient (`recipe[0]` of the main recipe) form a group: a gap (`GROUP_GAP`) and a tinted box in that ingredient's colour. Groups follow the order of their ingredients in the column before; inside a group the element list's order stays. Rows are 68 px (were 78) and zoom goes down to 0.3, so Fit shows everything.
+**Crafting tab**: every Core column (levels 2-5) spreads evenly over the same full height. Level 4 keeps the config order; levels 3 and 2 go by the Cores they lead to, level 5 by the Cores it comes from. A long one-word name shrinks instead of breaking.
+
 ## v91: Gateway recipe, Earth Golem, defence star, the Core's element (user, 2026-12-31)
 **No two elements may share the same base elements** (user). Underworld Gateway and Magnetism both had all five, so Underworld Gateway is now Will-o'-the-wisp + **Aether**; alternates Air + Geyser, Fire + Hypnosis, Sunbeam + Shimmerpool, Hot Spring + Mirage, Steam + Illusion, Flame + Spiritual Gateway (nothing can combine the last one today: Flame has no tile, Spiritual Gateway no tower). Its old recipe, Will-o'-the-wisp + Earth, is now an alternate of Magnetism, so a Will-o'-the-wisp Core can make Magnetism too.
 

@@ -7,8 +7,8 @@ window.EL = window.EL || {};
 (function () {
   const TREE_W = 560;                 // width of the tree area on the canvas
   const VX = 0, VY = 70, VW = TREE_W - 2, VH = 566;   // tree camera viewport (between header and preview strip)
-  const COL_W = 170, ROW_H = 78, X0 = 70;             // natural-size layout
-  const ZMIN = 0.4, ZMAX = 2;
+  const COL_W = 170, ROW_H = 68, X0 = 70, GROUP_GAP = 26;   // natural-size layout; GROUP_GAP = extra space between groups
+  const ZMIN = 0.3, ZMAX = 2;
   const FALLBACK_STATS = {
     damage: [1, 999, 1, 10], range: [30, 600, 5, 160], rate: [0.1, 10, 0.05, 1], projSpeed: [100, 1200, 10, 400],
     airBonus: [0, 5, 0.1, 0], splash: [0, 200, 1, 0], slow: [0, 0.9, 0.05, 0], slowTime: [0, 10, 0.1, 0],
@@ -21,7 +21,7 @@ window.EL = window.EL || {};
     minRange: [0, 300, 5, 0], hp: [10, 2000, 5, 100], hypno: [0, 8000, 250, 0]
   };
   // v57 Crafting tab (ids keep the old name "research")
-  const RES_W = 554, RES_HEAD = 22, RES_ROW = 106, NODE_GAP = 56, CARD_H = 30, CARD_GAP = 4;
+  const RES_W = 554, RES_HEAD = 22, RES_ROW = 110, NODE_GAP = 56, CARD_H = 30, CARD_GAP = 4;
   const HELP = {
     elements: 'Click a node or arrows + Enter. Drag / W A D / Shift+arrows pan, wheel or +/- zoom, F fit. N new, B back',
     research: 'Crafting, view only. Click a node or arrows + Enter. Drag / W A D / Shift+arrows pan, wheel or +/- zoom, F fit. B back'
@@ -114,15 +114,16 @@ window.EL = window.EL || {};
     }));
     const rows = l4.map(id => ({ id, level: 4, items: recipesOf(id) }));
     l5.forEach(id => {
-      let kept = edges.filter(e => e.to === 'c:5:' + id).map(e => e.parent);
-      if (!kept.length) {
-        try { const p = E.coreLine({ kind: 'core', level: 5, element: id })[2]; if (p) kept = [p]; } catch (e) { kept = []; }
-      }
+      // v93: only what the level 5 Core itself unlocks: the three-element results on top of the recipes of the level 4 Core
+      // in its main recipe. What it keeps from level 4 (and other ways to reach it) is shown at that level 4 Core.
+      const def = (EL.ELEMENT_DEFS || {})[id] || {};
+      let from = (def.recipe || []).find(x => l4.indexOf(x) >= 0);
+      if (!from) { try { from = E.coreLine({ kind: 'core', level: 5, element: id })[2]; } catch (e) { from = null; } }
       const items = [], seen = {};
       const add = it => { if (!seen[it.o.id]) { seen[it.o.id] = true; items.push(it); } };
-      kept.concat(id).forEach(owner => recipesOf(owner).forEach(add));
-      // v70: a level 5 Core also has a level 2 Crafter's three-element results
-      items.slice().forEach(it => (it.o.plus || []).forEach(p =>
+      const own = recipesOf(id);
+      own.forEach(add);
+      (from && from !== id ? recipesOf(from) : []).concat(own).forEach(it => (it.o.plus || []).forEach(p =>
         add({ o: p, owner: it.owner, craft: true, third: true, mix: it.mix + ' + ' + nameOf(p.with) })));
       rows.push({ id, level: 5, items });
     });
@@ -346,19 +347,40 @@ window.EL = window.EL || {};
       defs.forEach(d => { const t = tier(d.id); (cols[t] = cols[t] || []).push(d); });
       for (let i = 0; i < cols.length; i++) cols[i] = cols[i] || [];
       const T = cols.length, pos = {}; this.order = [];
-      let maxRows = 1;
+      const groups = [];                           // v92: a column's elements in groups with the same first ingredient
+      let hy = 0;
       cols.forEach((col, t) => {                   // natural size: fixed column and row spacing
         const x = X0 + t * COL_W;
-        maxRows = Math.max(maxRows, col.length);
-        col.forEach((d, i) => {
-          const y = (i - (col.length - 1) / 2) * ROW_H;
-          pos[d.id] = { x, y, d }; this.order.push(d.id);
+        const list = [];
+        col.forEach(d => {
+          const first = (d.recipe && d.recipe[0]) || null;
+          let gr = list.find(o => o.first === first);
+          if (!gr) list.push(gr = { first, x, ds: [] });
+          gr.ds.push(d);
         });
+        // in the order of those ingredients in the columns before; the rest keeps the order of the element list
+        const at = gr => { const i = this.order.indexOf(gr.first); return i < 0 ? 1e9 : i; };
+        list.map((gr, i) => ({ gr, i })).sort((a, b) => at(a.gr) - at(b.gr) || a.i - b.i).forEach((o, i) => { list[i] = o.gr; });
+        const h = Math.max(0, col.length - 1) * ROW_H + Math.max(0, list.length - 1) * GROUP_GAP;
+        hy = Math.max(hy, h / 2);
+        let y = -h / 2;
+        const ids = [];
+        list.forEach(gr => {
+          gr.y0 = y;
+          gr.ds.forEach(d => { pos[d.id] = { x, y, d }; ids.push(d.id); gr.y1 = y; y += ROW_H; });
+          y += GROUP_GAP;
+          if (gr.first) groups.push(gr);
+        });
+        this.order.push(...ids);
       });
-      const hy = (maxRows - 1) / 2 * ROW_H;
       this.bounds = { x0: X0 - 90, x1: X0 + Math.max(0, T - 1) * COL_W + 90, y0: -hy - 50, y1: hy + 65 };
       this.nodePos = pos;
       const g = this.graph; g.clear();
+      groups.forEach(gr => {                       // a tint in the first ingredient's colour behind each group
+        const c = pos[gr.first] ? colorNum(pos[gr.first].d) : 0x4a5382, w = COL_W - 16, top = gr.y0 - 32, h = gr.y1 - gr.y0 + 82;
+        g.fillStyle(c, 0.12); g.fillRoundedRect(gr.x - w / 2, top, w, h, 12);
+        g.lineStyle(2, c, 0.55); g.strokeRoundedRect(gr.x - w / 2, top, w, h, 12);
+      });
       // edges
       g.lineStyle(2, 0x4a5382, 1);
       defs.forEach(d => (d.recipe || []).forEach(r => {
@@ -374,8 +396,8 @@ window.EL = window.EL || {};
           fontFamily: EL.FONT, fontSize: '12px', color: selected ? '#ffffff' : '#c9d0ee', align: 'center',
           fontStyle: selected ? 'bold' : 'normal', stroke: '#0b0d16', strokeThickness: 3, wordWrap: { width: COL_W - 20 }
         }).setOrigin(0.5, 0);
-        // zone covers the circle and the whole label, stopping before the next row (top at p.y + 54)
-        const zb = Math.min(p.y + 54, p.y + 30 + t.height + 4), zt = p.y - 24;
+        // zone covers the circle and the whole label, stopping before the next row (top at p.y + ROW_H - 24)
+        const zb = Math.min(p.y + ROW_H - 24, p.y + 30 + t.height + 4), zt = p.y - 24;
         const zw = Math.min(COL_W - 10, Math.max(110, t.width + 10));
         const z = this.add.zone(p.x, (zt + zb) / 2, zw, zb - zt).setInteractive({ useHandCursor: true });
         // select on release, and only if the press was not a drag
@@ -511,19 +533,32 @@ window.EL = window.EL || {};
       if (this.rsel && !this.researchKey(this.rsel)) this.rsel = null;
       const shown = this.shownRow();
 
-      // v70: only Core rows set the height, so every Core fits the view without scrolling
-      const n = Math.max(1, data.rows.length);
-      let total = Math.max(n * Math.min(RES_ROW, Math.floor((VH - RES_HEAD - 4) / n)),
-        Math.max(data.levels[2].length, data.levels[3].length, 1) * NODE_GAP, n * NODE_GAP);
-      const rowH = total / n;
-      const rows = data.rows.map((row, i) => ({ row, cy: RES_HEAD + (i + 0.5) * rowH }));
+      // v70: only the Cores set the height, so every Core fits the view without scrolling. v92: the longest column decides,
+      // and every column spreads its Cores evenly over the whole height
+      const n = Math.max(1, ...lvs.map(lv => data.levels[lv].length));
+      const total = n * Math.max(NODE_GAP, Math.min(RES_ROW, Math.floor((VH - RES_HEAD - 4) / n)));
+      const pos = {};
+      // near(edge, key) = the node next to Core `key` on that edge, or false. Cores go in the order of those nodes, to keep lines short
+      const place = (lv, near) => {
+        const mean = id => {
+          const ys = near ? data.edges.map(e => near(e, 'c:' + lv + ':' + id)).filter(k => k && pos[k]).map(k => pos[k].y) : [];
+          return ys.length ? ys.reduce((a, b) => a + b, 0) / ys.length : 1e9;
+        };
+        const ids = data.levels[lv].map((id, i) => ({ id, i, m: mean(id) })).sort((a, b) => a.m - b.m || a.i - b.i);
+        ids.forEach((o, i) => {
+          pos['c:' + lv + ':' + o.id] = { x: colX[lv], y: RES_HEAD + (i + 0.5) * total / ids.length, lv, id: o.id, col: lv - 2 };
+        });
+      };
+      const child = (e, key) => e.from === key && e.to, parent = (e, key) => e.to === key && e.from;
+      place(4); place(3, child); place(2, child);
+      if (hasL5) place(5, parent);
+      const rows = data.rows.map(row => ({ row, cy: pos['c:' + row.level + ':' + row.id].y }));
 
       // the shown row's cards; long lists (level 5) drop the numbers line so they stay short
       const items = shown ? shown.items : [];
       const make = compact => items.map(it => {
         const cost = text(0, 0, it.mix, { color: '#ffd34d', fontSize: compact ? '10px' : '11px' }).setOrigin(1, 0.5);
-        const kept = it.owner !== shown.id && !it.third ? ' (' + nameOf(it.owner) + ')' : '';
-        const name = text(0, 0, (it.o.name || it.o.id) + (compact ? '' : kept), { fontSize: '12px', color: '#e8ecff',
+        const name = text(0, 0, it.o.name || it.o.id, { fontSize: '12px', color: '#e8ecff',
           wordWrap: { width: cardW - cost.width - 24, useAdvancedWrap: true } }).setOrigin(0, 0.5);
         const head = Math.max(compact ? 20 : CARD_H - 6, Math.ceil(name.height) + 6);
         // v65: a recipe card also says what the result does, in words and in numbers
@@ -532,29 +567,18 @@ window.EL = window.EL || {};
         const fx = compact ? null : text(0, 0, effectsOf(it.o).join('\n'), { color: '#7dffb0', wordWrap: wrap });
         return { it, cost, name, head, desc, fx, h: head + Math.ceil(desc.height + (fx ? fx.height : 0)) + 6 };
       });
-      const gap = CARD_GAP, label = items.some(it => it.third) ? 18 : 0;
+      let gap = CARD_GAP;
+      const label = items.some(it => it.third) ? 18 : 0;
       const sum = list => list.reduce((s, c) => s + c.h + gap, -gap) + label;
       let cards = make(false);
       if (cards.length && sum(cards) > total) {
         cards.forEach(c => [c.cost, c.name, c.desc, c.fx].forEach(o => o.destroy()));
-        cards = make(true);
+        cards = make(true); gap = 2;
       }
       const stack = cards.length ? sum(cards) : 0;
       const at = shown ? rows.find(r => r.row === shown) : null;
       const top = !at ? RES_HEAD : Math.max(RES_HEAD, Math.min(at.cy - stack / 2, RES_HEAD + total - stack));
 
-      const pos = {};
-      rows.forEach(r => { pos['c:' + r.row.level + ':' + r.row.id] = { x: colX[r.row.level], y: r.cy, lv: r.row.level, id: r.row.id, col: r.row.level - 2 }; });
-      [3, 2].forEach(lv => {          // ordered by where their children sit, to keep lines short
-        const mean = id => {
-          const ys = data.edges.filter(e => e.from === 'c:' + lv + ':' + id && pos[e.to]).map(e => pos[e.to].y);
-          return ys.length ? ys.reduce((a, b) => a + b, 0) / ys.length : 1e9;
-        };
-        const ids = data.levels[lv].map((id, i) => ({ id, i, m: mean(id) })).sort((a, b) => a.m - b.m || a.i - b.i);
-        ids.forEach((n, i) => {
-          pos['c:' + lv + ':' + n.id] = { x: colX[lv], y: RES_HEAD + (i + 0.5) * total / ids.length, lv, id: n.id, col: lv - 2 };
-        });
-      });
       let cy = top, labelY = null;
       cards.forEach(c => {
         if (c.it.third && labelY === null) { labelY = cy + 7; cy += label; }
@@ -615,8 +639,9 @@ window.EL = window.EL || {};
           g.lineStyle(2, 0x0b0d16, 1); g.strokeCircle(p.x, p.y, 11);
           const t = text(p.x, p.y + 13, nameOf(p.id), { color: selected ? '#ffffff' : '#c9d0ee', align: 'center',
             fontStyle: selected ? 'bold' : 'normal', stroke: '#0b0d16', strokeThickness: 3,
-            wordWrap: { width: step, useAdvancedWrap: true } }).setOrigin(0.5, 0);
-          const zb = Math.min(p.y + 42, p.y + 13 + t.height);
+            wordWrap: { width: step } }).setOrigin(0.5, 0);
+          if (t.width > step) t.setScale(step / t.width);   // v92: one long word (Will-o'-the-wisp) shrinks instead of breaking
+          const zb = Math.min(p.y + 42, p.y + 13 + t.displayHeight);
           zone = keep(this.add.zone(p.x, (p.y - 13 + zb) / 2, step - 8, zb - p.y + 13));
         }
         zone.setInteractive({ useHandCursor: true });
@@ -696,12 +721,13 @@ window.EL = window.EL || {};
         const items = (row && row.items) || [];
         if (!items.length) { head('Crafting'); note('No recipes yet'); return; }
         head('Crafter recipes');
-        note('Needs a Crafter. One result can be active at a time');
+        note('Needs a Crafter. One result can be active at a time' +
+          (p.lv === 5 ? '. This Core also keeps the recipes of the level 4 Core it grew from' : ''));
         let told = false;
         items.forEach(it => {
           if (it.third && !told) { told = true; head('With a level 2 Crafter (third element)'); }
           link(it.o.name + ' - ' + it.mix, 'r:' + p.id + ':' + it.o.id);
-          note((it.o.desc || '') + (it.owner !== p.id && !it.third ? ' (kept from the ' + nameOf(it.owner) + ' Core)' : ''));
+          note(it.o.desc || '');
         });
         return;
       }
@@ -714,7 +740,8 @@ window.EL = window.EL || {};
       head(p.card.it.third ? 'Its first two elements come from' : 'Core that has it');
       link(nameOf(owner) + ' Core (level ' + ownerLv + ')', 'c:' + ownerLv + ':' + owner);
       const third = p.card.it.third;
-      const keepers = data.rows.filter(r => r.id !== owner && r.items.some(it => it.o.id === o.id));
+      const keepers = data.rows.filter(r => r.id !== owner && (third ? r.items.some(it => it.o.id === o.id)
+        : data.edges.some(e => e.from === 'c:4:' + owner && e.to === 'c:' + r.level + ':' + r.id)));
       if (keepers.length) {
         note(third ? 'Made with a level 2 Crafter at level 5 by' : 'Kept at level 5 by');
         keepers.forEach(r => link(nameOf(r.id) + ' Core (level ' + r.level + ')', 'c:' + r.level + ':' + r.id));
