@@ -4759,9 +4759,9 @@ EL.CUSTOM_ELEMENTS = [
     "color": "#6b3fa0",
     "recipe": [
       "willowisp",
-      "earth"
+      "aether"
     ],
-    "alt": [],
+    "alt": [["air", "geyser"], ["fire", "hypnosis"], ["sunbeam", "shimmerpool"], ["hotspring", "mirage"], ["steam", "illusion"], ["flame", "gateway"]],
     "power": 10,
     "unlock": 0,
     "desc": "A gate that calls up a Skeleton to shoot your foes",
@@ -5225,7 +5225,7 @@ EL.CUSTOM_ELEMENTS = [
       "electricity",
       "aether"
     ],
-    "alt": [["fire", "mirror"], ["steam", "pollen"], ["dust", "hotspring"], ["sand", "shimmerpool"], ["mirage", "clay"]],
+    "alt": [["fire", "mirror"], ["steam", "pollen"], ["dust", "hotspring"], ["sand", "shimmerpool"], ["mirage", "clay"], ["willowisp", "earth"]],
     "power": 10,
     "unlock": 0,
     "desc": "A pull that drags foes towards it",

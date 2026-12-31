@@ -17,7 +17,8 @@ EL.GameScene = class extends Phaser.Scene {
     const el = this.elementOrder().map(t => ({ cat: 'element', type: t }));
     return st.slice(0, 5).concat(el.slice(0, 5), st.slice(5), el.slice(5));   // v64: Wheat in the Farm base comes last
   }
-  elementOrder() { return EL.ELEMENT_ORDER; }
+  // v91: from Core level 3 on, the Core's own element can be picked too (key G).
+  elementOrder() { const el = this.state && EL.Elements.coreDirect(this); return el ? EL.ELEMENT_ORDER.concat([el]) : EL.ELEMENT_ORDER; }
   welcome() { return 'Build Mage Towers, infuse them with elements,\nthen call the wave with Space'; }
 
   create() {
@@ -39,7 +40,7 @@ EL.GameScene = class extends Phaser.Scene {
     this.events.once('shutdown', () => this.closePortalBase());
     this.best = EL.Save.load().best;
 
-    EL.PICK_KEYS = '1234567890ko';   // of this.picks. K = Crafter; O = Elemental Portal ('-' and '=' zoom the map)
+    EL.PICK_KEYS = '1234567890kog';   // of this.picks. K = Crafter; O = Elemental Portal; G = the Core's element ('-' and '=' zoom the map)
 
     this.cameras.main.setBackgroundColor('#0d1020');
     EL.View.install(this);       // world camera (zoom/pan), HUD camera, ground (v12 big map)

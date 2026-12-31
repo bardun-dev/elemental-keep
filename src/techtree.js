@@ -194,7 +194,9 @@ EL.Tech = (function () {
     // v87: px a home ally shoots from
     shootRange: { min: 0, max: 300, step: 5, default: 0 },
     // v90: px a hit jumps to a second foe
-    arcRange: { min: 0, max: 200, step: 5, default: 0 }
+    arcRange: { min: 0, max: 200, step: 5, default: 0 },
+    // v91: share of max HP regained with every hit on a barrier
+    barrierHeal: { min: 0, max: 1, step: 0.01, default: 0 }
   };
   const MINION_NUM = Object.keys(MINION_FALLBACK);
   const MINION_TARGETS = ['any', 'barrier', 'resource', 'minion', 'summoner', 'defense', 'core'];
@@ -525,7 +527,7 @@ EL.Tech = (function () {
       if (MINION_TARGETS.indexOf(m.target) < 0) return 'Bad minion target';
       for (const k of MINION_NUM) {
         const v = m[k], l = mlim(k);
-        if (v === undefined && (k === 'dodge' || k === 'shootRange' || k === 'arcRange' || k.indexOf('split') === 0)) continue;
+        if (v === undefined && (k === 'dodge' || k === 'shootRange' || k === 'arcRange' || k === 'barrierHeal' || k.indexOf('split') === 0)) continue;
         if (typeof v !== 'number' || !isFinite(v) || v < l.min || v > l.max) return 'minion ' + k + ' must be ' + l.min + '-' + l.max;
       }
     }

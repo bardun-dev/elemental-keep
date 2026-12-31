@@ -58,9 +58,12 @@ EL.Stars = {
     const core = up(s.core);
     const total = s.waveBase || list.length || 1;
     const kept = list.filter(up).length;
-    const safe = core && list.filter(b => b.kind === 'cistern').every(up);
+    const stands = list.some(b => up(b) && !b.floating);
     const stolen = Math.floor(s.waveStolen || 0);
-    return { core, kept, total, pct: Math.min(1, kept / total), stolen, stars: [core, list.some(b => up(b) && !b.floating), stolen === 0 && safe] };
+    // v91: the third star is lost only when thieves took everything: some Matter was stolen and none is left. A base with
+    // nothing standing has lost it too (else a wave without thieves could never be lost).
+    const emptied = stolen > 0 && Math.floor(s.matter || 0) <= 0;
+    return { core, kept, total, pct: Math.min(1, kept / total), stolen, stars: [core, stands, stands && !emptied] };
   },
 
   n(stars) {

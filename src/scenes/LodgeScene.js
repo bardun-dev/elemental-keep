@@ -233,7 +233,7 @@ window.EL = window.EL || {};
       const H = EL.Hud;
       if (!H) return;
       const d = H.minionDef ? H.minionDef(t) : (EL.MINIONS || {})[t];
-      let own = (H.evadeText && H.evadeText(d)) || (H.dodgeText && H.dodgeText(d)) || (H.splitText && H.splitText(d)) || (H.rangeText && H.rangeText(d)) || (H.arcText && H.arcText(d)) || '';
+      let own = (H.evadeText && H.evadeText(d)) || (H.dodgeText && H.dodgeText(d)) || (H.splitText && H.splitText(d)) || (H.rangeText && H.rangeText(d)) || (H.arcText && H.arcText(d)) || (H.barrierText && H.barrierText(d)) || '';
       if (!own && H.trailText) own = H.trailText(d).split(', ')[0].replace('Burns enemies it passes: ', 'Burns foes: ');
       const guard = H.guardText ? H.guardText(d) : '';
       const join = g => [own, g].filter(Boolean).join('; ');

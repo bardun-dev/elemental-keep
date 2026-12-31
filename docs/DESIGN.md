@@ -747,6 +747,15 @@ All tile-only (`tower: null`), all unlock 0.
   (balance-designer). Added to the defence energy (home) **and** to the raid attack energy (lead, RaidScene).
 - Lodge screen shows the bonus ("Energy 100 + 6 from Grass/Wheat").
 
+## v91: Gateway recipe, Earth Golem, defence star, the Core's element (user, 2026-12-31)
+**No two elements may share the same base elements** (user). Underworld Gateway and Magnetism both had all five, so Underworld Gateway is now Will-o'-the-wisp + **Aether**; alternates Air + Geyser, Fire + Hypnosis, Sunbeam + Shimmerpool, Hot Spring + Mirage, Steam + Illusion, Flame + Spiritual Gateway (nothing can combine the last one today: Flame has no tile, Spiritual Gateway no tower). Its old recipe, Will-o'-the-wisp + Earth, is now an alternate of Magnetism, so a Will-o'-the-wisp Core can make Magnetism too.
+
+**Earth Golem**: minion field `barrierHeal` 0.08 = share of max HP regained with every hit that lands on a barrier (kind `block`), as a raider and in the player's raids. In Dev Mode's minion fields.
+
+**Defence star 3** (replaces v50's rule): lost only when thieves took everything: some Matter stolen this wave and none left at its end. Wrecked Cisterns or a wrecked Core no longer matter. A base with nothing standing never gets it: otherwise a wave without thieves could not be lost (0 stars = game over).
+
+**The Core's element** (`EL.Elements.coreDirect(scene)`): from level 3 on the main Core's compound is a sixth element in the build bar (key **G**, hidden before): tile, empty Mage Tower (if it has a tower) or combining, at its normal `cost` (within 1 EP of making it step by step). The secondary base keeps its v64 map-only rule.
+
 ## v90: Electricity Core (level 5), its four recipes, the Spark, Stardust and level 2 Crafter recipes (user, 2026-12-31)
 **Core**: `EL.CORE_TYPES_L5` gains `electricity`: a level 4 **Gas** Core + Earth. Portal: `EL.PORTAL_KINDS.electricity` (Electric Portal, Electric Portal Base, Electric Portal Core); its base can place the Electricity tile. Its Crafter keeps Gas's recipes.
 

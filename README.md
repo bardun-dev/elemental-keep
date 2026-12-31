@@ -156,7 +156,7 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
   Cisterns, Conduits, Generators, Lodges, Crafter), not barriers or element tiles.
   - **Attacking:** 1 star for destroying the Core, 1 for destroying 75% of the base, 1 for stealing all its Matter. The raid goes on after the Core
     falls; it ends when you retreat, run out of time, run out of energy and minions, or the whole base is gone.
-  - **Defending:** 1 star if the Core survives, 1 if any building survives, 1 if nothing was stolen and all Cisterns and the Core survive.
+  - **Defending:** 1 star if the Core survives, 1 if any building survives, 1 unless thieves took all of your Matter (losing some is fine; a base with nothing standing counts as emptied).
     Your Core can be wrecked like other buildings and repairs between waves; the game is over only when a wave gives 0 stars.
   - **Rewards** are split in thirds: each star earned for the first time on a wave or base pays its third; replays pay only for new stars.
   - **Trophy:** a wave or base with all 3 stars (shown in the top bar; the most in one game is kept as a record).
@@ -183,6 +183,8 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
 - **Combining:** infuse an already-infused Mage Tower with a second element to turn it into the compound
   of that recipe. It keeps its level.
   The same works on map tiles: drop Water on a Fire Patch for a Steam Cloud, Fire on an Earth Block for a Sandstone Block.
+  From Core level 3 on, your **Core's own element** has its own button (key **G**): place it straight on the map, infuse it into an empty Mage Tower,
+  or combine it like any other element, for the same Power as making it step by step.
   Each compound can be usable in a tower, on the map, or both (Dust, Sand, Grass, Water Spring, Mirage, Pollen, Moss, Cactus, Wheat, Hot Spring, River and Spiritual Gateway are map-only).
 
 | Recipe | Compound | Tower | Tile |
@@ -227,11 +229,11 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
 | Will-o'-the-wisp + Air, Fire + Fata Morgana, Aether + Helium, or Flame + Shimmerpool (tier 5, Will-o'-the-wisp Core) | Ghost Field | Ghost Field Mage Tower: sends out a ghost every 0.5 s (range 220) that blinds one enemy for 2.5 s, flyers too, and vanishes; no damage | The same, weaker: a ghost every 4 s, range 120, blinds for 1.5 s |
 | Will-o'-the-wisp + Fire, Fumarole Lake + Air, Aether + Fireball, or Sunbeam + Gas (tier 5, Will-o'-the-wisp Core; Fumarole Lake + Air also with a Fumarole Lake Core) | Phantom Fire | Phantom Fire Mage Tower: 90 damage every 2 s, range 190, hits flyers; +50% damage to minions with Aether in their element | Burns walkers on it (30 HP/s) |
 | Will-o'-the-wisp + Water, Boiling River + Air, Steam + Shimmerpool, or Water Spring + Gas (tier 5, Will-o'-the-wisp Core) | Haunted Swamp | — | Slows walkers 45%; each walker that steps on it has a 25% chance to be blinded and a 25% chance to be stunned, for 1 s |
-| Will-o'-the-wisp + Earth (tier 5, Will-o'-the-wisp Core) | Underworld Gateway | — | In home defence, summons 1 Skeleton each wave (no Lodge needed; at most 2 gateways work): 90 HP, shoots any raider, flyers too, 8 damage every 0.9 s, range 170 |
+| Will-o'-the-wisp + Aether, Air + Geyser, Fire + Hypnosis, Sunbeam + Shimmerpool, Hot Spring + Mirage, Steam + Illusion, or Flame + Spiritual Gateway (tier 5, Will-o'-the-wisp Core) | Underworld Gateway | — | In home defence, summons 1 Skeleton each wave (no Lodge needed; at most 2 gateways work): 90 HP, shoots any raider, flyers too, 8 damage every 0.9 s, range 170 |
 | Electricity + Air, Earth + Helium, or Dust + Gas (tier 5, Electricity Core) | Thunder | Thunder Mage Tower: every 4.7 s it stuns every enemy in range (150) for 1 s, flyers too, with 12 damage | Trap, once per wave: stuns every enemy within 2.5 cells for 2.5 s, flyers too |
 | Electricity + Water, Earth + Hydrogen, Mud + Gas, or Dust + Mist (tier 5, Electricity Core) | Electrified Pond | — | Slows walkers 40% and deals 18 damage per second |
 | Electricity + Fire, Earth + Fireball, Flame + Clay, or Sand + Gas (tier 5, Electricity Core) | Lightning | Lightning Mage Tower: a bolt from the sky every 3 s, 130 damage in a small blast (44 px), range 185, walkers only | Trap, once per wave: 280 damage to walkers within 84 px. Flyers don't set it off and aren't hit |
-| Electricity + Aether, Fire + Mirror, Steam + Pollen, Dust + Hot Spring, Sand + Shimmerpool, or Mirage + Clay (tier 5, Electricity Core) | Magnetism | — | Pulls every enemy within 2 cells towards it, flyers too, always at the same speed (40): slower ones can't get away. At most 2 work per base |
+| Electricity + Aether, Fire + Mirror, Steam + Pollen, Dust + Hot Spring, Sand + Shimmerpool, Mirage + Clay, or Will-o'-the-wisp + Earth (tier 5, Electricity Core; Will-o'-the-wisp + Earth with a Will-o'-the-wisp Core) | Magnetism | — | Pulls every enemy within 2 cells towards it, flyers too, always at the same speed (40): slower ones can't get away. At most 2 work per base |
 | Fumarole Lake + Fire (tier 5, Fumarole Lake Core) | Caldera | — | Burns enemies on it (24 HP/s) and within 1 cell around it (12 HP/s), flyers too; Calderas side by side don't add up around them |
 | Fumarole Lake + Earth, or Sand + Hot Spring (tier 5, Fumarole Lake Core) | Primordial Lake | — | +6 Summoner energy per tile, and slows walkers 40% |
 | Fumarole Lake + Water, or Boiling River + Fire, Steam + Hot Spring, or Sunbeam + Mist (tier 5, Fumarole Lake Core) | Anoxic River | — | Flows like a River, but out of a **Caldera** or **Primordial Lake** instead of a Water Spring, and carries walkers along; poisons them (10 HP/s, they miss 25% of attacks) until 3 s after they leave. It doesn't slow them or make other tiles cheaper |
@@ -350,7 +352,7 @@ and break the weakest point when it is not. Every minion has a **type**, shown i
 | **Tank** | towers | Steam Phantom, Sand Golem, Mirage Djinn, Hot Air Balloon, Pebble Swarm, Stone Golem |
 | **Core Hunter** | the Core | Aether Shade, Spring Naiad, Steam Naiad, Shade Illusion |
 
-When there is nothing of that kind, it attacks whatever is closest. The **Stone Golem** (level 5 Stone Core, 40 energy) is the sturdiest: 360 HP, slow, 36 damage. The **Fumarole Naiad** (level 5 Fumarole Lake Core, 35 energy) goes for enemy minions and Summoner's Lodges first; her hits poison minions (8 HP/s for 4 s, and they miss 25% of attacks). The **Phantom** (level 5 Will-o'-the-wisp Core, 24 energy) is a fast walker (90 HP) that goes straight through structures and barriers, dodges 30% of attacks and hunts enemy minions first. The **Spark** (level 5 Electricity Core, 5 energy) is tiny, very fast and very fragile (14 HP, speed 100); its hits (6 damage) are split between two targets close together.
+When there is nothing of that kind, it attacks whatever is closest. An **Earth Golem** regains 8% of its health with every hit on a barrier. The **Stone Golem** (level 5 Stone Core, 40 energy) is the sturdiest: 360 HP, slow, 36 damage. The **Fumarole Naiad** (level 5 Fumarole Lake Core, 35 energy) goes for enemy minions and Summoner's Lodges first; her hits poison minions (8 HP/s for 4 s, and they miss 25% of attacks). The **Phantom** (level 5 Will-o'-the-wisp Core, 24 energy) is a fast walker (90 HP) that goes straight through structures and barriers, dodges 30% of attacks and hunts enemy minions first. The **Spark** (level 5 Electricity Core, 5 energy) is tiny, very fast and very fragile (14 HP, speed 100); its hits (6 damage) are split between two targets close together.
 
 ## Dev Mode: create new elements without agents
 

@@ -1133,7 +1133,7 @@ window.EL = window.EL || {};
         guard: [0, 1, 0.05, 0], guardRadius: [0, 240, 8, 0],
         split: [0, 6, 1, 0], splitHp: [0.05, 1, 0.05, 0.3], splitDamage: [0.05, 1, 0.05, 0.3],
         poison: [0, 30, 0.5, 0], poisonTime: [0, 10000, 250, 0], poisonMiss: [0, 0.9, 0.05, 0],
-        shootRange: [0, 300, 5, 0], arcRange: [0, 200, 5, 0] };
+        shootRange: [0, 300, 5, 0], arcRange: [0, 200, 5, 0], barrierHeal: [0, 1, 0.01, 0] };
       const out = {};
       Object.keys(d).forEach(k => { out[k] = Object.assign({ min: d[k][0], max: d[k][1], step: d[k][2], default: d[k][3] }, L[k] || {}); });
       return out;
@@ -1171,7 +1171,8 @@ window.EL = window.EL || {};
         split: 'Split: small ones left when it dies', splitHp: 'Split: health of each (share of max)', splitDamage: 'Split: damage of each (share)',
         poison: 'Poison: HP/s on minions it hits', poisonTime: 'Poison lasts (ms)', poisonMiss: 'Poisoned minion\'s miss chance',
         shootRange: 'Shoots from range in px, home allies only (0 = hand to hand)',
-        arcRange: 'Splits its hit with a second foe within px (0 = no)' };
+        arcRange: 'Splits its hit with a second foe within px (0 = no)',
+        barrierHeal: 'Heals per hit on a barrier (share of max health)' };
       const tips = { guard: 'Share of the damage nearby friendly minions take that this minion takes instead: 1 = all, 0.6 = 60%, 0 = no guard.',
         guardRadius: 'Friends this close (px) are guarded. 48 px = 1 cell. 0 = no guard.',
         split: 'When it dies, this many smaller ones of its kind appear. 0 = none. The small ones never split.',
@@ -1181,7 +1182,8 @@ window.EL = window.EL || {};
         poisonTime: 'How long the poison lasts after the last hit. 0 = no poison.',
         poisonMiss: 'Chance that a poisoned minion\'s attack misses: 0.25 = 25%.',
         shootRange: 'Only as your own ally at home: it stops this far from the nearest raider (flyers too) and shoots. As a raider or in raids it fights hand to hand.',
-        arcRange: 'When a second foe is this close to the one it hits, each takes half the damage. Alone, the target takes it all. 0 = off.' };
+        arcRange: 'When a second foe is this close to the one it hits, each takes half the damage. Alone, the target takes it all. 0 = off.',
+        barrierHeal: 'Share of its max health it regains every time it hits a barrier: 0.08 = 8%. 0 = none.' };
       Object.keys(L).forEach(k => {
         const inp = num(m[k] != null ? m[k] : L[k].default, L[k].min, L[k].max, L[k].step);
         inp._orig = m[k] != null ? m[k] : undefined;

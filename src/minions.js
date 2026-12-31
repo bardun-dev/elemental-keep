@@ -732,6 +732,14 @@ EL.Minions = {
     return half;
   },
 
+  // v91 `barrierHeal` (Earth Golem): a hit on a barrier gives back this share of its max HP.
+  barrierHeal(scene, e) {
+    const n = Math.min(e.maxHp - e.hp, ((e.def && e.def.barrierHeal) || 0) * e.maxHp);
+    if (e.dead || !(n > 0)) return;
+    e.hp += n;
+    if (EL.Combat && EL.Combat.floatText) EL.Combat.floatText(scene, e.x, e.y - 14, '+' + Math.max(1, Math.round(n)), '#7fe08a');
+  },
+
   // The nearest second foe within range of `first`, or null. `first` a structure or home ally: another standing,
   // non-floating structure or block, or a home ally. `first` a raider: another raider (a home ally never hits thralls,
   // nor does a thrall). Buildings bigger than one cell are measured that much closer.
@@ -1425,6 +1433,7 @@ EL.Minions = {
                 if (e.dead) continue;
               }
             }
+            if (!missed && t.kind === 'block') this.barrierHeal(scene, e);   // v91
             this.punch(scene, e);
           }
         } else {

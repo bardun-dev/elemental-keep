@@ -26,6 +26,13 @@ EL.Elements = {
     return help.length ? why + ', or ' + this.nameList(help) + ' in your Portal Base' : why;
   },
 
+  // v91: the main Core's own compound element (level 3+), which the player may place and infuse directly, or null.
+  coreDirect(scene) {
+    if (!scene || scene.isPortal || scene.isRaid) return null;
+    const c = scene.state && scene.state.core, d = c && !c.dead && c.level >= 3 ? this.def(c.element) : null;
+    return d && d.compound ? c.element : null;
+  },
+
   isTier2(el) {
     const d = this.def(el);
     return !!(d && d.compound && EL.Tech && EL.Tech.tier && EL.Tech.ancestry && EL.Tech.tier(el) === 2);
@@ -151,7 +158,8 @@ EL.Elements = {
         if (!EL.MAGE_FORMS[c]) return cd.tile ? hn + ' + ' + d.name + ' makes ' + cd.name + ' on the map only' : cd.name + ' cannot go in a tower';
         return { target: c, d: cd };
       }
-      if (d.compound) return 'Combine two elements to make ' + d.name;
+      if (d.compound && el !== this.coreDirect(scene)) return 'Combine two elements to make ' + d.name;
+      if (d.compound && !EL.MAGE_FORMS[el]) return d.name + ' cannot go in a tower';   // v91
       return { target: el, d };
     }
     if (b.kind === 'core') {

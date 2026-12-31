@@ -157,9 +157,22 @@ window.EL = window.EL || {};
     if (e.towerRangeMult) return 'towers ' + more(e.towerRangeMult) + ' range';
     return (r && r.desc) || '';
   }
+  // v91: the slot of the Core's own element: hidden until the Core has one
+  function syncDirect(scene, sl) {
+    const el = EL.Elements.coreDirect(scene);
+    if (el === sl.type) return;
+    sl.type = el;
+    [sl.bg, sl.icon, sl.key].forEach(o => o.setVisible(!!el));
+    if (!el) { [sl.cost, sl.cost2, sl.sep, sl.lock].forEach(o => o.setVisible(false)); return; }
+    sl.cost.setVisible(true);
+    const tx = scene.textures.exists('el_' + el) ? 'el_' + el : 'spark';
+    sl.icon.setTexture(tx).setScale(1);
+    sl.icon.setScale(Math.min(1, 28 / Math.max(sl.icon.width, sl.icon.height, 1)));
+  }
   // v64, v69: slot pictures can change during a game (Core-specific Portals, Sky Cisterns)
   function syncPictures(scene, h) {
     for (const sl of h.slots) {
+      if (sl.direct) syncDirect(scene, sl);
       if (sl.cat !== 'structure') continue;
       const tx = stTex(scene, sl.type);
       if (sl.icon.texture.key !== tx) {
@@ -224,7 +237,8 @@ window.EL = window.EL || {};
       const nS = structOrder(scene).length;
       h.slots = [];
       const X0 = 5, GAP = 8, Y = 729;
-      const SW = Math.min(58, Math.floor((676 - X0 - GAP) / Math.max(1, nS + elemOrder(scene).length)));
+      const els = scene.isPortal ? elemOrder(scene) : EL.ELEMENT_ORDER, direct = !scene.isPortal;   // v91: one more slot for the Core's element
+      const SW = Math.min(58, Math.floor((676 - X0 - GAP) / Math.max(1, nS + els.length + (direct ? 1 : 0))));
       SW_BG = SW - 3;
       const keys = EL.PICK_KEYS || '1234567890-=';
       const keyOf = (cat, type) => { const pk = scene.picks || []; const i = pk.findIndex(p => p.cat === cat && p.type === type); return i >= 0 && i < keys.length ? keys[i].toUpperCase() : ''; };
@@ -248,7 +262,14 @@ window.EL = window.EL || {};
         h.slots.push(Object.assign(slot, { bg, icon, key, cost, cost2, sep, lock, sc }));
       };
       structOrder(scene).forEach((t, i) => mk('structure', t, i, i + 1, X0 + SW / 2 + i * SW));
-      elemOrder(scene).forEach((t, i) => mk('element', t, i, nS + i + 1, X0 + nS * SW + GAP + SW / 2 + i * SW));
+      els.forEach((t, i) => mk('element', t, i, nS + i + 1, X0 + nS * SW + GAP + SW / 2 + i * SW));
+      if (direct) {
+        mk('element', EL.ELEMENT_ORDER[0], els.length, 0, X0 + nS * SW + GAP + SW / 2 + els.length * SW);
+        const sl = h.slots[h.slots.length - 1];
+        sl.direct = true;
+        sl.key.setText('[G]');
+        syncDirect(scene, sl);
+      }
 
       // info panel
       h.title = scene.add.text(696, 691, '', style(15, '#ffffff', true)).setDepth(D);
@@ -417,6 +438,7 @@ window.EL = window.EL || {};
       let combineWarn = false;
       const curTarget = s.cursor ? (S.at(scene, s.cursor.c, s.cursor.r) || { c: s.cursor.c, r: s.cursor.r }) : null;
       for (const sl of h.slots) {
+        if (sl.direct && !sl.type) continue;
         const isEl = sl.cat === 'element';
         const picked = s.pick && s.pick.cat === sl.cat && s.pick.type === sl.type;
         sl.bg.setTexture(picked ? 'btnSel' : 'btn').setDisplaySize(SW_BG, 60);
@@ -444,7 +466,7 @@ window.EL = window.EL || {};
         }
         const ecs = isEl ? EL.Hud.elCosts(scene, sl.type, curTarget) : null;
         const ec = ecs ? ecs.st : null;
-        const only = isEl && mapOnly(scene, sl.type);
+        const only = isEl && (mapOnly(scene, sl.type) || (sl.direct && !(EL.MAGE_FORMS && EL.MAGE_FORMS[sl.type])));
         const cost = only ? ecs.tile && ecs.tile.power : isEl ? ec.power : stCost(EL.STRUCTURES[sl.type]);
         const have = isEl ? s.power : s.matter;
         const ok = have >= cost;
@@ -765,12 +787,13 @@ window.EL = window.EL || {};
         } else if (tile) {
           const ecs = EL.Hud.elCosts(scene, el, curCore);
           const ec = ecs.st;
-          h.title.setText(elName(el) + ' - tile ' + ecs.tile.power + ' | tower ' + ec.power + ' EP');
+          const noTower = !(EL.MAGE_FORMS && EL.MAGE_FORMS[el]);   // v91: the Core's own element (Grass, Farm...)
+          h.title.setText(elName(el) + ' - tile ' + ecs.tile.power + (noTower ? '' : ' | tower ' + ec.power) + ' EP');
           const dt = EL.Hud.discText(ecs.tile.discount > 0 ? ecs.tile : ec);
           const pt = [dt,EL.Hud.pushText(tile), EL.Hud.blindText(tile), EL.Hud.stunText(tile), EL.Hud.fakeText(tile), EL.Hud.hypnoText(tile), EL.Hud.boostText(tile), EL.Hud.stickText(tile), tile.poison > 0 ? (tile.poisonFlyers ? 'Poisons flyers too' : 'Poisons walkers') : ''].filter(Boolean).join(' \u2022 ');
           const nt = EL.Hud.newTileText(tile, el);   // v77: said instead of the description
           h.info.setText(cut(EL.Hud.matchText(el), 38) + '\n' + (nt || cut(tile.desc || '', 38)) +
-            (pt ? '\n' + pt : '') + '\nMage Tower: add - empty cell: tile');
+            (pt ? '\n' + pt : '') + (noTower ? '\nEmpty cell: tile - element tile: combine' : '\nMage Tower: add - empty cell: tile'));
         } else {
           const ecs = EL.Hud.elCosts(scene, el, curCore), ec = ecs.st;
           h.title.setText(elName(el) + ' - tile ' + ecs.tile.power + ' | tower ' + ec.power + ' EP' + (ec.discount > 0 ? '  ' + EL.Hud.discText(ec) : ''));
@@ -1157,6 +1180,10 @@ window.EL = window.EL || {};
     pullText(o) {
       if (!o || !(o.pull > 0)) return '';
       return 'Draws enemies within ' + cells(Math.max(1, o.area || 1)) + ' in, flyers too; only those faster than ' + Math.round(o.pull) + ' get away' + (EL.MAGNET && EL.MAGNET.max ? ' (' + EL.MAGNET.max + ' work per base)' : '');
+    },
+    // v91: Earth Golem
+    barrierText(m) {
+      return m && m.barrierHeal > 0 ? 'Heals when it hits barriers' : '';
     },
     // v90: Spark
     arcText(m) {

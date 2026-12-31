@@ -736,7 +736,7 @@ EL.MINIONS = {
   slime:  { name: 'Tide Slime',    category: 'minion', element: 'water',  hp: 60,  speed: 42, damage: 10, rate: 800,  reward: 0,  score: 10, target: 'any',      size: 14, summonCost: 10 },
   wisp:   { name: 'Gust Wisp',     category: 'minion', element: 'air',    hp: 30,  speed: 90, damage: 2,  rate: 600,  reward: 0,  score: 12, target: 'resource', size: 14, flying: true, steal: 40, summonCost: 14 },   // v15.1: the thief (fast, fragile, flies); 2 dmg so it only matters when it steals
   imp:    { name: 'Cinder Imp',    category: 'minion', element: 'fire',   hp: 52,  speed: 66, damage: 14, rate: 700,  reward: 0,  score: 15, target: 'any',      size: 14, steal: 0, summonCost: 15 },
-  golem:  { name: 'Earth Golem',   category: 'minion', element: 'earth',  hp: 75,  speed: 36, damage: 12, rate: 900,  reward: 0,  score: 12, target: 'barrier',  size: 15, summonCost: 10 },   // v77: close to a Tide Slime, a little slower and tougher; the tank is now the Stone Golem (custom-elements.js)
+  golem:  { name: 'Earth Golem',   category: 'minion', element: 'earth',  hp: 75,  speed: 36, damage: 12, rate: 900,  reward: 0,  score: 12, target: 'barrier',  size: 15, summonCost: 10, barrierHeal: 0.08 },   // v77: close to a Tide Slime, a little slower and tougher; the tank is now the Stone Golem (custom-elements.js)
   // v15.1: the boss Wraith is gone; Aether Shade is a normal summonable (sturdier than an imp, cheaper and weaker than a golem; heads for the Core)
   shade:  { name: 'Aether Shade',  category: 'minion', element: 'aether', hp: 120, speed: 40, damage: 16, rate: 1000, reward: 0,  score: 30, target: 'core',     size: 16, summonCost: 25 }
 };
@@ -831,5 +831,6 @@ EL.TECH_MINION_LIMITS = {
   poisonTime:    { min: 0, max: 10000, step: 250, default: 0 },
   poisonMiss:    { min: 0, max: 0.9,  step: 0.05, default: 0 },
   arcRange:      { min: 0, max: 200,  step: 5,   default: 0 },     // v90: px its hit jumps to a second foe; each then takes half the damage (Spark)
+  barrierHeal:   { min: 0, max: 1,    step: 0.01, default: 0 },    // v91: share of its max HP it regains with every hit on a barrier (Earth Golem)
   shootRange:    { min: 0, max: 300,  step: 5,   default: 0 }      // v87: px a home ally shoots from (Skeleton); 0 = fights hand to hand
 };
