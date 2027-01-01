@@ -4096,12 +4096,25 @@ window.EL = window.EL || {};
         g.fillTriangle(24 + ux * r, 24 + uy * r, 24 + ux * 16 - uy * 2.6, 24 + uy * 16 + ux * 2.6, 24 + ux * 16 + uy * 2.6, 24 + uy * 16 - ux * 2.6);
       }
     });
-    // v68: Shimmerpool Crafter results. Moon bowl, mist, gem, flash and wisp.
     // a four-pointed glint
     const glint = (g, x, y, r, col) => {
       const w = r * 0.28;
       poly(g, [[x, y - r], [x + w, y - w], [x + r, y], [x + w, y + w], [x, y + r], [x - w, y + w], [x - r, y], [x - w, y - w]], col);
     };
+    // v94: Lazarus Pit: a violet soul flare round a minion that refuses to die. Spirit tongues rise
+    // from a pool ring underfoot and a cross shines overhead; the middle stays clear.
+    make(scene, 'fx_lazarus', 48, 48, g => {
+      g.fillStyle(0xb28cff, 0.14); g.fillEllipse(24, 27, 38, 40);
+      g.lineStyle(5, 0x4a2a8c, 0.7); g.strokeEllipse(24, 40, 38, 12);
+      g.lineStyle(2.4, 0xb28cff, 1); g.strokeEllipse(24, 40, 38, 12);
+      [[[9, 41], [2, 28], [7, 29], [5, 13], [13, 27], [13, 38]], [[39, 41], [46, 28], [41, 29], [43, 13], [35, 27], [35, 38]],
+       [[14, 45], [10, 37], [15, 39], [16, 30], [20, 43]], [[34, 45], [38, 37], [33, 39], [32, 30], [28, 43]]].forEach(p => {
+        g.fillStyle(0xb28cff, 1); g.fillPoints(p.map(([x, y]) => ({ x, y })), true);
+        g.lineStyle(1.2, 0x4a2a8c, 1); g.strokePoints(p.map(([x, y]) => ({ x, y })), true, true);
+      });
+      glint(g, 24, 9, 11, 0x4a2a8c); glint(g, 24, 9, 9, 0xe8dcff);
+    });
+    // v68: Shimmerpool Crafter results. Moon bowl, mist, gem, flash and wisp.
     // Moonwater: a silver footed bowl of night water, a crescent moon above and its reflection in it
     make(scene, 'craft_moonwater', 64, 64, g => {
       // outer circle (radius R) less an inner one (radius r, shifted d), turned by tilt
@@ -4381,26 +4394,55 @@ window.EL = window.EL || {};
       g.fillStyle(0xffffff, 1); puffs.forEach(([x, y, r]) => g.fillCircle(x - 1.5, y - 2, r * 0.6));
       g.fillStyle(0xbfeedd, 0.8); g.fillCircle(57, 36, 3); g.fillCircle(49, 39, 2);
     });
-    // Tailwind: a winged boot running ahead of wind streaks
-    make(scene, 'craft_tailwind', 64, 64, g => {
-      g.fillStyle(0x000000, 0.3); g.fillEllipse(40, 60, 42, 7);
-      // wind behind
-      [[2, 37, 20], [6, 47, 18], [2, 56, 17]].forEach(([x, y, w]) => {
-        g.fillStyle(O, 1); g.fillRoundedRect(x - 1.5, y - 3.5, w + 3, 7, 3.5);
-        g.fillStyle(0xbfeaff, 1); g.fillRoundedRect(x, y - 2, w, 4, 2);
+    // A stroke of wind along pts ([x, y, half-width]): dark outline, body colour, light core.
+    const gust = (g, strokes, body, core) => {
+      const runs = strokes.map(pts => {
+        const out = [];
+        for (let i = 0; i < pts.length - 1; i++) {
+          const [p0, p1, p2, p3] = [pts[Math.max(i - 1, 0)], pts[i], pts[i + 1], pts[Math.min(i + 2, pts.length - 1)]];
+          for (let k = 0; k <= 12; k++) {
+            const t = k / 12;
+            out.push([0, 1, 2].map(n => 0.5 * (2 * p1[n] + (p2[n] - p0[n]) * t + (2 * p0[n] - 5 * p1[n] + 4 * p2[n] - p3[n]) * t * t + (3 * p1[n] - p0[n] - 3 * p2[n] + p3[n]) * t * t * t)));
+          }
+        }
+        return out;
       });
-      // boot, toe to the right
-      const boot = [[27, 16], [45, 16], [45, 38], [57, 43], [62, 50], [62, 58], [24, 58], [24, 40], [28, 34]];
+      g.fillStyle(O, 1); runs.forEach(r => r.forEach(([x, y, w]) => g.fillCircle(x, y, Math.max(w, 0.5) + 2)));
+      g.fillStyle(body, 1); runs.forEach(r => r.forEach(([x, y, w]) => g.fillCircle(x, y, Math.max(w, 0.5))));
+      g.fillStyle(core, 1); runs.forEach(r => r.forEach(([x, y, w]) => g.fillCircle(x - w * 0.15, y - w * 0.25, Math.max(w, 0.5) * 0.45)));
+    };
+    // Wind Draft: a gust of three wind strokes, each curling at its end
+    make(scene, 'craft_winddraft', 64, 64, g => {
+      g.fillStyle(0x000000, 0.3); g.fillEllipse(32, 60, 40, 6);
+      gust(g, [
+        [[5, 23, 0.8], [18, 22, 2.4], [32, 22, 3.6], [43, 19, 3.8], [45, 11, 3.4], [38, 7, 2.8], [32, 11, 2], [35, 15, 1]],
+        [[3, 35, 0.8], [18, 34, 2.8], [36, 34, 4], [50, 33, 4.2], [59, 27, 3.8], [56, 19, 3], [50, 21, 2], [51, 25, 1]],
+        [[9, 45, 0.8], [22, 45, 2.4], [34, 46, 3.6], [43, 50, 3.6], [43, 57, 3], [36, 57, 2.2], [35, 53, 1]]
+      ], 0x8fd6ff, 0xf2fbff);
+    });
+    // Tailwind: the winged boot swept along by a great curling gale
+    make(scene, 'craft_tailwind', 64, 64, g => {
+      g.fillStyle(0x000000, 0.3); g.fillEllipse(41, 60, 42, 7);
+      // the gale: a big wave rolling up behind the boot and breaking over it
+      gust(g, [
+        [[60, 59, 1], [36, 58, 5], [17, 51, 7.5], [8, 38, 8.5], [10, 22, 8.5], [22, 9, 7.5], [40, 6, 6.5], [54, 11, 5.5], [58, 22, 4], [50, 27, 2.8], [44, 22, 1.5]]
+      ], 0x35b8e8, 0xd8f6ff);
+      gust(g, [
+        [[3, 58, 0.8], [13, 60, 2.6], [24, 61, 1]],
+        [[54, 3, 0.8], [61, 8, 2], [62, 17, 0.8]]
+      ], 0x8fd6ff, 0xf2fbff);
+      // winged boot in the crook of the wave, toe to the right
+      const at = pts => pts.map(([x, y]) => [x + 1, y]);
+      const boot = at([[29, 24], [45, 24], [45, 41], [56, 45], [61, 50], [61, 57], [26, 57], [26, 43], [29, 37]]);
       poly(g, boot, 0xc8742c); rim(g, boot, O, 2.5);
-      poly(g, [[30, 20], [37, 20], [36, 38], [28, 44]], 0xe89a48);
-      poly(g, [[25, 52], [61, 52], [61, 57], [25, 57]], 0x5a3418);
-      g.fillStyle(O, 1); g.fillRoundedRect(24, 11, 24, 10, 3);
-      g.fillStyle(0xffd34d, 1); g.fillRoundedRect(26, 13, 20, 6, 2);
-      g.lineStyle(2, 0xffe9a8, 1); [27, 33, 39].forEach(y => g.lineBetween(39, y, 45, y + 2));
-      // white wing at the ankle, swept up and back
-      const wing = [[35, 40], [25, 41], [15, 36], [19, 33], [8, 27], [14, 25], [3, 15], [17, 17], [28, 23], [36, 33]];
-      poly(g, wing, 0xf6fbff); rim(g, wing, O, 2);
-      g.lineStyle(1.6, 0x6ab4e0, 1); g.lineBetween(31, 37, 19, 33); g.lineBetween(30, 32, 14, 25); g.lineBetween(28, 27, 12, 19);
+      poly(g, at([[32, 28], [37, 28], [36, 42], [30, 46]]), 0xe89a48);
+      poly(g, at([[27, 51], [60, 51], [60, 56], [27, 56]]), 0x5a3418);
+      g.fillStyle(O, 1); g.fillRoundedRect(27, 19, 22, 10, 3);
+      g.fillStyle(0xffd34d, 1); g.fillRoundedRect(29, 21, 18, 6, 2);
+      g.lineStyle(2, 0xffe9a8, 1); [35, 40, 45].forEach(y => g.lineBetween(40, y, 46, y + 2));
+      const wing = at([[36, 45], [27, 46], [19, 42], [22, 39], [13, 34], [19, 32], [11, 23], [23, 25], [31, 30], [37, 39]]);
+      poly(g, wing, 0xffffff); rim(g, wing, O, 2);
+      g.lineStyle(1.6, 0x6ab4e0, 1); g.lineBetween(33, 42, 23, 39); g.lineBetween(32, 37, 20, 32); g.lineBetween(30, 33, 18, 27);
     });
     // Firedamp: a split rock blown open by a yellow-green gas burst inside a shock ring
     make(scene, 'craft_firedamp', 64, 64, g => {
@@ -4444,6 +4486,70 @@ window.EL = window.EL || {};
       poly(g, [[36, 15], [46, 7], [58, 5], [48, 14], [45, 22], [40, 23]], 0x6ad0ff);
       poly(g, [[37, 17], [45, 11], [51, 9], [44, 17], [41, 22]], 0xffffff);
       g.fillStyle(0x6ad0ff, 1); g.fillCircle(56, 22, 1.8); g.fillCircle(60, 14, 1.4);
+    });
+    // Ethereal Flame: the blowtorch, its tank gone pale, throwing a spirit flame with a face
+    make(scene, 'craft_etherealflame', 64, 64, g => {
+      g.fillStyle(0x9a6aff, 0.22); g.fillCircle(45, 18, 19);
+      g.fillStyle(0x000000, 0.3); g.fillEllipse(17, 60, 32, 7);
+      // tank
+      g.fillStyle(O, 1); g.fillRoundedRect(3, 37, 27, 24, 7);
+      g.fillStyle(0x4a3a8c, 1); g.fillRoundedRect(5, 39, 23, 20, 6);
+      g.fillStyle(0x7a68c8, 1); g.fillRect(8, 42, 6, 14);
+      g.fillStyle(0x6af0e0, 1); g.fillRect(5, 50, 23, 4);
+      // neck, valve wheel, bent brass pipe
+      g.lineStyle(10, O, 1); g.lineBetween(16, 39, 16, 31); g.lineBetween(15, 32, 26, 28);
+      g.fillStyle(O, 1); g.fillCircle(16, 32, 5);
+      g.lineStyle(6, 0xd8a030, 1); g.lineBetween(16, 39, 16, 31); g.lineBetween(15, 32, 26, 28);
+      g.fillStyle(0xd8a030, 1); g.fillCircle(16, 32, 3);
+      g.fillStyle(O, 1); g.fillCircle(7, 31, 5.5); g.fillStyle(0x30343f, 1); g.fillCircle(7, 31, 3.5);
+      // flared nozzle
+      const noz = [[21, 24], [30, 19], [36, 32], [26, 34]];
+      poly(g, noz, 0xffd870); rim(g, noz, O, 2);
+      // spirit flame: violet body with trailing tongues, cyan heart, hollow eyes
+      const flame = [[28, 20], [26, 11], [32, 14], [35, 2], [42, 9], [51, 1], [52, 10], [62, 7], [57, 16], [62, 24], [52, 33], [41, 34], [34, 29]];
+      poly(g, flame, 0x9a4af0); rim(g, flame, O, 2);
+      poly(g, [[32, 21], [32, 17], [37, 14], [39, 8], [44, 13], [50, 8], [50, 15], [56, 14], [53, 21], [54, 26], [47, 30], [39, 30], [35, 27]], 0x5ae8f0);
+      g.fillStyle(0xeaffff, 1); g.fillEllipse(44, 21, 15, 15);
+      g.fillStyle(0x2a1060, 1); g.fillEllipse(40.5, 19, 4, 6); g.fillEllipse(48.5, 19, 4, 6); g.fillEllipse(44.5, 25.5, 4, 3.5);
+      glint(g, 58, 42, 5, 0xbff8ff); glint(g, 44, 45, 3.5, 0xd0a8ff); glint(g, 17, 10, 4, 0xd0a8ff);
+    });
+    // Lazarus Pit: a stone pit of violet-green water, a hand reaching up out of it
+    make(scene, 'craft_lazaruspit', 64, 64, g => {
+      g.fillStyle(0x8a4ae8, 0.2); g.fillCircle(32, 30, 30);
+      g.fillStyle(0x000000, 0.3); g.fillEllipse(32, 57, 62, 13);
+      g.fillStyle(O, 1); g.fillEllipse(32, 48, 62, 30);
+      g.fillStyle(0x4a4658, 1); g.fillEllipse(32, 48, 58, 26);
+      g.fillStyle(0x4a1c8c, 1); g.fillEllipse(32, 45, 48, 20);
+      g.fillStyle(0x9a4af0, 1); g.fillEllipse(32, 46, 44, 16);
+      g.fillStyle(0x4ae88a, 1); g.fillEllipse(32, 47, 32, 11);
+      g.fillStyle(0xd8ffc8, 1); g.fillEllipse(32, 47, 18, 6);
+      // rim stones, back ones first; the front ones go over the arm's foot
+      const stones = (from, to) => {
+        for (let k = from; k < to; k++) {
+          const a = Math.PI + k * Math.PI / 6, x = 32 + Math.cos(a) * 25.5, y = 46 + Math.sin(a) * 11;
+          g.fillStyle(O, 1); g.fillEllipse(x, y + 1, 13, 10);
+          g.fillStyle(k % 2 ? 0x6e6880 : 0x888098, 1); g.fillEllipse(x, y, 11, 8);
+          g.fillStyle(0xbcb4cc, 1); g.fillEllipse(x - 1, y - 2, 6, 3);
+        }
+      };
+      stones(0, 7);
+      // arm and open hand: outline pass, then skin
+      const fingers = [[25, 24, 21, 12], [30, 22, 28, 5], [35, 22, 36, 4], [39, 24, 44, 9], [27, 32, 17, 25]];
+      const hand = (grow, col) => {
+        g.fillStyle(col, 1);
+        fingers.forEach(([x0, y0, x1, y1]) => { for (let k = 0; k <= 10; k++) g.fillCircle(x0 + (x1 - x0) * k / 10, y0 + (y1 - y0) * k / 10, 2.7 + grow); });
+        g.fillRoundedRect(23 - grow, 20 - grow, 19 + grow * 2, 17 + grow * 2, 6);
+        g.fillRect(27 - grow, 32, 11 + grow * 2, 15);
+      };
+      hand(2, O); hand(0, 0xc8f8b0);
+      g.fillStyle(0xf0ffe4, 1); g.fillEllipse(29, 27, 6, 9);
+      g.fillStyle(0x8ac890, 1); g.fillRect(34, 33, 4, 13);
+      // water closing round the wrist
+      g.fillStyle(0x4ae88a, 1); g.fillEllipse(32.5, 47, 23, 6);
+      g.lineStyle(1.5, 0xeaffe0, 1); g.strokeEllipse(32.5, 46.5, 20, 5);
+      stones(7, 12);
+      wisp(g, 12, 35, 22, 3.5, 3); wisp(g, 52, 35, 24, -3.5, 3.2);
+      glint(g, 55, 9, 5, 0xd8b8ff); glint(g, 9, 8, 4, 0xbfffd0);
     });
     // Stardust (id nebula): a two-armed violet and blue star cloud winding round a bright heart
     make(scene, 'craft_nebula', 64, 64, g => {

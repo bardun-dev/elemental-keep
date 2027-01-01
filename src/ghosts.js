@@ -87,7 +87,8 @@ EL.Ghosts = {
 
   // Can this foe be blinded now? (Steady is asked apart: it costs more and doesn't change mid-chase.)
   open(e) {
-    return !e.dead && !e.thrall && !e.grabbedBy && !(e.blindT > 0) && !(e.immuneT > 0) && !(e.stunT > 0);
+    return !e.dead && !e.thrall && !e.grabbedBy && !(e.blindT > 0) && !(e.immuneT > 0) && !(e.stunT > 0) &&
+      !EL.Towers.undying(e);   // v94
   },
 
   inReach(rec, e, range) {
@@ -147,7 +148,11 @@ EL.Ghosts = {
   // Reached: blind it (unless dodged) and vanish.
   touch(scene, g, e) {
     this.release(g);
-    if (!EL.Combat.dodges(scene, e)) EL.Minions.blind(scene, e, g.src.blind);
+    if (!EL.Combat.dodges(scene, e)) {
+      EL.Minions.blind(scene, e, g.src.blind);
+      const o = g.src.obj;   // v94 Ethereal Flame: Mage Towers only, not tiles
+      if (o.kind === 'tower' && o.craftSlow) EL.Towers.craftSlow(scene, e, o.craftSlow);
+    }
     EL.Combat.burst(scene, e.x, e.y - (e.flying ? 16 : 0), this.COLOR, 4);
   },
 

@@ -117,6 +117,12 @@ window.EL = window.EL || {};
     // v70: results with more than one effect come first
     if (e.windTurbines) return 'Wind Turbines' + (e.conduitPowerMult ? ': ' + more(e.conduitPowerMult) + ' Power' : '');   // v90
     if (e.deathPush && e.buildingRegen) return 'ruins blast raiders, buildings regain ' + pct(e.buildingRegen) + '/s';
+    if (e.towerSlow) return 'towers ' + more(e.towerDamageMult || 1) + ' damage, slow raiders ' + pct(e.towerSlow.amount);   // v94
+    if (e.lazarus) {
+      const z = e.lazarus;
+      return 'the dying fight on for ' + num(z.time / 1000) + ' s, ' +
+        (z.speed === z.damage ? more(z.speed) + ' speed, damage' : more(z.speed) + ' speed, ' + more(z.damage) + ' damage');
+    }
     if (e.towerDamageMult && e.towerRateMult) return 'towers ' + more(e.towerDamageMult) + ' damage, ' + more(e.towerRateMult) + ' attack speed';
     if (e.conduitPowerMult && e.energyMult) return 'Conduits ' + more(e.conduitPowerMult) + ' Power, energy ' + more(e.energyMult);   // v87
     if (e.glare && e.shiver) return 'attackers: ' + pct(e.glare.chance) + ' blind, ' + pct(e.shiver.chance) + ' stun';
@@ -888,11 +894,14 @@ window.EL = window.EL || {};
         const head = on.name + ' (locked): ' + craftShort(on);
         // v70: a level 2 Crafter can still take a third element on top of a locked result
         if (hasThirds(scene) && !C.isFull(scene) && !b.wrecked) {
-          return [head, !third ? 'Third element slot free [C]' : r ? 'Picked: ' + r.name + ' (not locked)' : 'That third element makes nothing'];
+          return [head, !third ? 'Third element slot free [C]' : r ? 'Picked: ' + r.name + ' (not locked)'
+            : C.barred(scene) ? 'Third element: another Core\'s recipe' : 'That third element makes nothing'];
         }
         return [head, b.wrecked ? 'Still working; selling loses it' : 'Selling the Crafter loses it'];
       }
-      if (!r && third) return ['These elements make nothing', b.wrecked ? 'Repair it first' : 'Pick others [C]'];
+      const barred = C.barred(scene);   // v94: another Core type's recipe
+      const only = barred ? 'Only ' + (/^[aeiou]/i.test(elName(barred.only)) ? 'an ' : 'a ') + elName(barred.only) + ' Core can make it' : '';
+      if (!r && third) return [only || 'These elements make nothing', b.wrecked ? 'Repair it first' : 'Pick others [C]'];
       if (r) return ['Picked: ' + r.name + ' (not locked)', b.wrecked ? 'Repair it, then lock [C]' : wave ? 'No effect. Lock after the wave' : 'No effect until locked'];
       if (b.wrecked) return ['Empty: repair it first'];
       return [wave ? 'Empty: pick now, lock after the wave [C]' : 'Empty: pick what to make [C]'];

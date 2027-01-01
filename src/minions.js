@@ -25,7 +25,7 @@ EL.Minions = {
   // v52: blast every living raider within radius away from (x,y) by dist px (bosses half); walls and the Core stop them.
   pushAway(scene, x, y, radius, dist) {
     for (const m of scene.state.minions.slice()) {
-      if (m.dead || m.grabbedBy || Math.hypot(m.x - x, m.y - y) > radius) continue;
+      if (m.dead || m.grabbedBy || this.undying(m) || Math.hypot(m.x - x, m.y - y) > radius) continue;
       const cfg = EL.PUSH || { bossMult: 0.3 };
       const k = m.def && m.def.boss ? 0.5 : 1;
       let ux = m.x - x, uy = m.y - y; const len = Math.hypot(ux, uy);
@@ -49,6 +49,7 @@ EL.Minions = {
 
   // The normal burn (ticked in update): a stronger burn already on m stays, the longer time wins.
   ignite(m, dps, time) {
+    if (this.undying(m)) return;   // v94
     m.burnDps = m.burnT > 0 ? Math.max(m.burnDps || 0, dps) : dps;
     m.burnT = Math.max(m.burnT || 0, time);
   },
@@ -72,10 +73,51 @@ EL.Minions = {
     return true;
   },
 
+  // v94 Lazarus Pit: true while m (home ally or raid minion) is saved by it: nothing hurts, affects or targets it.
+  undying(m) { return !!m && m.lazT > 0; },
+
+  // v94 `lazarus` { time, damage, speed }: m stays at 1 HP, faster and stronger, until lazTick kills it.
+  lazarus(scene, m, fx) {
+    m.stood = true;
+    m.hp = 1;
+    m.lazT = fx.time;
+    m.lazFx = { speed: fx.speed || 1, damage: fx.damage || 1 };
+    m.lazSpeed = m.speed; m.lazDmg = m.dmgMul;   // put back when the time is up
+    m.speed *= m.lazFx.speed;
+    m.dmgMul = (m.dmgMul || 1) * m.lazFx.damage;
+    this.cleanse(scene, m);
+    this.blip(scene, m, 'fx_lazarus');
+    return true;
+  },
+
+  // v94: remove every running status. Also run every frame of Lazarus, for fields other files set directly.
+  cleanse(scene, m) {
+    if (m.confuseT > 0 || m.blindT > 0) { m.target = null; m.brk = null; m.path = null; }   // it may point at the confusion spot
+    m.burnT = m.burnDps = m.poisonT = m.poisonDps = m.poisonMiss = 0;
+    m.bleedT = m.bleedDps = m.bleedStacks = m.bleedCap = m.wound = 0; m.bleedMul = 1;
+    m.slowT = m.slowAmt = m.craftSlowT = m.craftSlowAmt = m.filterT = m.filterAmt = 0;
+    m.stickT = m.stunT = m.blindT = m.confuseT = m.kbT = m.kbX = m.kbY = 0;
+    m.confSpot = null;
+    if (m.blindFx || m.blindGrey) this.blindIcon(scene, m);   // home allies: nothing else removes it
+  },
+
+  // v94: one frame of Lazarus. True when the time is up and m died (speed and damage restored first, for a split).
+  lazTick(scene, m, dt) {
+    m.lazT -= dt;
+    if (m.lazT > 0) { this.cleanse(scene, m); return false; }
+    m.lazT = 0;
+    m.speed = m.lazSpeed; m.dmgMul = m.lazDmg;
+    if (m.ally) EL.Summoner.killAlly(scene, m); else this.kill(scene, m);
+    return true;
+  },
+
   // v67 Elixir: call when a minion of the player's (home ally or raid minion) is at 0 HP or less. True = it stays at 1 HP
   // (once per minion) and nothing hurts it for `lastStand` ms (m.safeT).
   lastStand(scene, m) {
-    const safe = m.stood || !EL.Crafter ? 0 : EL.Crafter.value(scene, 'lastStand', 0);
+    if (m.stood || !EL.Crafter) return false;
+    const laz = EL.Crafter.value(scene, 'lazarus', null);   // v94: Lazarus Pit hooks in here too
+    if (laz && laz.time > 0) return this.lazarus(scene, m, laz);
+    const safe = EL.Crafter.value(scene, 'lastStand', 0);
     if (!(safe > 0)) return false;
     m.stood = true;
     m.safeT = safe;
@@ -149,7 +191,7 @@ EL.Minions = {
       type, def: d, element: d.element, x, y,
       hp: d.hp * hpScale, maxHp: d.hp * hpScale, speed: d.speed,
       flying: !!d.flying, size: d.size, cd: 0, target: null, evade: d.evade || 0,
-      slowT: 0, slowAmt: 0, burnT: 0, burnDps: 0, bleedT: 0, bleedStacks: 0, bleedDps: 0, bleedMul: 1, flashT: 0,
+      slowT: 0, slowAmt: 0, craftSlowT: 0, craftSlowAmt: 0, lazT: 0, burnT: 0, burnDps: 0, bleedT: 0, bleedStacks: 0, bleedDps: 0, bleedMul: 1, flashT: 0,
       bob: Math.random() * 6, dead: false, spawnX: x, spawnY: y
     };
     e.shadow = scene.add.image(x, y + d.size * 0.6, 'shadow').setScale(d.size / 14, 1).setDepth(y - 1);
@@ -219,7 +261,7 @@ EL.Minions = {
   // damaged (the hit is the contact with touchingAlly). Lures come first; with neither, the nearest building as 'any'.
   hunt(scene, e, dt) {
     const spot = e.preySpot;
-    if (e.prey && (e.prey.dead || e.target !== spot)) this.dropPrey(e);
+    if (e.prey && (e.prey.dead || this.undying(e.prey) || e.target !== spot)) this.dropPrey(e);
     if (e.target && (e.target === spot ? !e.prey : !this.up(e.target) || this.floatsOver(e, e.target))) e.target = null;
     e.preyT = (e.preyT || 0) - dt;
     if (e.target && e.preyT > 0) {   // between choices the spot keeps up with the prey
@@ -234,7 +276,7 @@ EL.Minions = {
       if (al) {
         let bd = b ? Math.hypot(b.x - e.x, b.y - e.y) : Infinity;
         for (const a of al) {
-          if (a.dead) continue;
+          if (a.dead || this.undying(a)) continue;
           const d = Math.hypot(a.x - e.x, a.y - e.y);
           if (d < bd) { bd = d; prey = a; }
         }
@@ -285,7 +327,7 @@ EL.Minions = {
 
   // v26: turn a minion around toward its spawn point for ms. False if confused, immune or dead.
   confuse(scene, e, ms) {
-    if (!(ms > 0) || e.dead || e.grabbedBy || e.thrall || e.confuseT > 0 || e.immuneConfT > 0) return false;
+    if (!(ms > 0) || e.dead || this.undying(e) || e.grabbedBy || e.thrall || e.confuseT > 0 || e.immuneConfT > 0) return false;
     const cc = EL.CONFUSE || { immune: 2000, bossMult: 0.4 };
     e.confuseT = ms * (e.def.boss ? cc.bossMult : 1);
     e.target = null; e.brk = null; e.path = null;
@@ -343,7 +385,7 @@ EL.Minions = {
     const al = scene.state.allies;
     if (!al || !al.length) return null;
     for (const a of al) {
-      if (a.dead) continue;
+      if (a.dead || this.undying(a)) continue;
       if (Math.hypot(a.x - e.x, a.y - e.y) <= (a.size + e.size) * 0.7 + 4) return a;
     }
     return null;
@@ -388,7 +430,7 @@ EL.Minions = {
 
   // Shove a minion: smooth knockback over EL.PUSH.time ms. dir: away|toward|random|back.
   push(scene, e, sx, sy, strength, dir) {
-    if (!e || e.dead || e.grabbedBy || !(strength > 0)) return;
+    if (!e || e.dead || this.undying(e) || e.grabbedBy || !(strength > 0)) return;
     const cfg = EL.PUSH || { time: 220, bossMult: 0.3, tilePulse: 900 };
     let ux = e.x - sx, uy = e.y - sy;
     const len = Math.hypot(ux, uy);
@@ -485,6 +527,7 @@ EL.Minions = {
   // Periodic tile push for a minion standing on terrain or touching a block.
   tilePush(scene, e, td, cx, cy, dt, inst) {
     if (e.grabbedBy || !td || !(td.push > 0) || (e.flying && td.pushFlyers === false)) return;
+    if (this.undying(e) && td.pushDir !== 'flow') return;   // v94: only a river's current still carries it
     if (td.pushDir === 'flow') {
       this.flowDrift(scene, e, td, inst, cx, cy, dt);   // constant, no knockback state
       return;
@@ -515,7 +558,7 @@ EL.Minions = {
 
   // Blind a minion for ms (boss multiplier applied). False if already blind, immune or steady. Caller checks flyers.
   blind(scene, e, ms) {
-    if (!(ms > 0) || e.dead || e.grabbedBy || e.thrall || e.blindT > 0 || e.stunT > 0 || e.immuneT > 0 || this.steady(scene, e)) return false;
+    if (!(ms > 0) || e.dead || this.undying(e) || e.grabbedBy || e.thrall || e.blindT > 0 || e.stunT > 0 || e.immuneT > 0 || this.steady(scene, e)) return false;
     const bc = EL.BLIND || { turn: 500, immune: 3000, bossMult: 0.4 };
     e.blindT = ms * (e.def.boss ? bc.bossMult : 1);
     e.headT = 0;
@@ -525,7 +568,7 @@ EL.Minions = {
   // v70 Kelp Farm: hold a walker in place for ms (boss share EL.STICK.bossMult). False if already held, immune, dead or a flyer.
   // Held = update() walks it at speed 0; it still attacks, and knockback and river drift still move it.
   stick(scene, e, ms) {
-    if (!(ms > 0) || e.dead || e.grabbedBy || e.flying || e.stickT > 0 || e.immuneStickT > 0) return false;
+    if (!(ms > 0) || e.dead || this.undying(e) || e.grabbedBy || e.flying || e.stickT > 0 || e.immuneStickT > 0) return false;
     const sc = EL.STICK || { immune: 3000, bossMult: 0.4 };
     e.stickT = ms * (e.def.boss ? sc.bossMult : 1);
     return true;
@@ -534,7 +577,7 @@ EL.Minions = {
   // v87: stun a minion for ms (boss share EL.STUN.bossMult). False if already stunned, immune, blind, held by a plant,
   // a thrall or dead. Stunned = update() gives it no action of its own; damage, tiles, shoves and drift still work.
   stun(scene, e, ms) {
-    if (!(ms > 0) || !e || e.dead || e.grabbedBy || e.thrall || e.stunT > 0 || e.immuneStunT > 0 || e.blindT > 0) return false;
+    if (!(ms > 0) || !e || e.dead || this.undying(e) || e.grabbedBy || e.thrall || e.stunT > 0 || e.immuneStunT > 0 || e.blindT > 0) return false;
     const sc = EL.STUN || { immune: 3000, bossMult: 0.4 };
     e.stunT = ms * (e.def.boss ? sc.bossMult : 1);
     return true;
@@ -613,7 +656,8 @@ EL.Minions = {
     if (e.chkT <= 0) {
       e.chkT = cfg.repathMs;
       // threshold scales with effective speed so slow / slowed walkers aren't counted as stuck
-      const eff = (e.speed || 0) * (e.slowT > 0 ? 1 - (e.slowAmt || 0) : 1) * cfg.repathMs / 1000;
+      const slow = Math.max(e.slowT > 0 ? e.slowAmt || 0 : 0, e.craftSlowT > 0 ? e.craftSlowAmt || 0 : 0);   // v94
+      const eff = (e.speed || 0) * (1 - slow) * cfg.repathMs / 1000;
       // river drift is subtracted: only the walker's own progress counts, so a current doesn't look like "stuck"
       if (e.lx != null && Math.hypot(e.x - e.lx - (e.drX || 0), e.y - e.ly - (e.drY || 0)) < Math.min(T * 0.5, 0.4 * eff)) e.path = null;
       e.lx = e.x; e.ly = e.y; e.drX = 0; e.drY = 0;
@@ -645,7 +689,7 @@ EL.Minions = {
 
   // Filtered: takes +amt extra damage for ms; refreshes the timer, keeps the higher amount.
   filter(scene, e, amt, ms) {
-    if (!e || e.dead || !(amt > 0) || !(ms > 0)) return;
+    if (!e || e.dead || this.undying(e) || !(amt > 0) || !(ms > 0)) return;
     e.filterAmt = e.filterT > 0 ? Math.max(e.filterAmt || 0, amt) : amt;
     e.filterT = Math.max(e.filterT || 0, ms);
   },
@@ -654,9 +698,9 @@ EL.Minions = {
     const cx = EL.GRID_X + (tc.c + 0.5) * EL.TILE, cy = EL.GRID_Y + (tc.r + 0.5) * EL.TILE;
     const reach = (td.burst + 0.5) * EL.TILE;
     for (const m of scene.state.minions.slice()) {
-      if (m.dead || m.flying || Math.hypot(m.x - cx, m.y - cy) > reach) continue;
+      if (m.dead || this.undying(m) || m.flying || Math.hypot(m.x - cx, m.y - cy) > reach) continue;
       if (td.burstDamage > 0) this.damage(scene, m, td.burstDamage, true);
-      if (m.dead || !(td.burstBleed > 0)) continue;
+      if (m.dead || this.undying(m) || !(td.burstBleed > 0)) continue;
       m.bleedCap = Math.max(m.bleedT > 0 ? (m.bleedCap || 0) : 0, 1);
       m.bleedStacks = 1;
       m.bleedDps = Math.max(m.bleedT > 0 ? m.bleedDps || 0 : 0, td.burstBleed);
@@ -669,9 +713,17 @@ EL.Minions = {
     }
   },
 
+  // v94 Ethereal Flame: a Mage Tower's slow, apart from a tower's own (slowT), so it neither shortens nor prolongs
+  // Ice's. update() takes the strongest of all slows. Called every frame by beams and auras.
+  craftSlow(scene, e, fx) {
+    if (!fx || !e || e.dead || !(fx.amount > 0) || !(fx.time > 0) || this.undying(e) || this.steady(scene, e)) return;
+    e.craftSlowAmt = e.craftSlowT > 0 ? Math.max(e.craftSlowAmt, fx.amount) : fx.amount;
+    e.craftSlowT = Math.max(e.craftSlowT || 0, fx.time);
+  },
+
   // v43: poison status. Refreshes the timer, keeps the higher dps and miss chance.
   poison(scene, e, dps, ms, miss) {
-    if (!e || e.dead || !(ms > 0)) return;
+    if (!e || e.dead || this.undying(e) || !(ms > 0)) return;
     const on = e.poisonT > 0;
     e.poisonDps = on ? Math.max(e.poisonDps || 0, dps || 0) : (dps || 0);
     e.poisonMiss = on ? Math.max(e.poisonMiss || 0, miss || 0) : (miss || 0);
@@ -753,10 +805,10 @@ EL.Minions = {
     };
     if (first.kind || first.ally) {
       for (const b of s.structures) if (b !== first && !b.floating && this.up(b)) see(b);
-      if (!scene.isRaid) for (const a of s.allies || []) if (a !== first && !a.dead && !this.newborn(a)) see(a);
+      if (!scene.isRaid) for (const a of s.allies || []) if (a !== first && !a.dead && !this.undying(a) && !this.newborn(a)) see(a);
     } else {
       const noThralls = by.ally || !!by.thrall;
-      for (const m of s.minions) if (m !== first && m !== by && !m.dead && !this.newborn(m) && !(noThralls && m.thrall)) see(m);
+      for (const m of s.minions) if (m !== first && m !== by && !m.dead && !this.undying(m) && !this.newborn(m) && !(noThralls && m.thrall)) see(m);
     }
     return best;
   },
@@ -788,7 +840,7 @@ EL.Minions = {
   // check, and a walker dragged far gets a new path.
   magnet(scene, e, x, y, px, dt) {
     const dx = x - e.x, dy = y - e.y, dist = Math.hypot(dx, dy);
-    if (dist < 0.001) return;
+    if (dist < 0.001 || this.undying(e)) return;
     const step = Math.min(dist, px * dt / 1000), mx = dx / dist * step, my = dy / dist * step;
     const ox = e.x, oy = e.y;
     if (e.flying) { e.x += mx; e.y += my; }
@@ -813,7 +865,7 @@ EL.Minions = {
   // (safeT) or one of the player's home allies. Held = no walking, attacking, stealing, fleeing, trail, shoves or
   // status that would move it; damage over time and other hits still count.
   grab(scene, e, b) {
-    if (!e || !b || e.dead || e.ally || e.grabbedBy || e.thrall || e.safeT > 0) return false;
+    if (!e || !b || e.dead || e.ally || e.grabbedBy || e.thrall || e.safeT > 0 || this.undying(e)) return false;
     e.grabbedBy = b;
     e.grabHp = e.hp;                      // ceiling for devour: healing since the last bite is undone
     e.grabX = b.x; e.grabY = b.y;         // a moved tower lets go
@@ -1033,11 +1085,11 @@ EL.Minions = {
       const td = this.tileDef(t), rng = td.trapRange || 0;
       let hit = false;
       if (rng > 0) {
-        for (const e of s.minions) if (!e.dead && !(e.flying && td.trapFlyers === false) && Math.hypot(e.x - t.x, e.y - t.y) <= rng) { hit = true; break; }
+        for (const e of s.minions) if (!e.dead && !this.undying(e) && !(e.flying && td.trapFlyers === false) && Math.hypot(e.x - t.x, e.y - t.y) <= rng) { hit = true; break; }
       } else {
         // range 0: only a living minion whose centre is inside the trap's own cell (flyers passing over count)
         for (const e of s.minions) {
-          if (e.dead || (e.flying && td.trapFlyers === false)) continue;
+          if (e.dead || this.undying(e) || (e.flying && td.trapFlyers === false)) continue;
           const c = Math.floor((e.x - EL.GRID_X) / EL.TILE), r = Math.floor((e.y - EL.GRID_Y) / EL.TILE);
           if (c === t.c && r === t.r) { hit = true; break; }
         }
@@ -1047,7 +1099,7 @@ EL.Minions = {
       if (td.trapScatter > 0) { this.dropMeteor(scene, t, td); continue; }
       const rad = td.trapRadius || 96;
       for (const e of s.minions.slice()) {
-        if (!e.dead && !(e.flying && td.trapFlyers === false) && Math.hypot(e.x - t.x, e.y - t.y) <= rad) {
+        if (!e.dead && !this.undying(e) && !(e.flying && td.trapFlyers === false) && Math.hypot(e.x - t.x, e.y - t.y) <= rad) {
           if (td.trapBleed > 0) e.wound = Math.max(e.wound || 0, td.trapBleed);   // v82: bleeds until it dies
           if (td.trapDamage > 0) this.damage(scene, e, td.trapDamage);
           if (td.trapStun > 0) this.stun(scene, e, td.trapStun);
@@ -1142,6 +1194,7 @@ EL.Minions = {
     for (const e of s.minions) {
       if (e.dead) continue;
       if (e.safeT > 0) e.safeT -= dt;   // v67: Elixir
+      if (e.lazT > 0 && this.lazTick(scene, e, dt)) continue;   // v94: Lazarus Pit
       if (e.keptT > 0) e.keptT -= dt;   // v83: a boss freed by a Symbiont Spring
       if (e.grabbedBy) {                // v71: the tower let go (destroyed, wrecked, sold, moved, changed)
         const b = e.grabbedBy;
@@ -1182,8 +1235,9 @@ EL.Minions = {
       } else if (e.immuneStunT > 0) e.immuneStunT -= dt;
       let mul = 1;
       const steady = this.steady(scene, e);   // v78: no slow from an earlier hit or from tiles
-      if (steady) e.slowT = 0;
+      if (steady) e.slowT = e.craftSlowT = 0;
       if (e.slowT > 0) { e.slowT -= dt; mul = 1 - e.slowAmt; } else e.slowAmt = 0;
+      if (e.craftSlowT > 0) { e.craftSlowT -= dt; mul = Math.min(mul, 1 - Math.min(e.craftSlowAmt, 0.95)); }   // v94: strongest wins
 
       // element tiles under the minion
       let onFire = false;
@@ -1205,6 +1259,10 @@ EL.Minions = {
             if (!td) continue;
             const cheb = Math.max(Math.abs(c - tcell.c), Math.abs(r - tcell.r));
             if (cheb > (td.area || 0)) continue;
+            if (this.undying(e)) {   // v94: tiles do nothing to it, but a river still carries it
+              if (td.push > 0 && td.pushDir === 'flow') this.tilePush(scene, e, td, EL.GRID_X + (c + 0.5) * EL.TILE, EL.GRID_Y + (r + 0.5) * EL.TILE, dt, ter);
+              continue;
+            }
             if (td.pull > 0 && this.pullTiles(scene).indexOf(ter) >= 0) {
               const px = EL.GRID_X + (c + 0.5) * EL.TILE, py = EL.GRID_Y + (r + 0.5) * EL.TILE, d = Math.hypot(px - e.x, py - e.y);
               if (d < pullD) { pullD = d; pull = td.pull; pullX = px; pullY = py; }
@@ -1281,7 +1339,7 @@ EL.Minions = {
       }
       // dust burst: a walker stepping onto a burst tile (off cooldown) hits every walker nearby
       let burstKey = null;
-      if (tcell && !e.flying && !dead && !e.dead && EL.Elements && EL.Elements.terrainAt) {
+      if (tcell && !e.flying && !dead && !e.dead && !this.undying(e) && EL.Elements && EL.Elements.terrainAt) {
         const ter = EL.Elements.terrainAt(scene, tcell.c, tcell.r);
         const td = ter && this.up(ter) ? this.tileDef(ter) : null;
         if (td && td.burst > 0) {
@@ -1491,10 +1549,11 @@ EL.Minions = {
     if (e.carryFx) e.carryFx.setPosition(e.x, e.y - lift - e.size - (e.blindFx ? 24 : 8)).setDepth(e.y + 3000);
     if (e.flashT > 0) { e.flashT -= dt; e.sprite.setTint(0xffffff); }
     else if (e.safeT > 0) e.sprite.setTint(0xffe04a);   // v67: Elixir
+    else if (e.lazT > 0) e.sprite.setTint(0xb28cff);   // v94: Lazarus Pit
     else if (e.blindGrey) e.sprite.setTint(0x999999);
     else if (e.hypnoT > 0) e.sprite.setTint(0xb070ff);
     else if (e.confuseTint) e.sprite.setTint(0xd9a0ff);
-    else if (e.slowT > 0) e.sprite.setTint(0x8fd0ff);
+    else if (e.slowT > 0 || e.craftSlowT > 0) e.sprite.setTint(0x8fd0ff);
     else if (e.bleedT > 0 || e.wound > 0) e.sprite.setTint(0xc0392b);
     else if (e.burnT > 0 || onFire) e.sprite.setTint(0xffb27a);
     else if (e.filterT > 0) e.sprite.setTint(0xbff4ff);
@@ -1504,7 +1563,7 @@ EL.Minions = {
   },
 
   damage(scene, e, amount, quiet) {
-    if (e.dead || e.safeT > 0 || this.newborn(e)) return;   // safeT: saved by the Elixir a moment ago
+    if (e.dead || e.safeT > 0 || this.undying(e) || this.newborn(e)) return;   // safeT: saved by the Elixir a moment ago
     if (e.filterT > 0) amount *= 1 + (e.filterAmt || 0);
     const left = this.guarded(scene, scene.state.minions, e, amount, quiet);
     if (left !== amount && !(left > 0)) return;   // a guard took it all
@@ -1522,7 +1581,7 @@ EL.Minions = {
     let g = null, best = Infinity;
     for (let i = 0; i < list.length; i++) {
       const m = list[i], d = m.def;
-      if (!d || !(d.guard > 0) || m.dead || m.grabbedBy || m.hypnoT > 0 || m.safeT > 0 || m === victim) continue;
+      if (!d || !(d.guard > 0) || m.dead || m.grabbedBy || m.hypnoT > 0 || m.safeT > 0 || m.lazT > 0 || m === victim) continue;
       const dx = m.x - victim.x, dy = m.y - victim.y, q = dx * dx + dy * dy, r = d.guardRadius || 0;
       if (r > 0 && q <= r * r && q < best) { best = q; g = m; }
     }

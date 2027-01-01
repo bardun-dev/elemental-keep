@@ -747,6 +747,19 @@ All tile-only (`tower: null`), all unlock 0.
   (balance-designer). Added to the defence energy (home) **and** to the raid attack energy (lead, RaidScene).
 - Lodge screen shows the bonus ("Energy 100 + 6 from Grass/Wheat").
 
+## v94: recipes of one Core type, Wind Draft, Ethereal Flame, Tailwind, Lazarus Pit (user, 2027-01-01)
+**`only`** on an `EL.CRAFTS` `plus` entry = the one level 5 Core type that can make it: Turbines and Overcharge `electricity`; Mud Bath `sulfurlake` (the user first said Electricity, which never has Hot Spring's recipes, then chose Fumarole Lake); Ethereal Flame and Lazarus Pit `willowisp`. `EL.Crafter` (lead): `allowed(scene, r)`, `choice()` is null for a barred recipe, `barred(scene)` returns it for the message, `active()` is never one. A save that had one locked falls back to its two-element result, third slot free.
+**Renamed:** the Gas + Air result is now **Wind Draft** (id `winddraft`, icon `craft_winddraft`, still +20% speed); saves store elements, not ids. Turbines is Wind Draft + Earth. **Tailwind** (id `tailwind`, `craft_tailwind`) is Wind Draft + Air: minions +35% speed, every level 5 Core of the Gas line.
+**Ethereal Flame** (Blowtorch + Aether): `towerDamageMult` 1.1 and `towerSlow: { amount, time }`.
+- structures.js `applyCraftFlags` (lead) sets `b.craftSlow` on Mage Towers (null without it, never in a raid). Combat puts it on everything a Mage Tower does to a foe: shots, splash, chain, nova, strike, beam, aura / cloud, the plain bolt of an un-infused tower, and a ghost's touch. Not the Core's bolt nor tile shots. Dodged and missed attacks don't slow.
+- `EL.Minions.craftSlow(scene, e, fx)` (enemy-engineer): its own fields `e.craftSlowT`, `e.craftSlowAmt`, apart from a tower's own slow, so it can neither shorten nor prolong Ice's. The strongest of own slow, tile slow and this one counts, never a sum. Steady minions are not slowed. The stuck check counts it. Tint as slowed.
+**Lazarus Pit** (Thermal Bath + Aether): `lazarus: { time, damage, speed }`, no healing. Hooks where `lastStand` does, home allies and raid minions, once per minion (`m.stood`), a guard too; a minion held by a devouring tower still dies, as with Elixir.
+- At 0 HP: 1 HP, `m.lazT = time`; speed and damage multiplied (`dmgMul`); every running status is removed; blip `fx_lazarus`. While `lazT > 0`: nothing hurts it, no status, slow, push, pull or grab takes hold, and **no enemy targets it**: raiders walk past allies like that, hunters choose again, arcs and towers (beams that were on it, novas, splash, chains, bolts, tile shots) leave it out. It attacks and steals as usual.
+- When the time is up speed and damage are put back (before a split, so small ones are normal) and it dies normally. Small ones of a golem get their own time.
+- A river's current still carries it; it sets off no trap or dust burst; a thief that gets away with its loot in that time lives.
+- Measured (v94): in simulated raids about as good as Elixir, below Thermal Bath's healing even with double damage (1.5 and 2 gave nearly the same). Ethereal Flame at 25% / 2 s: about Blowtorch or a little better in waves, below Overcharge.
+- Tint 0xb28cff. Everybody else asks `EL.Minions.undying(m)` (true while `lazT > 0`).
+
 ## v93: Crafting tab, level 5 recipes (user, 2027-01-01)
 A level 5 Core lists only the recipes it unlocks itself: the three-element results built on the level 4 Core of its **main** recipe. The recipes kept from level 4 stay with that level 4 Core (its panel says a level 5 Core keeps them). Display only: the game's Crafter is unchanged, so a Will-o'-the-wisp Core grown from Hot Spring still uses Hot Spring's.
 

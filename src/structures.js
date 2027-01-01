@@ -260,6 +260,7 @@ EL.Structures = {
       b.dmgMult = mult('towerDamageMult');
       b.rangeMult = mult('towerRangeMult');
       b.rateMult = mult('towerRateMult');   // v90: applied in Towers.stats only
+      b.craftSlow = (!scene.isRaid && EL.Crafter && EL.Crafter.value(scene, 'towerSlow', null)) || null;   // v94 Ethereal Flame
     }
   },
   // v69 Firedamp (the old Volatile Materials): a home building that is destroyed or wrecked blasts nearby enemy minions away (once).

@@ -54,9 +54,20 @@ window.EL = window.EL || {};
       return this.home.state.phase !== 'build' ? 'You can lock it after this wave' : '';
     }
 
+    // v94: 'Only an Electricity Core can make Overcharge' when the picked result is another Core type's, else ''
+    barredText() {
+      const r = EL.Crafter.barred(this.home);
+      if (!r) return '';
+      const core = this.elName(r.only);
+      return 'Only ' + (/^[aeiou]/i.test(core) ? 'an ' : 'a ') + core + ' Core can make ' + r.name;
+    }
+
     lock() {
       const C = EL.Crafter, on = C.active(this.home);
-      if (C.isFull(this.home) || !C.choice(this.home) || (on && !C.third(this.home))) {
+      if (this.barredText()) {
+        this.confirm = false;
+        this.flash = { text: this.barredText(), color: RED };
+      } else if (C.isFull(this.home) || !C.choice(this.home) || (on && !C.third(this.home))) {
         this.confirm = false;
         this.flash = { text: String(C.lock(this.home)), color: RED };   // nothing to lock: crafter.js says why
       } else if (this.lockBlock()) {
@@ -152,7 +163,7 @@ window.EL = window.EL || {};
       const r = C.choice(home), first = C.first(home), third = C.third(home), on = C.active(home);
       const locked = C.isLocked(home), full = C.isFull(home) || (locked && !thirds);
       const block = full ? '' : this.lockBlock(), wave = home.state.phase !== 'build';
-      const none = !!first && !!third && !r;
+      const none = !!first && !!third && !r, barred = none ? this.barredText() : '';
       const Y = two ? { desc: 262, state: 310, sub: 336, lock: 606, flash: 656 } : { desc: 325, state: 388, sub: 414, lock: 596, flash: 652 };
       this.flashY = Y.flash;
 
@@ -166,18 +177,20 @@ window.EL = window.EL || {};
       this.term(xs[xs.length - 1], r && r.icon, r ? r.name : '?', !!r, s, none);
 
       const failed = none ? [base, first.with, third].map(e => this.elName(e)) : null;
-      this.fxt(cx, Y.desc, r ? r.desc : failed ? failed[0] + ', ' + failed[1] + ' and ' + failed[2] + ' make nothing together.'
+      this.fxt(cx, Y.desc, r ? r.desc : barred ? barred + '.' : failed ? failed[0] + ', ' + failed[1] + ' and ' + failed[2] + ' make nothing together.'
         : 'Pick a second element below to see what it makes.', 22, r ? '#e8ecff' : failed ? RED : GREY).setWordWrapWidth(860);
 
       let state = 'The Crafter does nothing yet', color = WARN;
       if (full) { state = 'Locked - working in all your bases'; color = GREEN; }
       else if (on && !third) { state = 'Working: ' + on.name + '. The third slot is free'; color = GREEN; }
+      else if (on && barred) state = 'Working now: ' + on.name + ', and it stays. Pick another third element';
       else if (on) state = 'Working now: ' + on.name + (r ? '. Lock again to replace it with ' + r.name : ', and it stays. These three make nothing');
       else if (r) state = 'It does nothing yet: lock it to make it work';
+      else if (barred) state = 'This Core cannot make it: change an element';
       else if (failed) state = 'These elements make nothing: change one of them';
       this.fxt(cx, Y.state, state, 18, color, true);
       if (full) this.fxt(cx, Y.sub, 'Only selling the Crafter removes it', 14, GREY);
-      else if (block) this.fxt(cx, Y.sub, wave ? 'A wave is running: locking waits until after it' : block, 14, WARN);
+      else if (block && !barred) this.fxt(cx, Y.sub, wave ? 'A wave is running: locking waits until after it' : block, 14, WARN);
 
       const step = two ? 150 : Math.min(180, 900 / list.length), w = step - 10;
       const rowX = (i, n) => cx + (i - (n - 1) / 2) * step;

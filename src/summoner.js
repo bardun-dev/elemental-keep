@@ -268,6 +268,10 @@ EL.Summoner = {
       if (m.dead || m.maltBase == null) continue;
       m.speed = m.maltBase;
       m.maltBase = null; m.dmgMul = 0;
+      if (m.lazT > 0) {   // v94: Lazarus keeps its own boost on top of the plain numbers
+        m.lazSpeed = m.speed; m.lazDmg = 0;
+        m.speed *= m.lazFx.speed; m.dmgMul = m.lazFx.damage;
+      }
       EL.Minions.blind(scene, m, k.fx.after);
       EL.Minions.poison(scene, m, (k.fx.poison || 0) * m.maxHp, k.fx.after, 0);
     }
@@ -383,7 +387,7 @@ EL.Summoner = {
   dodged(scene, a) { return EL.Minions.dodgeRoll(scene, a); },
 
   damageAlly(scene, a, amount, quiet) {
-    if (a.dead || a.safeT > 0 || EL.Minions.newborn(a)) return;   // safeT: saved by the Elixir a moment ago
+    if (a.dead || a.safeT > 0 || EL.Minions.undying(a) || EL.Minions.newborn(a)) return;   // safeT: saved by the Elixir a moment ago
     const left = EL.Minions.guarded(scene, scene.state.allies, a, amount, quiet);   // v62: an ally guard may take it
     if (left !== amount && !(left > 0)) return;
     a.hp -= left;
@@ -417,6 +421,7 @@ EL.Summoner = {
     for (const a of s.allies) {
       if (a.dead) continue;
       if (a.safeT > 0) a.safeT -= dt;   // v67: Elixir
+      if (a.lazT > 0 && EL.Minions.lazTick(scene, a, dt)) continue;   // v94: Lazarus Pit
       // v64: poison and blindness after Malt (a blind ally wanders and attacks nothing)
       if (a.poisonT > 0 && EL.Minions.proof(scene, a)) { a.poisonT = 0; a.poisonDps = 0; a.poisonMiss = 0; }   // v85: Mud Bath
       if (a.poisonT > 0) {
@@ -490,7 +495,7 @@ EL.Summoner = {
       if (a.blindFx) a.blindFx.setPosition(a.x, a.y - lift - a.size - 20).setDepth(a.y + 3000);
       if (a.maltFx) a.maltFx.setPosition(a.x, a.y - lift - a.size - 6).setDepth(a.y + 3200);
       if (a.flashT > 0) { a.flashT -= dt; a.sprite.setTint(0xffffff); }
-      else a.sprite.setTint(a.safeT > 0 ? 0xffe04a : a.blindGrey ? 0x999999 : a.poisonT > 0 ? 0x86d444 : a.dmgMul ? 0xffd070 : 0xa8ffb0);
+      else a.sprite.setTint(a.lazT > 0 ? 0xb28cff : a.safeT > 0 ? 0xffe04a : a.blindGrey ? 0x999999 : a.poisonT > 0 ? 0x86d444 : a.dmgMul ? 0xffd070 : 0xa8ffb0);
     }
     s.allies = s.allies.filter(a => !a.dead);
   },

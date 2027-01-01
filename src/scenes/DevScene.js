@@ -90,6 +90,13 @@ window.EL = window.EL || {};
     },
     towerDamageMult: v => 'Your Mage Towers deal ' + change(v) + ' damage: hits, splash, chains, beams and auras. Not burn, bleed or poison',
     towerRateMult: v => 'Your Mage Towers attack ' + change(v) + ' faster: shots and ghosts come sooner; beams, auras and devouring do that much more per second',
+    towerSlow: v => 'Enemy minions your Mage Towers hit are ' + pct(v.amount) + ' slower for ' + v.time / 1000 +
+      ' s: shots, splash, chains, novas, strikes, beams, auras, clouds, ghosts and the bolt of an empty tower. Not the Core\'s bolt or tile shots; ' +
+      'a dodged or missed attack does not slow. It does not add to other slows (the strongest counts) and leaves theirs as they are. Not in raids',
+    lazarus: v => 'At 0 health each of your minions (guards too, at home and in raids) stays at 1 health for ' + v.time / 1000 +
+      ' s, once per minion: speed ' + change(v.speed) + ', damage ' + change(v.damage) + '. Its statuses are removed; nothing can hurt or target it, ' +
+      'and no status, slow, push, pull or grab takes hold. It still attacks and steals. Then it dies. ' +
+      'A minion held by a devouring tower still dies; the small ones of a split minion get their own time',
     towerRangeMult: v => 'Your Mage Towers have ' + change(v) + ' range (minimum range does not change)',
     shiver: v => 'An enemy minion whose attack lands on your structure (Core included, not barrier blocks) has a ' +
       Math.round(v.chance * 1000) / 10 + '% chance to be stunned for ' + v.time / 1000 + ' s (it cannot walk or attack; not in raids)' +
@@ -112,10 +119,12 @@ window.EL = window.EL || {};
         if (levels[lv + 1].indexOf(u.result) >= 0) edges.push({ from: 'c:' + lv + ':' + id, to: 'c:' + (lv + 1) + ':' + u.result, parent: id, via: u.el });
       });
     }));
+    const third = (it, p) => ({ o: p, owner: it.owner, craft: true, third: true, mix: it.mix + ' + ' + nameOf(p.with) });
     const rows = l4.map(id => ({ id, level: 4, items: recipesOf(id) }));
     l5.forEach(id => {
       // v93: only what the level 5 Core itself unlocks: the three-element results on top of the recipes of the level 4 Core
       // in its main recipe. What it keeps from level 4 (and other ways to reach it) is shown at that level 4 Core.
+      // v94: not those another Core type has to itself, and also those this one has to itself on any level 4 line.
       const def = (EL.ELEMENT_DEFS || {})[id] || {};
       let from = (def.recipe || []).find(x => l4.indexOf(x) >= 0);
       if (!from) { try { from = E.coreLine({ kind: 'core', level: 5, element: id })[2]; } catch (e) { from = null; } }
@@ -124,7 +133,8 @@ window.EL = window.EL || {};
       const own = recipesOf(id);
       own.forEach(add);
       (from && from !== id ? recipesOf(from) : []).concat(own).forEach(it => (it.o.plus || []).forEach(p =>
-        add({ o: p, owner: it.owner, craft: true, third: true, mix: it.mix + ' + ' + nameOf(p.with) })));
+        { if (!p.only || p.only === id) add(third(it, p)); }));
+      l4.forEach(line => recipesOf(line).forEach(it => (it.o.plus || []).forEach(p => { if (p.only === id) add(third(it, p)); })));
       rows.push({ id, level: 5, items });
     });
     return { levels, edges, rows };
@@ -740,15 +750,18 @@ window.EL = window.EL || {};
       head(p.card.it.third ? 'Its first two elements come from' : 'Core that has it');
       link(nameOf(owner) + ' Core (level ' + ownerLv + ')', 'c:' + ownerLv + ':' + owner);
       const third = p.card.it.third;
-      const keepers = data.rows.filter(r => r.id !== owner && (third ? r.items.some(it => it.o.id === o.id)
-        : data.edges.some(e => e.from === 'c:4:' + owner && e.to === 'c:' + r.level + ':' + r.id)));
+      // v94: the Cores that can grow from the owner, only the one the recipe belongs to when it says so
+      const keepers = data.rows.filter(r => r.id !== owner && (!o.only || r.id === o.only) &&
+        data.edges.some(e => e.from === 'c:4:' + owner && e.to === 'c:' + r.level + ':' + r.id));
       if (keepers.length) {
         note(third ? 'Made with a level 2 Crafter at level 5 by' : 'Kept at level 5 by');
         keepers.forEach(r => link(nameOf(r.id) + ' Core (level ' + r.level + ')', 'c:' + r.level + ':' + r.id));
       }
       head('Needs');
       const needCore = 'A level ' + ownerLv + ' ' + nameOf(owner) + ' Core' + (keepers.length ? ' (or a level 5 Core grown from it)' : '');
-      line(third ? 'A level 5 Core grown from the ' + nameOf(owner) + ' Core and a level 2 Crafter' : needCore + ' and a Crafter');
+      const grown = o.only ? (/^[aeiou]/i.test(nameOf(o.only)) ? 'An ' : 'A ') + nameOf(o.only) + ' Core (no other type can make it), grown from the '
+        : 'A level 5 Core grown from the ';
+      line(third ? grown + nameOf(owner) + ' Core, and a level 2 Crafter' : needCore + ' and a Crafter');
       note('One result can be active at a time. Pick it in the Crafter [C] and lock it between waves; selling the Crafter removes it');
       head('Effect');
       effectsOf(o).forEach(line);

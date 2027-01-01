@@ -45,16 +45,30 @@ EL.Crafter = {
   third(scene) { const b = this.get(scene); return (b && b.craft && b.craft.el && b.craft.el2) || null; },
   // What the picked elements make (locked or not); null when nothing is picked or they make nothing.
   choice(scene) {
-    const f = this.first(scene), el2 = this.third(scene);
-    return f && el2 ? (f.plus || []).find(r => r.with === el2) || null : f;
+    const f = this.first(scene), r = this.withThird(scene);
+    return f && this.third(scene) ? (r && this.allowed(scene, r) ? r : null) : f;
   },
+  // v94: `only` recipes belong to one level 5 Core type. withThird = the picked three-element recipe, allowed or not.
+  allowed(scene, r) {
+    const s = this.homeState(scene), c = s && s.core;
+    return !r.only || (!!c && c.level >= 5 && c.element === r.only);
+  },
+  withThird(scene) {
+    const f = this.first(scene), el2 = this.third(scene);
+    return (f && el2 && (f.plus || []).find(r => r.with === el2)) || null;
+  },
+  // The picked three-element recipe when another Core type has it to itself, else null.
+  barred(scene) { const r = this.withThird(scene); return r && !this.allowed(scene, r) ? r : null; },
+  // The third element is locked for good. A save whose locked result now belongs to another Core falls back to the
+  // two-element result with the third slot free again.
+  locked2(scene) { const b = this.get(scene); return !!(b && b.craft && b.craft.locked2 && this.choice(scene)); },
   // Does a locked result work now? And is there nothing left to lock?
   isLocked(scene) { const b = this.get(scene); return !!(b && b.craft && b.craft.locked); },
-  isFull(scene) { return this.isLocked(scene) && (!this.canThird(scene) || !!this.get(scene).craft.locked2); },
+  isFull(scene) { return this.isLocked(scene) && (!this.canThird(scene) || this.locked2(scene)); },
   // The working recipe, or null.
   active(scene) {
     if (!this.isLocked(scene)) return null;
-    return this.get(scene).craft.locked2 ? this.choice(scene) : this.first(scene);
+    return this.locked2(scene) ? this.choice(scene) : this.first(scene);
   },
 
   // Second element: true or a reason. Picking the same element again empties the slot; a change empties the third one.
@@ -76,6 +90,7 @@ EL.Crafter = {
     if (!this.first(scene)) return 'Pick the second element first';
     if (EL.ELEMENTS.indexOf(el) < 0) return 'Only base elements';
     b.craft.el2 = b.craft.el2 === el ? null : el;
+    b.craft.locked2 = false;   // v94: a barred lock from an old save doesn't carry over to the new pick
     return true;
   },
 

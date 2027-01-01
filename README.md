@@ -89,8 +89,10 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
   - Fire: **Boiling Water**, enemies that hit your structures burn for 3 s (6 damage per second).
   - Aether: **Elixir**, each of your minions survives its first deadly hit with 1 health, then nothing can hurt it for 2 s.
 
-  Hot Spring, level 2 Crafter (Fumarole Lake Core) +
-  - Water + Earth: **Mud Bath**, your minions regain 3% of their health every second, and burning and poison don't hurt them.
+  Hot Spring, level 2 Crafter (Fumarole Lake or Will-o'-the-wisp Core) +
+  - Water + Earth: **Mud Bath**, your minions regain 3% of their health every second, and burning and poison don't hurt them. Fumarole Lake Cores only.
+  - Water + Aether: **Lazarus Pit**, a deadly hit doesn't stop your minions: for 3 s nothing can hurt or target them, and they are 50% faster and
+    deal double damage. Then they die. Thermal Bath's healing is lost. Will-o'-the-wisp Cores only.
   - Air + Water: **Banya**, your minions move and attack 20% faster.
   - Earth + Fire: **Marble**, your structures regain 2% of their health every second, and your Core 0.5%, even during waves.
   - Fire + Earth: **Vitriol**, enemies that hit your structures burn for 3 s (6 damage per second) and are poisoned for 4 s (4 damage per second, and they miss 25% of attacks).
@@ -113,16 +115,18 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
   Gas +
   - Water: **Aerosol**, your Cisterns become **Sky Cisterns**: they store 40% less (90 per level), but they float, so only flying
     enemies can attack them or steal from them.
-  - Air: **Tailwind**, your minions are 20% faster.
+  - Air: **Wind Draft**, your minions are 20% faster.
   - Earth: **Firedamp**, when one of your structures is destroyed or wrecked, it blasts enemy minions within 2 cells away (bosses half as far).
   - Fire: **Blowtorch**, your towers deal 10% more damage (not burns, bleeding or poison).
   - Aether: **Stardust**, your towers have 10% more range.
 
-  Gas, level 2 Crafter (Electricity Core) +
+  Gas, level 2 Crafter (Electricity or Will-o'-the-wisp Core) +
   - Water + Fire: **Propellant**, Sky Cisterns store only 20% less than normal Cisterns instead of 40% (120 per level).
-  - Air + Earth: **Turbines**, your Conduits become **Wind Turbines**, which give 40% more Power. Tailwind's speed is lost.
+  - Air + Earth: **Turbines**, your Conduits become **Wind Turbines**, which give 40% more Power. Wind Draft's speed is lost. Electricity Cores only.
+  - Air + Air: **Tailwind**, your minions are 35% faster.
   - Earth + Water: **Fire Extinguisher**, Firedamp's bonus, and your structures (not the Core) regain 1% of their health every second, even during waves.
-  - Fire + Earth: **Overcharge**, Blowtorch's bonus, and your towers attack 15% faster.
+  - Fire + Earth: **Overcharge**, Blowtorch's bonus, and your towers attack 15% faster. Electricity Cores only.
+  - Fire + Aether: **Ethereal Flame**, Blowtorch's bonus, and enemies your towers hit are 25% slower for 2 s. Will-o'-the-wisp Cores only.
   - Aether + Earth: **Star Core**, your towers have 20% more range.
 - **Elemental Portal** (3x3, key **O**): needs a level 5 Core, 300 Matter. Each Core type has its own Portal: a Farm Core
   builds a **Farm Portal**, a Stone Core a **Stone Portal**, a Fumarole Lake Core a **Fumarole Portal**, a Will-o'-the-wisp Core a **Wisp Portal**, an Electricity Core an **Electric Portal**. Press **E** (or "Enter") to go through it to your

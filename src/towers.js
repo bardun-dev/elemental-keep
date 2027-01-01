@@ -52,19 +52,32 @@ EL.Towers = {
     };
   },
 
+  // v94 Lazarus Pit: a foe that can't be targeted or hit for now.
+  undying(e) {
+    const M = EL.Minions;
+    return !!(M && typeof M.undying === 'function' && M.undying(e));
+  },
+
+  // v94 Ethereal Flame: fx = the tower's craftSlow ({ amount, time }) or null.
+  craftSlow(scene, e, fx) {
+    if (fx && typeof EL.Minions.craftSlow === 'function') EL.Minions.craftSlow(scene, e, fx);
+  },
+
   // Sandstorm-style aura: constant dot + blind on everything in range; faint swirling ring while active.
   auraTick(scene, b, st, dt) {
     let any = false;
     const s = scene.state;
     for (const e of s.minions) {
-      if (e.dead || (e.flying && !b.form.hitsAir)) continue;
+      if (e.dead || (e.flying && !b.form.hitsAir) || this.undying(e)) continue;
       if (Phaser.Math.Distance.Between(b.x, b.y, e.x, e.y) > st.range) continue;
       any = true;
       const m = EL.matchup ? EL.matchup(b.form.element, e.element) : 1;
       if (st.filter > 0) EL.Combat.filter(scene, e, st.filter, st.filterTime);
       if (st.poison > 0) EL.Combat.poison(scene, e, st.poison, st.poisonTime, st.poisonMiss);
       if (st.aura > 0) EL.Minions.damage(scene, e, st.aura * dt / 1000 * m, true);
+      if (e.dead || this.undying(e)) continue;   // v94: nothing more takes hold
       if (st.auraBlind > 0 && EL.Minions.blind) EL.Minions.blind(scene, e, st.auraBlind);
+      if (b.craftSlow) this.craftSlow(scene, e, b.craftSlow);   // v94
     }
     this.auraRing(scene, b, any ? st.range : 0, dt);
   },
@@ -106,7 +119,7 @@ EL.Towers = {
     let t = b.beamTarget;
     if (t) {
       const d = t.dead ? Infinity : Phaser.Math.Distance.Between(b.x, b.y, t.x, t.y);
-      if (d > st.range || d < (f.minRange || 0) || (t.flying && !f.hitsAir) || t.thrall) t = null;
+      if (d > st.range || d < (f.minRange || 0) || (t.flying && !f.hitsAir) || t.thrall || this.undying(t)) t = null;
     }
     if (!t) t = this.findTarget(scene, b, st.range);
     b.beamTarget = t;
@@ -122,8 +135,11 @@ EL.Towers = {
     if (st.filter > 0) EL.Combat.filter(scene, t, st.filter, st.filterTime);
     if (st.poison > 0) EL.Combat.poison(scene, t, st.poison, st.poisonTime, st.poisonMiss);
     EL.Minions.damage(scene, t, st.beam * dt / 1000 * m * (t.flying ? (f.airBonus || 1) : 1), true);
+    // v94: this tick may have killed it or set off Lazarus Pit: nothing more takes hold.
+    const held = !t.dead && !this.undying(t);
+    if (held && b.craftSlow) this.craftSlow(scene, t, b.craftSlow);
     // Burn: same fields a normal hit sets (Combat.apply), refreshed at most every 250 ms.
-    if (st.burn > 0) {
+    if (st.burn > 0 && held) {
       b.beamBurnT = (b.beamBurnT || 0) - dt;
       if (b.beamBurnT <= 0) {
         b.beamBurnT = 250;
@@ -287,7 +303,7 @@ EL.Towers = {
     if (c.cd > 0) return;
     let target = null, bd = a.range;
     for (const e of scene.state.minions) {
-      if (e.dead || e.thrall) continue;
+      if (e.dead || e.thrall || this.undying(e)) continue;
       const d = Phaser.Math.Distance.Between(c.x, c.y, e.x, e.y);
       if (d <= bd) { bd = d; target = e; }
     }
@@ -303,6 +319,7 @@ EL.Towers = {
       element: 'arcane', damage: a.damage, texture: 'proj_arcane',
       speed: a.projSpeed || 450, lob: false, splash: 0, groundOnly: false, airBonus: 1,
       slow: 0, slowTime: 0, burn: 0, burnTime: 0, bleed: 0, bleedTime: 0, bleedStacks: 1, chain: 0, chainRange: 0,
+      craftSlow: a.craftSlow || null,   // v94: only a Mage Tower passes it
       push: 0, pushDir: 'away', sx: src.x, sy: src.y
     });
   },
@@ -317,7 +334,7 @@ EL.Towers = {
     if (!target) { b.cd = 0; return; }
     b.cd = st.rate;
     scene.tweens.add({ targets: b.sprite, scaleY: b.sprite.scaleX * 0.88, duration: 60, yoyo: true });
-    this.arcaneBolt(scene, b, target, { damage: st.damage, projSpeed: this.plainAttack().projSpeed });
+    this.arcaneBolt(scene, b, target, { damage: st.damage, projSpeed: this.plainAttack().projSpeed, craftSlow: b.craftSlow });
   },
 
   plainAttack() {
@@ -336,7 +353,7 @@ EL.Towers = {
     const range = td.shotRange || 150;
     let target = null, bd = range;
     for (const e of scene.state.minions) {
-      if (e.dead || e.thrall) continue;
+      if (e.dead || e.thrall || this.undying(e)) continue;
       const dd = Phaser.Math.Distance.Between(t.x, t.y, e.x, e.y);
       if (dd <= bd) { bd = dd; target = e; }
     }
@@ -445,6 +462,7 @@ EL.Towers = {
   canReach(b, e, range) {
     const f = b.form || {};
     if (e.dead || e.thrall || (e.flying && !f.hitsAir && b.form)) return false;
+    if (this.undying(e)) return false;
     const d = Phaser.Math.Distance.Between(b.x, b.y, e.x, e.y);
     return d <= range && d >= (f.minRange || 0);
   },
@@ -486,7 +504,8 @@ EL.Towers = {
       confuse: st.confuse || 0, confuseTime: st.confuseTime || 0, hypno: st.hypno || 0,
       push: d.push || 0, pushDir: d.pushDir || 'away', sx: b.x, sy: b.y,
       aetherBonus: st.aetherBonus || 0,
-      stun: st.stun || 0
+      stun: st.stun || 0,
+      craftSlow: b.craftSlow || null   // v94 Ethereal Flame
     };
     return p;
   }

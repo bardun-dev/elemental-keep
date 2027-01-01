@@ -26,6 +26,8 @@ EL.Combat = {
         if (k >= 1) this.hit(scene, p);
         continue;
       }
+      // v94: its target turned untouchable, the shot just ends.
+      if (p.target && !p.target.dead && EL.Towers.undying(p.target)) { p.dead = true; p.sprite.destroy(); continue; }
       if (p.target && !p.target.dead) { p.tx = p.target.x; p.ty = p.target.y - (p.target.flying ? 16 : 0); }
       const dx = p.tx - p.x, dy = p.ty - p.y, dist = Math.hypot(dx, dy);
       const step = p.speed * dt / 1000;
@@ -49,16 +51,16 @@ EL.Combat = {
       if (isBall) this.explosion(scene, p.tx, p.ty, p.splash, color);
       let bd = Infinity;
       for (const e of scene.state.minions) {
-        if (e.dead || (p.groundOnly && e.flying) || EL.Minions.newborn(e)) continue;   // v77: small ones of a golem this blast just broke
+        if (e.dead || (p.groundOnly && e.flying) || EL.Minions.newborn(e) || EL.Towers.undying(e)) continue;   // v77: small ones of a golem this blast just broke
         const d = Phaser.Math.Distance.Between(p.tx, p.ty, e.x, e.y);
         if (d <= p.splash) { this.apply(scene, e, p, e === p.target); if (d < bd) { bd = d; first = e; } }
       }
     } else {
-      let t = p.target && !p.target.dead ? p.target : null;
+      let t = p.target && !p.target.dead && !EL.Towers.undying(p.target) ? p.target : null;
       if (!t && p.lob) {
         let bd = 36;
         for (const e of scene.state.minions) {
-          if (e.dead || (p.groundOnly && e.flying)) continue;
+          if (e.dead || (p.groundOnly && e.flying) || EL.Towers.undying(e)) continue;
           const d = Phaser.Math.Distance.Between(p.tx, p.ty, e.x, e.y);
           if (d < bd) { bd = d; t = e; }
         }
@@ -102,7 +104,7 @@ EL.Combat = {
   // Apply one hit of element damage plus status effects to an enemy.
   // `aimed` = e is the shot's target (or a chain jump): it may evade (minion field `evade`).
   apply(scene, e, p, aimed) {
-    if (!e || e.dead) return;
+    if (!e || e.dead || EL.Towers.undying(e)) return;
     if (this.dodges(scene, e)) return;
     if (aimed) {
       const ev = e.evade || (e.def && e.def.evade) || 0;
@@ -123,6 +125,8 @@ EL.Combat = {
     this.filter(scene, e, p.filter, p.filterTime);
     this.poison(scene, e, p.poison, p.poisonTime, p.poisonMiss);
     EL.Minions.damage(scene, e, dmg);
+    if (e.dead || EL.Towers.undying(e)) return;   // v94: Lazarus Pit, nothing more takes hold
+    if (p.craftSlow) EL.Towers.craftSlow(scene, e, p.craftSlow);
     if (p.stun > 0 && !e.dead && EL.Minions.stun) EL.Minions.stun(scene, e, p.stun);   // v90: immunity and bosses are Minions' business
     if (aimed && p.confuse > 0 && p.confuseTime > 0 && !e.dead && Math.random() < p.confuse && EL.Minions.confuse) {
       EL.Minions.confuse(scene, e, p.confuseTime);
@@ -148,7 +152,7 @@ EL.Combat = {
     const nearest = (c) => {
       let next = null, nd = range;
       for (const e of s.minions) {
-        if (e.dead || e.thrall || hit.has(e) || (p.groundOnly && e.flying)) continue;
+        if (e.dead || e.thrall || hit.has(e) || (p.groundOnly && e.flying) || EL.Towers.undying(e)) continue;
         const dd = Phaser.Math.Distance.Between(c.x, c.y, e.x, e.y);
         if (dd < nd) { nd = dd; next = e; }
       }
