@@ -103,6 +103,16 @@ window.EL = window.EL || {};
     coils: true
   };
 
+  // v95: Helium Portal: white and lilac-pink stone with warm gold trim, balloons tugging at the corners.
+  // `ring` recolours the grey stonework that the other Portals share (shadow, dark, mid, light).
+  const HELIUM_STYLE = {
+    base: [0x8a6a9a, 0xc9a6d4, 0xf6d8ff, 0xfff8ff], wall: [0x8f6e9e, 0xf7e6fa, 0xd3b4dc, 0xfffaff],
+    spire: [0xd99a2e, 0xffe6a0], rune: 0xf0b63c, arm: [0xffffff, 0xfff0d0, 0xffd978],
+    vortex: [0x7a3f74, 0xb0619f, 0xdc8cc6, 0xf4bce4, 0xfff0fb], crystal: [0xffffff, 0xf6d8ff],
+    ring: [0x8a6a9a, 0xbd9cc8, 0xe9d6ee, 0xfff8ff],
+    balloons: true
+  };
+
   // Filled or outlined polygon from [x, y] pairs.
   const polyFill = (g, pts, col, a) => { g.fillStyle(col, a === undefined ? 1 : a); g.fillPoints(pts.map(p => ({ x: p[0], y: p[1] })), true); };
   const polyLine = (g, pts, col, w, a) => { g.lineStyle(w, col, a === undefined ? 1 : a); g.strokePoints(pts.map(p => ({ x: p[0], y: p[1] })), true, true); };
@@ -1937,6 +1947,33 @@ window.EL = window.EL || {};
     g.fillStyle(0xffffff, 1); g.fillCircle(x - r * 0.3, top - r * 0.8, r * 0.4);
     spark(g, x + r * 1.15, top - r * 1.35, r * 0.9, 0xfff36a);
   }
+  // v95: Helium art. A round shiny balloon of radius r centred on (x, y), its string running down to (ax, ay).
+  const BALLOON_COLS = [0xee7ed8, 0xf6d8ff, 0xffffff];
+  function balloon(g, x, y, r, col, ax, ay) {
+    const ky = y + r * 1.08, mx = (x + ax) / 2 + (ax >= x ? -1 : 1) * r * 0.25, my = (ky + ay) / 2;
+    g.lineStyle(Math.max(1, r * 0.13), 0x6a4a7a, 0.95);
+    g.lineBetween(x, ky, mx, my); g.lineBetween(mx, my, ax, ay);
+    const o = Math.max(1, r * 0.13);
+    g.fillStyle(0x6a4a7a, 1); g.fillEllipse(x, y, r * 2 + o * 2, r * 2.16 + o * 2);
+    g.fillTriangle(x, y + r * 0.9, x - r * 0.34 - o, ky + r * 0.22 + o * 0.5, x + r * 0.34 + o, ky + r * 0.22 + o * 0.5);   // knot
+    g.fillStyle(col, 1); g.fillEllipse(x, y, r * 2, r * 2.16);
+    g.fillTriangle(x, y + r * 0.9, x - r * 0.28, ky + r * 0.2, x + r * 0.28, ky + r * 0.2);
+    g.lineStyle(Math.max(1, r * 0.2), col === 0xffffff ? 0xe6b8ee : 0xffffff, col === 0xffffff ? 1 : 0.55);
+    g.beginPath(); g.arc(x, y, r * 0.7, Math.PI * 0.08, Math.PI * 0.44, false); g.strokePath();      // bounce light
+    g.fillStyle(0xffffff, 1); g.fillEllipse(x - r * 0.36, y - r * 0.44, r * 0.5, r * 0.66);
+    g.fillCircle(x - r * 0.52, y + r * 0.04, r * 0.11);
+  }
+  // A gold mooring ring on (x, y) holding three balloons; s is about half the width of the bunch.
+  function balloonBunch(g, x, y, s) {
+    [[-0.52, -1.3, 0.46, 2], [0.52, -1.5, 0.46, 1], [0, -2.15, 0.68, 0]]
+      .forEach(b => balloon(g, x + b[0] * s, y + b[1] * s, b[2] * s, BALLOON_COLS[b[3]], x, y));
+    g.fillStyle(0x8a5a1e, 1); g.fillCircle(x, y, s * 0.24 + 1);
+    g.fillStyle(0xf0b63c, 1); g.fillCircle(x, y, s * 0.24);
+    g.fillStyle(0xffeaa8, 1); g.fillCircle(x - s * 0.07, y - s * 0.07, s * 0.1);
+  }
+  // A small balloon adrift: [x, y, radius, colour index], its loose string trailing below.
+  function drifter(g, b) { balloon(g, b[0], b[1], b[2], BALLOON_COLS[b[3]], b[0] + b[2] * 0.4, b[1] + b[2] * 2.5); }
+
   // Live Wire: bare earth with two sagging black cables, their broken insulation arcing cyan.
   function drawLiveWireTile(g) {
     g.fillStyle(0x3a2c1c, 1); g.fillRoundedRect(1, 2, 46, 44, 12);
@@ -2174,6 +2211,241 @@ window.EL = window.EL || {};
     g.lineStyle(1.1, O, 1); g.lineBetween(14.5, 15.5, 18, 15.2);
     spark(g, 23, 4, 2.8, 0xffffff); spark(g, 2, 8, 2, 0xfff36a);
   }
+  // v96: Liquid Helium, Neon, Solar Flare and the Zeppelin.
+  // Soft puffs of cold vapour: [x, y, r].
+  function coldMist(g, puffs, a) {
+    g.fillStyle(0xbfe6ff, a * 0.55); puffs.forEach(p => g.fillCircle(p[0], p[1], p[2] * 1.35));
+    g.fillStyle(0xf4fcff, a); puffs.forEach(p => g.fillCircle(p[0], p[1], p[2]));
+  }
+  function icicle(g, x, y, w, h) {
+    g.fillStyle(0x5a9ac8, 1); g.fillTriangle(x - w - 0.8, y, x + w + 0.8, y, x, y + h + 1.2);
+    g.fillStyle(0xeefaff, 1); g.fillTriangle(x - w, y, x + w, y, x, y + h);
+  }
+  // Liquid Helium Mage Tower: a silver cryo flask, its cold vapour pouring down over the plinth.
+  function drawLiquidHeliumTower(g, col) {
+    plinth(g, col);
+    g.fillStyle(col, 0.25); g.fillCircle(24, 17, 19);
+    g.fillStyle(0x1c3a54, 1); g.fillRoundedRect(12, 10, 24, 22, 9); g.fillRoundedRect(19, 4, 10, 9, 2);   // flask and neck
+    g.fillStyle(0x9ab2c8, 1); g.fillRoundedRect(13.5, 11.5, 21, 19, 8); g.fillRect(20.5, 7, 7, 5);
+    g.fillStyle(0xe4eef8, 1); g.fillRoundedRect(15.5, 12.5, 6, 16, 3);
+    g.fillStyle(0x12304c, 1); g.fillRoundedRect(20, 15, 11, 13, 4);                  // gauge window
+    g.fillStyle(col, 1); g.fillRoundedRect(21, 20, 9, 7, 3);
+    g.fillStyle(0xffffff, 1); g.fillRect(22, 20, 7, 1.4); g.fillCircle(24, 23.5, 1); g.fillCircle(27.5, 25, 0.8);
+    g.fillStyle(0x1c3a54, 1); g.fillRoundedRect(16, 1, 16, 5, 2);                    // lid
+    g.fillStyle(0xc8d8e8, 1); g.fillRoundedRect(17, 2, 14, 2.6, 1);
+    icicle(g, 14.5, 28, 2, 7); icicle(g, 33.5, 28, 2, 8); icicle(g, 18, 5.5, 1.4, 4.5);
+    // vapour pouring from under the lid, down both sides and pooling at the foot
+    [-1, 1].forEach(d => {
+      const run = [[6, 5], [11, 8], [15, 14], [16, 22], [18, 30], [17, 36]].map(q => [24 + d * q[0], q[1]]);
+      strokeRun(g, run, 7, col, 0.3);
+      strokeRun(g, run, 3.6, 0xf4fcff, 0.75);
+    });
+    coldMist(g, [[7, 37, 3.2], [12, 39, 3.8], [18, 38, 2.6]], 0.6);
+    coldMist(g, [[30, 38, 2.6], [36, 39, 3.8], [41, 37, 3]], 0.6);
+    spark(g, 40, 6, 3.4, 0xffffff); spark(g, 6, 5, 2.6, col); spark(g, 25, 34, 3, 0xffffff);
+  }
+  // Freezing Pool: pale blue liquid in a jagged ice rim, cold mist drifting over it.
+  function drawLiquidHeliumTile(g) {
+    const rim = [[2, 16], [8, 9], [11, 2], [18, 7], [27, 2], [32, 8], [42, 5], [41, 14], [47, 22], [42, 29], [46, 39], [36, 38], [30, 46], [22, 41], [12, 45], [11, 37], [2, 34], [6, 26]];
+    const inner = k => rim.map(p => [24 + (p[0] - 24) * k, 24 + (p[1] - 24) * k]);
+    polyFill(g, rim, 0x3a6a96);
+    polyFill(g, inner(0.92), 0xeefaff);
+    g.fillStyle(0x5a8ab8, 1); g.fillEllipse(24, 24.5, 33, 30);
+    g.fillStyle(0x8ac8f0, 1); g.fillEllipse(24, 25, 31, 27);
+    g.fillStyle(0xbfe6ff, 1); g.fillEllipse(23, 26, 25, 21);
+    g.lineStyle(1.1, 0xffffff, 0.95); g.strokeEllipse(20, 29, 13, 7); g.strokeEllipse(29, 20, 10, 5.5);
+    g.lineStyle(1, 0x4a86b8, 0.9);
+    [[[7, 13], [13, 14], [16, 19]], [[41, 34], [35, 32], [33, 27]], [[39, 11], [35, 15]]].forEach(c => {
+      for (let i = 1; i < c.length; i++) g.lineBetween(c[i - 1][0], c[i - 1][1], c[i][0], c[i][1]);
+    });
+    g.fillStyle(0xffffff, 1); [[17, 21, 1.4], [31, 31, 1.7], [26, 27, 0.9]].forEach(p => g.fillCircle(p[0], p[1], p[2]));   // boiling cold
+    coldMist(g, [[9, 31, 3.4], [14, 33, 4], [19, 32, 2.8]], 0.75);
+    coldMist(g, [[29, 13, 2.8], [34, 12, 4], [39, 15, 3]], 0.75);
+    spark(g, 12, 10, 4.5, 0xffffff); spark(g, 38, 40, 4, 0xffffff); spark(g, 24, 17, 3, 0xffffff);
+  }
+  function drawLiquidHeliumProj(g) {
+    g.fillStyle(0xbfe6ff, 0.4); g.fillCircle(7, 7, 7);
+    polyFill(g, [[7, 0], [11.5, 7], [7, 14], [2.5, 7]], 0x2a5a8a);
+    polyFill(g, [[7, 1.5], [10.3, 7], [7, 12.5], [3.7, 7]], 0xbfe6ff);
+    polyFill(g, [[7, 1.5], [7, 12.5], [3.7, 7]], 0xf4fcff);
+    spark(g, 7, 7, 5, 0xffffff);
+  }
+  function drawLiquidHeliumIcon(g) {
+    g.fillStyle(0x12304c, 1); g.fillCircle(20, 20, 13);
+    g.fillStyle(0xbfe6ff, 1); g.fillCircle(20, 22, 6.5); g.fillTriangle(14, 20, 26, 20, 20, 8);
+    g.fillStyle(0xffffff, 1); g.fillCircle(18, 21, 2.2);
+    coldMist(g, [[11, 28, 2.8], [16, 30, 3.4], [22, 29, 3], [27, 31, 2.8]], 0.9);
+    spark(g, 29, 13, 3.5, 0xffffff);
+  }
+  // A lit glass tube along pts: halo, coloured glass and a white-hot core.
+  function neonTube(g, pts, col, w) {
+    strokeRun(g, pts, w * 2.8, col, 0.22);
+    strokeRun(g, pts, w, col);
+    strokeRun(g, pts, w * 0.36, mixColor(col, 0xffffff, 0.8));
+  }
+  const NEON_CYAN = 0x46f0ff;
+  const starRun = (cx, cy, ro, ri) => {
+    const p = [];
+    for (let i = 0; i <= 10; i++) {
+      const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? ri : ro;
+      p.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]);
+    }
+    return p;
+  };
+  // Neon Sign block: a lit board standing on two iron legs in a heavy footing.
+  function drawNeonTile(g, col) {
+    g.fillStyle(0x000000, 0.28); g.fillEllipse(24, 43, 42, 8);
+    g.fillStyle(0x2a2238, 1); g.fillRoundedRect(6, 35, 36, 11, 3);                 // footing
+    g.fillStyle(0x6a6284, 1); g.fillRoundedRect(7, 35, 34, 7, 3);
+    g.fillStyle(col, 0.35); g.fillEllipse(24, 37, 28, 4);                          // light spilled on it
+    g.fillStyle(0x15101f, 1); g.fillRect(11, 28, 5, 9); g.fillRect(32, 28, 5, 9);  // legs
+    g.fillStyle(0x8a82a4, 1); g.fillRect(12.5, 28, 1.6, 8); g.fillRect(33.5, 28, 1.6, 8);
+    g.fillStyle(col, 0.18); g.fillRoundedRect(0, 0, 48, 35, 10);                   // glow round the board
+    g.fillStyle(0x15101f, 1); g.fillRoundedRect(3, 2, 42, 30, 6);
+    g.fillStyle(0x34204a, 1); g.fillRoundedRect(5, 4, 38, 26, 5);
+    neonTube(g, [[8, 7], [40, 7], [40, 27], [8, 27], [8, 7]], NEON_CYAN, 1.8);
+    neonTube(g, starRun(24, 17.8, 10.5, 4.6), col, 2.4);
+    neonTube(g, [[11, 13], [15, 17], [11, 21]], col, 1.5);
+    neonTube(g, [[37, 13], [33, 17], [37, 21]], col, 1.5);
+    g.fillStyle(0xc4bcdc, 1); [[4.8, 3.8], [43.2, 3.8], [4.8, 30.2], [43.2, 30.2]].forEach(p => g.fillCircle(p[0], p[1], 1.2));
+    spark(g, 40, 7, 4, 0xffffff); spark(g, 13, 27, 2.6, 0xffffff);
+  }
+  function drawNeonIcon(g, col) {
+    g.fillStyle(0x22123a, 1); g.fillCircle(20, 20, 13);
+    neonTube(g, [[12, 29], [16, 32], [24, 32], [28, 29]], NEON_CYAN, 1.8);
+    neonTube(g, starRun(20, 19, 10.5, 4.6), col, 2.4);
+  }
+  const SUN = 0xffb02e;
+  // Tapered tongue of flame from radius r0 to r1 at angle a, its tip leaning by lean radians.
+  function tongue(g, x, y, a, r0, r1, half, lean, col, alpha) {
+    const at = (t, r) => [x + Math.cos(t) * r, y + Math.sin(t) * r];
+    const mid = r0 + (r1 - r0) * 0.5;
+    polyFill(g, [at(a - half, r0), at(a - half * 0.35 + lean * 0.3, mid), at(a + lean, r1), at(a + half * 0.55 + lean * 0.35, mid), at(a + half, r0)], col, alpha);
+  }
+  // A small burning sun of radius r, ringed with flames.
+  function sunBall(g, x, y, r, col) {
+    for (let k = 0; k < 9; k++) tongue(g, x, y, k * Math.PI * 2 / 9 - 0.2, r * 0.8, r * (k % 2 ? 1.5 : 1.75), 0.34, 0.3, 0xe8501a);
+    for (let k = 0; k < 9; k++) tongue(g, x, y, k * Math.PI * 2 / 9 - 0.16, r * 0.8, r * (k % 2 ? 1.22 : 1.42), 0.24, 0.22, col);
+    g.fillStyle(0xc8400e, 1); g.fillCircle(x, y, r + 1);
+    g.fillStyle(col, 1); g.fillCircle(x, y, r);
+    g.fillStyle(0xffd860, 1); g.fillCircle(x - r * 0.1, y - r * 0.1, r * 0.72);
+    g.fillStyle(0xfff6c8, 1); g.fillCircle(x - r * 0.22, y - r * 0.22, r * 0.36);
+    g.fillStyle(0xe8701a, 1); g.fillCircle(x + r * 0.4, y + r * 0.34, r * 0.14); g.fillCircle(x - r * 0.45, y + r * 0.38, r * 0.1);
+  }
+  // Solar Flare Mage Tower: a sun caged between two black iron horns.
+  function drawSolarFlareTower(g, col) {
+    plinth(g, col);
+    g.fillStyle(col, 0.22); g.fillCircle(24, 15, 20);
+    sunBall(g, 24, 15, 8.5, col);
+    const horn = [[17, 32], [7, 25], [6, 15], [12, 5], [11, 14], [13, 22], [21, 27]];
+    const other = horn.map(p => [48 - p[0], p[1]]);
+    [horn, other].forEach(h => { polyFill(g, h, 0x2a2030); polyLine(g, h, 0x0e0a14, 1.4); });
+    g.lineStyle(1.4, 0x8a7a90, 1); g.lineBetween(8, 22, 8, 15); g.lineBetween(40, 22, 40, 15);
+    g.fillStyle(0x0e0a14, 1); g.fillRoundedRect(15, 25, 18, 8, 3);                 // cradle
+    g.fillStyle(0x4a3c52, 1); g.fillRoundedRect(16, 26, 16, 5, 2);
+    g.fillStyle(0xffd860, 1); g.fillRect(19, 28, 10, 1.6);
+    // a prominence looping off the sun
+    g.lineStyle(2, 0xff7a1a, 1); g.beginPath(); g.arc(32, 7, 5, Math.PI * 1.05, Math.PI * 2.3); g.strokePath();
+    g.lineStyle(0.9, 0xffe8a0, 1); g.beginPath(); g.arc(32, 7, 5, Math.PI * 1.05, Math.PI * 2.3); g.strokePath();
+    g.fillStyle(0xffd860, 1); g.fillRect(7, 2, 1.8, 1.8); g.fillRect(43, 8, 1.6, 1.6); g.fillRect(16, 1, 1.4, 1.4);
+  }
+  // Solar Flare trap: a smouldering sun disc bolted into scorched ground.
+  function drawSolarFlareTile(g) {
+    g.fillStyle(0x24140c, 1); g.fillRoundedRect(1, 2, 46, 44, 14);
+    g.fillStyle(0x5a3a24, 1); g.fillRoundedRect(3, 4, 42, 40, 12);
+    g.fillStyle(0x24160f, 1); g.fillEllipse(24, 25, 42, 39);
+    [[4, 10], [6, 41], [25, 45], [43, 38], [44, 11], [24, 3]].forEach(p => zap(g, 24, 25, p[0], p[1], 4, 1.8, 0.9, 0x180c04, 0xff7a1a));
+    g.fillStyle(0x0e0a10, 1); g.fillCircle(24, 25, 18);                           // iron rim
+    g.fillStyle(0x62505c, 1); g.fillCircle(24, 24.5, 17);
+    g.fillStyle(0x180c08, 1); g.fillCircle(24, 25, 13.5);
+    for (let k = 0; k < 8; k++) tongue(g, 24, 25, k * Math.PI / 4, 6, 13, 0.32, 0.35, 0xe8601a);
+    g.fillStyle(0xc8400e, 1); g.fillCircle(24, 25, 8.5);
+    g.fillStyle(SUN, 1); g.fillCircle(24, 25, 7.2);
+    g.fillStyle(0xffe070, 1); g.fillCircle(23, 24, 4.4);
+    g.fillStyle(0xfffbe0, 1); g.fillCircle(22.4, 23.4, 2);
+    [0, 1, 2, 3].forEach(i => {                                                     // clamps holding it down
+      const a = Math.PI / 4 + i * Math.PI / 2, x = 24 + Math.cos(a) * 16, y = 24.5 + Math.sin(a) * 16;
+      g.fillStyle(0x0e0a10, 1); g.fillCircle(x, y, 4.4);
+      g.fillStyle(0xffd23a, 1); g.fillCircle(x, y, 3.1);
+      g.fillStyle(0x2a2030, 1); g.fillCircle(x, y, 1.2);
+    });
+    g.fillStyle(0x8a7a80, 0.5); [[11, 13, 2.6], [14, 8, 2], [37, 7, 2.4]].forEach(p => g.fillCircle(p[0], p[1], p[2]));   // smoke
+    g.fillStyle(0xffd860, 1); g.fillRect(34, 12, 1.8, 1.8); g.fillRect(9, 31, 1.6, 1.6); g.fillRect(39, 29, 1.4, 1.4);
+  }
+  function drawSolarFlareProj(g) {
+    g.fillStyle(0xff7a1a, 0.4); g.fillCircle(7, 7, 7);
+    for (let k = 0; k < 6; k++) tongue(g, 7, 7, k * Math.PI / 3, 3, 7, 0.45, 0.3, 0xe8601a);
+    g.fillStyle(SUN, 1); g.fillCircle(7, 7, 4.2);
+    g.fillStyle(0xffe070, 1); g.fillCircle(6.5, 6.5, 2.8);
+    g.fillStyle(0xffffff, 1); g.fillCircle(6, 6, 1.3);
+  }
+  function drawSolarFlareIcon(g) {
+    g.fillStyle(0x2a1408, 1); g.fillCircle(20, 20, 13);
+    sunBall(g, 20, 20, 7.5, SUN);
+  }
+  // Solar Flare's burst, natural radius 100: clear in the middle, tongues of flame on a fiery rim.
+  function drawFxSolarFlare(g) {
+    g.fillStyle(0xff7a1a, 0.07); g.fillCircle(100, 100, 98);
+    g.lineStyle(18, 0xff5a10, 0.22); g.strokeCircle(100, 100, 87);
+    g.lineStyle(9, 0xff7a1a, 0.6); g.strokeCircle(100, 100, 85);
+    g.lineStyle(4, SUN, 0.95); g.strokeCircle(100, 100, 85);
+    g.lineStyle(1.8, 0xfff6c8, 1); g.strokeCircle(100, 100, 84);
+    for (let k = 0; k < 18; k++) {
+      const a = k * Math.PI / 9, out = k % 2 ? 96 : 99.5;
+      tongue(g, 100, 100, a, 84, out, 0.14, 0.16, 0xff5a10, 0.95);
+      tongue(g, 100, 100, a + 0.01, 84, out - 4, 0.08, 0.11, 0xffd860);
+    }
+    for (let k = 0; k < 9; k++) {
+      const a = k * Math.PI * 2 / 9 + 0.15;
+      tongue(g, 100, 100, a, 84, k % 2 ? 46 : 60, 0.12, 0.3, 0xff7a1a, 0.75);
+      tongue(g, 100, 100, a, 84, k % 2 ? 60 : 70, 0.06, 0.18, 0xffe070, 0.9);
+      spark(g, 100 + Math.cos(a + 0.35) * 70, 100 + Math.sin(a + 0.35) * 70, 5, 0xfff6c8);
+    }
+  }
+  // Zeppelin: a long armoured airship, faces right. Lilac hull, gold bands, gondola and a tail propeller.
+  function drawZeppelin(g) {
+    const O = 0x3a1e4a, GOLD = 0xf0b63c, GOLD_DK = 0x8a5a1e;
+    const cx = 39, cy = 22, rx = 32, ry = 17;
+    g.fillStyle(0xf6d8ff, 0.16); g.fillEllipse(cx, cy, 74, 43);
+    const fin = pts => { polyFill(g, pts, 0xa868b8); polyLine(g, pts, O, 2); };
+    fin([[18, 14], [2, 1], [9, 1], [29, 8]]); fin([[18, 30], [2, 43], [9, 43], [29, 36]]);
+    g.lineStyle(2, GOLD, 1); g.lineBetween(5, 3, 20, 12); g.lineBetween(5, 41, 20, 32);
+    g.fillStyle(O, 1); g.fillEllipse(cx, cy, rx * 2 + 4, ry * 2 + 4);
+    g.fillStyle(0xc898dc, 1); g.fillEllipse(cx, cy, rx * 2, ry * 2);
+    g.fillStyle(0xe6c4f4, 1); g.fillEllipse(cx + 1, cy - 2.5, rx * 2 - 6, ry * 2 - 8);
+    g.fillStyle(0xf8e8ff, 1); g.fillEllipse(cx + 3, cy - 8, 40, 9);
+    // gold bands bent round the hull
+    [-19, -5, 9].forEach(dx => {
+      const pts = [], h = ry * Math.sqrt(1 - (dx * dx) / (rx * rx));
+      for (let i = 0; i <= 10; i++) { const t = -Math.PI / 2 + i * Math.PI / 10; pts.push([cx + dx + Math.cos(t) * 3.5, cy + Math.sin(t) * (h - 0.5)]); }
+      strokeRun(g, pts, 3.6, GOLD_DK); strokeRun(g, pts, 2.2, GOLD);
+    });
+    g.fillStyle(0xffffff, 0.85); g.fillEllipse(28, 11, 13, 3.6);
+    // small tail plane in front of the hull
+    const mid = [[14, 22], [2, 19], [2, 26]];
+    polyFill(g, mid, 0x8a4a9a); polyLine(g, mid, O, 1.6);
+    // face: gold brow plate, fierce eyes and a grin at the nose
+    g.fillStyle(0xffffff, 1); g.fillEllipse(55.5, 20, 7.5, 8.5); g.fillEllipse(65.5, 20, 6, 8);
+    g.fillStyle(0x2a0c3a, 1); g.fillCircle(57, 21, 2.4); g.fillCircle(66.5, 21, 2.1);
+    g.fillStyle(0xffffff, 1); g.fillCircle(57.8, 20, 0.8); g.fillCircle(67.2, 20, 0.7);
+    g.lineStyle(2.4, O, 1); g.lineBetween(51, 13.5, 59.5, 17); g.lineBetween(69.5, 14, 62.5, 17);
+    const mouth = [[54, 28], [59, 26], [69, 26.5], [66, 32], [58, 33]];               // gritted teeth
+    polyFill(g, mouth, 0xffffff); polyLine(g, mouth, O, 1.6);
+    g.lineStyle(1.1, O, 1); g.lineBetween(55, 29.6, 68, 29); [59, 63].forEach(x => g.lineBetween(x, 26.5, x, 32.5));
+    // gondola
+    g.lineStyle(2, O, 1); g.lineBetween(27, 36, 29, 44); g.lineBetween(51, 36, 49, 44); g.lineBetween(39, 39, 39, 44);
+    const car = [[22, 42], [56, 42], [51, 52], [27, 52]];
+    polyFill(g, car, 0x7a3e6a); polyLine(g, car, O, 2);
+    g.fillStyle(GOLD, 1); g.fillRect(23, 42, 32, 2.4); g.fillRect(28, 49.5, 22, 1.8);
+    [30, 37, 44].forEach(x => { g.fillStyle(O, 1); g.fillRect(x - 0.8, 44.8, 5.6, 4.4); g.fillStyle(0xffe890, 1); g.fillRect(x, 45.6, 4, 2.8); });
+    // propeller on the gondola's stern
+    g.lineStyle(2.4, O, 1); g.lineBetween(23, 47, 17, 47);
+    g.fillStyle(0xffffff, 0.3); g.fillEllipse(16, 47, 5, 15);
+    g.fillStyle(O, 1); g.fillEllipse(16, 43, 4.4, 8); g.fillEllipse(16, 51, 4.4, 8);
+    g.fillStyle(0xf6e4c0, 1); g.fillEllipse(16, 43, 2.4, 6); g.fillEllipse(16, 51, 2.4, 6);
+    g.fillStyle(GOLD, 1); g.fillCircle(16.5, 47, 2);
+  }
+
   // A Conduit turned wind turbine: same footing, white mast, three blades and a teal power light.
   function drawWindTurbine(g) {
     g.fillStyle(0x000000, 0.28); g.fillEllipse(24, 42, 36, 9);
@@ -2366,6 +2638,16 @@ window.EL = window.EL || {};
     make(scene, 'fx_thunder', 200, 200, drawFxThunder);
     make(scene, 'fx_lightning', 48, 160, drawFxLightning);
     make(scene, 'enemy_spark', 26, 24, drawSparkMinion);
+    // v96 Helium Core
+    make(scene, 'tile_liquidhelium', T, T, drawLiquidHeliumTile);
+    make(scene, 'tile_neon', T, T, g => drawNeonTile(g, 0xff4fd8));
+    make(scene, 'tile_solarflare', T, T, drawSolarFlareTile);
+    make(scene, 'tower_liquidhelium', T, T, g => drawLiquidHeliumTower(g, 0xbfe6ff));
+    make(scene, 'tower_solarflare', T, T, g => drawSolarFlareTower(g, 0xffb02e));
+    make(scene, 'proj_liquidhelium', 14, 14, drawLiquidHeliumProj);
+    make(scene, 'proj_solarflare', 14, 14, drawSolarFlareProj);
+    make(scene, 'fx_solarflare', 200, 200, drawFxSolarFlare);
+    make(scene, 'enemy_zeppelin', 74, 58, drawZeppelin);
     make(scene, 'windturbine', T, T, drawWindTurbine);
     make(scene, 'craft_propellant', 64, 64, drawCraftPropellant);
     make(scene, 'craft_turbines', 64, 64, drawCraftTurbines);
@@ -2863,14 +3145,16 @@ window.EL = window.EL || {};
         g.fillStyle(st.base[2], 1); g.fillRect(s[0] + 4, s[1] + 1, s[2] - 8, 2);
       });
       // side obelisks with coloured tips
+      const stone = st.ring || [0x30343f, 0x4a4f5e, 0x6c7287, 0x8a90a3];
       [13, 131].forEach(x => {
-        g.fillStyle(0x4a4f5e, 1); g.fillRect(x - 9, 58, 18, 62);
-        g.fillStyle(0x6c7287, 1); g.fillRect(x - 9, 58, 11, 62);
-        g.fillStyle(0x8a90a3, 1); g.fillRect(x - 10, 56, 20, 5);
+        g.fillStyle(stone[1], 1); g.fillRect(x - 9, 58, 18, 62);
+        g.fillStyle(stone[2], 1); g.fillRect(x - 9, 58, 11, 62);
+        g.fillStyle(stone[3], 1); g.fillRect(x - 10, 56, 20, 5);
         if (st.stones) menhir(g, x, 57, 11, 28, st.spire[0], st.spire[1]);
         else if (st.vents) fumarole(g, x, 57, 12, 24);
         else if (st.wisps) wispPost(g, x, 57, 11, 30);
         else if (st.coils) teslaPost(g, x, 57, 11, 32);
+        else if (st.balloons) balloonBunch(g, x < cx ? 15 : 129, 57, 14);
         else {
           g.fillStyle(st.spire[0], 1); g.fillTriangle(x - 8, 56, x + 8, 56, x, 32);
           g.fillStyle(st.spire[1], 1); g.fillTriangle(x - 8, 56, x, 56, x, 32);
@@ -2878,17 +3162,17 @@ window.EL = window.EL || {};
         g.fillStyle(st.rune, 1); g.fillRect(x - 2, 72, 4, 12); g.fillRect(x - 2, 92, 4, 12);
       });
       // ring gate
-      g.fillStyle(0x30343f, 1); g.fillCircle(cx, cy + 4, 58);
-      g.fillStyle(0x4a4f5e, 1); g.fillCircle(cx, cy + 1, 58);
-      g.fillStyle(0x6c7287, 1); g.fillCircle(cx, cy, 56);
-      g.lineStyle(3, 0x8a90a3, 1); g.strokeCircle(cx, cy, 54);
-      g.lineStyle(2, 0x4a4f5e, 1);
+      g.fillStyle(stone[0], 1); g.fillCircle(cx, cy + 4, 58);
+      g.fillStyle(stone[1], 1); g.fillCircle(cx, cy + 1, 58);
+      g.fillStyle(stone[2], 1); g.fillCircle(cx, cy, 56);
+      g.lineStyle(3, stone[3], 1); g.strokeCircle(cx, cy, 54);
+      g.lineStyle(2, stone[1], 1);
       for (let k = 0; k < 16; k++) {
         const a = k * Math.PI / 8 + Math.PI / 16;
         g.lineBetween(cx + Math.cos(a) * 41, cy + Math.sin(a) * 41, cx + Math.cos(a) * 56, cy + Math.sin(a) * 56);
       }
       // energy vortex
-      g.fillStyle(0x30343f, 1); g.fillCircle(cx, cy, 43);
+      g.fillStyle(stone[0], 1); g.fillCircle(cx, cy, 43);
       g.fillStyle(st.vortex[0], 1); g.fillCircle(cx, cy, 40);
       g.fillStyle(st.vortex[1], 0.75); g.fillEllipse(cx - 2, cy + 1, 70, 66);
       g.fillStyle(st.vortex[2], 0.6); g.fillEllipse(cx + 3, cy - 2, 54, 50);
@@ -2919,6 +3203,7 @@ window.EL = window.EL || {};
       if (st.vents) gemList.push(['sulfurlake', 0xd8c43a]);
       if (st.wisps) gemList.push(['willowisp', 0x9ff0d0]);
       if (st.coils) gemList.push(['electricity', 0x7df9ff]);
+      if (st.balloons) gemList.push(['helium', 0xf6d8ff]);
       gemList.forEach((e, k) => {
         const a = -Math.PI / 2 + k * Math.PI * 2 / gemList.length;
         const x = cx + Math.cos(a) * 50, y = cy + Math.sin(a) * 50;
@@ -2930,7 +3215,7 @@ window.EL = window.EL || {};
         g.fillStyle(0xffffff, 0.95); g.fillCircle(x - 2, y - 2.5, 1.6);
       });
       // front lip of the top step, over the foot of the ring
-      g.fillStyle(0x8a90a3, 1); g.fillRoundedRect(52, 115, 40, 9, 3);
+      g.fillStyle(stone[3], 1); g.fillRoundedRect(52, 115, 40, 9, 3);
       g.fillStyle(st.rune, 1); g.fillRect(60, 118, 24, 2);
       if (st.wheat) {
         wheatWreath(g, cx, cy, 57, 6, 1);
@@ -2963,6 +3248,12 @@ window.EL = window.EL || {};
         });
         teslaPost(g, 29, 141, 8, 24); teslaPost(g, 115, 141, 8, 24);
       }
+      if (st.balloons) {
+        // gold rims on the ring, balloons moored at the foot and small ones adrift
+        g.lineStyle(2, 0xf0b63c, 1); g.strokeCircle(cx, cy, 57.5); g.strokeCircle(cx, cy, 42);
+        balloonBunch(g, 30, 138, 11); balloonBunch(g, 114, 138, 11);
+        [[36, 16, 5.5, 1], [108, 14, 6, 0]].forEach(b => drifter(g, b));
+      }
     });
     portalGate('portal', PORTAL_STYLE);
     portalGate('portal_farm', FARM_STYLE);
@@ -2970,6 +3261,7 @@ window.EL = window.EL || {};
     portalGate('portal_sulfurlake', SULFUR_STYLE);
     portalGate('portal_willowisp', WISP_STYLE);
     portalGate('portal_electricity', ELECTRIC_STYLE);
+    portalGate('portal_helium', HELIUM_STYLE);
     // v63: Crafter (2x2): open forge under a copper roof, big crucible, five element basins
     make(scene, 'crafter', T * 2, T * 2, g => {
       const ec = EL.ELEMENT_COLORS || {};
@@ -3156,17 +3448,18 @@ window.EL = window.EL || {};
       g.lineStyle(3, st.spire[0], 0.9); g.strokeRoundedRect(18, 32, 156, 122, 14);
       // ring gate
       const cx = 96, cy = 88;
-      g.fillStyle(0x30343f, 1); g.fillCircle(cx, cy + 4, 60);
-      g.fillStyle(0x4a4f5e, 1); g.fillCircle(cx, cy + 1, 60);
-      g.fillStyle(0x6c7287, 1); g.fillCircle(cx, cy, 58);
-      g.lineStyle(3, 0x9aa1b6, 1); g.strokeCircle(cx, cy, 56);
-      g.lineStyle(2, 0x4a4f5e, 1);
+      const stone = st.ring || [0x30343f, 0x4a4f5e, 0x6c7287, 0x9aa1b6];
+      g.fillStyle(stone[0], 1); g.fillCircle(cx, cy + 4, 60);
+      g.fillStyle(stone[1], 1); g.fillCircle(cx, cy + 1, 60);
+      g.fillStyle(stone[2], 1); g.fillCircle(cx, cy, 58);
+      g.lineStyle(3, stone[3], 1); g.strokeCircle(cx, cy, 56);
+      g.lineStyle(2, stone[1], 1);
       for (let k = 0; k < 16; k++) {
         const a = k * Math.PI / 8 + Math.PI / 16;
         g.lineBetween(cx + Math.cos(a) * 44, cy + Math.sin(a) * 44, cx + Math.cos(a) * 57, cy + Math.sin(a) * 57);
       }
       // energy vortex
-      g.fillStyle(0x30343f, 1); g.fillCircle(cx, cy, 45);
+      g.fillStyle(stone[0], 1); g.fillCircle(cx, cy, 45);
       g.fillStyle(st.vortex[0], 1); g.fillCircle(cx, cy, 42);
       g.fillStyle(st.vortex[1], 0.75); g.fillEllipse(cx - 2, cy + 1, 74, 70);
       g.fillStyle(st.vortex[2], 0.6); g.fillEllipse(cx + 3, cy - 2, 58, 54);
@@ -3207,6 +3500,7 @@ window.EL = window.EL || {};
       if (st.vents) gems.push(colorNum(EL.ELEMENT_COLORS.sulfurlake || 0xd8c43a));
       if (st.wisps) gems.push(colorNum(EL.ELEMENT_COLORS.willowisp || 0x9ff0d0));
       if (st.coils) gems.push(colorNum(EL.ELEMENT_COLORS.electricity || 0x7df9ff));
+      if (st.balloons) gems.push(colorNum(EL.ELEMENT_COLORS.helium || 0xf6d8ff));
       if (st.vents) [-2.75, -2.2, -0.94, -0.39, 0.39, 2.75].forEach((a, i) => crust(g, cx + Math.cos(a) * 61, cy + Math.sin(a) * 61, 7 + (i % 2) * 2));
       gems.forEach((col, i) => {
         const a = -Math.PI / 2 + i * Math.PI * 2 / gems.length;
@@ -3227,19 +3521,20 @@ window.EL = window.EL || {};
       [27, 165].forEach(x => { g.fillStyle(st.rune, 1); g.fillRect(x - 2, 74, 4, 12); g.fillRect(x - 2, 94, 4, 12); });
       // corner turrets with the Portal's spires
       [[26, 40], [166, 40], [26, 142], [166, 142]].forEach(([x, y]) => {
-        g.fillStyle(0x3a3e4b, 1); g.fillCircle(x, y + 6, 22);
-        g.fillStyle(0x6d7284, 1); g.fillCircle(x, y, 21);
-        g.fillStyle(0x8a90a3, 1); g.fillCircle(x - 2, y - 2, 15);
+        g.fillStyle(st.ring ? st.ring[0] : 0x3a3e4b, 1); g.fillCircle(x, y + 6, 22);
+        g.fillStyle(st.ring ? st.ring[1] : 0x6d7284, 1); g.fillCircle(x, y, 21);
+        g.fillStyle(st.ring ? st.ring[2] : 0x8a90a3, 1); g.fillCircle(x - 2, y - 2, 15);
         if (st.stones) menhir(g, x, y + 3, 14, 37, st.spire[0], st.spire[1]);
         else if (st.vents) fumarole(g, x, y + 3, 15, 27);
         else if (st.wisps) wispPost(g, x, y + 3, 13, 36);
         else if (st.coils) teslaPost(g, x, y + 3, 13, 37);
+        else if (st.balloons) balloonBunch(g, x, y + 2, y < cy ? 14.5 : 17);
         else {
           g.fillStyle(st.spire[0], 1); g.fillTriangle(x - 13, y + 2, x + 13, y + 2, x, y - 34);
           g.fillStyle(st.spire[1], 1); g.fillTriangle(x - 13, y + 2, x, y + 2, x, y - 34);
         }
         g.fillStyle(st.rune, 1); g.fillRect(x - 13, y + 1, 26, 3);
-        if (!st.stones && !st.vents && !st.wisps && !st.coils) { g.fillStyle(st.arm[0], 1); g.fillCircle(x, y - 34, 3); }
+        if (!st.stones && !st.vents && !st.wisps && !st.coils && !st.balloons) { g.fillStyle(st.arm[0], 1); g.fillCircle(x, y - 34, 3); }
         g.fillStyle(0x1c1e26, 1); g.fillRect(x - 2, y + 8, 4, 8);
       });
       if (st.wheat) [[55, 182], [72, 184], [120, 184], [137, 182]].forEach(p => wheatSheaf(g, p[0], p[1], 1));
@@ -3258,6 +3553,11 @@ window.EL = window.EL || {};
         zap(g, 56, 164, 30, 148, 5, 4, 1.4); zap(g, 136, 164, 162, 148, 5, 4, 1.4);
         [[40, 24], [152, 24], [68, 178], [124, 178]].forEach(p => spark(g, p[0], p[1], 6, 0xfff36a));
       }
+      if (st.balloons) {
+        g.lineStyle(2.5, 0xf0b63c, 1); g.strokeCircle(cx, cy, 59); g.strokeCircle(cx, cy, 44);
+        balloonBunch(g, 54, 182, 13); balloonBunch(g, 138, 182, 13);
+        [[60, 15, 7, 1], [132, 13, 7.5, 0], [14, 92, 7, 0], [178, 92, 7, 0]].forEach(b => drifter(g, b));
+      }
     };
     make(scene, 'portalcore', 192, 192, g => portalKeepDraw(g, PORTAL_STYLE));
     make(scene, 'portalcore_farm', 192, 192, g => portalKeepDraw(g, FARM_STYLE));
@@ -3265,6 +3565,7 @@ window.EL = window.EL || {};
     make(scene, 'portalcore_sulfurlake', 192, 192, g => portalKeepDraw(g, SULFUR_STYLE));
     make(scene, 'portalcore_willowisp', 192, 192, g => portalKeepDraw(g, WISP_STYLE));
     make(scene, 'portalcore_electricity', 192, 192, g => portalKeepDraw(g, ELECTRIC_STYLE));
+    make(scene, 'portalcore_helium', 192, 192, g => portalKeepDraw(g, HELIUM_STYLE));
     // v64: Crafter results (64x64). Free-standing objects with a dark outline, no round emblem.
     const O = 0x2a1c10;
     make(scene, 'craft_flour', 64, 64, g => {
@@ -4513,6 +4814,34 @@ window.EL = window.EL || {};
       g.fillStyle(0x2a1060, 1); g.fillEllipse(40.5, 19, 4, 6); g.fillEllipse(48.5, 19, 4, 6); g.fillEllipse(44.5, 25.5, 4, 3.5);
       glint(g, 58, 42, 5, 0xbff8ff); glint(g, 44, 45, 3.5, 0xd0a8ff); glint(g, 17, 10, 4, 0xd0a8ff);
     });
+    // v97 Plasma: the blowtorch, its tank pink, throwing a crackling ball of plasma
+    make(scene, 'craft_plasma', 64, 64, g => {
+      g.fillStyle(0xff4fd8, 0.22); g.fillCircle(44, 20, 20);
+      g.fillStyle(0x000000, 0.3); g.fillEllipse(17, 60, 32, 7);
+      // tank
+      g.fillStyle(O, 1); g.fillRoundedRect(3, 37, 27, 24, 7);
+      g.fillStyle(0xb04a90, 1); g.fillRoundedRect(5, 39, 23, 20, 6);
+      g.fillStyle(0xf09ad8, 1); g.fillRect(8, 42, 6, 14);
+      g.fillStyle(0xffffff, 1); g.fillRect(5, 50, 23, 4);
+      // neck, valve wheel, bent brass pipe
+      g.lineStyle(10, O, 1); g.lineBetween(16, 39, 16, 31); g.lineBetween(15, 32, 26, 28);
+      g.fillStyle(O, 1); g.fillCircle(16, 32, 5);
+      g.lineStyle(6, 0xd8a030, 1); g.lineBetween(16, 39, 16, 31); g.lineBetween(15, 32, 26, 28);
+      g.fillStyle(0xd8a030, 1); g.fillCircle(16, 32, 3);
+      g.fillStyle(O, 1); g.fillCircle(7, 31, 5.5); g.fillStyle(0x30343f, 1); g.fillCircle(7, 31, 3.5);
+      // flared nozzle
+      const noz = [[21, 24], [30, 19], [36, 32], [26, 34]];
+      poly(g, noz, 0xffd870); rim(g, noz, O, 2);
+      // plasma ball: dark globe, bright heart, arcs reaching the rim
+      g.fillStyle(O, 1); g.fillCircle(45, 19, 17);
+      g.fillStyle(0x5a1a8c, 1); g.fillCircle(45, 19, 15);
+      g.fillStyle(0xa03ad0, 1); g.fillCircle(45, 19, 10.5);
+      [[[45, 19], [39, 13], [40, 9], [35, 8]], [[45, 19], [51, 13], [50, 9], [55, 9]], [[45, 19], [53, 20], [55, 24], [59, 23]], [[45, 19], [45, 27], [49, 29], [47, 33]], [[45, 19], [37, 22], [35, 19], [31, 21]]].forEach(a => {
+        for (const [w, c] of [[4, 0xff6ae0], [1.6, 0xffffff]]) { g.lineStyle(w, c, 1); for (let i = 1; i < a.length; i++) g.lineBetween(a[i - 1][0], a[i - 1][1], a[i][0], a[i][1]); }
+      });
+      g.fillStyle(0xff9af0, 1); g.fillCircle(45, 19, 5.5); g.fillStyle(0xffffff, 1); g.fillCircle(45, 19, 3.5);
+      glint(g, 58, 42, 5, 0xffc0f4); glint(g, 42, 45, 3.5, 0xff9af0); glint(g, 20, 11, 4, 0xffffff);
+    });
     // Lazarus Pit: a stone pit of violet-green water, a hand reaching up out of it
     make(scene, 'craft_lazaruspit', 64, 64, g => {
       g.fillStyle(0x8a4ae8, 0.2); g.fillCircle(32, 30, 30);
@@ -4852,7 +5181,7 @@ window.EL = window.EL || {};
   // v73: the Portal Core with its chosen base element. baseKey is 'portalcore', 'portalcore_farm' or 'portalcore_stone';
   // returns '<baseKey>_<el>' (built once, with the element colour of that moment), else baseKey.
   EL.makePortalCoreTexture = function (scene, baseKey, el) {
-    const st = baseKey === 'portalcore' ? PORTAL_STYLE : baseKey === 'portalcore_farm' ? FARM_STYLE : baseKey === 'portalcore_stone' ? STONE_STYLE : baseKey === 'portalcore_sulfurlake' ? SULFUR_STYLE : baseKey === 'portalcore_willowisp' ? WISP_STYLE : baseKey === 'portalcore_electricity' ? ELECTRIC_STYLE : null;
+    const st = baseKey === 'portalcore' ? PORTAL_STYLE : baseKey === 'portalcore_farm' ? FARM_STYLE : baseKey === 'portalcore_stone' ? STONE_STYLE : baseKey === 'portalcore_sulfurlake' ? SULFUR_STYLE : baseKey === 'portalcore_willowisp' ? WISP_STYLE : baseKey === 'portalcore_electricity' ? ELECTRIC_STYLE : baseKey === 'portalcore_helium' ? HELIUM_STYLE : null;
     if (!st || !portalKeepDraw || !Object.prototype.hasOwnProperty.call(ELEMENT_MOTIFS, el)) return baseKey;
     const key = baseKey + '_' + el;
     make(scene, key, 192, 192, g => portalKeepDraw(g, st, el));
@@ -4931,6 +5260,8 @@ window.EL = window.EL || {};
     if (lv >= 4) { g.fillStyle(col, 0.12); g.fillCircle(96, 96, 92); g.fillStyle(0xffffff, 0.06); g.fillCircle(96, 84, 70); }
     if (lv === 5) { g.fillStyle(0x9b5de5, 0.22); g.fillCircle(96, 96, 96); }
     coreDraw(g);
+    // v95: Helium: the grey stonework washed lilac-pink and white, so the whole keep reads light
+    if (element === 'helium') { g.fillStyle(0xf6d8ff, 0.5); g.fillRoundedRect(14, 20, 164, 154, 14); }
     // crystal recoloured to the type
     g.fillStyle(col, 0.35); g.fillCircle(96, 84, 46);
     g.fillStyle(light, 1);  g.fillTriangle(72, 84, 120, 84, 96, 36); g.fillTriangle(72, 84, 120, 84, 96, 126);
@@ -5019,6 +5350,17 @@ window.EL = window.EL || {};
       [[20, 122, 7], [172, 122, 7], [42, 174, 6], [150, 174, 6], [77, 178, 5], [115, 178, 5], [62, 22, 6], [130, 22, 6]]
         .forEach((p, i) => spark(g, p[0], p[1], p[2], i % 2 ? 0x7df9ff : 0xfff36a));
     }
+    if (element === 'helium') {
+      // v95: a gold ring round the crystal (its balloons are drawn last, over the level 5 trim)
+      g.lineStyle(6, 0xb87a24, 0.9); g.strokeCircle(96, 84, 52);
+      g.lineStyle(3, 0xffd978, 1); g.strokeCircle(96, 84, 52);
+      [0, 1, 2, 3, 4, 5].forEach(k => {
+        const a = k * Math.PI / 3;
+        g.fillStyle(0xffffff, 1); g.fillCircle(96 + Math.cos(a) * 52, 84 + Math.sin(a) * 52, 4);
+        g.fillStyle(0xf29ae0, 1); g.fillCircle(96 + Math.cos(a) * 52, 84 + Math.sin(a) * 52, 2.4);
+      });
+      polyLine(g, [[96, 36], [120, 84], [96, 126], [72, 84]], 0xb0619f, 2.5);
+    }
     if (lv === 5) {
       // violet-white outer ring
       g.lineStyle(7, 0x7d4fc4, 0.95); g.strokeCircle(96, 96, 90);
@@ -5046,6 +5388,13 @@ window.EL = window.EL || {};
         g.fillStyle(gc, 1); g.fillCircle(x, y, 7);
         g.fillStyle(0xffffff, 0.9); g.fillCircle(x - 2.2, y - 2.2, 2);
       });
+    }
+    if (element === 'helium') {
+      // v95: balloons tied to the four corners, clear of the side crystals and the ring's gems
+      balloon(g, 22, 25, 17, BALLOON_COLS[0], 30, 66); balloon(g, 170, 25, 17, BALLOON_COLS[0], 162, 66);
+      balloon(g, 44, 52, 12, BALLOON_COLS[2], 30, 66); balloon(g, 148, 52, 12, BALLOON_COLS[2], 162, 66);
+      balloonBunch(g, 56, 185, 15); balloonBunch(g, 136, 185, 15);
+      [[68, 10, 6, 1], [124, 10, 6, 1], [14, 128, 7, 2], [178, 128, 7, 2]].forEach(b => drifter(g, b));
     }
     g.generateTexture(key, 192, 192);
     g.destroy();
@@ -5248,6 +5597,8 @@ window.EL = window.EL || {};
     if (id === 'phantomfire') redo('tower_phantomfire', T, T, g => drawPhantomFireTower(g, col));
     if (id === 'thunder') redo('tower_thunder', T, T, g => drawThunderTower(g, col));
     if (id === 'lightning') redo('tower_lightning', T, T, g => drawLightningTower(g, col));
+    if (id === 'liquidhelium') redo('tower_liquidhelium', T, T, g => drawLiquidHeliumTower(g, col));
+    if (id === 'solarflare') redo('tower_solarflare', T, T, g => drawSolarFlareTower(g, col));
     if (id === 'hypnosis') redo('tower_hypnosis', T, T, g => drawHypnosisTower(g, col));
     if (id === 'carnivorous') redo('tower_carnivorous', T, T, g => drawCarnivorousTower(g, col));
     if (id === 'limestone') redo('tower_limestone', T, T, g => drawLimestoneTower(g, col));
@@ -5307,7 +5658,7 @@ window.EL = window.EL || {};
       g.fillStyle(0x7ad4ff, 1); g.fillTriangle(24, 28, 21.5, 33, 26.5, 33); g.fillCircle(24, 33, 2.5);   // drip
       g.fillStyle(0xffffff, 0.9); g.fillCircle(23, 32.5, 0.8);
     });
-    if (id !== 'sand' && id !== 'mirage' && id !== 'vertigo' && id !== 'cactus' && id !== 'purifier' && id !== 'coal' && id !== 'stone' && id !== 'regolith' && id !== 'moss' && id !== 'gas' && id !== 'willowisp' && id !== 'hypnosis' && id !== 'shimmerpool' && id !== 'fireball' && id !== 'carnivorous' && id !== 'limestone' && id !== 'lava' && id !== 'symbiont' && id !== 'ghostfield' && id !== 'phantomfire' && id !== 'thunder' && id !== 'lightning') redo('tower_' + id, T, T, g => {
+    if (id !== 'sand' && id !== 'mirage' && id !== 'vertigo' && id !== 'cactus' && id !== 'purifier' && id !== 'coal' && id !== 'stone' && id !== 'regolith' && id !== 'moss' && id !== 'gas' && id !== 'willowisp' && id !== 'hypnosis' && id !== 'shimmerpool' && id !== 'fireball' && id !== 'carnivorous' && id !== 'limestone' && id !== 'lava' && id !== 'symbiont' && id !== 'ghostfield' && id !== 'phantomfire' && id !== 'thunder' && id !== 'lightning' && id !== 'liquidhelium' && id !== 'solarflare') redo('tower_' + id, T, T, g => {
       plinth(g, col);
       g.fillStyle(0x6d7284, 1); g.fillRoundedRect(14, 12, 20, 16, 3);
       g.fillStyle(0x8a90a3, 1); g.fillRect(16, 12, 6, 16);
@@ -5329,6 +5680,8 @@ window.EL = window.EL || {};
       if (id === 'phantomfire') { drawPhantomFireProj(g); return; }
       if (id === 'thunder') { drawThunderProj(g); return; }
       if (id === 'lightning') { drawLightningProj(g); return; }
+      if (id === 'liquidhelium') { drawLiquidHeliumProj(g); return; }
+      if (id === 'solarflare') { drawSolarFlareProj(g); return; }
       if (id === 'moss') { drawMossProj(g); return; }
       if (id === 'fireball') { drawFireballProj(g); return; }
       if (id === 'limestone') { drawLimestoneProj(g); return; }
@@ -5428,6 +5781,9 @@ window.EL = window.EL || {};
       if (id === 'electrifiedpond') { drawPondIcon(g); return; }
       if (id === 'lightning') { drawLightningIcon(g); return; }
       if (id === 'magnetism') { drawMagnetismIcon(g); return; }
+      if (id === 'liquidhelium') { drawLiquidHeliumIcon(g); return; }
+      if (id === 'neon') { drawNeonIcon(g, col); return; }
+      if (id === 'solarflare') { drawSolarFlareIcon(g); return; }
       if (id === 'hauntedswamp') { drawHauntedSwampIcon(g); return; }
       if (id === 'underworld') { drawUnderworldIcon(g); return; }
       if (id === 'hypnosis') { drawHypnosisIcon(g); return; }
@@ -5699,6 +6055,9 @@ window.EL = window.EL || {};
     if (id === 'electrifiedpond') { redo(tkey, T, T, drawPondTile); return; }
     if (id === 'lightning') { redo(tkey, T, T, drawLightningTile); return; }
     if (id === 'magnetism') { redo(tkey, T, T, drawMagnetismTile); return; }
+    if (id === 'liquidhelium') { redo(tkey, T, T, drawLiquidHeliumTile); return; }
+    if (id === 'neon') { redo(tkey, T, T, g => drawNeonTile(g, col)); return; }
+    if (id === 'solarflare') { redo(tkey, T, T, drawSolarFlareTile); return; }
     if (id === 'hauntedswamp') { redo(tkey, T, T, drawHauntedSwampTile); return; }
     if (id === 'underworld') { redo(tkey, T, T, drawUnderworldTile); return; }
     if (id === 'hypnosis') { redo(tkey, T, T, drawHypnosisTile); return; }

@@ -306,16 +306,19 @@ EL.Minions = {
     if (e.preySpot && e.target === e.preySpot) { e.target = null; e.brk = null; e.path = null; }
   },
 
-  // v26: nearest living lure tile (tile.lure cells, Chebyshev by cell) for a walker not carrying loot, or null.
+  // v96: a lure tile draws walkers; flyers only with `lureFlyers` (Neon).
+  lures(e, td) { return !!(td && td.lure > 0 && (!e.flying || td.lureFlyers)); },
+
+  // v26: nearest living lure tile (tile.lure cells, Chebyshev by cell) for a minion not carrying loot, or null.
   findLure(scene, e) {
-    if (e.flying || e.carry > 0) return null;
+    if (e.carry > 0) return null;
     const me = EL.Structures.tileAt(e.x, e.y);
     if (!me) return null;
     let best = null, bestD = Infinity;
     for (const b of scene.state.structures) {
       if (!this.up(b) || b.kind !== 'block') continue;
       const td = this.tileDef(b);
-      if (!td || !(td.lure > 0)) continue;
+      if (!this.lures(e, td)) continue;
       const n = b.size || 1;
       const dc = Math.max(b.c - me.c, me.c - (b.c + n - 1), 0), dr = Math.max(b.r - me.r, me.r - (b.r + n - 1), 0);
       if (Math.max(dc, dr) > td.lure) continue;
@@ -1112,6 +1115,10 @@ EL.Minions = {
   // v90: a Lightning trap is struck by a bolt, a stunning trap sends out a thunder ring; the others keep their puff.
   trapLook(scene, t, td, rad) {
     const has = k => !!(scene.textures && scene.textures.exists(k));
+    if (t.type === 'solarflare' && EL.Combat && EL.Combat.shockAt) {   // v96: expanding flare ring
+      EL.Combat.shockAt(scene, t.x, t.y, rad, (EL.ELEMENT_COLORS && EL.ELEMENT_COLORS.solarflare) || 0xffb02e, 'solarflare');
+      return;
+    }
     const bolt = t.type === 'lightning' && !!(EL.Combat && EL.Combat.boltAt);
     const ring = td.trapStun > 0 && has('fx_thunder');
     if (bolt) EL.Combat.boltAt(scene, t.x, t.y, rad);
@@ -1424,8 +1431,8 @@ EL.Minions = {
       if (!shoved && !blind && !confused && !fleeing && !hyp && !stunned) {
         if (e.def.target === 'summoner' || e.def.target === 'minion') this.hunt(scene, e, dt);
         else if (!e.target || !this.up(e.target) || this.floatsOver(e, e.target)) e.target = this.findTarget(scene, e);
-        else if (!e.flying && !(e.carry > 0) && !(this.tileDef(e.target) || {}).lure) {
-          e.lureT = (e.lureT || 0) - dt;   // a lure placed later still catches walkers
+        else if (!(e.carry > 0) && !this.lures(e, this.tileDef(e.target))) {
+          e.lureT = (e.lureT || 0) - dt;   // a lure placed later still catches them (v96: flyers too)
           if (e.lureT <= 0) { e.lureT = 500; const l = this.findLure(scene, e); if (l) { e.target = l; e.brk = null; e.path = null; } }
         }
       }

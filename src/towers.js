@@ -17,7 +17,7 @@ EL.Towers = {
         inert: false, damage: (a.damage || 0) * dm, range: (a.range || 0) * rm, rate: Math.max(50, (a.rate || 1000) / am),
         burn: 0, bleed: 0, filter: 0, filterTime: 0, poison: 0, poisonTime: 0, poisonMiss: 0,
         hypno: 0, confuse: 0, confuseTime: 0, beam: 0, aura: 0, auraBlind: 0, cloud: false, devour: 0,
-        stun: 0, nova: false, strike: false
+        stun: 0, stunChance: 0, nova: false, strike: false
       };
     }
     return {
@@ -47,6 +47,7 @@ EL.Towers = {
       ghostBlind: d.inert ? 0 : (d.ghostBlind || 0),
       aetherBonus: d.aetherBonus || 0,
       stun: d.stun || 0,           // v90: ms a landing hit stuns
+      stunChance: d.stunChance || 0,   // v96: chance per hit and foe (0 = always)
       nova: !!d.nova,              // v90: one attack hits every foe in range
       strike: !!d.strike           // v90: the shot lands at once, from the sky
     };
@@ -476,7 +477,7 @@ EL.Towers = {
   // v90 nova: every foe at once, nothing aimed (dodge counts, evade doesn't).
   nova(scene, b, foes, st) {
     this.recoil(scene, b);
-    EL.Combat.shockAt(scene, b.x, b.y, st.range, EL.ELEMENT_COLORS[b.form.element] || b.form.color);
+    EL.Combat.shockAt(scene, b.x, b.y, st.range, EL.ELEMENT_COLORS[b.form.element] || b.form.color, b.form.element);
     const p = this.payload(scene, b, null, st);
     for (const e of foes) EL.Combat.apply(scene, e, p, false);
   },
@@ -504,7 +505,7 @@ EL.Towers = {
       confuse: st.confuse || 0, confuseTime: st.confuseTime || 0, hypno: st.hypno || 0,
       push: d.push || 0, pushDir: d.pushDir || 'away', sx: b.x, sy: b.y,
       aetherBonus: st.aetherBonus || 0,
-      stun: st.stun || 0,
+      stun: st.stun || 0, stunChance: st.stunChance || 0,
       craftSlow: b.craftSlow || null   // v94 Ethereal Flame
     };
     return p;

@@ -127,7 +127,8 @@ EL.Combat = {
     EL.Minions.damage(scene, e, dmg);
     if (e.dead || EL.Towers.undying(e)) return;   // v94: Lazarus Pit, nothing more takes hold
     if (p.craftSlow) EL.Towers.craftSlow(scene, e, p.craftSlow);
-    if (p.stun > 0 && !e.dead && EL.Minions.stun) EL.Minions.stun(scene, e, p.stun);   // v90: immunity and bosses are Minions' business
+    // v90: immunity and bosses are Minions' business. v96: stunChance rolled per foe (0 = always).
+    if (p.stun > 0 && EL.Minions.stun && (!(p.stunChance > 0) || Math.random() < p.stunChance)) EL.Minions.stun(scene, e, p.stun);
     if (aimed && p.confuse > 0 && p.confuseTime > 0 && !e.dead && Math.random() < p.confuse && EL.Minions.confuse) {
       EL.Minions.confuse(scene, e, p.confuseTime);
     }
@@ -203,10 +204,12 @@ EL.Combat = {
   ring(scene, x, y, r, color) { scene.state.rings.push({ x, y, r, color, life: 260 }); },
 
   // v90 Thunder: shock ring growing to `radius` and fading. fx_thunder has a natural radius of 100.
-  shockAt(scene, x, y, radius, color) {
-    if (!scene.textures.exists('fx_thunder')) { this.ring(scene, x, y, radius, color || 0xffd84a); return; }
+  // v96: element 'solarflare' shows fx_solarflare (natural radius 100 too) when it exists.
+  shockAt(scene, x, y, radius, color, element) {
+    const key = element === 'solarflare' && scene.textures.exists('fx_solarflare') ? 'fx_solarflare' : 'fx_thunder';
+    if (!scene.textures.exists(key)) { this.ring(scene, x, y, radius, color || (EL.ELEMENT_COLORS && EL.ELEMENT_COLORS[element]) || 0xffd84a); return; }
     const full = radius / 100;
-    const img = scene.add.image(x, y, 'fx_thunder').setDepth(4600).setScale(full * 0.3);
+    const img = scene.add.image(x, y, key).setDepth(4600).setScale(full * 0.3);
     scene.tweens.add({
       targets: img, scale: full, alpha: 0, duration: 420, ease: 'Quad.easeOut',
       onComplete: () => img.destroy()

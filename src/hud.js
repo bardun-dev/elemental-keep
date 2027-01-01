@@ -571,12 +571,12 @@ window.EL = window.EL || {};
           const spent = s.trapUsed && s.trapUsed[b.c + ',' + b.r];
           const tr = Math.round(td.trapRange || 0);
           if (td.trapScatter > 0) lines.push('Once a wave, ' + (tr > 0 ? 'minion within ' + tr + ' px' : 'minion on it') + ': falls up to ' + cells(td.trapScatter) + ' off, ' + Math.round(td.trapDamage) + ' damage, radius ' + Math.round(td.trapRadius || 0) + ' px, ' + (td.trapFlyers === false ? 'walkers only' : 'flyers too') + (spent ? ' (spent)' : ''));
-          else lines.push((b.type === 'lightning' ? 'Strikes' : 'Erupts') + ' once per wave ' + (tr > 0 ? 'when a minion is within ' + tr + ' px' : 'when a minion steps on it') + ': ' + Math.round(td.trapDamage) + ' damage within ' + Math.round(td.trapRadius || 0) + ' px, ' + (td.trapFlyers === false ? 'walkers only' : 'flyers too') + (spent ? ' (spent until next wave)' : ''));
+          else lines.push((b.type === 'lightning' ? 'Strikes' : b.type === 'solarflare' ? 'Flares up' : 'Erupts') + ' once per wave ' + (tr > 0 ? 'when a minion is within ' + tr + ' px' : 'when a minion steps on it') + ': ' + Math.round(td.trapDamage) + ' damage within ' + Math.round(td.trapRadius || 0) + ' px, ' + (td.trapFlyers === false ? 'walkers only' : 'flyers too') + (spent ? ' (spent until next wave)' : ''));
         }
         if (td.discountNeedsFlow && td.discount > 0) lines.push('While flowing: water elements within ' + (td.discountRadius || 1) + ' cell' + ((td.discountRadius || 1) === 1 ? '' : 's') + ' cost ' + Math.round(td.discount * 100) + '% less');
         if (td.shield > 0) lines.push('Shields touching structures: +' + Math.round(td.shield));
         // v77: the lines above already say what these tiles do, so the description goes first when the panel is full
-        if (td.mend > 0 || td.selfShield > 0 || td.trapScatter > 0 || td.areaDpsFlyers || td.hypnoKeep ||   // v83
+        if (td.mend > 0 || td.selfShield > 0 || td.trapScatter > 0 || td.areaDpsFlyers || td.hypnoKeep || td.lureFlyers ||   // v83
           (td.energy > 0 && td.slow > 0) || (td.flow && td.poison > 0)) h.spareLine = td.desc || '';
         lines.push(td.desc || '');
         const sm = EL.Hud.tileSummary(td);
@@ -1180,15 +1180,21 @@ window.EL = window.EL || {};
       if (!o || !(o.nova || o.strike)) return '';
       const sec = v => Math.round((v || 0) / 100) / 10, air = o.hitsAir === false ? ', walkers only' : ', flyers too';
       const hit = num(o.damage || 0) + ' damage';
-      if (o.nova) return (o.stun > 0 ? 'Stuns every foe in range for ' + sec(o.stun) + 's' : 'Hits every foe in range') +
-        ': ' + hit + ' every ' + sec(o.rate) + ' s, range ' + Math.round(o.range || 0) + air;
+      const st = EL.Hud.stunText(o), sure = st && !(o.stunChance > 0 && o.stunChance < 1);   // v96: a chance to stun is said last
+      if (o.nova) return (sure ? 'Stuns every foe in range for ' + sec(o.stun) + 's' : 'Hits every foe in range') +
+        ': ' + hit + ' every ' + sec(o.rate) + ' s, range ' + Math.round(o.range || 0) + air + (st && !sure ? ', ' + st : '');
       return 'Lightning strikes every ' + sec(o.rate) + ' s: ' + hit + (o.splash > 0 ? ', blast ' + Math.round(o.splash) + ' px' : '') +
-        ', range ' + Math.round(o.range || 0) + air + (o.stun > 0 ? ', stuns ' + sec(o.stun) + 's' : '');
+        ', range ' + Math.round(o.range || 0) + air + (sure ? ', stuns ' + sec(o.stun) + 's' : st ? ', ' + st : '');
     },
     // v90: Magnetism
     pullText(o) {
       if (!o || !(o.pull > 0)) return '';
       return 'Draws enemies within ' + cells(Math.max(1, o.area || 1)) + ' in, flyers too; only those faster than ' + Math.round(o.pull) + ' get away' + (EL.MAGNET && EL.MAGNET.max ? ' (' + EL.MAGNET.max + ' work per base)' : '');
+    },
+    // v96: a lure block; Neon draws flyers too
+    lureText(o) {
+      if (!o || !(o.lure > 0)) return '';
+      return 'Lures walkers' + (o.lureFlyers ? ' and flyers' : '') + ' within ' + cells(Math.round(o.lure)) + ': they attack it instead';
     },
     // v91: Earth Golem
     barrierText(m) {
@@ -1255,7 +1261,11 @@ window.EL = window.EL || {};
       const thunder = o.trapStun > 0 ? 'Once a wave: stuns all within ' + Math.round(o.trapRadius || 0) + ' px for ' + Math.round(o.trapStun / 100) / 10 + ' s' : '';
       const bolt = type === 'lightning' && o.trapDamage > 0 ? 'Once a wave: strikes for ' + Math.round(o.trapDamage) + ' within ' + Math.round(o.trapRadius || 0) + ' px' +
         (o.trapFlyers === false ? ', walkers only' : '') : '';
-      return [thunder, bolt, EL.Hud.pullText(o), EL.Hud.mendText(o), EL.Hud.selfShieldText(o), trap, EL.Hud.trapBleedText(o), burn, lake, swamp, EL.Hud.ghostText(o), EL.Hud.summonOnlyText(o, type)].filter(Boolean).join(' \u2022 ');
+      // v96: Solar Flare, Neon
+      const flare = type === 'solarflare' && o.trapDamage > 0 ? 'Once a wave: flares up for ' + Math.round(o.trapDamage) + ' within ' + Math.round(o.trapRadius || 0) + ' px' +
+        (o.trapFlyers === false ? ', walkers only' : ', flyers too') : '';
+      const neon = o.lureFlyers ? EL.Hud.lureText(o) : '';
+      return [thunder, bolt, flare, neon, EL.Hud.pullText(o), EL.Hud.mendText(o), EL.Hud.selfShieldText(o), trap, EL.Hud.trapBleedText(o), burn, lake, swamp, EL.Hud.ghostText(o), EL.Hud.summonOnlyText(o, type)].filter(Boolean).join(' \u2022 ');
     },
     minionDef(id) {
       if (EL.MINIONS && EL.MINIONS[id]) return EL.MINIONS[id];
@@ -1325,7 +1335,7 @@ window.EL = window.EL || {};
       { const hy = EL.Hud.thrallText(inst, state) || EL.Hud.hypnoText(td); if (hy) p.push(hy); }
       if (td.area > 0 && !(td.pull > 0)) { const n = 2 * Math.round(td.area) + 1; p.push('Area: ' + n + 'x' + n); }
       if (td.confuseTime > 0) p.push('Turns walkers around once for ' + (td.confuseTime / 1000) + ' s');
-      if (td.lure > 0) p.push('Lures walkers within ' + Math.round(td.lure) + ' cells: they attack it instead');
+      { const lu = EL.Hud.lureText(td); if (lu) p.push(lu); }
       if (td.thorns > 0) p.push('Thorns: ' + Math.round(td.thorns) + ' damage per hit');
       if (td.energy > 0) {
         let e = td.energy;   // v70: a Latifund nearby may raise it

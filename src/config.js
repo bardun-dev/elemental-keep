@@ -199,7 +199,7 @@ EL.CORE_TYPES_L4_OLD = ['pollen', 'moss', 'cactus', 'river', 'gateway', 'glass',
 // v56: compounds a level 4 Core may take to become level 5 (v61: Farm = Wheat Core + Earth). Empty = level 4 is the top.
 // To add one: create a tier 4 compound whose recipe contains a level 4 type, then put its id in this list.
 // Optional: a minion, waves with core: 5.
-EL.CORE_TYPES_L5 = ['farm', 'stone', 'sulfurlake', 'willowisp', 'electricity'];   // v90: electricity = Gas Core + Earth   // v87: willowisp = Shimmerpool Core + Fire   // v77: stone = Gravel Core + Earth; v83: sulfurlake = Hot Spring Core + Fire
+EL.CORE_TYPES_L5 = ['farm', 'stone', 'sulfurlake', 'willowisp', 'electricity', 'helium'];   // v95: helium = Gas Core + Air   // v90: electricity = Gas Core + Earth   // v87: willowisp = Shimmerpool Core + Fire   // v77: stone = Gravel Core + Earth; v83: sulfurlake = Hot Spring Core + Fire
 // v8 Blindness: blinded minions wander in random directions.
 EL.BLIND = {
   turn: 500,     // ms between random heading changes while blind
@@ -373,6 +373,10 @@ EL.PORTAL_KINDS = {
   electricity: {   // v90: the Electricity tile (Live Wire)
     name: 'Electric Portal', baseName: 'Electric Portal Base', coreName: 'Electric Portal Core', texture: 'portal_electricity', coreTexture: 'portalcore_electricity',
     elements: ['electricity']
+  },
+  helium: {   // v95: the Helium tile (Helium Mine)
+    name: 'Helium Portal', baseName: 'Helium Portal Base', coreName: 'Helium Portal Core', texture: 'portal_helium', coreTexture: 'portalcore_helium',
+    elements: ['helium']
   }
 };
 // v70: `plus` = what a level 2 Crafter makes when a third element (`with`) joins that result; others make nothing.
@@ -493,7 +497,9 @@ EL.CRAFTS = {
       plus: [ { with: 'earth', only: 'electricity', id: 'overcharge', name: 'Overcharge', icon: 'craft_overcharge', effect: { towerDamageMult: 1.1, towerRateMult: 1.15 },
         desc: 'Your towers deal 10% more damage and attack 15% faster' },
       { with: 'aether', only: 'willowisp', id: 'etherealflame', name: 'Ethereal Flame', icon: 'craft_etherealflame', effect: { towerDamageMult: 1.1, towerSlow: { amount: 0.25, time: 2000 } },
-        desc: 'Your towers deal 10% more damage, and enemies they hit are 25% slower for 2 s' } ] },
+        desc: 'Your towers deal 10% more damage, and enemies they hit are 25% slower for 2 s' },
+      { with: 'air', only: 'helium', id: 'plasma', name: 'Plasma', icon: 'craft_plasma', effect: { towerDamageMult: 1.25 },   // v97
+        desc: 'Your towers deal 25% more damage' } ] },
     { with: 'aether', id: 'nebula', name: 'Stardust', icon: 'craft_nebula', effect: { towerRangeMult: 1.1 },
       desc: 'Your towers have 10% more range',
       plus: [ { with: 'earth', id: 'starcore', name: 'Star Core', icon: 'craft_starcore', effect: { towerRangeMult: 1.2 },
@@ -697,6 +703,7 @@ EL.TECH_LIMITS = {
   ghostBlind:  { min: 0, max: 6000,  step: 250,  default: 0 },
   aetherBonus: { min: 0, max: 2,     step: 0.05, default: 0 },
   stun:        { min: 0, max: 4000,  step: 250,  default: 0 },     // v90: ms a hit stuns (Thunder)
+  stunChance:  { min: 0, max: 1,     step: 0.05, default: 0 },     // v96: chance that a hit stuns (0 = always) (Liquid Helium)
   devour:      { min: 0, max: 200,   step: 5,    default: 0 }      // v71: HP per second eaten from one grabbed minion (tower fires no projectiles); rate = pause after a kill
 };
 

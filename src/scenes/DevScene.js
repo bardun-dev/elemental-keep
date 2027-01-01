@@ -163,7 +163,8 @@ window.EL = window.EL || {};
   const GHOST_STATS = {
     ghostEvery: 'Ghost every ms (0 = shoots)', ghostRange: 'Ghost hunting range px', ghostBlind: 'Ghost blinds for ms',
     aetherBonus: 'Extra damage vs Aether-made minions (0.5 = +50%)',
-    stun: 'Hits stun for ms (0 = no; not beams, auras, clouds)'   // v90
+    stun: 'Hits stun for ms (0 = no; not beams, auras, clouds)',   // v90
+    stunChance: 'Chance a hit stuns, 0 = always'   // v96
   };
   const boolStats = () => { const b = EL.TECH_BOOL || ['hitsAir', 'lob']; return b.indexOf('inert') < 0 ? b.concat('inert') : b; };
   const boolLabel = k => k === 'nova' ? 'Nova (each attack hits every foe in range at once)' : k === 'strike' ? 'Strike (lands at once, as a bolt from the sky)' : k === 'inert' ? 'Does not attack (unfinished)' : k === 'cloud' ? 'Cloud (no shots; applies poison/filter/blind to all in range)' : k;
@@ -1481,6 +1482,8 @@ window.EL = window.EL || {};
       box.appendChild(pf.l);
       const hf = cbox('Hypnosis hits flyers', t.hypnoFlyers); tf.hypnoFlyers = hf.cb; tf.hypnoFlyersOrig = t.hypnoFlyers;
       box.appendChild(hf.l);
+      const lf = cbox('Lure draws flyers too (uses Lure radius)', t.lureFlyers); tf.lureFlyers = lf.cb; tf.lureFlyersOrig = t.lureFlyers;   // v96
+      box.appendChild(lf.l);
       // v83: Caldera, Symbiont Spring
       const adf = cbox('Area damage hits flyers', t.areaDpsFlyers); tf.areaDpsFlyers = adf.cb; tf.areaDpsFlyersOrig = t.areaDpsFlyers;
       box.appendChild(adf.l);
@@ -1654,6 +1657,8 @@ window.EL = window.EL || {};
       else if (tf.poisonFlyersOrig !== undefined) tile.poisonFlyers = false;
       if (tf.hypnoFlyers.checked) tile.hypnoFlyers = true;
       else if (tf.hypnoFlyersOrig !== undefined) tile.hypnoFlyers = false;
+      if (tf.lureFlyers.checked) tile.lureFlyers = true;
+      else if (tf.lureFlyersOrig !== undefined) tile.lureFlyers = false;
       if (tf.areaDpsFlyers.checked) tile.areaDpsFlyers = true;
       else if (tf.areaDpsFlyersOrig !== undefined) tile.areaDpsFlyers = false;
       if (tf.hypnoKeep.checked) tile.hypnoKeep = true;

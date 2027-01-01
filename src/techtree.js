@@ -50,7 +50,8 @@ EL.Tech = (function () {
     ghostRange: { min: 0, max: 400, step: 5, default: 0 },
     ghostBlind: { min: 0, max: 6000, step: 250, default: 0 },
     aetherBonus: { min: 0, max: 2, step: 0.05, default: 0 },
-    stun: { min: 0, max: 4000, step: 250, default: 0 }   // v90
+    stun: { min: 0, max: 4000, step: 250, default: 0 },   // v90
+    stunChance: { min: 0, max: 1, step: 0.05, default: 0 }   // v96: 0 = always
   };
   const RETIRED = ['magma', 'storm', 'stream'];   // built-ins that no longer exist; stale saved copies are dropped
   const BASE_STORAGE_KEY ='elemental-keep-basestats-v1';
@@ -375,6 +376,7 @@ EL.Tech = (function () {
       bleedEvery: tclamp('bleedEvery', t.bleedEvery),
       confuseTime: tclamp('confuseTime', t.confuseTime),
       lure: tclamp('lure', t.lure),
+      lureFlyers: !!t.lureFlyers,   // v96
       shield: kind === 'block' ? tclamp('shield', t.shield) : 0,
       burst: kind === 'terrain' ? tclamp('burst', t.burst) : 0,
       burstDamage: tclamp('burstDamage', t.burstDamage),
@@ -678,7 +680,7 @@ EL.Tech = (function () {
   const same = (a, b) => stable(a) === stable(b);
   const TILE_NUM = ['power', 'dps', 'slow', 'hp', 'push', 'blind', 'blindChance', 'discount', 'discountRadius', 'area', 'thorns', 'energy', 'heal', 'summon', 'bleed', 'bleedTime', 'bleedStacks', 'bleedEvery', 'confuseTime', 'lure', 'shield', 'burst', 'burstDamage', 'burstBleed', 'burstBleedTime', 'burstCooldown', 'filter', 'filterTime', 'areaDps', 'poison', 'poisonTime', 'poisonMiss', 'areaPoison', 'trapRange', 'trapDamage', 'trapRadius', 'trapScatter', 'trapBleed', 'mend', 'selfShield', 'shotDamage', 'shotRate', 'shotRange', 'hypno', 'hypnoPause', 'energyBoost', 'energyBoostRadius', 'stick', 'stickChance', 'ghostEvery', 'ghostRange', 'ghostBlind', 'stun', 'stunChance', 'trapStun', 'pull'];
   const TILE_MAPS = ['dpsMult', 'slowMult', 'resist'];
-  const TILE_BOOL = ['dpsFlyers', 'slowFlyers', 'blindFlyers', 'hypnoFlyers', 'hypnoKeep', 'areaDpsFlyers', 'poisonFlyers', 'blocksFlyers', 'discountTiles', 'discountNeedsFlow', 'flow', 'mimic'];
+  const TILE_BOOL = ['dpsFlyers', 'slowFlyers', 'blindFlyers', 'hypnoFlyers', 'hypnoKeep', 'areaDpsFlyers', 'poisonFlyers', 'blocksFlyers', 'discountTiles', 'discountNeedsFlow', 'flow', 'mimic', 'lureFlyers'];
 
   function takeSnapshots() {
     if (snaps) return;
@@ -961,6 +963,7 @@ EL.Tech = (function () {
       tile.blindFlyers = !!tile.blindFlyers;
       tile.hypnoFlyers = !!tile.hypnoFlyers;
       tile.hypnoKeep = !!tile.hypnoKeep;
+      tile.lureFlyers = !!tile.lureFlyers;
       tile.areaDpsFlyers = !!tile.areaDpsFlyers;
       tile.poisonFlyers = !!tile.poisonFlyers;
       if (tile.blindChance === undefined) tile.blindChance = 0;

@@ -160,6 +160,9 @@ Status: `[ ]` open · `[~]` in progress · `[x]` done
 - [x] **F88 / v72** (lead): tier 2 elements depend only on the Core's first element; levels 3+ add none. Saves, base codes and raid bases load under the old rule. Checked on all 31 Core paths; tier 3+ unchanged. Four alternate recipes can no longer be used on any Core: Electricity Steam + Dust; Will-o'-the-wisp Steam + Mirage, Splash + Sunbeam, Flame + Spring.
 - [x] **F89 / v73 An element for the Portal Core** (base-builder, ui-engineer, art-director, lead): limits 2/2/2/3; the Portal Core takes Earth or Aether (Farm) for 80 Matter and opens its tier 2 elements in both bases. Browser-tested with mouse and keyboard on both Farm paths, with the Portal sold and in a new run.
 - [x] **F90 / v74 Base minions follow the first element; moved tiles are re-priced** (lead): the Portal Core's element adds its base minion too; checked the minions of all 31 Core paths; browser-tested moving tiles in and out of a Water Spring's discount, merging, refunds and too little Power.
+- [x] **F112 / v97 Plasma** (Crafter, Helium only) (lead: all, small change).
+- [x] **F111 / v96 Liquid Helium, Neon, Solar Flare and the Zeppelin** (lead: config, docs, tests; base-builder: elements; combat-engineer: stun chance; enemy-engineer: lure for flyers; art-director: art; ui-engineer: texts).
+- [x] **F110 / v95 Helium Core (level 5) and Helium Portal** (instead of Hydrogen) (lead: config, docs, tests; art-director: art). Its recipes wait for the user.
 - [x] **F109 / v94 Recipes of one Core type, Wind Draft, Ethereal Flame, Tailwind, Lazarus Pit** (lead: config, crafter, structures, docs; enemy-engineer, combat-engineer, art-director, ui-engineer).
 - [x] **F108 / v93 Crafting tab: level 5 Cores show only the recipes they unlock themselves** (lead).
 - [x] **F107 / v92 Dev Mode: elements grouped by first ingredient, even columns in the Crafting tab** (lead).

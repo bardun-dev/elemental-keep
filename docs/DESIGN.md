@@ -747,6 +747,48 @@ All tile-only (`tower: null`), all unlock 0.
   (balance-designer). Added to the defence energy (home) **and** to the raid attack energy (lead, RaidScene).
 - Lodge screen shows the bonus ("Energy 100 + 6 from Grass/Wheat").
 
+## v97: Plasma (user, 2027-01-01)
+- Level 2 Crafter: Blowtorch + Air = **Plasma** (`plasma`, `only: 'helium'`): `towerDamageMult` 1.25 (replaces Blowtorch's 1.1; not burns, bleeding or poison). Close to Overcharge (1.1 x 1.15 speed = 1.265). Icon `craft_plasma`. Owner: lead (small change).
+
+## v96: Liquid Helium, Neon, Solar Flare and the Zeppelin (user, 2027-01-01)
+**Recipes** (tier 5, need a Helium Core; `custom-elements.js`, strongVs/weakVs empty, unlock 0, `alt` [], prices derived as always: `power` 10, tile `power` 20)
+
+| Recipe | id, name, colour | Tower | Tile |
+|---|---|---|---|
+| Helium + Water | `liquidhelium` Liquid Helium #bfe6ff | "Liquid Helium Mage Tower": damage 14, rate 1000, range 170, projSpeed 460, hp 260, hitsAir, single target; `slow` 0.5, `slowTime` 2000, `stun` 1000 with `stunChance` 0.2 | terrain "Freezing Pool", hp 80: `slow` 0.55, `stun` 1000 with `stunChance` 0.35; walkers only |
+| Helium + Air | `neon` Neon #ff4fd8 | none | **block** "Neon Sign", hp 160: `lure` 3, `lureFlyers` true |
+| Helium + Fire | `solarflare` Solar Flare #ffb02e | "Solar Flare Mage Tower": damage 110, rate 5000, range 160, hp 260, hitsAir, `nova` | terrain "Solar Flare", hp 80, trap: `trapDamage` 260, `trapRadius` 120, `trapFlyers` true |
+
+**New engine rules**
+- **`stunChance`** (tower number, 0..1, default 0 = always, like the tile's): a landing hit of a tower with `stun` stuns with this chance, rolled per foe. In `EL.TECH_LIMITS`.
+- **`lureFlyers`** (tile switch, default false): the block's `lure` also draws flyers, by the same rules (within `lure` cells, not while carrying loot, checked again every 500 ms while on the way). "Attracts enemies towards it" is a decoy, as Magnetism already pulls: enemies go to the sign and attack it, Siegers, Tanks and Core Hunters too. Hunters (`hunt`) as for other lures. Works in raids on the player's minions too.
+- **Solar Flare look**: nova and trap show `fx_solarflare` (natural radius 100, as `fx_thunder`) instead of the thunder ring; chosen by the element.
+
+**Zeppelin** (`zeppelin`, minion of `helium`, the user wrote "Zepellin"): HP 440, speed 20, damage 26, rate 1500, size 26, 45 energy, score 55, target any (Grunt), flying. In no wave.
+
+**Measured** (6 random Helium bases each, w4c at HP x1.3 / w4d at x1.15, one extra tower or a few tiles; wins, Core health left)
+
+| Extra | w4c | w4d |
+|---|---|---|
+| nothing | 4/6, 30% | 4/6, 41% |
+| Thunder tower | 5/6, 56% | 6/6, 73% |
+| Lightning tower | 5/6, 59% | 6/6, 85% |
+| **Liquid Helium tower** | 5/6, 61% | 6/6, 76% |
+| **Solar Flare tower** | 6/6, 82% | 6/6, 81% |
+| 1 / 3 **Neon Signs** | 4/6, 40% / 4/6, 45% | 5/6, 47% / 4/6, 53% |
+| 6 **Freezing Pools** | 3/6, 29% | 5/6, 60% |
+| 3 **Solar Flare** tiles | 5/6, 57% | 5/6, 62% |
+| 3 Hydrogen Wells | 5/6, 51% | 4/6, 51% |
+
+- w4c at x1.45 (4 bases): Solar Flare and Lightning towers both 3/4, Core 33% and 28%. Damage 95 or 75 instead of 110 changed little. Numbers kept.
+- Zeppelin in raids, only one minion type (won): Geyser Baths at 90 energy 5/5 (Stone Golem 4/5, Balloon 0/5); Gas Refinery at 135: 1/5 (3/5, 0/5), at 180: 4/4 (3/4, 0/4). On a par with the Stone Golem; kept.
+
+**Art** (art-director): `tower_`, `tile_`, icon and projectile of the three (Neon has no tower), `fx_solarflare`, `enemy_zeppelin`.
+
+## v95: Helium Core (level 5) (user, 2027-01-01)
+**Core**: `EL.CORE_TYPES_L5` gains `helium`: a level 4 **Gas** Core + Air (the user first asked for Hydrogen, then replaced it: Hydrogen + Aether has Haunted Swamp's base mix; Hydrogen is a plain level 4 element again). Portal: `EL.PORTAL_KINDS.helium` (Helium Portal, Helium Portal Base, Helium Portal Core); its base can place the Helium tile. Its Crafter keeps Gas's recipes, with a level 2 Crafter all but those of one other Core type. Thunder (Earth + Helium) and Ghost Field (Aether + Helium) already belonged to it; the rest is v96. Exclusive Crafter recipes wait for the user.
+**Art** (art-director): level 5 Helium Core look, `portal_helium`, `portalcore_helium`, in the way the Electricity Core has them (ELECTRIC_STYLE and its places): pale lilac-pink #f6d8ff with warm gold, balloons tugging at their strings in place of the coils. Clearly different from Will-o'-the-wisp, Gas and Electricity. No Hydrogen Core look stays behind.
+
 ## v94: recipes of one Core type, Wind Draft, Ethereal Flame, Tailwind, Lazarus Pit (user, 2027-01-01)
 **`only`** on an `EL.CRAFTS` `plus` entry = the one level 5 Core type that can make it: Turbines and Overcharge `electricity`; Mud Bath `sulfurlake` (the user first said Electricity, which never has Hot Spring's recipes, then chose Fumarole Lake); Ethereal Flame and Lazarus Pit `willowisp`. `EL.Crafter` (lead): `allowed(scene, r)`, `choice()` is null for a barred recipe, `barred(scene)` returns it for the message, `active()` is never one. A save that had one locked falls back to its two-element result, third slot free.
 **Renamed:** the Gas + Air result is now **Wind Draft** (id `winddraft`, icon `craft_winddraft`, still +20% speed); saves store elements, not ids. Turbines is Wind Draft + Earth. **Tailwind** (id `tailwind`, `craft_tailwind`) is Wind Draft + Air: minions +35% speed, every level 5 Core of the Gas line.
