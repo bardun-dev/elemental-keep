@@ -94,12 +94,14 @@ EL.Summoner = {
 
   // Elements a Core of this level/element lets the Lodge use.
   // Level 3: the type and its ingredients. Level 4+: the whole line plus every ingredient in it.
+  // v100: with a `core`, only the elements in its own line count (a Flame > Gas Core has Flicker, not Steam Phantom;
+  // a Will-o'-the-wisp Core has the Fire Ghost only if it was Shimmerpool).
   // v74: of the base elements only the one the Core started with (`core` supplies its line; without it every base stays).
   lineage(level, el, core) {
     const all = this.lineageAll(level, el, core);
     const line = core && EL.Elements && EL.Elements.coreLine ? EL.Elements.coreLine(core) : null;
     if (!line || !line.length) return all;
-    return all.filter(t => t === line[0] || (EL.ELEMENT_DEFS[t] && EL.ELEMENT_DEFS[t].compound));
+    return all.filter(t => line.indexOf(t) >= 0);
   },
   lineageAll(level, el, core) {
     if (!el) return [];
@@ -156,11 +158,13 @@ EL.Summoner = {
       // only a level 4 (or else level 5) Core opens it
       for (const [lv, types] of [[4, l4], [5, l5]]) {
         const n = types.filter(t => this.lineage(lv, t).indexOf(el) >= 0).map(t => this.elName(t));
+        if (n.length && c.level > lv) return 'Needs a Core that was ' + join(n.slice(0, 4)) + ' at level ' + lv;   // v100
         if (n.length) return 'Needs a level ' + lv + ' ' + join(n.slice(0, 4)) + ' Core';
       }
       return 'Needs a Core with an element';
     }
     const list = join(names);
+    if (c.level > 3) return 'Needs a Core that was ' + list + ' at level 3';   // v100
     return 'Needs a level 3 ' + list + ' Core';
   },
 

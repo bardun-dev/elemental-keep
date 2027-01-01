@@ -747,6 +747,15 @@ All tile-only (`tower: null`), all unlock 0.
   (balance-designer). Added to the defence energy (home) **and** to the raid attack energy (lead, RaidScene).
 - Lodge screen shows the bonus ("Energy 100 + 6 from Grass/Wheat").
 
+## v100: Minions follow the Core's line (user, 2027-01-01)
+
+From level 4 on, a Core keeps only the tier 2 minion of its own line (its level 3 type). Before, every ingredient of the type's main
+recipe counted too, so a Flame > Gas Core also had the Steam Phantom. `EL.Summoner.lineage(level, el, core)` filters this; levels 4 and 5,
+home defence, raids and saved armies all use it. Refusal at level 4+: "Needs a Core that was Steam at level 3".
+The user then asked for the same with the Fire Ghost, the only such tier 3 case: a Will-o'-the-wisp Core has it only if it was Shimmerpool.
+So a Core's minions are now exactly those of the elements in its line.
+Dev Mode > Minions > "Unlocked by" names the step that decides it ("grown from Steam").
+
 ## v99: Flame Core and Flicker, minion type changes (user, 2027-01-01)
 **Core**: `EL.CORE_TYPES_L3` gains `flame`: a level 3 **Flame Core** = Air Core + Fire, or Fire Core + Air. It unlocks Gas (Flame + Water, existing alternate) and the four new tier 3 elements; level 4 from it is the Gas Core (+ Water). No Portal (level 3).
 

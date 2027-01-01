@@ -197,10 +197,13 @@ window.EL = window.EL || {};
         let note = '';
         if (yes.length < list.length) {
           const uniq = a => a.filter((x, i) => a.indexOf(x) === i);
-          let from = uniq(yes.map(c => c.line[c.line.length - 2]));
-          const byParent = list.every(c => (from.indexOf(c.line[c.line.length - 2]) >= 0) === (yes.indexOf(c) >= 0));
-          if (!byParent) from = uniq(yes.map(c => c.line[0]));
-          note = ' (only ' + (byParent ? 'grown from ' : 'if started as ') + from.map(nameOf).join(' or ') + ')';
+          // v100: the latest earlier step of the line that tells exactly which ways count
+          let i = lv - 3, from;
+          for (; i >= 0; i--) {
+            from = uniq(yes.map(c => c.line[i]));
+            if (list.every(c => (from.indexOf(c.line[i]) >= 0) === (yes.indexOf(c) >= 0))) break;
+          }
+          note = ' (only ' + (i > 0 ? 'grown from ' : 'if started as ') + from.map(nameOf).join(' or ') + ')';
         }
         names.push(nameOf(list[0].element) + ' Core' + note);
       });

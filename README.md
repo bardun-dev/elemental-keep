@@ -27,7 +27,7 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
   element: the two combine into its new type, as in a tower. An Earth Core + Aether becomes a Grass Core, + Fire Sand;
   Water + Aether makes Water Spring, Water + Fire Steam; Air + Aether makes Mirage; Air + Fire makes **Flame**. This adds the new type's own recipes, but no other two-element recipes. For **level 4** (320 Matter) add a third base element: the type becomes a tier 3
   compound. Five level 4 Cores exist so far: **Wheat** (Grass + Aether), **Gravel** (Sand + Earth), **Hot Spring**
-  (Water Spring + Fire, or Steam + Aether), **Shimmerpool** (Mirage + Water, or Water Spring + Air) and **Gas** (Steam + Air, or Flame + Water). A level 4 Core keeps every recipe and minion its level 3 type had.
+  (Water Spring + Fire, or Steam + Aether), **Shimmerpool** (Mirage + Water, or Water Spring + Air) and **Gas** (Steam + Air, or Flame + Water). A level 4 Core keeps every recipe and minion its level 3 type had, but adds no other tier 2 minions: a Gas Core grown from Flame has the Flicker, one grown from Steam the Steam Phantom. In the same way, a Will-o'-the-wisp Core has the Fire Ghost only if it was a Shimmerpool Core.
   Six level 5 Cores exist (500 Matter each). They keep everything the level 4 Core had, allow more and higher-level buildings, and each opens its own Portal
   and has four recipes of its own (tier 5): **Farm** (a Wheat Core + Earth), with the Peasant and its own level 2 Crafter recipes,
   **Stone** (a Gravel Core + Earth), with the Stone Golem and its own level 2 Crafter recipes, **Fumarole Lake** (a Hot Spring Core + Fire), with the Fumarole Naiad and its own level 2 Crafter recipes,
