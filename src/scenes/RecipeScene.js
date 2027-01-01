@@ -56,7 +56,14 @@ window.EL = window.EL || {};
     name(id) { const d = EL.ELEMENT_DEFS && EL.ELEMENT_DEFS[id]; return (d && d.name) || (EL.ELEMENT_NAMES && EL.ELEMENT_NAMES[id]) || id; }
     color(id) {
       const c = EL.ELEMENT_COLORS && EL.ELEMENT_COLORS[id];
-      return '#' + ((typeof c === 'number' ? c : 0xe8ecff) & 0xffffff).toString(16).padStart(6, '0');
+      let n = (typeof c === 'number' ? c : 0xe8ecff) & 0xffffff;
+      // v99: dark colours (Scorched Earth) are lightened until they read on the dark rows
+      for (let i = 0; i < 12; i++) {
+        const p = [n >> 16, (n >> 8) & 255, n & 255];
+        if (0.299 * p[0] + 0.587 * p[1] + 0.114 * p[2] >= 140) break;
+        n = p.reduce((a, v) => (a << 8) | Math.round(v + (255 - v) * 0.15), 0);
+      }
+      return '#' + n.toString(16).padStart(6, '0');
     }
 
     // available recipes first, then the rest with their reason

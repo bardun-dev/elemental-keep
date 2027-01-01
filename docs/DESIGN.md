@@ -747,6 +747,63 @@ All tile-only (`tower: null`), all unlock 0.
   (balance-designer). Added to the defence energy (home) **and** to the raid attack energy (lead, RaidScene).
 - Lodge screen shows the bonus ("Energy 100 + 6 from Grass/Wheat").
 
+## v99: Flame Core and Flicker, minion type changes (user, 2027-01-01)
+**Core**: `EL.CORE_TYPES_L3` gains `flame`: a level 3 **Flame Core** = Air Core + Fire, or Fire Core + Air. It unlocks Gas (Flame + Water, existing alternate) and the four new tier 3 elements; level 4 from it is the Gas Core (+ Water). No Portal (level 3).
+
+**Minions**
+- **Fighters** hunt the nearest of enemy minions **and** Summoner's Lodges: target `minion` is gone as a choice; old data with it is read as `summoner`. Phantom becomes `summoner`.
+- **Zeppelin** any -> `core` (Core Hunter). **Pebble Swarm** defense -> `any` (Grunt).
+- New **Flicker** (`flicker`, of `flame`): target `summoner` (Fighter), walks, HP 32, speed 95, damage 16, rate 600, dodge 0.35, size 11, 16 energy, score 18. In no wave.
+
+**Elements** (tier 3, `custom-elements.js`; `alt` [] until the user picks; prices derived)
+
+| Recipe | id, name, colour | Tower | Tile |
+|---|---|---|---|
+| (Flame itself) | `flame` | unchanged | NEW terrain "Flame", hp 80: `dps` 12 on it, `spreadDps` 12, `spreadEvery` 3000, flyers too, `dpsMult` as the Fire Patch |
+| Flame + Air | `swelter` Swelter #ffb45a | "Swelter Mage Tower": `aura` 4, range 200, `slow` 0.25, hitsAir, hp 240 | none |
+| Flame + Fire | `blaze` Blaze #ff3d14 | "Blaze Mage Tower": damage 20, rate 700, range 150, `burn` 11, `burnTime` 3000, projSpeed 480, hitsAir, hp 260 | terrain "Blaze", hp 80: `dps` 20, flyers too, `dpsMult` as the Fire Patch |
+| Flame + Earth | `scorchedearth` Scorched Earth #7a4a32 | none | terrain, hp 80: `discount` 0.5, `discountRadius` 1, `discountFor` 'fire', `discountTiles` true, `discountExact` true |
+| Flame + Aether | `radiation` Radiation #a6ff3d | "Radiation Mage Tower": `cloud`, range 160, `poison` 5, `poisonTime` 4000, `poisonMiss` 0, hitsAir, hp 250 | terrain, hp 80: `area` 1, `poison` 5, `areaPoison` 5, `poisonTime` 4000, `poisonFlyers` |
+
+Blaze has Fire's matchup (strongVs air, weakVs water); the other three none.
+
+**New rules**
+- **`spreadDps` / `spreadEvery`** (tile numbers): the tile also burns one random neighbouring cell (of 8, inside the grid, without a standing structure or block), and every `spreadEvery` ms moves to another one (not the same twice running if there is a choice). It counts as an area source like Caldera's ring: strongest wins, never added up. Uses the tile's `dpsMult` and `dpsFlyers`. Works in raids. Not saved. The burning cell shows `fx_flamelick` (48x48, looping flicker) always, also between waves; it goes when the tile is removed, wrecked or moved. Owner: minions.js.
+- **Aura towers slow** when they have `slow` (kept up while in range, ends `slowTime` after; strongest slow wins as always).
+- **`discountExact`** (tile switch): the discount counts only when the element being added is itself in `discountFor` ("using Fire as a recipe"): placing a Fire Patch or adding Fire to a tile, not other elements or results that contain Fire.
+- Aura look: `fx_swelter` for Swelter, `fx_radiation` for Radiation (as `fx_gas` / `fx_sandstorm`: an image scaled to the range).
+
+**Art** (art-director): level 3 Flame Core, `tile_`/`tower_`/icon/projectile of the above, `fx_flamelick`, `fx_swelter`, `fx_radiation`, `enemy_flicker`.
+
+**As built**: Swelter's slow uses the separate `craftSlow` channel (`slowTime` 1000), so it never prolongs a stronger slow such as Water's.
+
+**Measured** (6 random level 3 Flame bases, w3c at HP x1.3 / w3d at x1.7, one extra tower or a few random tiles; wins, Core health left)
+
+| Extra | w3c | w3d |
+|---|---|---|
+| nothing | 4/6, 48% | 5/6, 44% |
+| Clay / Gas / Gravel tower | 5/6 each, 71 / 64 / 71% | 6/6, 5/6, 5/6, 67 / 62 / 65% |
+| **Blaze tower** | 6/6, 85% | 6/6, 77% |
+| **Swelter tower** | 5/6, 66% | 5/6, 63% |
+| **Radiation tower** | 5/6, 69% | 5/6, 63% |
+| 6 Fire / **Flame** / **Blaze** tiles | 5/6 each, 52 / 64 / 52% | 5/6 each, 40 / 60 / 40% |
+| 4 **Radiation** tiles | 6/6, 64% | 5/6, 51% |
+
+- Pebble Swarm as a Grunt, at normal strength (before -> after): Creeping Rubble 11/12 -> 10/12, Core 82% -> 62%; Grand Convergence 4/8 -> 5/8. Waves left as they are.
+- Flicker was not measured.
+
+**Alternates added** (user: "Add all usable ones"): Scorched Earth = Air + Sand, Fire + Dust; Radiation = Air + Sunbeam, Fire + Mirage;
+Electricity = Water + Scorched Earth; Will-o'-the-wisp = Water + Radiation; Fireball = Water + Blaze; Ghost Field = Splash + Radiation;
+Phantom Fire = Steam + Radiation; Thunder = Splash + Scorched Earth; Lightning = Steam + Scorched Earth; Solar Flare = Steam + Swelter, Splash + Blaze.
+Not added, because no Core can make them: see `node tools/recipes.mjs`.
+
+## v98: Dev Mode, Minions tab (user, 2027-01-01)
+- A third tab next to Elements [1] and Crafting [2]: **Minions [3]**, view only. It lists every entry of `EL.MINIONS` as it is now (Dev Mode edits included), nothing hard-coded: a new minion appears by itself.
+- **List** (left, on the canvas): one row per minion with its sprite, name, **type** (`EL.minionRole`, in its colour), energy, HP, damage, attack time in s, speed and whether it flies or walks. Grouped by type in the order of `EL.MINION_ROLES`, by energy within a type. Clicking a column header sorts by it, again reverses it. Scrolls when it doesn't fit.
+- **Details** (right panel, like the Crafting tab's): the picked minion's sprite, type and what it goes for, which element it belongs to and which Cores unlock it, all its stats, damage per second, and its special abilities in words (the same texts as the Lodge where they exist). Stats that are zero or don't apply are left out.
+- Mouse and keyboard for everything: arrows move the choice, a key each for sorting and for reversing; B goes back.
+- **Owner**: ui-engineer (`DevScene.js`, `hud.js` if an ability has no text yet).
+
 ## v97: Plasma (user, 2027-01-01)
 - Level 2 Crafter: Blowtorch + Air = **Plasma** (`plasma`, `only: 'helium'`): `towerDamageMult` 1.25 (replaces Blowtorch's 1.1; not burns, bleeding or poison). Close to Overcharge (1.1 x 1.15 speed = 1.265). Icon `craft_plasma`. Owner: lead (small change).
 

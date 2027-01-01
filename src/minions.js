@@ -204,11 +204,11 @@ EL.Minions = {
 
   // Pick the nearest structure this minion likes; fall back to anything that is not a wall.
   // 'any' = nearest non-wall, 'defense' = towers (attuned first), 'resource' = wells,
-  // 'core' (alias 'hall') = the Core. v84 'summoner' = a Summoner's Lodge (enemy minions: see hunt), else as 'any'.
+  // 'core' (alias 'hall') = the Core. v99 Fighters ('summoner') = a Summoner's Lodge (enemy minions: see hunt), else as 'any'.
   findTarget(scene, e) {
     const lure = this.findLure(scene, e);
     if (lure) return lure;
-    if (e.def.target === 'summoner') {
+    if (this.fighter(e.def)) {
       const lodge = this.nearestLodge(scene, e);
       if (lodge) return lodge;
     }
@@ -244,6 +244,9 @@ EL.Minions = {
     return best;
   },
 
+  // v99: Fighters. 'minion' is old data and reads as 'summoner'.
+  fighter(d) { return d.target === 'summoner' || d.target === 'minion'; },
+
   // v84: nearest standing Summoner's Lodge (fake buildings are blocks, so they never count), or null.
   nearestLodge(scene, e) {
     let best = null, bestD = Infinity;
@@ -255,8 +258,7 @@ EL.Minions = {
     return best;
   },
 
-  // v84 target 'summoner', once per walking frame: the nearest of the enemy's minions (home allies, never in a raid) and Lodges.
-  // v87 target 'minion': the same, but Lodges are nothing special (any enemy minion, wherever it is).
+  // v84 Fighters, once per walking frame: the nearest of the enemy's minions (home allies, never in a raid) and Lodges.
   // An ally being hunted is e.prey; e.target is then e.preySpot, a stand-in that follows it for the pathing and is never
   // damaged (the hit is the contact with touchingAlly). Lures come first; with neither, the nearest building as 'any'.
   hunt(scene, e, dt) {
@@ -271,7 +273,7 @@ EL.Minions = {
     e.preyT = 300;                   // allies move and appear
     let b = this.findLure(scene, e), prey = null;
     if (!b) {
-      b = e.def.target === 'summoner' ? this.nearestLodge(scene, e) : null;
+      b = this.nearestLodge(scene, e);
       const al = scene.isRaid ? null : scene.state.allies;
       if (al) {
         let bd = b ? Math.hypot(b.x - e.x, b.y - e.y) : Infinity;
@@ -1191,12 +1193,79 @@ EL.Minions = {
     for (const t of (s._trapTiles || [])) if (t.sprite && t._spentShown) { t._spentShown = false; t.sprite.setAlpha(1); }
   },
 
+  // v99 `spreadDps` (Flame): the terrain tiles that have it, one entry each with its burning cell (not saved).
+  spreadList(scene) {
+    const s = scene.state, v = s.layoutVersion || 0;
+    if (s._spread && s._spreadV === v) return s._spread;
+    const old = new Map((s._spread || []).map(p => [p.tile, p])), out = [];
+    for (const t of (s.tiles || [])) {
+      const td = this.tileDef(t);
+      if (!td || !(td.spreadDps > 0) || !this.up(t)) continue;
+      out.push(old.get(t) || { tile: t, cell: null, t: 0, img: null, phase: Math.random() * 6 });
+      old.delete(t);
+    }
+    for (const p of old.values()) this.douse(p);
+    s._spread = out; s._spreadV = v;
+    return out;
+  },
+
+  douse(p) {
+    if (p.img) { p.img.destroy(); p.img = null; }
+    p.cell = null;
+  },
+
+  // v99: move the burning cells on (game time; at once off a structure or when the tile moved), draw them, and map
+  // cell -> tile numbers in s.burnCells for the minion loop.
+  updateSpread(scene, dt) {
+    const s = scene.state, list = this.spreadList(scene);
+    if (s.burnCells) s.burnCells.clear();
+    if (!list.length) return;
+    const map = s.burnCells || (s.burnCells = new Map());
+    s.spreadClock = (s.spreadClock || 0) + dt;
+    const k = EL.TILE / 48;   // fx_flamelick is 48x48
+    for (const p of list) {
+      const t = p.tile, td = this.tileDef(t);
+      if (!this.up(t) || !EL.Elements || EL.Elements.terrainAt(scene, t.c, t.r) !== t || !td) { this.douse(p); continue; }
+      p.t -= dt;
+      if (!p.cell || p.t <= 0 || p.oc !== t.c || p.or !== t.r || this.up(EL.Structures.at(scene, p.cell.c, p.cell.r))) this.spreadMove(scene, p, td);
+      if (!p.cell) { if (p.img) p.img.setVisible(false); continue; }
+      const key = p.cell.r * EL.COLS + p.cell.c;
+      if (!map.has(key)) map.set(key, []);
+      map.get(key).push(td);
+      if (!p.img) {
+        if (!scene.textures || !scene.textures.exists('fx_flamelick')) continue;
+        p.img = scene.add.image(0, 0, 'fx_flamelick').setDepth(-4);
+      }
+      const a = s.spreadClock / 90 + p.phase;
+      p.img.setVisible(true).setPosition(EL.GRID_X + (p.cell.c + 0.5) * EL.TILE, EL.GRID_Y + (p.cell.r + 0.5) * EL.TILE)
+        .setAlpha(0.82 + 0.18 * Math.sin(a)).setScale(k * (1 + 0.06 * Math.sin(a * 0.63)), k * (1 + 0.1 * Math.sin(a * 1.37)));
+      p.img.setFlipX(Math.sin(a * 0.41) < 0);
+    }
+  },
+
+  // v99: a random free neighbour (of 8) of p's tile, not the one burning now if there is another.
+  spreadMove(scene, p, td) {
+    const t = p.tile, free = [];
+    for (let r = t.r - 1; r <= t.r + 1; r++) {
+      for (let c = t.c - 1; c <= t.c + 1; c++) {
+        if ((c !== t.c || r !== t.r) && EL.Structures.inGrid(c, r) && !this.up(EL.Structures.at(scene, c, r))) free.push({ c, r });
+      }
+    }
+    const was = p.cell;
+    const other = was ? free.filter(f => f.c !== was.c || f.r !== was.r) : free;
+    const pick = other.length ? other : free;
+    p.cell = pick.length ? pick[Math.floor(Math.random() * pick.length)] : null;
+    p.oc = t.c; p.or = t.r;
+    p.t = td.spreadEvery > 0 ? td.spreadEvery : 3000;
+  },
+
   update(scene, dt) {
     const s = scene.state;
     if (s.burstCd) for (const k in s.burstCd) if ((s.burstCd[k] -= dt) <= 0) delete s.burstCd[k];
     this._frame = (this._frame || 0) + 1;
     this.updateMeteors(scene, dt);
     this.updateTraps(scene);
+    this.updateSpread(scene, dt);
     this._budget = (EL.PATHING && EL.PATHING.maxSearchesPerFrame) || 4;
     for (const e of s.minions) {
       if (e.dead) continue;
@@ -1338,6 +1407,11 @@ EL.Minions = {
             }
           }
         }
+        // v99: a Flame's burning cell is one more area source (strongest wins)
+        const lit = s.burnCells && s.burnCells.get(tcell.r * EL.COLS + tcell.c);
+        if (lit && !this.undying(e)) {
+          for (const td of lit) if (!e.flying || td.dpsFlyers) areaBest = Math.max(areaBest, td.spreadDps * this.mult(td.dpsMult, e.element));
+        }
         if (poisonBest && !dead && !e.dead) this.poison(scene, e, poisonBest.dps, poisonBest.ms, poisonBest.miss);
         if (areaBest > 0 && !dead) {
           this.damage(scene, e, areaBest * dt / 1000, true);
@@ -1429,7 +1503,7 @@ EL.Minions = {
       if (e.prey && (shoved || blind || confused || fleeing || hyp)) this.dropPrey(e);
       if (hyp && !stunned) this.hypnoAct(scene, e, dt, mul);
       if (!shoved && !blind && !confused && !fleeing && !hyp && !stunned) {
-        if (e.def.target === 'summoner' || e.def.target === 'minion') this.hunt(scene, e, dt);
+        if (this.fighter(e.def)) this.hunt(scene, e, dt);
         else if (!e.target || !this.up(e.target) || this.floatsOver(e, e.target)) e.target = this.findTarget(scene, e);
         else if (!(e.carry > 0) && !this.lures(e, this.tileDef(e.target))) {
           e.lureT = (e.lureT || 0) - dt;   // a lure placed later still catches them (v96: flyers too)

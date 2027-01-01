@@ -251,7 +251,8 @@ EL.Elements = {
       if (td.discountNeedsFlow && !(a.flowDir && (a.flowDir.dx || a.flowDir.dy))) return;   // v43: only a flowing River
       const df = td.discountFor === undefined || td.discountFor === null || td.discountFor === '' ? ['water']
         : (Array.isArray(td.discountFor) ? td.discountFor : [td.discountFor]);
-      if (!df.some(x => lin.indexOf(x) >= 0)) return;
+      // v99 discountExact: only the element being added counts, not its lineage or the result
+      if (td.discountExact ? df.indexOf(el) < 0 : !df.some(x => lin.indexOf(x) >= 0)) return;
       const dx = Math.max(0, a.c - (target.c + n - 1), target.c - a.c);
       const dy = Math.max(0, a.r - (target.r + n - 1), target.r - a.r);
       if (Math.max(dx, dy) > (td.discountRadius || 0)) return;

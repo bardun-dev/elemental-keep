@@ -2,6 +2,7 @@
 // Dev Mode: tech tree view + compound element editor. See docs/DESIGN.md "v4".
 // Left: the tree drawn in Phaser. Right: a plain-DOM form overlay (removed on shutdown).
 // Tabs (v57, v69): Elements (editor) and Crafting (view-only tree of each Core's Crafter recipes).
+// v98: third tab Minions (view-only list and details of every EL.MINIONS entry).
 window.EL = window.EL || {};
 
 (function () {
@@ -24,8 +25,16 @@ window.EL = window.EL || {};
   const RES_W = 554, RES_HEAD = 22, RES_ROW = 110, NODE_GAP = 56, CARD_H = 30, CARD_GAP = 4;
   const HELP = {
     elements: 'Click a node or arrows + Enter. Drag / W A D / Shift+arrows pan, wheel or +/- zoom, F fit. N new, B back',
-    research: 'Crafting, view only. Click a node or arrows + Enter. Drag / W A D / Shift+arrows pan, wheel or +/- zoom, F fit. B back'
+    research: 'Crafting, view only. Click a node or arrows + Enter. Drag / W A D / Shift+arrows pan, wheel or +/- zoom, F fit. B back',
+    minions: 'Minions, view only. Click a row or Up/Down (PgUp/PgDn, Home/End). Wheel or drag scrolls. Click a column or S sort, R reverse. B back'
   };
+  // v98 Minions tab: list viewport, row height, columns (x = left edge, or right edge when `right`)
+  const MY = 94, MROW = 35, MH = 19 * MROW;   // whole rows only: the list scrolls row by row
+  const MCOLS = [
+    { k: 'name', t: 'Name', x: 44 }, { k: 'type', t: 'Type', x: 180 }, { k: 'energy', t: 'Energy', x: 312, right: true },
+    { k: 'hp', t: 'HP', x: 352, right: true }, { k: 'damage', t: 'Dmg', x: 405, right: true }, { k: 'rate', t: 'Atk s', x: 453, right: true },
+    { k: 'speed', t: 'Speed', x: 500, right: true }, { k: 'moves', t: 'Moves', x: 509 }
+  ];
   const nameOf = id => {
     const d = EL.Tech && EL.Tech.get ? EL.Tech.get(id) : null;
     return (d && d.name) || (EL.ELEMENT_NAMES && EL.ELEMENT_NAMES[id]) || id;
@@ -140,6 +149,87 @@ window.EL = window.EL || {};
     return { levels, edges, rows };
   }
 
+  // ---- v98 minions: everything read from EL.MINIONS and the game's own rules when shown ----
+  const num1 = v => String(Math.round((v || 0) * 100) / 100);
+  const secs = ms => num1((ms || 0) / 1000) + ' s';
+  // tiles that call only this minion (Illusion Pool, Underworld Gateway)
+  const onlyTiles = id => Object.keys(EL.ELEMENT_DEFS || {}).filter(k => {
+    const t = EL.ELEMENT_DEFS[k].tile; return t && t.summonOnly === id && t.summon > 0;
+  });
+  const costOf = id => (EL.Summoner && EL.Summoner.armyCost ? EL.Summoner.armyCost(id) : Infinity);
+  function minionRows() {
+    const roles = [];
+    Object.keys(EL.MINION_ROLES).forEach(k => { const n = EL.MINION_ROLES[k].name; if (roles.indexOf(n) < 0) roles.push(n); });
+    return Object.keys(EL.MINIONS || {}).map(id => {
+      const m = EL.MINIONS[id], role = EL.minionRole(m), tile = onlyTiles(id).length > 0, cost = costOf(id);
+      return { id, m, role, tile, cost, name: (m.name || id) + (m.group > 1 ? ' \u00d7' + m.group : ''), type: roles.indexOf(role.name),
+        energy: tile || !isFinite(cost) ? 1e9 : cost, hp: m.hp || 0, damage: m.damage || 0, rate: (m.rate || 0) / 1000,
+        speed: m.speed || 0, moves: m.flying ? 'Flies' : 'Walks' };
+    });
+  }
+  function sortRows(rows, key, rev) {
+    const cmp = (a, b) => typeof a === 'string' ? a.localeCompare(b) : a - b;
+    rows.sort((a, b) => cmp(a[key], b[key]) || (key === 'type' ? a.energy - b.energy : 0) || a.name.localeCompare(b.name));
+    return rev ? rows.reverse() : rows;
+  }
+  // every Core the game can grow, as plain Core-likes with their line
+  function coreLines() {
+    const data = researchData(), out = [];
+    const walk = (lv, id, line) => {
+      out.push({ kind: 'core', level: lv, element: id, line });
+      data.edges.filter(e => e.from === 'c:' + lv + ':' + id).forEach(e => {
+        const next = e.to.split(':')[2]; walk(lv + 1, next, line.concat(next));
+      });
+    };
+    data.levels[2].forEach(id => walk(2, id, [id]));
+    return out;
+  }
+  // the Core types for which ok(core) holds, one line per level; says from what when not every way there does
+  function coresWith(ok) {
+    const all = {}, out = [];
+    coreLines().forEach(c => { (all[c.level + ':' + c.element] = all[c.level + ':' + c.element] || []).push(c); });
+    [2, 3, 4, 5].forEach(lv => {
+      const names = [];
+      Object.keys(all).forEach(k => {
+        const list = all[k]; if (list[0].level !== lv) return;
+        const yes = list.filter(c => { try { return ok(c); } catch (e) { return false; } });
+        if (!yes.length) return;
+        let note = '';
+        if (yes.length < list.length) {
+          const uniq = a => a.filter((x, i) => a.indexOf(x) === i);
+          let from = uniq(yes.map(c => c.line[c.line.length - 2]));
+          const byParent = list.every(c => (from.indexOf(c.line[c.line.length - 2]) >= 0) === (yes.indexOf(c) >= 0));
+          if (!byParent) from = uniq(yes.map(c => c.line[0]));
+          note = ' (only ' + (byParent ? 'grown from ' : 'if started as ') + from.map(nameOf).join(' or ') + ')';
+        }
+        names.push(nameOf(list[0].element) + ' Core' + note);
+      });
+      if (names.length) out.push('Level ' + lv + ': ' + names.join(', '));
+    });
+    return out;
+  }
+  function abilitiesOf(m) {
+    const H = EL.Hud, out = [];
+    const add = (t, more) => { if (t) out.push(t + (more || '')); };
+    if (m.flying) add('Flies over buildings and barriers');
+    if (m.boss) add('Boss: pushes and statuses affect it less; it cannot be summoned');
+    if (m.group > 1) add('One summon brings ' + m.group + ' of them; the stats are for each one');
+    add(H.phaseText(m));
+    add(H.evadeText(m));
+    add(H.dodgeText(m), ' (tower hits and minion attacks)');
+    add(H.guardText(m));
+    add(H.splitText(m), m.split >= 1 ? ', each with ' + pct(m.splitHp || 0.3) + ' of its health and ' + pct(m.splitDamage || 0.3) +
+      ' of its damage; they do not split again' : '');
+    add(H.venomText(m));
+    add(H.stealText(m));
+    const trail = H.trailText(m);
+    if (trail) add(trail, (m.trailBurn > 0 ? '. The burn lasts ' + secs(m.trailBurnTime || 2000) : '') + '. Trail radius ' + (m.trailRadius || 26) + ' px');
+    add(H.rangeText(m), ' (only as your own ally at home; otherwise hand to hand)');
+    add(H.arcText(m), ' (second foe within ' + Math.round(m.arcRange || 0) + ' px; half the damage each)');
+    add(H.barrierText(m), ' (' + pct(m.barrierHeal || 0) + ' of its max health per hit)');
+    return out;
+  }
+
   const toHex = n =>'#' + ('000000' + (n >>> 0).toString(16)).slice(-6);
   const isInput = () => {
     const a = document.activeElement;
@@ -187,6 +277,7 @@ window.EL = window.EL || {};
       this.held = {}; this.shift = false; this.drag = null; this.dragMoved = false; this.pinch = null;
       this.bounds = { x0: 0, x1: 400, y0: -200, y1: 200 };
       this.tab = 'elements'; this.saved = {}; this.rsel = null; this.rdata = null; this.ckey = null; this.rtall = false;
+      this.msel = null; this.msort = 'type'; this.mrev = false; this.mscroll = 0; this.mrows = []; this.mshown = undefined;   // v98
       this.rpreview = null; this.rlabel = null; this.cleaned = false; this.gameBtn = null; this.canSaveGame = false; this.saving = false;
 
       // Two cameras: main (title, help, buttons, preview) and treeCam (graph, labels, zones only).
@@ -196,12 +287,13 @@ window.EL = window.EL || {};
       const bg = M(this.add.graphics());
       bg.fillStyle(0x12152a, 1); bg.fillRect(0, 0, TREE_W, EL.H);
       bg.fillStyle(0x2a3050, 1); bg.fillRect(TREE_W - 2, 0, 2, EL.H);
-      bg.fillStyle(0x0d1020, 1); bg.fillRect(0, VY + VH, TREE_W - 2, EL.H - VY - VH);   // preview strip band
-      bg.fillStyle(0x2a3050, 1); bg.fillRect(0, VY + VH, TREE_W - 2, 2);
+      const strip = this.strip = M(this.add.graphics());   // preview strip band (v98: not on the Minions tab)
+      strip.fillStyle(0x0d1020, 1); strip.fillRect(0, VY + VH, TREE_W - 2, EL.H - VY - VH);
+      strip.fillStyle(0x2a3050, 1); strip.fillRect(0, VY + VH, TREE_W - 2, 2);
       const title = M(this.add.text(14, 9, 'DEV MODE', { fontFamily: EL.FONT, fontSize: '22px', color: '#ffd34d', fontStyle: 'bold' }));
       let tx = title.x + title.width + 8;
       this.tabBtns = {};
-      [['elements', 'Elements [1]'], ['research', 'Crafting [2]']].forEach(b => {
+      [['elements', 'Elements [1]'], ['research', 'Crafting [2]'], ['minions', 'Minions [3]']].forEach(b => {
         const t = M(this.add.text(tx, 10, b[1], { fontFamily: EL.FONT, fontSize: '13px', color: '#ffffff', backgroundColor: '#2b3354',
           padding: { x: 5, y: 4 } }).setInteractive({ useHandCursor: true }));
         t.on('pointerdown', (p, lx, ly, ev) => { if (ev && ev.stopPropagation) ev.stopPropagation(); this.setTab(b[0]); });
@@ -210,9 +302,11 @@ window.EL = window.EL || {};
       });
       this.helpText = M(this.add.text(14, 40, HELP.elements, {
         fontFamily: EL.FONT, fontSize: '12px', color: '#9aa3c7', wordWrap: { width: TREE_W - 30 } }));
-      this.paintTabs();
+      this.zoomBtns = []; this.listBtns = [];
       this.graph = this.add.graphics();
       this.cameras.main.ignore(this.graph);
+      this.mbar = this.add.graphics().setScrollFactor(0).setDepth(10);   // v98: list scrollbar
+      this.cameras.main.ignore(this.mbar);
       this.previewLabel = M(this.add.text(16, 712, '', { fontFamily: EL.FONT, fontSize: '13px', color: '#c9d0ee' }));
       this.preview = null;
 
@@ -223,7 +317,24 @@ window.EL = window.EL || {};
           padding: { x: 7, y: 4 } }).setOrigin(1, 0).setInteractive({ useHandCursor: true }));
         t.on('pointerdown', (p, lx, ly, ev) => { if (ev && ev.stopPropagation) ev.stopPropagation(); b[1](); });
         bx -= t.width + 6;
+        this.zoomBtns.push(t);
       });
+      // v98: the Minions tab has sort buttons there, and column headers over its list
+      bx = TREE_W - 10;
+      [['Reverse [R]', () => this.sortBy(this.msort)], ['Sort [S]', () => this.sortStep(1)]].forEach(b => {
+        const t = M(this.add.text(bx, 10, b[0], { fontFamily: EL.FONT, fontSize: '14px', color: '#ffffff', backgroundColor: '#2b3354',
+          padding: { x: 7, y: 4 } }).setOrigin(1, 0).setInteractive({ useHandCursor: true }));
+        t.on('pointerdown', (p, lx, ly, ev) => { if (ev && ev.stopPropagation) ev.stopPropagation(); b[1](); });
+        bx -= t.width + 6;
+        this.listBtns.push(t);
+      });
+      this.colHeads = MCOLS.map(c => {
+        const t = M(this.add.text(c.x, MY - 11, c.t, { fontFamily: EL.FONT, fontSize: '12px', color: '#9aa3c7', padding: { x: 0, y: 3 } })
+          .setOrigin(c.right ? 1 : 0, 0.5).setInteractive({ useHandCursor: true }));
+        t.on('pointerdown', (p, lx, ly, ev) => { if (ev && ev.stopPropagation) ev.stopPropagation(); this.sortBy(c.k); });
+        return t;
+      });
+      this.paintTabs();
 
       // keyboard: not while typing in the form
       this.input.keyboard.disableGlobalCapture();
@@ -246,7 +357,7 @@ window.EL = window.EL || {};
     }
 
     // ---------------------------------------------------------------- tree camera
-    inTree(p) { return p.x >= VX && p.x <= VX + VW && p.y >= VY && p.y <= VY + VH; }
+    inTree(p) { const c = this.treeCam; return p.x >= c.x && p.x <= c.x + c.width && p.y >= c.y && p.y <= c.y + c.height; }
 
     s2w(sx, sy) {
       const c = this.treeCam, z = c.zoom;
@@ -296,10 +407,11 @@ window.EL = window.EL || {};
         this.dragMoved = false;
         if (!this.inTree(p)) return;
         this.drag = { x: p.x, y: p.y, sx: this.treeCam.scrollX, sy: this.treeCam.scrollY, moved: false, id: p.id };
+        if (this.tab === 'minions') this.drag.sy = this.mscroll;
       });
       inp.on('pointermove', p => {
         const a = inp.pointer1, b = inp.pointer2;
-        if (a && b && a.isDown && b.isDown && this.inTree(a) && this.inTree(b)) {      // two-finger pinch
+        if (this.tab !== 'minions' && a && b && a.isDown && b.isDown && this.inTree(a) && this.inTree(b)) {      // two-finger pinch
           const d = Math.hypot(a.x - b.x, a.y - b.y) || 1;
           if (!this.pinch) this.pinch = { d, z: this.treeCam.zoom };
           this.dragMoved = true; this.drag = null;
@@ -311,6 +423,7 @@ window.EL = window.EL || {};
         if (!g || !p.isDown || p.id !== g.id) return;
         if (!g.moved && Math.hypot(p.x - g.x, p.y - g.y) < 6) return;
         g.moved = true; this.dragMoved = true;
+        if (this.tab === 'minions') return this.scrollList(g.sy - (p.y - g.y));
         const z = this.treeCam.zoom;
         this.treeCam.setScroll(g.sx - (p.x - g.x) / z, g.sy - (p.y - g.y) / z);
         this.clampView();
@@ -320,6 +433,7 @@ window.EL = window.EL || {};
       inp.on('pointerupoutside', up);
       inp.on('wheel', (p, objs, dx, dy) => {
         if (!this.inTree(p)) return;
+        if (this.tab === 'minions') return this.scrollList(this.mscroll + Math.sign(dy) * 2 * MROW);
         this.zoomAt(this.treeCam.zoom * (dy < 0 ? 1.15 : 1 / 1.15), p.x, p.y);
       });
       this.onBlur = () => { this.held = {}; };
@@ -329,6 +443,7 @@ window.EL = window.EL || {};
     update(time, delta) {
       if (!this.treeCam) return;
       if (isInput()) { this.held = {}; return; }
+      if (this.tab === 'minions') return;
       const h = this.held; let dx = 0, dy = 0;
       if (h.a || (this.shift && h.arrowleft)) dx -= 1;
       if (h.d || (this.shift && h.arrowright)) dx += 1;
@@ -352,6 +467,8 @@ window.EL = window.EL || {};
     // ---------------------------------------------------------------- tree
     redraw() {
       this.treeObjs.forEach(o => o.destroy()); this.treeObjs = [];
+      this.mbar.clear();
+      if (this.tab === 'minions') return this.redrawMinions();
       if (this.tab === 'research') return this.redrawResearch();
       const defs = allDefs(), tier = id => (EL.Tech.tier ? EL.Tech.tier(id) - 1 : isBase(id) ? 0 : 1);
       const cols = [];
@@ -423,9 +540,10 @@ window.EL = window.EL || {};
       const k = (ev.key || '').toLowerCase();
       const n = this.order.length;
       this.shift = !!ev.shiftKey; this.held[k] = true;
+      if (this.tab === 'minions') return this.onMinionKey(k, ev);
       if (k === '+' || k === '=') return this.zoomBy(1.25);
       if (k === '-' || k === '_') return this.zoomBy(0.8);
-      if ((k === '1' || k === '2') && !ev.ctrlKey && !ev.metaKey && !ev.altKey) return this.setTab(k === '1' ? 'elements' : 'research');
+      if ((k === '1' || k === '2' || k === '3') && !ev.ctrlKey && !ev.metaKey && !ev.altKey) return this.setTab(k === '1' ? 'elements' : k === '2' ? 'research' : 'minions');
       if (k === 'f') return this.fitView();
       if (k === 'w' || k === 'a' || k === 'd') return;           // held: panned in update()
       if (ev.shiftKey && k.indexOf('arrow') === 0) return;       // Shift+arrows pan the view
@@ -468,6 +586,10 @@ window.EL = window.EL || {};
         this.tabBtns[k].setBackgroundColor(on ? '#ffd34d' : '#2b3354').setColor(on ? '#12152a' : '#ffffff');
       });
       this.helpText.setText(HELP[this.tab]);
+      const list = this.tab === 'minions';   // v98
+      (this.zoomBtns || []).forEach(t => t.setVisible(!list));
+      (this.listBtns || []).concat(this.colHeads || []).forEach(t => t.setVisible(list));
+      if (this.strip) this.strip.setVisible(!list);
     }
 
     setTab(tab) {
@@ -481,14 +603,19 @@ window.EL = window.EL || {};
       this.drag = null; this.pinch = null;
       this.tab = tab;
       this.rshown = undefined;     // rebuild the details: elements may have been edited meanwhile
+      this.mshown = undefined;
+      // v98: the Minions list has its own, taller viewport and never zooms
+      if (tab === 'minions') { c.setViewport(VX, MY, VW, MH); c.setZoom(1); } else c.setViewport(VX, VY, VW, VH);
       const v = this.saved[tab];
       if (v) { this.cursor = v.cursor; this.order = v.order; this.nodePos = v.nodePos; this.bounds = v.bounds; }
       else { this.cursor = 0; this.order = []; this.nodePos = {}; }
       this.paintTabs();
       this.applyTabDom();
       this.redraw();
-      if (v) { c.setZoom(v.zoom); c.setScroll(v.sx, v.sy); this.clampView(); }
-      else this.homeResearchView();
+      if (tab !== 'minions') {
+        if (v) { c.setZoom(v.zoom); c.setScroll(v.sx, v.sy); this.clampView(); }
+        else this.homeResearchView();
+      }
       this.root.scrollTop = v ? v.panel : 0;
       this.showPreviewTab();
     }
@@ -497,13 +624,174 @@ window.EL = window.EL || {};
     applyTabDom() {
       const el = this.tab === 'elements';
       this.editOnly.concat(this.gameBtn || []).forEach(e => { e.style.display = el ? '' : 'none'; });
-      this.rdetail.style.display = el ? 'none' : '';
+      this.rdetail.style.display = this.tab === 'research' ? '' : 'none';
+      this.mdetail.style.display = this.tab === 'minions' ? '' : 'none';
     }
 
     showPreviewTab() {
       const el = this.tab === 'elements';
       [this.previewLabel, this.preview, this.preview2, this.preview3].forEach(o => { if (o) o.setVisible(el); });
-      [this.rpreview, this.rlabel].forEach(o => { if (o) o.setVisible(!el); });
+      [this.rpreview, this.rlabel].forEach(o => { if (o) o.setVisible(this.tab === 'research'); });
+    }
+
+    // ---------------------------------------------------------------- minions (v98)
+    redrawMinions() {
+      const rows = this.mrows = sortRows(minionRows(), this.msort, this.mrev);
+      if (!rows.some(r => r.id === this.msel)) this.msel = rows.length ? rows[0].id : null;
+      const g = this.graph; g.clear();
+      const keep = o => { this.cameras.main.ignore(o); this.treeObjs.push(o); return o; };
+      MCOLS.forEach((c, i) => {
+        const on = c.k === this.msort;
+        this.colHeads[i].setText(c.t + (on ? (this.mrev ? ' \u25bc' : ' \u25b2') : '')).setColor(on ? '#ffd34d' : '#9aa3c7');
+        this.colHeads[i].input.hitArea.setSize(this.colHeads[i].width, this.colHeads[i].height);
+      });
+      rows.forEach((r, i) => {
+        const y = i * MROW, mid = y + MROW / 2, selected = r.id === this.msel;
+        g.fillStyle(selected ? 0x2b3354 : i % 2 ? 0x171b30 : 0x1a1e36, 1); g.fillRoundedRect(4, y + 1, VW - 14, MROW - 2, 6);
+        if (selected) { g.lineStyle(2, 0xffffff, 1); g.strokeRoundedRect(4, y + 1, VW - 14, MROW - 2, 6); }
+        const key = 'enemy_' + r.id;
+        if (this.textures.exists(key)) {
+          const im = keep(this.add.image(24, mid, key));
+          im.setScale(Math.min(1, 34 / im.width, (MROW - 4) / im.height));
+        } else { g.fillStyle(colorOf(r.m.element), 1); g.fillCircle(24, mid, 9); }
+        const cells = { name: r.name, type: r.role.name, energy: r.tile ? 'tile' : isFinite(r.cost) ? num1(r.cost) : '-',
+          hp: num1(r.hp), damage: num1(r.damage), rate: num1(r.rate), speed: num1(r.speed), moves: r.moves };
+        MCOLS.forEach(c => {
+          const t = keep(this.add.text(c.x, mid, cells[c.k], { fontFamily: EL.FONT, fontSize: '12px',
+            color: c.k === 'type' ? r.role.color : c.k === 'name' ? '#ffffff' : '#c9d0ee' }).setOrigin(c.right ? 1 : 0, 0.5));
+          const max = c.k === 'name' ? MCOLS[1].x - c.x - 4 : 0;
+          if (max && t.width > max) t.setScale(max / t.width);
+        });
+        const z = keep(this.add.zone(VW / 2 - 3, mid, VW - 14, MROW).setInteractive({ useHandCursor: true }));
+        z.on('pointerup', () => { if (!this.dragMoved) this.selectMinion(r.id); });
+      });
+      this.scrollList(this.mscroll);
+      if (this.mshown !== this.msel) this.showMinion();
+    }
+
+    scrollList(y) {
+      const total = this.mrows.length * MROW, max = Math.max(0, total - MH);
+      this.mscroll = Math.min(max, Math.max(0, Math.round(y / MROW) * MROW));
+      this.treeCam.setScroll(0, this.mscroll);
+      const b = this.mbar; b.clear();
+      if (!max) return;
+      const h = Math.max(30, MH * MH / total);
+      b.fillStyle(0x2a3050, 1); b.fillRect(VW - 7, 0, 5, MH);
+      b.fillStyle(0x7d88b8, 1); b.fillRect(VW - 7, (MH - h) * this.mscroll / max, 5, h);
+    }
+
+    showRow() {
+      const i = this.mrows.findIndex(r => r.id === this.msel);
+      if (i < 0) return;
+      this.scrollList(Math.min(i * MROW, Math.max((i + 1) * MROW - MH, this.mscroll)));
+    }
+
+    selectMinion(id) {
+      this.msel = id;
+      this.redraw(); this.showRow();
+    }
+
+    sortBy(key) {
+      if (key === this.msort) this.mrev = !this.mrev; else { this.msort = key; this.mrev = false; }
+      this.redraw(); this.showRow();
+    }
+
+    sortStep(d) {
+      const i = MCOLS.findIndex(c => c.k === this.msort);
+      this.sortBy(MCOLS[(i + d + MCOLS.length) % MCOLS.length].k);
+    }
+
+    onMinionKey(k, ev) {
+      if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
+      if (k === '1') return this.setTab('elements');
+      if (k === '2') return this.setTab('research');
+      if (k === 'b') return this.back();
+      if (k === 'p') return this.playTest();
+      if (k === 's') return this.sortStep(ev.shiftKey ? -1 : 1);
+      if (k === 'r') return this.sortBy(this.msort);
+      const n = this.mrows.length, i = this.mrows.findIndex(r => r.id === this.msel);
+      if (!n) return;
+      const page = Math.floor(MH / MROW) - 1;
+      const to = k === 'arrowdown' ? (i + 1) % n : k === 'arrowup' ? (i - 1 + n) % n : k === 'pagedown' ? Math.min(n - 1, i + page)
+        : k === 'pageup' ? Math.max(0, i - page) : k === 'home' ? 0 : k === 'end' ? n - 1 : -1;
+      if (to >= 0) this.selectMinion(this.mrows[to].id);
+    }
+
+    showMinion() {
+      this.mshown = this.msel;
+      const mk = this.mk, box = this.mdetail, r = this.mrows.find(x => x.id === this.msel);
+      box.innerHTML = '';
+      this.root.scrollTop = 0;
+      if (!r) return;
+      const m = r.m, id = r.id;
+      const line = (t, color) => { const e = mk('div', { text: t, className: 'line' }); if (color) e.style.color = color; box.appendChild(e); };
+      const head = t => box.appendChild(mk('label', { text: t }));
+      const note = t => box.appendChild(mk('div', { className: 'note', text: t }));
+
+      const top = mk('div', { className: 'mhead' }), pic = mk('div', { className: 'mpic' });
+      if (this.textures.exists('enemy_' + id)) {
+        const src = this.textures.get('enemy_' + id).getSourceImage(), k = Math.min(2, 76 / src.width, 76 / src.height);
+        pic.appendChild(mk('img', { src: this.textures.getBase64('enemy_' + id), alt: '', width: Math.round(src.width * k), height: Math.round(src.height * k) }));
+      }
+      const title = mk('div');
+      title.appendChild(mk('h3', { text: m.name || id }));
+      const type = mk('div', { className: 'line', text: r.role.name + ' - goes for ' + r.role.goes }); type.style.color = r.role.color;
+      title.appendChild(type);
+      top.appendChild(pic); top.appendChild(title); box.appendChild(top);
+
+      head('Element');
+      line(m.element ? nameOf(m.element) : 'none');
+
+      const tiles = onlyTiles(id);
+      if (tiles.length) {
+        head('How it comes into play');
+        note('Not summoned from the Lodge and has no energy price there. A tile calls it during home waves.');
+        tiles.forEach(k => {
+          const td = EL.ELEMENT_DEFS[k].tile, n = isFinite(r.cost) && r.cost > 0 ? Math.floor(td.summon / r.cost) : 0;
+          const max = EL.Hud.onlyMax(k);
+          line((td.name || nameOf(k)) + ' tile: ' + n + ' per home wave (' + num1(td.summon) + ' tile energy, ' + num1(r.cost) + ' each)' +
+            (max ? ', max ' + max + ' such tiles work' : ''));
+          const who = coresWith(c => EL.Elements.allowedFor(c, k) === true);
+          note(who.length ? 'Cores that can place this tile:' : 'No Core can place this tile yet.');
+          who.forEach(t => line(t));
+        });
+      } else {
+        head('Unlocked by');
+        if (!m.element) line('Every Core');
+        else if ((EL.ELEMENTS || []).indexOf(m.element) >= 0) {
+          const el = nameOf(m.element);
+          line('Every Core that started as ' + el + ' (level 2 and up)');
+          if (EL.PORTAL_BASE && EL.PORTAL_BASE.elements.indexOf(m.element) >= 0) {
+            line('Or any base, once your Portal Core has ' + el + ' (possible if your main Core type is made with ' + el + ')');
+          }
+        } else {
+          const who = coresWith(c => EL.Summoner.lineage(c.level, c.element, c).indexOf(m.element) >= 0);
+          who.forEach(t => line(t));
+          if (!who.length) note('No Core unlocks it yet');
+        }
+        if (m.boss) note('A boss cannot be summoned');
+      }
+
+      head('Stats (before Crafter bonuses)');
+      const grid = mk('div', { className: 'stats' });
+      const stat = (label, v) => {
+        const d = mk('div', { className: 'stat' }); d.appendChild(mk('span', { text: label })); d.appendChild(mk('b', { text: v })); grid.appendChild(d);
+      };
+      const dps = m.rate > 0 ? m.damage * 1000 / m.rate : 0;
+      if (!r.tile && isFinite(r.cost)) stat(m.group > 1 ? 'Energy (for ' + m.group + ')' : 'Energy', num1(r.cost));
+      if (m.group > 1) stat('Group', num1(m.group));
+      if (m.hp) stat('HP', num1(m.hp));
+      if (m.damage) stat('Damage', num1(m.damage));
+      if (m.rate) stat('Attacks every', secs(m.rate));
+      if (dps) stat('Damage per second', String(Math.round(dps * 10) / 10));
+      if (m.speed) stat('Speed (px/s)', num1(m.speed));
+      stat('Moves', r.moves);
+      if (m.size) stat('Size', num1(m.size));
+      if (m.score) stat('Score', num1(m.score));
+      box.appendChild(grid);
+
+      const ab = abilitiesOf(m);
+      if (ab.length) { head('Special abilities'); ab.forEach(t => line('\u2022 ' + t)); }
     }
 
     // ---------------------------------------------------------------- crafting tree
@@ -812,6 +1100,11 @@ window.EL = window.EL || {};
         '.ekd .note{color:#9aa3c7;font-size:12px;margin:4px 0}' +
         '.ekd textarea{height:110px;font:12px monospace}' +
         '.ekd .line{margin:2px 0;font-size:13px}' +
+        '.ekd .mhead{display:flex;gap:10px;align-items:center}' +
+        '.ekd .mpic{flex:0 0 84px;height:84px;display:flex;align-items:center;justify-content:center;background:#1a1e36;border-radius:8px}' +
+        '.ekd .mpic img{display:block}' +
+        '.ekd .stat{display:flex;justify-content:space-between;border-bottom:1px solid #232947;padding:2px 0;font-size:13px}' +
+        '.ekd .stat span{color:#9aa3c7}' +
         '.ekd button.lnk{display:block;width:100%;text-align:left;margin:3px 0}' +
         '.ekd .dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:7px}';
       const root = document.createElement('div');
@@ -880,6 +1173,8 @@ window.EL = window.EL || {};
       this.rdetail = mk('div'); this.rdetail.style.display = 'none';
       this.rshown = undefined;
       root.appendChild(this.rdetail);
+      this.mdetail = mk('div'); this.mdetail.style.display = 'none';   // v98
+      root.appendChild(this.mdetail);
       this.editOnly = [newBtn, saveBtn, this.delBtn, this.exportBtn, importBtn, this.resetBtn,
         this.changedLine, this.msg, this.editor, boxes];
 
@@ -1234,7 +1529,7 @@ window.EL = window.EL || {};
       });
       inner.appendChild(grid);
       mf.target = mk('select');
-      Object.keys(EL.MINION_ROLES).forEach(t => { const r = EL.MINION_ROLES[t], o = mk('option', { value: t, text: r.name + ' (goes for ' + r.goes + ')' }); if ((m.target || 'any') === t) o.selected = true; mf.target.appendChild(o); });
+      Object.keys(EL.MINION_ROLES).forEach(t => { const r = EL.MINION_ROLES[t], o = mk('option', { value: t, text: r.name + ' (goes for ' + r.goes + ')' }); if ((m.target === 'minion' ? 'summoner' : m.target || 'any') === t) o.selected = true; mf.target.appendChild(o); });
       mf.target._init = mf.target.value;
       inner.appendChild(field('Type (target)', mf.target));
       mf.flags = {};
@@ -1506,6 +1801,14 @@ window.EL = window.EL || {};
         if (i === 0 || i === 3 || i === 5) { row87 = mk('div', { className: 'row' }); box.appendChild(row87); }
         row87.appendChild(field(d[1], tf[k]));
       });
+      // v99: Flame tile
+      [['spreadDps', 'Also burns one random neighbouring tile (HP/s, 0 = off)', 40, 1, 0, 0], ['spreadEvery', 'Neighbouring tile changes every (ms)', 20000, 500, 500, 3000]].forEach((d, i) => {
+        const k = d[0], l99 = tf.v87lim[k] = lm(k, { min: d[4], max: d[2], step: d[3], default: d[5] });
+        tf.v87[k] = t[k];
+        tf[k] = num(nv(t[k], l99.default), l99.min, l99.max, l99.step);
+        if (i === 0) { row87 = mk('div', { className: 'row' }); box.appendChild(row87); }
+        row87.appendChild(field(d[1], tf[k]));
+      });
       const bfl = cbox('Blocks flyers (they cannot fly over it)', t.blocksFlyers); tf.blocksFlyers = bfl.cb; tf.blocksFlyersOrig = t.blocksFlyers;
       box.appendChild(bfl.l);
       const LCT = lm('confuseTime', { min: 0, max: 4000, step: 250, default: 0 });
@@ -1525,9 +1828,11 @@ window.EL = window.EL || {};
       });
       const dtc = cbox('Discount tiles only (not towers or the Core)', t.discountTiles);
       tf.discountTiles = dtc.cb; tf.discountTilesOrig = t.discountTiles;
+      const dex = cbox('Only when the element added is itself in the list (Scorched Earth)', t.discountExact);   // v99
+      tf.discountExact = dex.cb; tf.discountExactOrig = t.discountExact;
       r = mk('div', { className: 'row' });
       r.appendChild(field('Discount (0..0.9)', tf.discount)); r.appendChild(field('Discount radius (0..6)', tf.discountRadius));
-      box.appendChild(r); box.appendChild(dfw); box.appendChild(dtc.l);
+      box.appendChild(r); box.appendChild(dfw); box.appendChild(dtc.l); box.appendChild(dex.l);
       tf.dfInit = Object.keys(tf.discountFor).filter(id => tf.discountFor[id].checked).join(',');
       tf.dtInit = tf.discountTiles.checked;
       const LA = lm('area', { min: 0, max: 3, step: 1, default: 0 });
@@ -1675,6 +1980,8 @@ window.EL = window.EL || {};
       else if (tile.discount > 0) tile.discountFor = 'water';
       if (tf.discountTiles.checked) tile.discountTiles = true;
       else if (tf.discountTilesOrig !== undefined) tile.discountTiles = false;
+      if (tf.discountExact.checked) tile.discountExact = true;
+      else if (tf.discountExactOrig !== undefined) tile.discountExact = false;
       ['areaDps', 'trapRange', 'trapDamage', 'trapRadius'].forEach(k => {
         const inp = tf[k], o = tf.v43[k], lm2 = tf.v43lim[k];
         if (o !== undefined && inp.value === inp._init) { tile[k] = o; return; }
@@ -1702,6 +2009,8 @@ window.EL = window.EL || {};
       Object.keys(tf.v87).forEach(k => {
         const inp = tf[k], o = tf.v87[k], lm2 = tf.v87lim[k];
         if (o !== undefined && inp.value === inp._init) { tile[k] = o; return; }
+        // v99: these two have a minimum or default above 0: an untouched one stays out, unless the tile spreads
+        if (o === undefined && inp.value === inp._init && !(k === 'spreadEvery' && tile.spreadDps > 0)) return;
         const v = cl(inp, lm2.min, lm2.max);
         if (v > 0 || o !== undefined) tile[k] = v;
       });

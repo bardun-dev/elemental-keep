@@ -545,16 +545,18 @@ window.EL = window.EL || {};
         if (b.kind === 'block') lines.push('HP ' + Math.ceil(b.hp) + ' / ' + b.maxHp +
           (b.maxShield > 0 ? '  Shield ' + Math.round(b.shield || 0) + '/' + Math.round(b.maxShield) : ''));
         { const mt = EL.Hud.mendText(td); if (mt) lines.push(mt); }
+        { const sp = EL.Hud.spreadText(td); if (sp) { lines.push(sp); h.spareLine = td.desc || ''; } }   // v99
         if (td.selfShield > 0) lines.push(EL.Hud.selfShieldText(td));
         if (td.filter > 0) lines.push('Filters walkers: +' + Math.round(td.filter * 100) + '% damage for ' + Math.round((td.filterTime || 0) / 100) / 10 + ' s');
         if (td.areaDps > 0) { const ar = Math.max(1, Math.round(td.area || 1)); lines.push('Burns walkers within ' + ar + ' cell' + (ar === 1 ? '' : 's') + ': ' + Math.round(td.areaDps * 10) / 10 + ' HP/s' + (td.areaDpsFlyers ? ', flyers too' : '')); }
         if (td.poison > 0 && td.poisonFlyers && td.areaPoison > 0 && td.areaPoison === td.poison) {
           const ap = Math.max(1, Math.round(td.area || 1));
-          lines.push('Poisons everything within ' + ap + ' cell' + (ap === 1 ? '' : 's') + ', flyers too: ' + Math.round(td.poison * 10) / 10 + ' HP/s for ' + Math.round((td.poisonTime || 0) / 100) / 10 + ' s, ' + Math.round((td.poisonMiss || 0) * 100) + '% miss');
+          lines.push('Poisons everything within ' + ap + ' cell' + (ap === 1 ? '' : 's') + ', flyers too: ' + Math.round(td.poison * 10) / 10 + ' HP/s for ' + Math.round((td.poisonTime || 0) / 100) / 10 + ' s' + (td.poisonMiss > 0 ? ', ' + Math.round(td.poisonMiss * 100) + '% miss' : ''));
         } else if (td.poison > 0) {
           lines.push('Poisons walkers' + (td.poisonFlyers ? ' and flyers' : '') + ' on it: ' + Math.round(td.poison * 10) / 10 + ' HP/s for ' + Math.round((td.poisonTime || 0) / 100) / 10 + ' s, ' + Math.round((td.poisonMiss || 0) * 100) + '% miss');
           if (td.areaPoison > 0) { const ap = Math.max(1, Math.round(td.area || 1)); lines.push('Within ' + ap + ' cell' + (ap === 1 ? '' : 's') + ': ' + Math.round(td.areaPoison * 10) / 10 + ' HP/s'); }
         }
+        if (b.type === 'radiation') h.spareLine = td.desc || '';   // v99
         if (td.trapBleed > 0) {   // v82: Regolith
           lines.push('Trap, once per wave: ' + (td.trapRange > 0 ? 'a minion within ' + Math.round(td.trapRange) + ' px' : 'a minion on it') + ' sets it off' + (s.trapUsed && s.trapUsed[b.c + ',' + b.r] ? ' (spent until next wave)' : ''));
           lines.push(EL.Hud.trapBleedText(td));
@@ -580,7 +582,7 @@ window.EL = window.EL || {};
           (td.energy > 0 && td.slow > 0) || (td.flow && td.poison > 0)) h.spareLine = td.desc || '';
         lines.push(td.desc || '');
         const sm = EL.Hud.tileSummary(td);
-        if (elDef(b.type).compound && sm) lines.push(sm);
+        if (elDef(b.type).compound && sm && !(td.spreadDps > 0)) lines.push(sm);
         const pt = EL.Hud.pushText(td); if (pt) lines.push(pt);
         const bt = [EL.Hud.blindText(td), EL.Hud.stunText(td)].filter(Boolean).join(', '); if (bt) lines.push(bt);
         if (td.ghostEvery > 0 || td.summonOnly || td.stun > 0) h.spareLine = td.desc || '';   // v87: said by their own lines below
@@ -629,7 +631,8 @@ window.EL = window.EL || {};
             } else if (st && st.cloud) {
               const cAir = b.form.hitsAir != null ? b.form.hitsAir : st.hitsAir;
               const cp = st.poison != null ? st.poison : b.form.poison;
-              if (cp > 0) lines.push('Poison cloud: ' + Math.round(cp * 10) / 10 + ' HP/s within ' + Math.round(st.range) + (cAir ? ', flyers too' : ''));
+              const brief = fe === 'radiation' && !(st.poisonMiss > 0) && st.poisonTime > 0;   // v99: how long goes on the same line
+              if (cp > 0) lines.push('Poison cloud: ' + Math.round(cp * 10) / 10 + ' HP/s' + (brief ? ' for ' + Math.round(st.poisonTime / 100) / 10 + ' s' : '') + ' within ' + Math.round(st.range) + (cAir ? ', flyers too' : ''));
               else lines.push('Cloud: all foes within ' + Math.round(st.range) + (cAir ? ', flyers too' : ''));
               if (st.auraBlind > 0) lines.push('Blinds for ' + (st.auraBlind / 1000) + ' s' + (cAir ? '' : ' (not flyers)'));
             } else if (st && st.beam > 0) {
@@ -637,9 +640,10 @@ window.EL = window.EL || {};
               const nx = fd.compound ? '' : next(fe);
               if (nx) lines.push('Can become: ' + nx);
             } else if (st && st.aura > 0) {
-              lines.push('Sandstorm: ' + num(st.aura) + ' dmg/s to all foes within ' + Math.round(st.range));
+              const slow = st.slow != null ? st.slow : b.form.slow;   // v99: Swelter
+              lines.push((fe === 'swelter' ? 'Swelter: ' : 'Sandstorm: ') + num(st.aura) + ' dmg/s' + (slow > 0 ? ', slows ' + Math.round(slow * 100) + '%,' : ' to') + ' all foes within ' + Math.round(st.range));
               if (st.auraBlind > 0) lines.push('Blinds for ' + (st.auraBlind / 1000) + ' s' + ((b.form.hitsAir != null ? b.form.hitsAir : st.hitsAir) ? '' : ' (not flyers)'));
-              lines.push('Range ' + Math.round(st.range));
+              if (fe !== 'swelter') lines.push('Range ' + Math.round(st.range));   // v99: Swelter's line says it
               const nx = next(fe);
               if (nx) lines.push('Can become: ' + nx);
             } else if (st) {
@@ -660,13 +664,19 @@ window.EL = window.EL || {};
             const bl = EL.Hud.bleedText(st && st.bleed > 0 ? Object.assign({}, b.form, { bleed: st.bleed, bleedTime: st.bleedTime != null ? st.bleedTime : b.form.bleedTime, bleedStacks: st.bleedStacks != null ? st.bleedStacks : b.form.bleedStacks }) : b.form); if (bl) lines.push(bl);
             { const fl = (st && st.filter != null ? st.filter : b.form.filter) || 0, ft = (st && st.filterTime != null ? st.filterTime : b.form.filterTime) || 0; if (fl > 0) lines.push('Filters +' + Math.round(fl * 100) + '% for ' + Math.round(ft / 100) / 10 + ' s'); }
             { const pz = (st && st.poison != null ? st.poison : b.form.poison) || 0;
-              if (pz > 0 && st && st.cloud) {
+              if (pz > 0 && st && st.cloud && fe === 'radiation' && !(st.poisonMiss > 0) && st.poisonTime > 0) {
+                // v99: said on the cloud line
+              } else if (pz > 0 && st && st.cloud) {
                 const pm = (st.poisonMiss != null ? st.poisonMiss : b.form.poisonMiss) || 0, pTm = (st.poisonTime != null ? st.poisonTime : b.form.poisonTime) || 0;
-                lines.push('Poison lasts ' + Math.round(pTm / 100) / 10 + ' s, ' + Math.round(pm * 100) + '% miss');
+                lines.push('Poison lasts ' + Math.round(pTm / 100) / 10 + ' s' + (pm > 0 ? ', ' + Math.round(pm * 100) + '% miss' : ''));
               } else if (pz > 0) {
                 const pm = (st && st.poisonMiss != null ? st.poisonMiss : b.form.poisonMiss) || 0, pTm = (st && st.poisonTime != null ? st.poisonTime : b.form.poisonTime) || 0;
                 lines.push('Poisons: ' + Math.round(pz * 10) / 10 + ' HP/s for ' + Math.round(pTm / 100) / 10 + ' s, ' + Math.round(pm * 100) + '% miss');
               } }
+            if (fe === 'blaze' && st) {   // v99: on the damage line
+              const bn = EL.Hud.burnText(Object.assign({}, b.form, st)), i = lines.findIndex(l => l.indexOf('Damage ') === 0);
+              if (bn && i >= 0) lines[i] += '  ' + bn.replace('Burns foes:', 'Burns');
+            }
             const pt = EL.Hud.pushText(b.form); if (pt) lines.push(pt);
             if (fd.tile && (!devours || gh)) lines.push('Also placeable on the map');
             if (s.pick && s.pick.cat === 'element') { lines.push(EL.Hud.towerCombineText(scene, fe, s.pick.type, b)); combineWarn = EL.Hud.lastCombineWarn; }
@@ -796,7 +806,7 @@ window.EL = window.EL || {};
           const noTower = !(EL.MAGE_FORMS && EL.MAGE_FORMS[el]);   // v91: the Core's own element (Grass, Farm...)
           h.title.setText(elName(el) + ' - tile ' + ecs.tile.power + (noTower ? '' : ' | tower ' + ec.power) + ' EP');
           const dt = EL.Hud.discText(ecs.tile.discount > 0 ? ecs.tile : ec);
-          const pt = [dt,EL.Hud.pushText(tile), EL.Hud.blindText(tile), EL.Hud.stunText(tile), EL.Hud.fakeText(tile), EL.Hud.hypnoText(tile), EL.Hud.boostText(tile), EL.Hud.stickText(tile), tile.poison > 0 ? (tile.poisonFlyers ? 'Poisons flyers too' : 'Poisons walkers') : ''].filter(Boolean).join(' \u2022 ');
+          const pt = [dt,EL.Hud.pushText(tile), EL.Hud.blindText(tile), EL.Hud.stunText(tile), EL.Hud.fakeText(tile), EL.Hud.hypnoText(tile), EL.Hud.boostText(tile), EL.Hud.stickText(tile), tile.poison > 0 && el !== 'radiation' ? (tile.poisonFlyers ? 'Poisons flyers too' : 'Poisons walkers') : ''].filter(Boolean).join(' \u2022 ');
           const nt = EL.Hud.newTileText(tile, el);   // v77: said instead of the description
           h.info.setText(cut(EL.Hud.matchText(el), 38) + '\n' + (nt || cut(tile.desc || '', 38)) +
             (pt ? '\n' + pt : '') + (noTower ? '\nEmpty cell: tile - element tile: combine' : '\nMage Tower: add - empty cell: tile'));
@@ -804,6 +814,8 @@ window.EL = window.EL || {};
           const ecs = EL.Hud.elCosts(scene, el, curCore), ec = ecs.st;
           h.title.setText(elName(el) + ' - tile ' + ecs.tile.power + ' | tower ' + ec.power + ' EP' + (ec.discount > 0 ? '  ' + EL.Hud.discText(ec) : ''));
           let more = '\nAdd it to a Mage Tower or an element tile\n(it has no tile of its own)';
+          const aura = EL.Hud.auraText(EL.MAGE_FORMS && EL.MAGE_FORMS[el]);   // v99: Swelter
+          if (aura) more = '\n' + aura + '\nAdd it to a Mage Tower or an element tile';
           const cur = s.cursor && S.at(scene, s.cursor.c, s.cursor.r);
           if (cur && cur.kind === 'tower' && cur.form) {
             more = '\n' + EL.Hud.towerCombineText(scene, cur.form.element || cur.element, el, cur); combineWarn = EL.Hud.lastCombineWarn;
@@ -951,6 +963,10 @@ window.EL = window.EL || {};
       if (h.info.height > 52) h.info.setFontSize(10);
       if (h.info.height > 52) { h.info.setFontSize(9).setLineSpacing(0); }
       else h.info.setLineSpacing(1);
+      // v99: a tower panel that still runs off the screen loses its filler lines
+      for (const fill of ['Towers grow through elements, not levels', 'Also placeable on the map']) {
+        if (h.info.height > 52) h.info.setText(h.info.text.split('\n').filter(l => l !== fill).join('\n'));
+      }
       if (h.lodgeBtn && h.lodgeBtn.bg.visible) h.info.setFontSize(9).setLineSpacing(0);
     },
 
@@ -999,7 +1015,7 @@ window.EL = window.EL || {};
     // '-30% (Water Spring)' or ''
     discText(ec) {
       if (!ec || !(ec.discount > 0)) return '';
-      return '-' + Math.round(ec.discount * 100) + '%' + (ec.source ? ' (' + ec.source + ')' : '');
+      return '-' + Math.round(ec.discount * 100) + '%' + (ec.source ? ' (' + elName(ec.source) + ')' : '');
     },
 
     // 'slime x2, imp'
@@ -1164,10 +1180,6 @@ window.EL = window.EL || {};
       const n = m ? Math.round(m.split || 0) : 0;
       return n > 0 ? 'Breaks into ' + n + ' small one' + (n === 1 ? '' : 's') : '';
     },
-    // v84: a Fighter that also goes for Lodges (Fumarole Naiad), else ''. The minion's type itself: EL.minionRole (v89)
-    huntText(m) {
-      return m && m.target === 'summoner' ? 'Hunts Lodges too' : '';
-    },
     // v87: Phantom, Skeleton
     phaseText(m) {
       return m && m.phases ? 'Walks through buildings and barriers' : '';
@@ -1199,6 +1211,10 @@ window.EL = window.EL || {};
     // v91: Earth Golem
     barrierText(m) {
       return m && m.barrierHeal > 0 ? 'Heals when it hits barriers' : '';
+    },
+    // v98: Wisp (Dev Mode's Minions tab)
+    stealText(m) {
+      return m && m.steal > 0 ? 'Steals up to ' + Math.round(m.steal) + ' Matter from a Cistern (or the Core if there is none), then flees' : '';
     },
     // v90: Spark
     arcText(m) {
@@ -1239,6 +1255,19 @@ window.EL = window.EL || {};
       return 'Its hits poison minions: ' + Math.round(m.poison * 10) / 10 + ' HP/s for ' + Math.round(m.poisonTime / 100) / 10 + ' s' +
         (m.poisonMiss > 0 ? ', ' + Math.round(m.poisonMiss * 100) + '% misses' : '');
     },
+    // v99: Flame tile, Blaze and Swelter towers
+    spreadText(o) {
+      if (!o || !(o.spreadDps > 0)) return '';
+      const own = o.dps > 0 && o.dps !== o.spreadDps;
+      return 'Burns foes on it and on one random neighbouring tile, which changes every ' + Math.round((o.spreadEvery || 3000) / 100) / 10 + ' s: ' +
+        (own ? num(o.dps) + ' HP/s, ' + num(o.spreadDps) + ' beside' : num(o.spreadDps) + ' HP/s') + (o.dpsFlyers ? ', flyers too' : '');
+    },
+    burnText(o) {
+      return o && o.burn > 0 ? 'Burns foes: ' + num(o.burn) + ' HP/s for ' + Math.round((o.burnTime || 0) / 100) / 10 + ' s' : '';
+    },
+    auraText(f) {
+      return f && f.aura > 0 && f.slow > 0 ? 'Tower: ' + num(f.aura) + ' dmg/s, slows ' + Math.round(f.slow * 100) + '%, range ' + Math.round(f.range || 0) : '';
+    },
     // v77 tile fields: Limestone, Metal Ore, Meteorite
     mendText(o) {
       return o && o.mend > 0 ? 'Heals touching structures and blocks ' + Math.round(o.mend * 10) / 10 + ' HP/s' : '';
@@ -1265,7 +1294,19 @@ window.EL = window.EL || {};
       const flare = type === 'solarflare' && o.trapDamage > 0 ? 'Once a wave: flares up for ' + Math.round(o.trapDamage) + ' within ' + Math.round(o.trapRadius || 0) + ' px' +
         (o.trapFlyers === false ? ', walkers only' : ', flyers too') : '';
       const neon = o.lureFlyers ? EL.Hud.lureText(o) : '';
-      return [thunder, bolt, flare, neon, EL.Hud.pullText(o), EL.Hud.mendText(o), EL.Hud.selfShieldText(o), trap, EL.Hud.trapBleedText(o), burn, lake, swamp, EL.Hud.ghostText(o), EL.Hud.summonOnlyText(o, type)].filter(Boolean).join(' \u2022 ');
+      // v99: Flame, Blaze, Radiation, Scorched Earth
+      const spread = EL.Hud.spreadText(o);
+      const blaze = type === 'blaze' && o.dps > 0 ? num(o.dps) + ' HP/s on it' + (o.dpsFlyers ? ', flyers too' : '') : '';
+      const ap = Math.max(1, Math.round(o.area || 1));
+      const rad = type === 'radiation' && o.areaPoison > 0 ? 'Poisons all within ' + cells(ap) + (o.poisonFlyers ? ', flyers too' : '') + ': ' + num(o.areaPoison) + ' HP/s' : '';
+      const scorch = o.discountExact && o.discount > 0 ? EL.Hud.exactText(o) : '';
+      return [spread, blaze, rad, scorch, thunder, bolt, flare, neon, EL.Hud.pullText(o), EL.Hud.mendText(o), EL.Hud.selfShieldText(o), trap, EL.Hud.trapBleedText(o), burn, lake, swamp, EL.Hud.ghostText(o), EL.Hud.summonOnlyText(o, type)].filter(Boolean).join(' \u2022 ');
+    },
+    // v99: a discountExact tile (Scorched Earth)
+    exactText(o) {
+      const f = [].concat(o.discountFor == null ? [] : o.discountFor), n = Math.round(o.discountRadius || 1);
+      return 'Adding ' + (f.length ? EL.Hud.listOr(f.map(elName)) : 'an element') + ' on ' + (n === 1 ? 'neighbouring tiles' : 'tiles within ' + n + ' cells') +
+        ' costs ' + Math.round(o.discount * 100) + '% less';
     },
     minionDef(id) {
       if (EL.MINIONS && EL.MINIONS[id]) return EL.MINIONS[id];
@@ -1354,7 +1395,8 @@ window.EL = window.EL || {};
       if (td.discount > 0) {
         const f = td.discountFor == null ? [] : [].concat(td.discountFor);
         const rad = td.discountRadius || 1, pc = Math.round(td.discount * 100);
-        if (f.length === 1 && f[0] === 'shimmerpool' && !td.discountTiles) p.push('Shimmerpool elements within ' + rad + ' cost ' + pc + '% less');
+        if (td.discountExact) p.push(EL.Hud.exactText(td));   // v99
+        else if (f.length === 1 && f[0] === 'shimmerpool' && !td.discountTiles) p.push('Shimmerpool elements within ' + rad + ' cost ' + pc + '% less');
         else {
           const what = (td.discountTiles ? 'Tiles' : 'Structures') + (f.length ? ' using ' + EL.Hud.listOr(f.map(elName)) : '');
           p.push(what + ' within ' + rad + ' cost ' + pc + '% less');

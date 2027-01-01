@@ -170,6 +170,9 @@ EL.TECH_TILE_LIMITS = {
   ghostBlind:    { min: 0,   max: 6000, step: 250, default: 0 },
   stun:          { min: 0,   max: 4000, step: 250, default: 0 },    // ms a walker is stunned
   stunChance:    { min: 0,   max: 1,    step: 0.05, default: 0 },   // chance per step onto the tile (0 = always)
+  // v99 Flame: dps on one random neighbouring cell (0 = off), and ms until it moves on to another
+  spreadDps:     { min: 0,   max: 40,   step: 1,   default: 0 },
+  spreadEvery:   { min: 500, max: 20000, step: 500, default: 3000 },
   trapStun:      { min: 0,   max: 4000, step: 250, default: 0 },    // v90: ms a trap stuns everything in trapRadius (Thunder); makes the tile a trap, like trapDamage
   pull:          { min: 0,   max: 100,  step: 5,   default: 0 },    // v90: px per second every enemy within `area` cells is drawn to the tile, flyers too (Magnetism)
   hypnoPause:    { min: 0,   max: 20000, step: 500, default: 0 }    // v71: ms after it ends before tiles with a pause can hypnotise the same minion again (0 = only EL.HYPNO.immune)
@@ -188,7 +191,7 @@ EL.STICK = { immune: 3000, bossMult: 0.4 };
 EL.HYPNO = { immune: 3000, bossMult: 0.5, range: 200, bossKeep: 10000 };   // v83 bossKeep: ms a tile with hypnoKeep holds a boss (anyone else: for good)
 // v17: compounds allowed on a level-2 Core to make it level 3 (costs levels[2].matter EM, no Power).
 // v24: dust removed (Mirage replaces it); a legacy L3 Dust Core in old saves/base codes still loads, it just can't be made.
-EL.CORE_TYPES_L3 = ['grass', 'spring', 'sand', 'steam', 'mirage'];
+EL.CORE_TYPES_L3 = ['grass', 'spring', 'sand', 'steam', 'mirage', 'flame'];   // v99: flame = Air Core + Fire, or Fire Core + Air
 // v34: tier 3 compounds a level 3 Core may take to become level 4 (Core type + a base element, EL.Tech.combine; matter only).
 // Only ids that exist in custom-elements.js count; unknown ids are ignored by the logic.
 // v48: only finished level 4 Cores can be made (user's choice); add a type here when it gets its content.
@@ -732,19 +735,18 @@ EL.TECH_BOOL_DEFAULTS = { hitsAir: true, lob: false, inert: false, cloud: false,
 // ============================================================================
 // MINIONS
 // ============================================================================
-// target: 'any' (nearest structure), 'barrier' (v89: barrier blocks), 'resource' (cisterns, generators, conduits), 'minion' (v87: enemy minions),
+// target: 'any' (nearest structure), 'barrier' (v89: barrier blocks), 'resource' (cisterns, generators, conduits), 
 //         'summoner' (v84: enemy minions and Summoner's Lodges), 'defense' (towers), 'core'
 // v89: a minion's type follows from its target. EL.minionRole(def) gives the entry.
 EL.MINION_ROLES = {
   any:      { name: 'Grunt',       color: '#d5d9e6', goes: 'whatever is closest' },
   barrier:  { name: 'Sieger',      color: '#f0a860', goes: 'barriers' },
   resource: { name: 'Robber',      color: '#5fe6c4', goes: 'resource buildings' },
-  minion:   { name: 'Fighter',     color: '#ff8f8f', goes: 'minions' },
   summoner: { name: 'Fighter',     color: '#ff8f8f', goes: 'minions and Lodges' },
   defense:  { name: 'Tank',        color: '#ffd75e', goes: 'towers' },
   core:     { name: 'Core Hunter', color: '#cda6ff', goes: 'the Core' }
 };
-EL.minionRole = def => EL.MINION_ROLES[def && def.target] || EL.MINION_ROLES.any;
+EL.minionRole = def => EL.MINION_ROLES[def && (def.target === 'minion' ? 'summoner' : def.target)] || EL.MINION_ROLES.any;   // v99: 'minion' = old data, all Fighters hunt Lodges too
 // reward = 0 for all (v14: kills give no Power; field kept for compatibility). steal = Matter taken from a Cistern per theft (then flees); only the Wisp steals (v15.1).
 EL.MINIONS = {
   slime:  { name: 'Tide Slime',    category: 'minion', element: 'water',  hp: 60,  speed: 42, damage: 10, rate: 800,  reward: 0,  score: 10, target: 'any',      size: 14, summonCost: 10 },

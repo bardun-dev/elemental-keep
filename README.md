@@ -25,9 +25,9 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
   put a base element in the empty one to see which Core the two make, what it costs, and which elements it unlocks with their use in towers and on the map.
   Upgrading asks twice and is final. For level 2 the element becomes the Core's **type** (80 Matter). For level 3 (180 Matter, no Power) add a second base
   element: the two combine into its new type, as in a tower. An Earth Core + Aether becomes a Grass Core, + Fire Sand;
-  Water + Aether makes Water Spring, Water + Fire Steam; Air + Aether makes Mirage. This adds the new type's own recipes, but no other two-element recipes. For **level 4** (320 Matter) add a third base element: the type becomes a tier 3
+  Water + Aether makes Water Spring, Water + Fire Steam; Air + Aether makes Mirage; Air + Fire makes **Flame**. This adds the new type's own recipes, but no other two-element recipes. For **level 4** (320 Matter) add a third base element: the type becomes a tier 3
   compound. Five level 4 Cores exist so far: **Wheat** (Grass + Aether), **Gravel** (Sand + Earth), **Hot Spring**
-  (Water Spring + Fire, or Steam + Aether), **Shimmerpool** (Mirage + Water, or Water Spring + Air) and **Gas** (Steam + Air). A level 4 Core keeps every recipe and minion its level 3 type had.
+  (Water Spring + Fire, or Steam + Aether), **Shimmerpool** (Mirage + Water, or Water Spring + Air) and **Gas** (Steam + Air, or Flame + Water). A level 4 Core keeps every recipe and minion its level 3 type had.
   Six level 5 Cores exist (500 Matter each). They keep everything the level 4 Core had, allow more and higher-level buildings, and each opens its own Portal
   and has four recipes of its own (tier 5): **Farm** (a Wheat Core + Earth), with the Peasant and its own level 2 Crafter recipes,
   **Stone** (a Gravel Core + Earth), with the Stone Golem and its own level 2 Crafter recipes, **Fumarole Lake** (a Hot Spring Core + Fire), with the Fumarole Naiad and its own level 2 Crafter recipes,
@@ -199,7 +199,7 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
 | Steam + Aether | Hot Spring | — | Alternate recipe (see Water Spring + Fire) |
 | Steam + Water | Mist | — | Blinds walkers **and flyers** within 2 cells for 1.25 s, light slow |
 | Steam + Air, Flame + Water, or Splash + Fire | Gas | Gas Mage Tower: no shots; a large, weak poison cloud (range 200) does 3 HP/s to every minion inside, flyers too. The poison lasts 2 s after leaving, and poisoned minions miss 10% of their attacks | Gas Vent: the same poison within 2 cells (5x5), flyers too. Poison doesn't stack: the strongest source counts |
-| Gas + Earth, Clay + Air, or Steam + Dust (tier 4, Gas Core) | Electricity | Electricity Mage Tower: 20 damage every 0.5 s (40 per second), hits flyers, short range (130); each bolt jumps to a second foe within 70 px for 75% | Live Wire: 16 damage per second to walkers on it |
+| Gas + Earth, Clay + Air, Steam + Dust, or Water + Scorched Earth (tier 4, Gas Core) | Electricity | Electricity Mage Tower: 20 damage every 0.5 s (40 per second), hits flyers, short range (130); each bolt jumps to a second foe within 70 px for 75% | Live Wire: 16 damage per second to walkers on it |
 | Steam + Earth, Mud + Fire, or Sand + Water | Clay | Clay shards that make minions **bleed**: 3 HP/s per stack, one stack per hit up to 5, 3 s | Clay Pit (from a Sand tile + Water): slows walkers 25%; each second on it adds a bleed stack (2 HP/s, up to 3), which lasts 3 s after they leave |
 | Sand + Earth | Gravel | A heavier Earth: lobbed splash 38, splash 72, range 210, 400 HP, ground only | Gravel Block: 280 HP, resists Water and Air, Air minions can't pass |
 | Gravel + Fire, or Sand + Sand (tier 4, Gravel Core) | Coal | Coal Mage Tower: 16 damage every 0.7 s, range 160, hits flyers; sets minions burning (5 HP/s for 2 s) | — (tower only) |
@@ -209,7 +209,11 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
 | Sand + Fire | Glass | Like Clay with lighter hits and deeper cuts: 5 damage, bleed 5 HP/s per stack up to 5, 3 s | Glass Shards: each second on it adds a bleed stack (4 HP/s, up to 3), no slow |
 | Air + Water | Splash | Small splash that slows; nudges the target it hits | Splash Puddle: slows and pushes away (ground only) |
 | Water + Earth | Mud | Splash with a strong slow (ground only) | Mud Pit: heavy slow |
-| Air + Fire | Flame | A flame beam (20 HP/s, range 150) that sets walkers ablaze; can't hit flyers | — |
+| Air + Fire | Flame | A flame beam (20 HP/s, range 150) that sets walkers ablaze; can't hit flyers | Burns every minion on it (12 HP/s), and one random neighbouring tile just as hard; every 3 s it moves on to another one. Flyers too |
+| Flame + Air | Swelter | Swelter Mage Tower: heats everything in a wide area (range 200) for 4 HP/s and slows it 25%, flyers too | — |
+| Flame + Fire | Blaze | A stronger Fire: 20 damage every 0.7 s, range 150, burns (11 HP/s, 3 s), hits flyers | Burns every minion over it (20 HP/s, Fire Patch 12), flyers too |
+| Flame + Earth, Air + Sand, or Fire + Dust (Flame Core; Air + Sand also with a Sand Core) | Scorched Earth | — | Adding Fire costs 50% less on the tiles around it (a Fire Patch, or Fire added to another tile) |
+| Flame + Aether, Air + Sunbeam, or Fire + Mirage (Flame Core; Fire + Mirage also with a Mirage Core) | Radiation | Radiation Mage Tower: no shots; poisons everything within range 160 (5 HP/s, lasting 4 s after leaving), flyers too | The same poison on it and 1 cell around it |
 | Air + Earth | Dust | — | Dust Cloud: slows (flyers too) and **blinds** walkers for 1.5 s |
 | Fire + Aether | Sunbeam | Long-range laser: locks onto one minion and burns it for 30 damage per second | Sunspot: burns, flyers too |
 | Fire + Earth | Sand | **Sand Mage Tower**: a sandstorm around it (range 95) does 3 damage per second to every minion inside, flyers too, and blinds them for 1 s; no shots. Add Earth for Gravel or Fire for Glass | Sandstone Block: a tough block |
@@ -232,17 +236,17 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
 | Stone + Fire (or Earth + Coal) (tier 5, Stone Core) | Magma | Magma Mage Tower: slow, heavy hits on one target (95 damage every 2.6 s, range 165, ground only) that burn for 14 HP/s for 4 s | Magma Pool: 36 damage per second, three times Fire, flyers too |
 | Stone + Earth (tier 5, Stone Core) | Metal Ore | — | Metal Ore (400 HP) with its own 200 shield, refilled between waves |
 | Stone + Aether (or Earth + Regolith) (tier 5, Stone Core) | Meteorite | — | Trap, once per wave: when a walker comes within 1.5 cells a meteorite falls on a random cell up to 1 away from the trap: 300 damage to every walker within about 2 cells. Flyers don't set it off and aren't hit |
-| Will-o'-the-wisp + Air, Fire + Fata Morgana, Aether + Helium, or Flame + Shimmerpool (tier 5, Will-o'-the-wisp Core; Aether + Helium with a Helium Core too) | Ghost Field | Ghost Field Mage Tower: sends out a ghost every 0.5 s (range 220) that blinds one enemy for 2.5 s, flyers too, and vanishes; no damage | The same, weaker: a ghost every 4 s, range 120, blinds for 1.5 s |
-| Will-o'-the-wisp + Fire, Fumarole Lake + Air, Aether + Fireball, or Sunbeam + Gas (tier 5, Will-o'-the-wisp Core; Fumarole Lake + Air also with a Fumarole Lake Core) | Phantom Fire | Phantom Fire Mage Tower: 90 damage every 2 s, range 190, hits flyers; +50% damage to minions with Aether in their element | Burns walkers on it (30 HP/s) |
+| Will-o'-the-wisp + Air, Fire + Fata Morgana, Aether + Helium, Flame + Shimmerpool, or Splash + Radiation (tier 5, Will-o'-the-wisp Core; Aether + Helium and Splash + Radiation with a Helium Core too) | Ghost Field | Ghost Field Mage Tower: sends out a ghost every 0.5 s (range 220) that blinds one enemy for 2.5 s, flyers too, and vanishes; no damage | The same, weaker: a ghost every 4 s, range 120, blinds for 1.5 s |
+| Will-o'-the-wisp + Fire, Fumarole Lake + Air, Aether + Fireball, Sunbeam + Gas, or Steam + Radiation (tier 5, Will-o'-the-wisp Core; Fumarole Lake + Air also with a Fumarole Lake Core) | Phantom Fire | Phantom Fire Mage Tower: 90 damage every 2 s, range 190, hits flyers; +50% damage to minions with Aether in their element | Burns walkers on it (30 HP/s) |
 | Will-o'-the-wisp + Water, Boiling River + Air, Steam + Shimmerpool, or Water Spring + Gas (tier 5, Will-o'-the-wisp Core) | Haunted Swamp | — | Slows walkers 45%; each walker that steps on it has a 25% chance to be blinded and a 25% chance to be stunned, for 1 s |
 | Will-o'-the-wisp + Aether, Air + Geyser, Fire + Hypnosis, Sunbeam + Shimmerpool, Hot Spring + Mirage, Steam + Illusion, or Flame + Spiritual Gateway (tier 5, Will-o'-the-wisp Core) | Underworld Gateway | — | In home defence, summons 1 Skeleton each wave (no Lodge needed; at most 2 gateways work): 90 HP, shoots any raider, flyers too, 8 damage every 0.9 s, range 170 |
-| Electricity + Air, Earth + Helium, or Dust + Gas (tier 5, Electricity or Helium Core) | Thunder | Thunder Mage Tower: every 4.7 s it stuns every enemy in range (150) for 1 s, flyers too, with 12 damage | Trap, once per wave: stuns every enemy within 2.5 cells for 2.5 s, flyers too |
+| Electricity + Air, Earth + Helium, Dust + Gas, or Splash + Scorched Earth (tier 5, Electricity or Helium Core) | Thunder | Thunder Mage Tower: every 4.7 s it stuns every enemy in range (150) for 1 s, flyers too, with 12 damage | Trap, once per wave: stuns every enemy within 2.5 cells for 2.5 s, flyers too |
 | Electricity + Water, Earth + Hydrogen, Mud + Gas, or Dust + Mist (tier 5, Electricity Core) | Electrified Pond | — | Slows walkers 40% and deals 18 damage per second |
-| Electricity + Fire, Earth + Fireball, Flame + Clay, or Sand + Gas (tier 5, Electricity Core) | Lightning | Lightning Mage Tower: a bolt from the sky every 3 s, 130 damage in a small blast (44 px), range 185, walkers only | Trap, once per wave: 280 damage to walkers within 84 px. Flyers don't set it off and aren't hit |
+| Electricity + Fire, Earth + Fireball, Flame + Clay, Sand + Gas, or Steam + Scorched Earth (tier 5, Electricity Core) | Lightning | Lightning Mage Tower: a bolt from the sky every 3 s, 130 damage in a small blast (44 px), range 185, walkers only | Trap, once per wave: 280 damage to walkers within 84 px. Flyers don't set it off and aren't hit |
 | Electricity + Aether, Fire + Mirror, Steam + Pollen, Dust + Hot Spring, Sand + Shimmerpool, Mirage + Clay, or Will-o'-the-wisp + Earth (tier 5, Electricity Core; Will-o'-the-wisp + Earth with a Will-o'-the-wisp Core) | Magnetism | — | Pulls every enemy within 2 cells towards it, flyers too, always at the same speed (40): slower ones can't get away. At most 2 work per base |
 | Helium + Water (tier 5, Helium Core) | Liquid Helium | Liquid Helium Mage Tower: 14 damage every 1 s, range 170, flyers too; slows 50% for 2 s, and each hit has a 20% chance to stun for 1 s | Freezing Pool: slows walkers 55%; each walker that steps on it has a 35% chance to be stunned for 1 s |
 | Helium + Air (tier 5, Helium Core) | Neon | — | Neon Sign (block, 160 HP): enemies within 3 cells, flyers too, go for it and attack it instead of their target |
-| Helium + Fire (tier 5, Helium Core) | Solar Flare | Solar Flare Mage Tower: every 5 s it hits every enemy in range (160) for 110 damage, flyers too | Trap, once per wave: 260 damage to every enemy within 2.5 cells, flyers too |
+| Helium + Fire, Steam + Swelter, or Splash + Blaze (tier 5, Helium Core) | Solar Flare | Solar Flare Mage Tower: every 5 s it hits every enemy in range (160) for 110 damage, flyers too | Trap, once per wave: 260 damage to every enemy within 2.5 cells, flyers too |
 | Fumarole Lake + Fire (tier 5, Fumarole Lake Core) | Caldera | — | Burns enemies on it (24 HP/s) and within 1 cell around it (12 HP/s), flyers too; Calderas side by side don't add up around them |
 | Fumarole Lake + Earth, or Sand + Hot Spring (tier 5, Fumarole Lake Core) | Primordial Lake | — | +6 Summoner energy per tile, and slows walkers 40% |
 | Fumarole Lake + Water, or Boiling River + Fire, Steam + Hot Spring, or Sunbeam + Mist (tier 5, Fumarole Lake Core) | Anoxic River | — | Flows like a River, but out of a **Caldera** or **Primordial Lake** instead of a Water Spring, and carries walkers along; poisons them (10 HP/s, they miss 25% of attacks) until 3 s after they leave. It doesn't slow them or make other tiles cheaper |
@@ -259,9 +263,9 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
 | Water Spring + Aether | Spiritual Gateway | — | Summons your army next to itself during home waves: 15 energy per wave, works without a Lodge; at most 2 Gateways summon |
 | Shimmerpool + Earth (tier 4, Shimmerpool Core) | Mirror | — | A fake tower (block): looks like one of your infused Mage Towers, raiders treat it as a tower; shoots 12 damage every 0.7 s, range 160, hits flyers; any hit destroys it |
 | Shimmerpool + Air, Vertigo + Water, or Splash + Mirage (tier 4, Shimmerpool Core) | Fata Morgana | — | A phantom Cistern (block, 60 HP): raiders treat it as a Cistern; thieves get no Matter from it |
-| Shimmerpool + Fire, Gas + Aether, Hot Spring + Air, Steam + Mirage, Splash + Sunbeam, or Flame + Water Spring (tier 4, Shimmerpool or Hot Spring Core) | Will-o'-the-wisp | Will-o'-the-wisp Mage Tower: 5 damage every 0.3 s, range 130, hits flyers | Shimmerpool elements (and everything made from Shimmerpool) within 1 cell cost 30% less Power |
+| Shimmerpool + Fire, Gas + Aether, Hot Spring + Air, Steam + Mirage, Splash + Sunbeam, Flame + Water Spring, or Water + Radiation (tier 4, Shimmerpool, Hot Spring or Gas Core) | Will-o'-the-wisp | Will-o'-the-wisp Mage Tower: 5 damage every 0.3 s, range 130, hits flyers | Shimmerpool elements (and everything made from Shimmerpool) within 1 cell cost 30% less Power |
 | Gas + Air (tier 4, Gas Core) | Helium | — | Helium Mine (80 HP): Gas-family elements (Gas, Helium, Electricity, Fireball, Hydrogen) cost 30% less within 2 cells, towers and tiles |
-| Gas + Fire, or Steam + Flame (tier 4, Gas Core) | Fireball | Fireball Mage Tower: a big explosion, 75 damage every 2.4 s in an 80 px area, range 175, burns (4 HP/s, 2 s), hits flyers | — |
+| Gas + Fire, Steam + Flame, or Water + Blaze (tier 4, Gas Core) | Fireball | Fireball Mage Tower: a big explosion, 75 damage every 2.4 s in an 80 px area, range 175, burns (4 HP/s, 2 s), hits flyers | — |
 | Gas + Water, Mist + Air, or Steam + Splash (tier 4, Gas Core) | Hydrogen | — | Hydrogen Well (60 HP): a trap; when a walker steps on it, it explodes once per wave for 200 damage to walkers within 2 cells. Flyers don't set it off and aren't hit |
 | Shimmerpool + Aether, Illusion + Water, Spiritual Gateway + Air, or Mirage + Water Spring (tier 4, Shimmerpool Core) | Hypnosis | Hypnosis Mage Tower: 6 damage every 1.1 s, range 150, hits flyers; a hit **hypnotizes** for 2.5 s | Hypnotizes walkers that step on it for 3 s |
 
@@ -279,7 +283,7 @@ A level 4 Hot Spring Core unlocks the **Steam Naiad** (30 energy): 150 HP, quick
 A level 4 Gas Core unlocks the **Hot Air Balloon** (30 energy): a very slow (28) but sturdy (260 HP) flyer that goes for towers.
 A level 4 Shimmerpool Core unlocks the **Fire Ghost** (20 energy): a fast, fragile flyer (45 HP) that steals Matter from Cisterns like the Gust Wisp (40 per theft, then flees), and burns what it passes: raiders within reach take 4 HP/s for 2 s, and buildings under it 10 HP/s.
 
-A level 4 Gravel Core unlocks the **Pebble Swarm** for the Lodge: one summon (20 energy) brings 4 slow, sturdy pebbles (24 HP, 6 damage each) that go for towers first.
+A level 4 Gravel Core unlocks the **Pebble Swarm** for the Lodge: one summon (20 energy) brings 4 slow, sturdy pebbles (24 HP, 6 damage each) that attack whatever is closest.
 
 Summoner energy from Grass, Wheat and Farms counts at home and in raids (up to +90, and up to +45 more from Latifunds).
 
@@ -347,6 +351,7 @@ the one your Core started with is allowed, plus that of the element you give a P
 | Water Spring | Spring Naiad | 28 | Sturdy walker that goes for the Core |
 | Sand | Sand Golem | 20 | Goes for towers. Little health (65), but breaks into 3 small golems (23 HP, a third of the damage) when it dies |
 | Steam | Steam Phantom | 14 | Flyer that attacks towers, flies over walls |
+| Flame | Flicker | 16 | Fighter: fast (speed 95), hits hard (16 damage every 0.6 s) and **dodges 35% of attacks**, but has only 32 HP |
 | Mirage | Mirage Djinn | 22 | Flyer that goes for towers; **evades 35% of shots** aimed at it (splash, sandstorms, tiles, burning and bleeding still hit) |
 
 Ground minions find their way around walls and towers when a detour is cheaper than breaking through,
@@ -354,18 +359,18 @@ and break the weakest point when it is not. Every minion has a **type**, shown i
 
 | Type | Goes for | Minions |
 |---|---|---|
-| **Grunt** | whatever is closest | Tide Slime, Cinder Imp, Grasshopper, Field Mice, Peasant, Skeleton, Spark, Zeppelin |
+| **Grunt** | whatever is closest | Tide Slime, Cinder Imp, Grasshopper, Field Mice, Peasant, Pebble Swarm, Skeleton, Spark |
 | **Sieger** | barriers | Earth Golem |
 | **Robber** | resource buildings | Gust Wisp, Fire Ghost (both steal Matter) |
-| **Fighter** | minions | Phantom, Fumarole Naiad (Lodges too) |
-| **Tank** | towers | Steam Phantom, Sand Golem, Mirage Djinn, Hot Air Balloon, Pebble Swarm, Stone Golem |
-| **Core Hunter** | the Core | Aether Shade, Spring Naiad, Steam Naiad, Shade Illusion |
+| **Fighter** | minions and Summoner's Lodges | Flicker, Phantom, Fumarole Naiad |
+| **Tank** | towers | Steam Phantom, Sand Golem, Mirage Djinn, Hot Air Balloon, Stone Golem |
+| **Core Hunter** | the Core | Aether Shade, Spring Naiad, Steam Naiad, Shade Illusion, Zeppelin |
 
-When there is nothing of that kind, it attacks whatever is closest. An **Earth Golem** regains 8% of its health with every hit on a barrier. The **Stone Golem** (level 5 Stone Core, 40 energy) is the sturdiest walker: 360 HP, slow, 36 damage. The **Fumarole Naiad** (level 5 Fumarole Lake Core, 35 energy) goes for enemy minions and Summoner's Lodges first; her hits poison minions (8 HP/s for 4 s, and they miss 25% of attacks). The **Phantom** (level 5 Will-o'-the-wisp Core, 24 energy) is a fast walker (90 HP) that goes straight through structures and barriers, dodges 30% of attacks and hunts enemy minions first. The **Spark** (level 5 Electricity Core, 5 energy) is tiny, very fast and very fragile (14 HP, speed 100); its hits (6 damage) are split between two targets close together. The **Zeppelin** (level 5 Helium Core, 45 energy) is the slowest and toughest minion: it flies, with 440 HP and 26 damage, and attacks whatever is closest.
+When there is nothing of that kind, it attacks whatever is closest. An **Earth Golem** regains 8% of its health with every hit on a barrier. The **Stone Golem** (level 5 Stone Core, 40 energy) is the sturdiest walker: 360 HP, slow, 36 damage. The **Fumarole Naiad** (level 5 Fumarole Lake Core, 35 energy) goes for enemy minions and Summoner's Lodges first; her hits poison minions (8 HP/s for 4 s, and they miss 25% of attacks). The **Phantom** (level 5 Will-o'-the-wisp Core, 24 energy) is a fast walker (90 HP) that goes straight through structures and barriers, dodges 30% of attacks and hunts enemy minions and Lodges first. The **Spark** (level 5 Electricity Core, 5 energy) is tiny, very fast and very fragile (14 HP, speed 100); its hits (6 damage) are split between two targets close together. The **Zeppelin** (level 5 Helium Core, 45 energy) is the slowest and toughest minion: it flies, with 440 HP and 26 damage, and goes for the Core.
 
 ## Dev Mode: create new elements without agents
 
-Dev Mode has two tabs: **Elements [1]**, described below, and **Crafting [2]**, a view-only tree of the Crafter recipes
+Dev Mode has three tabs: **Elements [1]**, described below; **Minions [3]**, a view-only list of every minion with its type and stats (click a column to sort, a row for its abilities and which Cores unlock it); and **Crafting [2]**, a view-only tree of the Crafter recipes
 each Core unlocks and how to reach that Core (a level 5 Core shows only its own level 2 Crafter recipes; it also keeps those of its level 4 Core). Click a Core or a recipe for its details.
 
 Main menu → **Dev Mode**. The left side shows the tech tree (base elements, then compounds by tier,

@@ -78,6 +78,7 @@ EL.Towers = {
       if (st.aura > 0) EL.Minions.damage(scene, e, st.aura * dt / 1000 * m, true);
       if (e.dead || this.undying(e)) continue;   // v94: nothing more takes hold
       if (st.auraBlind > 0 && EL.Minions.blind) EL.Minions.blind(scene, e, st.auraBlind);
+      if (b.form.slow > 0) this.craftSlow(scene, e, { amount: b.form.slow, time: b.form.slowTime || 500 });   // v99 Swelter: apart from a hit's slow, so it doesn't prolong that one
       if (b.craftSlow) this.craftSlow(scene, e, b.craftSlow);   // v94
     }
     this.auraRing(scene, b, any ? st.range : 0, dt);
@@ -87,7 +88,9 @@ EL.Towers = {
     let r = b.auraFx;
     if (r && !r.active) r = b.auraFx = null;
     if (!(range > 0)) { if (r) r.setVisible(false); return; }
-    const texKey = (b.form && b.form.cloud && scene.textures.exists('fx_gas')) ? 'fx_gas' : 'fx_sandstorm';
+    const el = b.form && b.form.element;
+    const own = (el === 'swelter' || el === 'radiation') && scene.textures.exists('fx_' + el) ? 'fx_' + el : null;   // v99
+    const texKey = own || ((b.form && b.form.cloud && scene.textures.exists('fx_gas')) ? 'fx_gas' : 'fx_sandstorm');
     if (r && r.setTexture && r.texture && r.texture.key !== texKey && scene.textures.exists(texKey)) r.setTexture(texKey);
     if (!r) {
       if (scene.textures.exists(texKey)) r = scene.add.image(b.x, b.y, texKey);
