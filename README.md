@@ -27,7 +27,7 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
   element: the two combine into its new type, as in a tower. An Earth Core + Aether becomes a Grass Core, + Fire Sand;
   Water + Aether makes Water Spring, Water + Fire Steam; Air + Aether makes Mirage; Air + Fire makes **Flame**. This adds the new type's own recipes, but no other two-element recipes. For **level 4** (320 Matter) add a third base element: the type becomes a tier 3
   compound. Six level 4 Cores exist so far: **Wheat** (Grass + Aether), **Gravel** (Sand + Earth), **Hot Spring**
-  (Water Spring + Fire, or Steam + Aether), **Shimmerpool** (Mirage + Water, or Water Spring + Air), **Gas** (Steam + Air, or Flame + Water) and **Blaze** (Flame + Fire; with the Fireball, Firestorm, Mantle Rock, Hellfire and Plasma, but no Crafter recipes, minion or level 5 Core of its own yet). A level 4 Core keeps every recipe and minion its level 3 type had, but adds no other tier 2 minions: a Gas Core grown from Flame has the Flicker, one grown from Steam the Steam Phantom. In the same way, a Will-o'-the-wisp Core has the Fire Ghost only if it was a Shimmerpool Core.
+  (Water Spring + Fire, or Steam + Aether), **Shimmerpool** (Mirage + Water, or Water Spring + Air), **Gas** (Steam + Air, or Flame + Water) and **Blaze** (Flame + Fire; with the Fireball, Firestorm, Mantle Rock, Hellfire and Plasma, the Cinder Demon and its own Crafter recipes, but no level 5 Core of its own yet). A level 4 Core keeps every recipe and minion its level 3 type had, but adds no other tier 2 minions: a Gas Core grown from Flame has the Flicker, one grown from Steam the Steam Phantom. In the same way, a Will-o'-the-wisp Core has the Fire Ghost only if it was a Shimmerpool Core.
   Six level 5 Cores exist (500 Matter each). They keep everything the level 4 Core had, allow more and higher-level buildings, and each opens its own Portal
   and has four recipes of its own (tier 5): **Farm** (a Wheat Core + Earth), with the Peasant and its own level 2 Crafter recipes,
   **Stone** (a Gravel Core + Earth), with the Stone Golem and its own level 2 Crafter recipes, **Fumarole Lake** (a Hot Spring Core + Fire), with the Fumarole Naiad and its own level 2 Crafter recipes,
@@ -130,6 +130,13 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
   - Fire + Aether: **Ethereal Flame**, Blowtorch's bonus, and enemies your towers hit are 25% slower for 2 s. Will-o'-the-wisp Cores only.
   - Fire + Air: **Plasma Torch**, your towers deal 25% more damage instead of 10%. Helium Cores only.
   - Aether + Earth: **Star Core**, your towers have 20% more range.
+
+  Blaze +
+  - Water: **Quench**, burning enemies are 20% slower.
+  - Air: **Oven**, your Generators become **Thermal Generators**, which produce 50% more Matter.
+  - Earth: **Campfire**, your minions regain 4% of their health every time they attack.
+  - Fire: **Wildfire**, fire spreads: every half second a burning enemy has a 30% chance to set each enemy within 1.5 cells on fire, for as long as it still burns itself.
+  - Aether: **Eternal Flame**, enemies you set on fire burn 50% longer and take 50% more damage from it.
 - **Elemental Portal** (3x3, key **O**): needs a level 5 Core, 300 Matter. Each Core type has its own Portal: a Farm Core
   builds a **Farm Portal**, a Stone Core a **Stone Portal**, a Fumarole Lake Core a **Fumarole Portal**, a Will-o'-the-wisp Core a **Wisp Portal**, an Electricity Core an **Electric Portal**, a Helium Core a **Helium Portal**. Press **E** (or "Enter") to go through it to your
   **secondary base**. Its **Portal Core** is also the way back: press **E** there too.
@@ -356,6 +363,7 @@ the one your Core started with is allowed, plus that of the element you give a P
 | Sand | Sand Golem | 20 | Goes for towers. Little health (65), but breaks into 3 small golems (23 HP, a third of the damage) when it dies |
 | Steam | Steam Phantom | 14 | Flyer that attacks towers, flies over walls |
 | Flame | Flicker | 16 | Fighter: fast (speed 95), hits hard (16 damage every 0.6 s) and **dodges 35% of attacks**, but has only 32 HP |
+| Blaze | Cinder Demon | 36 | Tank: 230 HP, slow (speed 32), 24 damage every 1.1 s. **Leaves a Cinder Imp when it dies** |
 | Mirage | Mirage Djinn | 22 | Flyer that goes for towers; **evades 35% of shots** aimed at it (splash, sandstorms, tiles, burning and bleeding still hit) |
 
 Ground minions find their way around walls and towers when a detour is cheaper than breaking through,
@@ -367,7 +375,7 @@ and break the weakest point when it is not. Every minion has a **type**, shown i
 | **Sieger** | barriers | Earth Golem |
 | **Robber** | resource buildings | Gust Wisp, Fire Ghost (both steal Matter) |
 | **Fighter** | minions and Summoner's Lodges | Flicker, Phantom, Fumarole Naiad |
-| **Tank** | towers | Steam Phantom, Sand Golem, Mirage Djinn, Hot Air Balloon, Stone Golem |
+| **Tank** | towers | Steam Phantom, Sand Golem, Mirage Djinn, Hot Air Balloon, Stone Golem, Cinder Demon |
 | **Core Hunter** | the Core | Aether Shade, Spring Naiad, Steam Naiad, Shade Illusion, Zeppelin |
 
 When there is nothing of that kind, it attacks whatever is closest. An **Earth Golem** regains 8% of its health with every hit on a barrier. The **Stone Golem** (level 5 Stone Core, 40 energy) is the sturdiest walker: 360 HP, slow, 36 damage. The **Fumarole Naiad** (level 5 Fumarole Lake Core, 35 energy) goes for enemy minions and Summoner's Lodges first; her hits poison minions (8 HP/s for 4 s, and they miss 25% of attacks). The **Phantom** (level 5 Will-o'-the-wisp Core, 24 energy) is a fast walker (90 HP) that goes straight through structures and barriers, dodges 30% of attacks and hunts enemy minions and Lodges first. The **Spark** (level 5 Electricity Core, 5 energy) is tiny, very fast and very fragile (14 HP, speed 100); its hits (6 damage) are split between two targets close together. The **Zeppelin** (level 5 Helium Core, 45 energy) is the slowest and toughest minion: it flies, with 440 HP and 26 damage, and goes for the Core.

@@ -203,7 +203,9 @@ EL.Tech = (function () {
     // v90: px a hit jumps to a second foe
     arcRange: { min: 0, max: 200, step: 5, default: 0 },
     // v91: share of max HP regained with every hit on a barrier
-    barrierHeal: { min: 0, max: 1, step: 0.01, default: 0 }
+    barrierHeal: { min: 0, max: 1, step: 0.01, default: 0 },
+    // v103: how many of `deathSpawn` it leaves when it dies
+    deathSpawnCount: { min: 1, max: 5, step: 1, default: 1 }
   };
   const MINION_NUM = Object.keys(MINION_FALLBACK);
   const MINION_TARGETS = ['any', 'barrier', 'resource', 'summoner', 'defense', 'core'];
@@ -239,7 +241,23 @@ EL.Tech = (function () {
       flying: !!m.flying, boss: !!m.boss, phases: !!m.phases
     };
     for (const k of MINION_NUM) out[k] = mclamp(k, m[k]);
+    out.deathSpawn = normSpawn(m.deathSpawn);
     return out;
+  }
+  // v103: `deathSpawn` is the id of the minion left on death; '' (or missing) = none.
+  function normSpawn(v) { return typeof v === 'string' ? v.trim() : ''; }
+  // Every minion id there is to name: the built-in ones and those of the elements in `map`.
+  function knownMinion(id, map) {
+    if (builtinMinionIds.indexOf(id) >= 0) return true;
+    for (const oid in map) if (map[oid].minion && map[oid].minion.id === id) return true;
+    return false;
+  }
+  // A minion that was deleted or renamed must not take the elements naming it down: they leave nothing instead.
+  function dropLostSpawns(map) {
+    for (const id in map) {
+      const m = map[id].minion;
+      if (m && m.deathSpawn && !knownMinion(m.deathSpawn, map)) m.deathSpawn = '';
+    }
   }
   function minionIdTaken(id, map, selfId) {
     if (builtinMinionIds.indexOf(id) >= 0) return true;
@@ -542,9 +560,11 @@ EL.Tech = (function () {
       if (MINION_TARGETS.indexOf(normTarget(m.target)) < 0) return 'Bad minion target';
       for (const k of MINION_NUM) {
         const v = m[k], l = mlim(k);
-        if (v === undefined && (k === 'dodge' || k === 'shootRange' || k === 'arcRange' || k === 'barrierHeal' || k.indexOf('split') === 0)) continue;
+        if (v === undefined && (k === 'dodge' || k === 'shootRange' || k === 'arcRange' || k === 'barrierHeal' || k === 'deathSpawnCount' || k.indexOf('split') === 0)) continue;
         if (typeof v !== 'number' || !isFinite(v) || v < l.min || v > l.max) return 'minion ' + k + ' must be ' + l.min + '-' + l.max;
       }
+      const ds = m.deathSpawn;
+      if (ds !== undefined && ds !== null && ds !== '' && (typeof ds !== 'string' || (ds !== m.id && !knownMinion(ds, map)))) return 'Unknown deathSpawn minion "' + ds + '"';
     }
     const t = def.tower, tl = def.tile;
     const hasT = !!(t && typeof t === 'object'), hasL = !!(tl && typeof tl === 'object');
@@ -592,6 +612,7 @@ EL.Tech = (function () {
     }
     prune(map);
     for (let i = 0; i < 64; i++) {
+      dropLostSpawns(map);
       let bad = null;
       for (const id in map) {
         const rest = Object.assign(dict(), map);
@@ -710,6 +731,7 @@ EL.Tech = (function () {
         if (!minion && m && m.element === id) {
           minion = { id: mid, name: m.name || mid, target: normTarget(m.target) || 'any', flying: !!m.flying, boss: !!m.boss, phases: !!m.phases };
           for (const k of MINION_NUM) minion[k] = m[k] !== undefined ? m[k] : mlim(k).default;
+          minion.deathSpawn = normSpawn(m.deathSpawn);
         }
       }
       snaps[id] = {
@@ -836,6 +858,7 @@ EL.Tech = (function () {
         if (t[k] !== undefined && !!t[k] !== !!s.minion[k]) out[k] = !!t[k];
       }
       if (t.target !== undefined && normTarget(t.target) !== s.minion.target) out.target = normTarget(t.target);
+      if (t.deathSpawn !== undefined && normSpawn(t.deathSpawn) !== s.minion.deathSpawn) out.deathSpawn = normSpawn(t.deathSpawn);
       if (Object.keys(out).length) ov.minion = out;
     }
     return ov;
@@ -1191,6 +1214,11 @@ EL.Tech = (function () {
           minionSig[m.id] = builtin ? sig : undefined;
         }
       }
+      // v103: at run time a minion that no longer exists is never left behind
+      for (const mid in EL.MINIONS) {
+        const m = EL.MINIONS[mid];
+        if (m.deathSpawn && !own(EL.MINIONS, m.deathSpawn)) m.deathSpawn = '';
+      }
     },
 
     // Price of a compound, explained: { tower: { total, parts: [{id, cost}] }, tile: { total, parts } | null }.
@@ -1240,6 +1268,8 @@ EL.Tech = (function () {
       if (!def || typeof def.id !== 'string' || !snaps || !snaps[def.id]) return 'Unknown base element';
       const r = sanitizeBase(def.id, def);
       if (typeof r === 'string') return r;
+      const ds = r.minion && r.minion.deathSpawn;
+      if (ds && !knownMinion(ds, compounds)) return 'Unknown deathSpawn minion "' + ds + '"';
       this._setBase(def.id, toStoredBase(def.id, r), true);
       return true;
     },
@@ -1320,6 +1350,7 @@ EL.Tech = (function () {
       const r = this.validate(n);
       if (r !== true) return r;
       compounds[n.id] = n;
+      dropLostSpawns(compounds);   // its minion may have been renamed or removed
       clearMemo();
       delete userDeleted[n.id];
       writeStore();
@@ -1333,6 +1364,7 @@ EL.Tech = (function () {
         if (oid !== id && allPairs(compounds[oid]).some(p => p.indexOf(id) >= 0)) return compounds[oid].name + ' uses it as an ingredient';
       }
       delete compounds[id];
+      dropLostSpawns(compounds);
       clearMemo();
       if (loadBuiltIns()[id]) userDeleted[id] = true;
       for (const oid in compounds) {

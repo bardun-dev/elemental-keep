@@ -509,6 +509,21 @@ EL.CRAFTS = {
       desc: 'Your towers have 10% more range',
       plus: [ { with: 'earth', id: 'starcore', name: 'Star Core', icon: 'craft_starcore', effect: { towerRangeMult: 1.2 },
         desc: 'Your towers have 20% more range' } ] }
+  ] },
+  // v103. thermalGenerators: Generators look and are called Thermal Generators; generatorMult: their Matter. allyAttackHeal: share of max HP per attack.
+  // wildfire: every `every` ms a burning enemy may (chance, each) set enemies within `radius` px on fire, for the burn time it has left itself.
+  // burnSlow: share of speed a burning enemy loses. burnTimeMult: burns on enemies last that much longer. burnDamageMult: and hurt that much more per second.
+  blaze: { base: 'blaze', results: [
+    { with: 'water', id: 'quench', name: 'Quench', icon: 'craft_quench', effect: { burnSlow: 0.2 },
+      desc: 'Burning enemies are 20% slower' },
+    { with: 'air', id: 'oven', name: 'Oven', icon: 'craft_oven', effect: { thermalGenerators: 1, generatorMult: 1.5 },
+      desc: 'Your Generators become Thermal Generators, which produce 50% more Matter' },
+    { with: 'earth', id: 'campfire', name: 'Campfire', icon: 'craft_campfire', effect: { allyAttackHeal: 0.04 },
+      desc: 'Your minions regain 4% of their health every time they attack' },
+    { with: 'fire', id: 'wildfire', name: 'Wildfire', icon: 'craft_wildfire', effect: { wildfire: { radius: 72, every: 500, chance: 0.3 } },
+      desc: 'Fire spreads: enemies within 1.5 cells of a burning enemy may start burning too' },
+    { with: 'aether', id: 'eternalflame', name: 'Eternal Flame', icon: 'craft_eternalflame', effect: { burnTimeMult: 1.5, burnDamageMult: 1.5 },
+      desc: 'Enemies you set on fire burn 50% longer and take 50% more damage from it' }
   ] }
 };
 EL.STRUCTURE_ORDER = ['mage', 'cistern', 'conduit', 'generator', 'lodge', 'crafter', 'portal'];

@@ -747,6 +747,52 @@ All tile-only (`tower: null`), all unlock 0.
   (balance-designer). Added to the defence energy (home) **and** to the raid attack energy (lead, RaidScene).
 - Lodge screen shows the bonus ("Energy 100 + 6 from Grass/Wheat").
 
+## v104: Quench, Eternal Flame (user, 2027-01-02)
+
+The last two level 1 Crafter recipes of a Blaze Core; it now has all five. Home and Portal base only (raids have no enemy minions; the player's own raid minions are never touched). Not hypnotised/thrall raiders.
+
+| Recipe | Result | Effect |
+|---|---|---|
+| Blaze + Water | `quench` Quench | `burnSlow` 0.2: a raider with the burning status (`burnT` > 0, any source) is that much slower, only while it burns. Counts as one more slow source under the existing rule for slows from different channels; whatever ignores slows ignores this |
+| Blaze + Aether | `eternalflame` Eternal Flame | `burnTimeMult` 1.5: burns on raiders last that much longer, and `burnDamageMult` 1.5 (user, after measuring): each second hurts that much more, 2.25x in all. Only the burning status, not a hot tile's own damage. Done in one place, where `burnT` runs down (`dt / burnTimeMult`), so every source is covered and the strongest-wins rules stay as they are |
+
+**Art**: `craft_quench`, `craft_eternalflame` (64x64).
+
+**Measured** (w4d at HP x1.3, 12 random Blaze bases with one extra Blaze tower; wins, Core health left): nothing 10/12, 50%; **Quench** 12/12, 48%; **Eternal Flame** with the longer time only 11/12, 52%.
+On w4a x1.7 (4 each) neither made a difference. Burning that never stops (x1000, 8 bases) did no better than x1.5: 7/8, 50% both. Towers keep re-lighting what they shoot, so a longer burn rarely
+gets used. So the user had the damage added. With `burnDamageMult` 1.5, same 12 bases: 12/12, 63%; Blowtorch for comparison 12/12, 55%.
+
+## v103: Cinder Demon, Oven, Campfire, Wildfire (user, 2027-01-02)
+
+**Cinder Demon** (`cinderdemon`, minion of `blaze`): target `defense` (Tank), walks, HP 230, speed 32, damage 24, rate 1100, size 20, score 36, 36 energy. In no wave. Leaves a Cinder Imp when it dies.
+- New minion field **`deathSpawn`**: id of the minion it leaves ('' or missing = none), and **`deathSpawnCount`** (1-5, default 1). Works where `split` works: raiders, raid minions, home allies; only on a real death, not on
+  escape, retreat or cleanup. The newcomer is a normal, full-strength minion of that kind: its own HP with the same multipliers as any other (a raider gets the dead one's wave `hpScale`), on the same side, no summon energy, no summon ring.
+  It joins at once, so the wave or raid is not over. A Malt boost and its end carry over as with `split`. It is marked `spawned` and never leaves anything by `deathSpawn` itself (no endless chains); `split` still works on it.
+  A hypnotised raider behaves as it does for `split`. Unknown id = nothing. `EL.Tech.check` refuses an unknown id.
+
+**Crafter of a Blaze Core** (`EL.CRAFTS.blaze`, level 1 only, no `plus`). Water and Aether wait for the user's pick, so there are three recipes.
+
+| Recipe | Result | Effect |
+|---|---|---|
+| Blaze + Air | `oven` Oven | `thermalGenerators` 1, `generatorMult` 1.5: Generators in the player's bases are Thermal Generators (name, texture `thermalgenerator`) and give 50% more Matter. Never a raid base. Selling the Crafter turns them back. Same pattern as Wind Turbines (`isThermal`, flag `b.thermal`) |
+| Blaze + Earth | `campfire` Campfire | `allyAttackHeal` 0.04: a minion of the player's (home ally or raid minion) regains that share of max HP with every attack, on anything (minion, structure, block, shot), hit or miss. Never over max HP; not hypnotised raiders |
+| Blaze + Fire | `wildfire` Wildfire | `wildfire` { radius 72, every 500, chance 0.3 }: every `every` ms each burning raider (`burnT` > 0) may set each raider within `radius` that is not burning on fire (roll per neighbour): same `burnDps`, for the time it has **left** itself, so a chain always ends with the first fire. Flyers too. Not thralls, not dead ones. Home and Portal base, not raids (no enemy minions there). Someone lit in a pass spreads from the next pass on |
+
+`EL.Structures.generatorRate(scene, b)` (Matter/s of one Generator, Thermal included) is the one place for that number: the trickle and the HUD use it.
+
+**Art** (art-director): `enemy_cinderdemon`, `thermalgenerator` (48x48, a Generator's footing), `craft_oven`, `craft_campfire`, `craft_wildfire` (64x64), `fx_wildfire` (about 24x24, a jumping flame, for `EL.Minions.blip` on someone who just caught fire).
+
+**As built**: the small ones of a `split` never leave a `deathSpawn`. Campfire doesn't heal a minion held at 1 HP by the Lazarus Pit, and a raid minion heals after thorns hurt it.
+Wildfire counts only the burning status (`burnT`), not merely standing on a hot tile.
+
+**Measured**
+- Raids, one minion type only (r4b at 80 energy / r4d at 144, 5 each): Cinder Demon 0/5, 3/5; Stone Golem (level 5) 4/5, 3/5; Sand Golem 0/5, 2/5; Pebble Swarm 0/5, 0/5.
+- Raids with Cinder Demons (r4d at 108 / r4b at 72): nothing 0/5, 0/5; **Campfire** 5/5, 4/5; Flour or Thermal Bath (2% per second) 4/5, 5/5; Runestone 1/5, 2/5. Cinder Imps won none of these with any of them.
+- Waves, random Blaze bases, all with one extra Blaze tower (3 each, all won; Core health left, w4a x1.7 / w4d x1.3): nothing 79 / 69%; **Wildfire** 80 / 80%; Blowtorch 100 / 65%. Without the extra tower Wildfire gives 58 / 76% against 61 / 65%. Small samples.
+
+**Offered for the two open recipes** (the user took Quench and Eternal Flame, v104): Water = Quench (burning enemies 20% slower), Steam Engine (Lodges send defenders 30% faster), Tempered Steel (Mage Towers 40% more health);
+Aether = Eternal Flame (burns last 50% longer), Soulfire (enemies that die burning give the Lodges energy), Witchfire (burning enemies take 15% more damage).
+
 ## v102: The Blaze Core's four recipes (user, 2027-01-01)
 
 Tier 4, all from a level 4 Blaze Core. No two elements share a base mix (checked). `alt` [] until the user picks. strongVs, weakVs and `dpsMult` empty for all four. Prices are derived.

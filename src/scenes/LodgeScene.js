@@ -235,6 +235,8 @@ window.EL = window.EL || {};
       const d = H.minionDef ? H.minionDef(t) : (EL.MINIONS || {})[t];
       let own = (H.evadeText && H.evadeText(d)) || (H.dodgeText && H.dodgeText(d)) || (H.splitText && H.splitText(d)) || (H.rangeText && H.rangeText(d)) || (H.arcText && H.arcText(d)) || (H.barrierText && H.barrierText(d)) || '';
       if (!own && H.trailText) own = H.trailText(d).split(', ')[0].replace('Burns enemies it passes: ', 'Burns foes: ');
+      const leaves = H.deathSpawnText ? H.deathSpawnText(d) : '';   // v103: Cinder Demon
+      if (leaves) own = [own, leaves].filter(Boolean).join('; ');
       const guard = H.guardText ? H.guardText(d) : '';
       const join = g => [own, g].filter(Boolean).join('; ');
       const venom = H.venomText ? H.venomText(d) : '';
@@ -296,7 +298,9 @@ window.EL = window.EL || {};
       types.forEach((t, i) => {
         this.dynBtn(bx(i), by(i), bw, bh, '', 13, () => this.addType(t), this.army.length < max);
         const label = fit(this.dynText(bx(i), by(i) - 5, this.mname(t) + '  ' + this.cost(t) + ' [' + (i + 1) + ']', bh < 30 ? 12 : 13, '#ffffff', true));
-        const kind = this.dynText(bx(i), by(i) + (bh < 30 ? 6 : 8), this.role(t).name, bh < 30 ? 10 : 11, this.role(t).color, true);   // v89
+        const leaves = EL.Hud && EL.Hud.deathSpawnText ? EL.Hud.deathSpawnText(EL.Hud.minionDef(t)) : '';   // v103
+        const kind = fit(this.dynText(bx(i), by(i) + (bh < 30 ? 6 : 8), this.role(t).name + (leaves ? ' - ' + leaves.replace(/^L/, 'l').replace(/ when it dies$/, ' on death') : ''),
+          bh < 30 ? 10 : 11, this.role(t).color, true));   // v89
         if (this.army.length >= max) { label.setAlpha(0.6); kind.setAlpha(0.6); }
       });
       locked.forEach((t, j) => {
@@ -319,7 +323,7 @@ window.EL = window.EL || {};
           const names = types.map(k => this.mname(k));   // v74: every allowed minion, the Portal Core's too
           if (names.length) line4 = ((cd && cd.name) || core.element) + ' Core: ' + names.join(' + ') + ' unlocked';
         }
-        const line = line4 ? line4 : cm ? (((cd && cd.name) || core.element) + ' Core: ' + this.mname(cmId) + ' (' + EL.minionRole(cm).name + ') unlocked' + (cm.evade > 0 ? ' (' + EL.Hud.evadeText(cm) + ')' : '') + (cm.guard > 0 && EL.Hud.guardText(cm) ? ' (' + EL.Hud.guardText(cm) + ')' : '') + (cm.split > 0 ? ' (' + EL.Hud.splitText(cm) + ')' : '') + [EL.Hud.dodgeText(cm), EL.Hud.rangeText(cm), EL.Hud.phaseText(cm), EL.Hud.venomText(cm), EL.Hud.arcText(cm)].filter(Boolean).map(x => ' (' + x + ')').join('')) : 'Level 3 Cores unlock a minion';
+        const line = line4 ? line4 : cm ? (((cd && cd.name) || core.element) + ' Core: ' + this.mname(cmId) + ' (' + EL.minionRole(cm).name + ') unlocked' + (cm.evade > 0 ? ' (' + EL.Hud.evadeText(cm) + ')' : '') + (cm.guard > 0 && EL.Hud.guardText(cm) ? ' (' + EL.Hud.guardText(cm) + ')' : '') + (cm.split > 0 ? ' (' + EL.Hud.splitText(cm) + ')' : '') + [EL.Hud.dodgeText(cm), EL.Hud.rangeText(cm), EL.Hud.phaseText(cm), EL.Hud.venomText(cm), EL.Hud.arcText(cm), EL.Hud.deathSpawnText(cm)].filter(Boolean).map(x => ' (' + x + ')').join('')) : 'Level 3 Cores unlock a minion';
         const lineT = this.dynText(272, 600, line, 12, GREY, true);
         if (lineT.width > 496) lineT.setScale(496 / lineT.width);
       }

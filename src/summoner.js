@@ -361,7 +361,7 @@ EL.Summoner = {
     return first;
   },
 
-  // `small` (v77): a split's small one: no summon ring, and Malt comes from the parent instead.
+  // `small` (v77): a split's small one or a deathSpawn newcomer: no summon ring, and Malt comes from the parent instead.
   spawnAlly(scene, type, x, y, small) {
     const s = scene.state, raw = EL.MINIONS[type], c = this.cfg();
     if (!raw) return null;
@@ -405,6 +405,20 @@ EL.Summoner = {
     if (EL.Combat && EL.Combat.burst) EL.Combat.burst(scene, a.x, a.y, 0x8dffa0, 6);
     this.cleanup(a);
     this.splitAlly(scene, a);
+    this.deathSpawnAlly(scene, a);
+  },
+
+  // v103: the deathSpawn of a home ally (EL.Minions.deathSpawn does raiders and raid minions).
+  deathSpawnAlly(scene, a) {
+    const M = EL.Minions, n = M.deathSpawnCount(a);
+    if (!n) return;
+    for (const p of M.deathSpawnSpots(scene, a, n)) {
+      const b = this.spawnAlly(scene, a.def.deathSpawn, p.x, p.y, true);
+      if (!b) return;
+      b.spawned = true;
+      b.born = M._frame || 0;
+      if (a.maltBase != null) this.maltSummon(scene, b);
+    }
   },
 
   // v77: the small ones of a home ally (EL.Minions.split does raiders and raid minions).
@@ -470,6 +484,7 @@ EL.Summoner = {
           if (a.cd <= 0) {
             a.cd = EL.Minions.attackGap(scene, a);
             if (!EL.Minions.attackMissed(scene, a)) this.shootAlly(scene, a, t);   // the projectile handles dodging
+            EL.Minions.attackHeal(scene, a);   // v103
             EL.Minions.punch(scene, a);
           }
           if (Math.abs(t.x - a.x) > 2) a.sprite.setFlipX(t.x < a.x);
@@ -481,6 +496,7 @@ EL.Summoner = {
               EL.Minions.damage(scene, t, EL.Minions.arcShare(scene, a, t, a.damage * (a.dmgMul || 1)));   // v90: Spark
               EL.Minions.venom(scene, a, t);
             }
+            EL.Minions.attackHeal(scene, a);   // v103
             EL.Minions.punch(scene, a);
           }
         } else {
@@ -693,6 +709,15 @@ EL.Summoner = {
     return true;
   },
 
+  // The Crafter's health and speed multipliers on a freshly spawned raid minion.
+  raidScale(scene, m) {
+    const hs = scene.home && scene.home.state ? { state: scene.home.state } : scene;
+    const k = this.allyHpMult(hs);
+    if (k !== 1) { m.maxHp *= k; m.hp = m.maxHp; }
+    const ks = this.allySpeedMult(hs);
+    if (ks !== 1) m.speed *= ks;
+  },
+
   // Raid: summon a player minion at pixel x,y. Returns the minion or a reason string.
   deploy(scene, type, x, y) {
     const tl = EL.Structures.tileAt(x, y);
@@ -709,11 +734,7 @@ EL.Summoner = {
       const o = this.clusterOffset(i, n, cx, cy);
       const mi = EL.Minions.spawnAt(scene, type, o.x, o.y, 1);
       if (mi) {
-        const hs = scene.home && scene.home.state ? { state: scene.home.state } : scene;
-        const k = this.allyHpMult(hs);
-        if (k !== 1) { mi.maxHp *= k; mi.hp = mi.maxHp; }
-        const ks = this.allySpeedMult(hs);
-        if (ks !== 1) mi.speed *= ks;
+        this.raidScale(scene, mi);
         this.maltSummon(scene, mi);
       }
       if (!m) m = mi;

@@ -92,6 +92,20 @@ window.EL = window.EL || {};
         ' per level instead of ' + store + '). Walkers cannot reach it; flyers, thieves too, still can';
     },
     windTurbines: () => 'Your Conduits become Wind Turbines (new name and look; not in raids)',
+    burnSlow: v => 'Enemy minions that are burning, whatever set them on fire, are ' + pct(v) +
+      ' slower while the fire lasts. It adds to other slows as one more source; what ignores slows ignores it. Your own minions are never slowed. ' +
+      'Not thralls. Not in raids',
+    burnDamageMult: v => 'Burns on enemy minions deal ' + change(v) + ' damage per second, whatever set them on fire (not the direct damage of a hot tile)',
+    burnTimeMult: v => 'Burns on enemy minions last ' + pct(v - 1) + ' longer (x' + v + '), whatever set them on fire. ' +
+      'Your own minions are not affected. Not thralls. Not in raids',
+    thermalGenerators: () => 'Your Generators become Thermal Generators (new name and look; not in raids)',
+    generatorMult: v => 'Matter from your Generators ' + change(v),
+    allyAttackHeal: v => 'Your minions (home allies and raid minions) regain ' + pct(v) +
+      ' of their max health with every attack, on anything, hit or miss. Never above max health; not hypnotised raiders',
+    wildfire: v => 'Every ' + v.every / 1000 + ' s each burning enemy minion may set each one within ' +
+      Math.round(v.radius / EL.TILE * 10) / 10 + ' cells (' + v.radius + ' px) that is not burning on fire (' + pct(v.chance) +
+      ' chance each), flyers too: the same damage per second, for the time it has left itself, so a chain ends with the first fire. ' +
+      'Not thralls. Not in raids',
     deathPush: () => {
       const V = EL.VOLATILE || { radius: 96, push: 110 };
       return 'A structure of yours (not a barrier block) that is destroyed or wrecked blasts enemy minions within ' +
@@ -223,6 +237,7 @@ window.EL = window.EL || {};
     add(H.guardText(m));
     add(H.splitText(m), m.split >= 1 ? ', each with ' + pct(m.splitHp || 0.3) + ' of its health and ' + pct(m.splitDamage || 0.3) +
       ' of its damage; they do not split again' : '');
+    add(H.deathSpawnText(m), m.deathSpawn ? ': full strength, and it leaves nothing this way when it dies' : '');
     add(H.venomText(m));
     add(H.stealText(m));
     const trail = H.trailText(m);
@@ -1470,6 +1485,7 @@ window.EL = window.EL || {};
         size: [8, 40, 1, 14], score: [0, 500, 1, 10], steal: [0, 100, 1, 0], summonCost: [1, 200, 1, 10], evade: [0, 0.6, 0.05, 0], dodge: [0, 0.9, 0.05, 0], group: [1, 5, 1, 1],
         trailBurn: [0, 20, 1, 0], trailBurnTime: [0, 6000, 250, 0], trailRadius: [0, 80, 2, 0], trailDps: [0, 40, 1, 0],
         guard: [0, 1, 0.05, 0], guardRadius: [0, 240, 8, 0],
+        deathSpawnCount: [1, 5, 1, 1],
         split: [0, 6, 1, 0], splitHp: [0.05, 1, 0.05, 0.3], splitDamage: [0.05, 1, 0.05, 0.3],
         poison: [0, 30, 0.5, 0], poisonTime: [0, 10000, 250, 0], poisonMiss: [0, 0.9, 0.05, 0],
         shootRange: [0, 300, 5, 0], arcRange: [0, 200, 5, 0], barrierHeal: [0, 1, 0.01, 0] };
@@ -1507,7 +1523,7 @@ window.EL = window.EL || {};
       mf.nums = {};
       const grid = mk('div', { className: 'stats' });
       const labels = { group: 'Group (minions per summon)', guard: 'Guard: share of friends\' damage it takes', guardRadius: 'Guard radius in px (48 = 1 cell)',
-        split: 'Split: small ones left when it dies', splitHp: 'Split: health of each (share of max)', splitDamage: 'Split: damage of each (share)',
+        deathSpawnCount: 'Leaves on death: how many', split: 'Split: small ones left when it dies', splitHp: 'Split: health of each (share of max)', splitDamage: 'Split: damage of each (share)',
         poison: 'Poison: HP/s on minions it hits', poisonTime: 'Poison lasts (ms)', poisonMiss: 'Poisoned minion\'s miss chance',
         shootRange: 'Shoots from range in px, home allies only (0 = hand to hand)',
         arcRange: 'Splits its hit with a second foe within px (0 = no)',
@@ -1515,6 +1531,7 @@ window.EL = window.EL || {};
       const tips = { guard: 'Share of the damage nearby friendly minions take that this minion takes instead: 1 = all, 0.6 = 60%, 0 = no guard.',
         guardRadius: 'Friends this close (px) are guarded. 48 px = 1 cell. 0 = no guard.',
         split: 'When it dies, this many smaller ones of its kind appear. 0 = none. The small ones never split.',
+        deathSpawnCount: 'How many of the minion chosen under "Leaves on death" appear. Used only when one is chosen.',
         splitHp: 'Health of each small one, as a share of the parent\'s max health.',
         splitDamage: 'Damage of each small one, as a share of the parent\'s damage.',
         poison: 'Every hit on an enemy minion poisons it (flyers too). Buildings can\'t be poisoned. 0 = no poison.',
@@ -1531,6 +1548,19 @@ window.EL = window.EL || {};
         grid.appendChild(w);
       });
       inner.appendChild(grid);
+      // v103: the minion it leaves when it dies, and how many (the count moves here from the grid)
+      mf.deathSpawn = mk('select');
+      const left = m.deathSpawn || '', ids = Object.keys(EL.MINIONS || {});
+      if (left && ids.indexOf(left) < 0) ids.push(left);
+      [''].concat(ids).forEach(id => {
+        const o = mk('option', { value: id, text: id ? ((EL.MINIONS[id] && EL.MINIONS[id].name) || id) : 'none' });
+        if (left === id) o.selected = true; mf.deathSpawn.appendChild(o);
+      });
+      mf.deathSpawn._init = mf.deathSpawn.value;
+      const ds = field('Leaves on death (a full-strength minion)', mf.deathSpawn);
+      ds.title = 'This minion appears where it dies. The newcomer never leaves one itself.';
+      const dsRow = mk('div', { className: 'row' }); dsRow.appendChild(ds); dsRow.appendChild(mf.nums.deathSpawnCount.parentNode);
+      inner.appendChild(dsRow);
       mf.target = mk('select');
       Object.keys(EL.MINION_ROLES).forEach(t => { const r = EL.MINION_ROLES[t], o = mk('option', { value: t, text: r.name + ' (goes for ' + r.goes + ')' }); if ((m.target === 'minion' ? 'summoner' : m.target || 'any') === t) o.selected = true; mf.target.appendChild(o); });
       mf.target._init = mf.target.value;
@@ -1567,6 +1597,7 @@ window.EL = window.EL || {};
         out[k] = Math.min(L.max, Math.max(L.min, v));
       });
       if (fresh || mf.target.value !== mf.target._init) out.target = mf.target.value;
+      if (fresh ? mf.deathSpawn.value : mf.deathSpawn.value !== mf.deathSpawn._init) out.deathSpawn = mf.deathSpawn.value;
       Object.keys(mf.flags).forEach(k => {
         const cb = mf.flags[k];
         if (fresh || cb.checked !== cb._init) out[k] = cb.checked;

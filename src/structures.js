@@ -235,8 +235,25 @@ EL.Structures = {
     if (!one && typeof typeOrStructure.turbine === 'boolean') return typeOrStructure.turbine;
     return !!scene && !scene.isRaid && !!EL.Crafter && EL.Crafter.value(scene, 'windTurbines', 0) > 0;
   },
+  // v103: is this Generator (a placed one, or a type id for a new one) a Thermal Generator (the Crafter's "thermalGenerators")? Never in a raid.
+  isThermal(scene, typeOrStructure) {
+    const one = typeof typeOrStructure === 'string', d = one ? this.def(typeOrStructure) : typeOrStructure && typeOrStructure.def;
+    if (!d || d.kind !== 'generator') return false;
+    if (!one && typeof typeOrStructure.thermal === 'boolean') return typeOrStructure.thermal;
+    return !!scene && !scene.isRaid && !!EL.Crafter && EL.Crafter.value(scene, 'thermalGenerators', 0) > 0;
+  },
+  // v103: Matter/s of one Generator at its level, the Crafter's "generatorMult" included (player bases only).
+  // The one place for this number. Wreck state is not looked at: the trickle skips wrecks itself.
+  generatorRate(scene, b) {
+    if (!b && scene && scene.def) { b = scene; scene = b.scene; }   // also callable as generatorRate(b)
+    if (!b || !b.def || b.kind !== 'generator') return 0;
+    const mr = b.def.matterRate;
+    const base = Array.isArray(mr) ? (mr[Math.min(b.level || 1, mr.length) - 1] || 0) : (mr || 0);
+    const m = scene && !scene.isRaid && EL.Crafter ? EL.Crafter.value(scene, 'generatorMult', 1) : 1;
+    return base * (typeof m === 'number' && isFinite(m) && m > 0 ? m : 1);
+  },
   // v69: the flags the Crafter's result puts on the player's structures (everybody else only reads them): `floating` on
-  // Cisterns (Aerosol), `homestead` on Lodges (v70), v90: `turbine` on Conduits (Turbines), `dmgMult`, `rangeMult` and `rateMult` (v90) on Mage Towers (Blowtorch, Stardust, Overcharge). A raid base never gets a result.
+  // Cisterns (Aerosol), `homestead` on Lodges (v70), v90: `turbine` on Conduits (Turbines), v103: `thermal` on Generators (Oven), `dmgMult`, `rangeMult` and `rateMult` (v90) on Mage Towers (Blowtorch, Stardust, Overcharge). A raid base never gets a result.
   applyCraftFlags(scene, b) {
     if (b.kind === 'cistern') {
       const was = b.floating;
@@ -252,6 +269,10 @@ EL.Structures = {
       // ask by type id: the structure's own flag is what is being set
       b.turbine = this.isTurbine(scene, b.type);
       if (b.sprite && b.turbine !== !!was) b.sprite.setTexture(this.textureFor(scene, b.type));
+    } else if (b.kind === 'generator') {
+      const was = b.thermal;
+      b.thermal = this.isThermal(scene, b.type);
+      if (b.sprite && b.thermal !== !!was) b.sprite.setTexture(this.textureFor(scene, b.type));
     } else if (b.kind === 'tower') {
       const mult = (key) => {
         const m = !scene.isRaid && EL.Crafter ? EL.Crafter.value(scene, key, 1) : 1;
@@ -360,6 +381,7 @@ EL.Structures = {
     if (this.isSky(scene, typeOrStructure)) return 'Sky Cistern';
     if (this.isHomesteadLodge(scene, typeOrStructure)) return 'Homestead';
     if (this.isTurbine(scene, typeOrStructure)) return 'Wind Turbine';
+    if (this.isThermal(scene, typeOrStructure)) return 'Thermal Generator';
     const look = this.portalLook(scene, d);
     return (look && look.name) || d.name;
   },
@@ -370,6 +392,7 @@ EL.Structures = {
     if (this.isSky(scene, type) && has('skycistern')) return 'skycistern';
     if (this.isHomesteadLodge(scene, type) && has('homestead')) return 'homestead';
     if (this.isTurbine(scene, type) && has('windturbine')) return 'windturbine';
+    if (this.isThermal(scene, type) && has('thermalgenerator')) return 'thermalgenerator';
     const look = this.portalLook(scene, d);
     return look && has(look.texture) ? look.texture : d.texture;
   },
@@ -859,8 +882,7 @@ EL.Structures = {
       let gen = 0;
       for (const b of s.structures) {
         if (!this.isUp(b) || b.kind !== 'generator') continue;
-        const mr = b.def.matterRate;
-        gen += Array.isArray(mr) ? (mr[Math.min(b.level, mr.length) - 1] || 0) : (mr || 0);
+        gen += this.generatorRate(scene, b);
       }
       if (gen > 0) {
         this.gainMatter(scene, gen * dt / 1000);

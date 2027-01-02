@@ -77,6 +77,13 @@ window.EL = window.EL || {};
     const a = EL.SUMMON && (kind === 'defence' ? EL.SUMMON.defenceEnergy : EL.SUMMON.attackEnergy);
     return (a && a[Math.min((b && b.level) || 1, a.length) - 1]) || 0;
   }
+  // v103: Matter/s of one Generator (the Oven included); two decimals, so 2.25 reads as it is
+  const rate2 = v => Math.round((v || 0) * 100) / 100;
+  function genRateOf(scene, b) {
+    const S = EL.Structures;
+    if (S && S.generatorRate) return S.generatorRate(scene, b) || 0;
+    return (b.def && b.def.matterRate && b.def.matterRate[(b.level || 1) - 1]) || 0;
+  }
   // t = a structure type or a structure object
   function stName(scene, t) {
     if (EL.Structures.displayName) return EL.Structures.displayName(scene, t);
@@ -115,6 +122,13 @@ window.EL = window.EL || {};
   function craftShort(r) {
     const e = (r && r.effect) || {}, pct = v => Math.round(v * 100) + '%', more = v => (v < 1 ? '-' : '+') + pct(Math.abs(v - 1));
     // v70: results with more than one effect come first
+    if (e.burnSlow) return 'burning raiders are ' + pct(e.burnSlow) + ' slower';   // v104
+    if (e.burnTimeMult && e.burnDamageMult) return 'burns on raiders last ' + pct(e.burnTimeMult - 1) + ' longer and hurt ' + pct(e.burnDamageMult - 1) + ' more';
+    if (e.burnDamageMult) return 'burns on raiders hurt ' + pct(e.burnDamageMult - 1) + ' more';
+    if (e.burnTimeMult) return 'burns on raiders last ' + pct(e.burnTimeMult - 1) + ' longer';
+    if (e.thermalGenerators) return 'Thermal Generators' + (e.generatorMult ? ': ' + more(e.generatorMult) + ' Matter' : '');   // v103
+    if (e.allyAttackHeal) return 'minions regain ' + pct(e.allyAttackHeal) + ' HP per attack';
+    if (e.wildfire) return 'burning raiders spread fire within ' + num(e.wildfire.radius / EL.TILE) + ' cells';
     if (e.windTurbines) return 'Wind Turbines' + (e.conduitPowerMult ? ': ' + more(e.conduitPowerMult) + ' Power' : '');   // v90
     if (e.deathPush && e.buildingRegen) return 'ruins blast raiders, buildings regain ' + pct(e.buildingRegen) + '/s';
     if (e.towerSlow) return 'towers ' + more(e.towerDamageMult || 1) + ' damage, slow raiders ' + pct(e.towerSlow.amount);   // v94
@@ -404,7 +418,7 @@ window.EL = window.EL || {};
       h.matterIcon.setX(128 + shift); h.matter.setX(144 + shift);
       let mt = Math.floor(s.matter) + ' / ' + cap;
       const genRate = EL.Hud.generatorRate(scene);
-      if (building || genRate > 0) mt += '  +' + (Math.round(((building ? EL.Hud.matterRate(scene) : 0) + genRate) * 10) / 10) + '/s';
+      if (building || genRate > 0) mt += '  +' + rate2((building ? EL.Hud.matterRate(scene) : 0) + genRate) + '/s';
       h.matter.setText(mt).setColor(building || genRate > 0 ? TEAL : GREY);
       h.matterIcon.setAlpha(building ? 1 : 0.5);
       h.towers.setText('Towers ' + S.towerCount(scene) + ' / ' + S.towerLimit(scene));
@@ -745,8 +759,9 @@ window.EL = window.EL || {};
           if (gr && canUp) lines.push('Upgrade: +' + (b.kind === 'conduit' ? S.grantPreview(scene, b) : gr) + ' Power');
           const mr = b.def.matterRate;
           if (mr && b.kind === 'generator') {
-            lines.push('+' + (mr[b.level - 1] || 0) + ' Matter/s (level ' + b.level + ')');
-            if (mr[b.level] != null && canUp) lines.push('Next level: +' + mr[b.level] + ' Matter/s');
+            const now = genRateOf(scene, b), base = mr[b.level - 1] || 0;   // v103: a Thermal Generator gives more
+            lines.push('+' + rate2(now) + ' Matter/s (level ' + b.level + ')');
+            if (mr[b.level] != null && canUp) lines.push('Next level: +' + rate2(mr[b.level] * (base > 0 ? now / base : 1)) + ' Matter/s');
           }
         }
         h.info.setText(lines.join('\n'));
@@ -869,7 +884,7 @@ window.EL = window.EL || {};
     generatorRate(scene) {
       let t = 0;
       for (const b of (scene.state.structures || [])) {
-        if (b && b.kind === 'generator' && !b.dead && b.def && b.def.matterRate) t += b.def.matterRate[(b.level || 1) - 1] || 0;
+        if (b && b.kind === 'generator' && !b.dead && b.def && b.def.matterRate) t += genRateOf(scene, b);
       }
       return t;
     },
@@ -891,7 +906,7 @@ window.EL = window.EL || {};
     limitText(scene, type) {
       const l = EL.Hud.limitOf(scene, type);
       const d = EL.STRUCTURES[type] || {};
-      const nm = type === 'mage' ? 'Towers' : (((type === 'lodge' || type === 'conduit') && stName(scene, type)) || d.name || type).replace('Elemental ', '').replace(/y$/, 'ie') + 's';
+      const nm = type === 'mage' ? 'Towers' : (((type === 'lodge' || type === 'conduit' || type === 'generator') && stName(scene, type)) || d.name || type).replace('Elemental ', '').replace(/y$/, 'ie') + 's';
       return l ? nm + ' ' + l.n + '/' + l.max : '';
     },
 
@@ -1183,6 +1198,15 @@ window.EL = window.EL || {};
     splitText(m) {
       const n = m ? Math.round(m.split || 0) : 0;
       return n > 0 ? 'Breaks into ' + n + ' small one' + (n === 1 ? '' : 's') : '';
+    },
+    // v103: 'Leaves a Cinder Imp when it dies' for a minion with deathSpawn (Cinder Demon), else ''
+    deathSpawnText(m) {
+      const d = m && m.deathSpawn ? EL.Hud.minionDef(m.deathSpawn) : null;
+      if (!d) return '';
+      const name = d.name || m.deathSpawn, n = Math.min(5, Math.max(1, Math.round(m.deathSpawnCount || 1)));
+      if (n === 1) return 'Leaves ' + (/^[aeiou]/i.test(name) ? 'an ' : 'a ') + name + ' when it dies';
+      const many = /[^aeiou]y$/i.test(name) ? name.slice(0, -1) + 'ies' : name + (/(s|x|ch|sh)$/i.test(name) ? 'es' : 's');
+      return 'Leaves ' + n + ' ' + many + ' when it dies';
     },
     // v87: Phantom, Skeleton
     phaseText(m) {

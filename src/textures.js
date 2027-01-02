@@ -3097,6 +3097,106 @@ window.EL = window.EL || {};
     g.strokePoints(pts.map(p => ({ x: p[0], y: p[1] })), false, false);
   }
 
+  // --- v103: Cinder Demon, Thermal Generator, Wildfire's jumping flame ---------
+  // The Cinder Imp's big kin (50x52): same horns, yellow eyes and grin, on a hulk of charred rock.
+  function drawCinderDemon(g) {
+    const O = 0x160605, ROCK = 0x3a2626, LIT = 0x5c3c38;
+    g.fillStyle(0x000000, 0.3); g.fillEllipse(25, 49, 40, 6);
+    const slab = (pts, col) => { polyFill(g, pts, col); polyLine(g, pts, O, 2); };
+    // ember flames off both shoulders, behind the body
+    [[8, 20, -4], [42, 20, 4]].forEach(p => {
+      lick(g, p[0], p[1], 5.5, 17, p[2], 0x7a1e10);
+      lick(g, p[0], p[1], 4, 13, p[2] * 0.8, 0xff5a2a);
+      lick(g, p[0], p[1], 2, 8, p[2] * 0.5, 0xffa62a);
+    });
+    slab([[14, 36], [23, 38], [21, 45], [22, 50], [10, 50], [12, 44]], ROCK);      // legs on hooves
+    slab([[36, 36], [27, 38], [29, 45], [28, 50], [40, 50], [38, 44]], ROCK);
+    slab([[5, 20], [13, 14], [25, 17], [37, 14], [45, 20], [39, 33], [34, 42], [25, 44], [16, 42], [11, 33]], ROCK);   // hunched chest
+    polyFill(g, [[7, 20], [13, 16], [19, 18], [14, 27]], LIT);
+    polyFill(g, [[43, 20], [37, 16], [31, 18], [36, 27]], LIT);
+    slab([[6, 21], [13, 27], [10, 34], [11, 40], [7, 44], [1, 41], [1, 28]], LIT);  // heavy arms and fists
+    slab([[44, 21], [37, 27], [40, 34], [39, 40], [43, 44], [49, 41], [49, 28]], LIT);
+    g.fillStyle(0xffa62a, 1);                                                      // claws
+    [[1.5, 41], [5, 43], [48.5, 41], [45, 43]].forEach(p => g.fillTriangle(p[0] - 1.8, p[1], p[0] + 1.8, p[1], p[0], p[1] + 5));
+    // glowing cracks: chest, arms, legs
+    const cracks = [[25, 34, 25, 42], [25, 36, 18, 33], [18, 33, 15, 37], [25, 36, 32, 33], [32, 33, 35, 37], [18, 33, 14, 27],
+      [32, 33, 37, 25], [6, 27, 5, 33], [5, 33, 8, 37], [44, 27, 45, 33], [45, 33, 42, 37], [16, 42, 17, 46], [34, 42, 33, 46]];
+    [[3.4, 0xd8300c], [1.6, 0xff9f1c]].forEach(([w, c]) => {
+      g.lineStyle(w, c, 1);
+      cracks.forEach(l => g.lineBetween(l[0], l[1], l[2], l[3]));
+    });
+    g.fillStyle(0xfff07a, 1); g.fillCircle(25, 36, 1.8);
+    // great curved horns, the imp's amber
+    [1, -1].forEach(d => {
+      const m = pts => pts.map(p => [25 + d * p[0], p[1]]);
+      const horn = m([[6, 12], [12, 11], [15, 7], [14, 1], [19, 5], [20, 11], [17, 16], [9, 19]]);
+      polyFill(g, horn, 0xffa62a); polyLine(g, horn, O, 1.6);
+      polyFill(g, m([[15, 6], [14.4, 1.8], [17.8, 5], [18.4, 8]]), 0xfff07a);
+    });
+    // head: the imp's ember face, set low between the shoulders
+    slab([[17, 9], [25, 6], [33, 9], [36, 18], [33, 27], [25, 31], [17, 27], [14, 18]], 0x7a1e10);
+    polyFill(g, [[18, 11], [25, 8.5], [32, 11], [34, 18], [31, 26], [25, 29], [19, 26], [16, 18]], 0xd8401c);
+    polyFill(g, [[15.5, 14], [25, 18], [34.5, 14], [33, 11], [25, 14], [17, 11]], 0x3a1410);   // heavy brow
+    polyFill(g, [[17.5, 16], [23.5, 18.5], [22, 21], [18.5, 20]], 0xfff07a);
+    polyFill(g, [[32.5, 16], [26.5, 18.5], [28, 21], [31.5, 20]], 0xfff07a);
+    g.fillStyle(0x3a0d06, 1); g.fillRect(20.5, 18.5, 1.8, 1.8); g.fillRect(27.7, 18.5, 1.8, 1.8);
+    polyFill(g, [[18.5, 23], [31.5, 23], [29, 27.5], [21, 27.5]], 0x3a0d06);       // grin with fangs
+    g.fillStyle(0xfff6c8, 1);
+    g.fillTriangle(20, 23, 23.4, 23, 21.7, 26.4); g.fillTriangle(30, 23, 26.6, 23, 28.3, 26.4);
+  }
+
+  // Thermal Generator: the Generator's stone forge and teal crystal, its furnace lit, piped, with a steam stack.
+  function drawThermalGenerator(g) {
+    g.fillStyle(0x000000, 0.3); g.fillEllipse(24, 42, 40, 8);
+    // the same stone forge body
+    g.fillStyle(0x3a3e4c, 1); g.fillRoundedRect(6, 20, 36, 22, 4);
+    g.fillStyle(0x6c7287, 1); g.fillRoundedRect(6, 19, 36, 19, 4);
+    g.fillStyle(0x8a90a3, 1); g.fillRect(9, 21, 30, 2);
+    g.fillStyle(0x4a4f5e, 1); g.fillRect(8, 29, 32, 1.5);
+    // big furnace mouth, roaring
+    g.fillStyle(0xff8a24, 0.3); g.fillEllipse(24, 35, 30, 19);
+    g.fillStyle(0x2a1008, 1); g.fillRoundedRect(13, 27, 22, 15, 6);
+    g.fillStyle(0xd8300c, 1); g.fillRoundedRect(15, 29, 18, 12, 5);
+    flameTuft(g, 19, 38, 3, 8, -1.5);
+    flameTuft(g, 29, 38, 3, 8, 1.5);
+    flameTuft(g, 24, 38, 4.2, 11, 1);
+    g.fillStyle(0x30343f, 1); g.fillRect(15, 39, 18, 2); [19, 24, 29].forEach(x => g.fillRect(x - 0.7, 35, 1.4, 5));   // grate
+    // copper pipe from the furnace up to the press
+    const pipe = [[13, 35], [5, 35], [5, 18], [13, 18]];
+    [[6, 0x3a1a0a], [3.6, 0xc8742a], [1, 0xffc070]].forEach(([w, c]) => {
+      g.fillStyle(c, 1); g.lineStyle(w, c, 1);
+      for (let i = 1; i < pipe.length; i++) g.lineBetween(pipe[i - 1][0], pipe[i - 1][1], pipe[i][0], pipe[i][1]);
+      pipe.forEach(p => g.fillCircle(p[0], p[1], w / 2));
+    });
+    // steam stack on the right
+    g.fillStyle(0x3a1a0a, 1); g.fillRect(37, 11, 9, 13); g.fillRect(36, 9, 11, 4);
+    g.fillStyle(0xc8742a, 1); g.fillRect(38, 12, 7, 11); g.fillRect(37, 10, 9, 2);
+    g.fillStyle(0xffc070, 1); g.fillRect(39, 12, 2, 11);
+    g.fillStyle(0x3a1a0a, 1); g.fillRect(38, 17, 7, 1.6);
+    [[41.5, 6.5, 2.8], [44, 3.8, 3], [39.5, 2.8, 2.2]].forEach(p => {
+      g.fillStyle(0x9aa4b4, 1); g.fillCircle(p[0], p[1], p[2]);
+      g.fillStyle(0xf4f8ff, 1); g.fillCircle(p[0] - 0.4, p[1] - 0.5, p[2] * 0.72);
+    });
+    // press plate and the teal crystal cluster, as on the Generator
+    g.fillStyle(0x30343f, 1); g.fillRect(12, 15, 24, 5);
+    g.fillStyle(0xc4cada, 1); g.fillRect(12, 14, 24, 2);
+    g.fillStyle(0x5fe0c8, 0.25); g.fillCircle(24, 8, 9);
+    g.fillStyle(0x2a9c88, 1); g.fillTriangle(24, 0, 30, 14, 18, 14);
+    g.fillStyle(0x5fe0c8, 1); g.fillTriangle(24, 0, 30, 14, 24, 14);
+    g.fillStyle(0xbffff2, 1); g.fillTriangle(24, 0, 24, 14, 18, 14);
+    g.fillStyle(0x5fe0c8, 1); g.fillTriangle(14, 6, 18, 14, 10, 14); g.fillTriangle(34, 7, 38, 14, 30, 14);
+    g.fillStyle(0xffffff, 0.8); g.fillCircle(22, 7, 1.2);
+  }
+
+  // A flame hopping up and to the right, its tail still bent back where it came from (24x24).
+  function drawFxWildfire(g) {
+    const body = [[3, 22], [5, 15], [9, 10], [10, 5], [14, 8], [19, 1], [20, 7], [23, 11], [22, 17], [17, 21], [11, 20], [8, 17]];
+    polyFill(g, body, 0xe8501a); polyLine(g, body, 0x5a0a04, 1.6);
+    polyFill(g, [[8, 15], [12, 10], [15, 11], [18, 5], [18.5, 10], [21, 13], [20, 17], [16, 19], [11, 18], [10, 14]], 0xff9f1c);
+    g.fillStyle(0xfff0a0, 1); g.fillEllipse(16, 15, 7, 7); g.fillTriangle(13, 14, 18, 8, 19.5, 14);
+    g.fillStyle(0xffd060, 1); g.fillRect(2, 9, 2, 2); g.fillRect(14, 22, 2, 2); g.fillRect(5, 4, 1.6, 1.6);
+  }
+
   // Flame Core (level 3): gold-orange fire fanned by winds, behind and around the keep's crystal.
   function flameCoreBack(g) {
     g.fillStyle(0xff9f1c, 0.25); g.fillCircle(96, 84, 56);
@@ -3324,6 +3424,10 @@ window.EL = window.EL || {};
     make(scene, 'tile_hellfire', T, T, drawHellfireTile);
     make(scene, 'proj_hellfire', 14, 14, drawHellfireProj);
     make(scene, 'tile_plasma', T, T, drawPlasmaTile);
+    // v103: Cinder Demon, Thermal Generator, Wildfire
+    make(scene, 'enemy_cinderdemon', 50, 52, drawCinderDemon);
+    make(scene, 'thermalgenerator', T, T, drawThermalGenerator);
+    make(scene, 'fx_wildfire', 24, 24, drawFxWildfire);
     make(scene, 'fx_sandstorm', 128, 128, g => {
       for (let r = 0; r < 3; r++) {
         const rad = 54 - r * 8;
@@ -5485,6 +5589,140 @@ window.EL = window.EL || {};
       glint(g, 32, 32, 10, 0xffffff);
       glint(g, 53, 11, 6, 0xffffff); glint(g, 10, 52, 5.5, 0xbfe4ff); glint(g, 9, 13, 4, 0xffd8ff); glint(g, 55, 52, 3.5, 0xfff3b0);
       g.fillStyle(0xffffff, 1); g.fillCircle(21, 24, 1.2); g.fillCircle(44, 42, 1.3); g.fillCircle(40, 18, 1); g.fillCircle(24, 45, 1);
+    });
+    // v103 Oven: a domed brick oven with a chimney, bread-fire glowing in its arch
+    make(scene, 'craft_oven', 64, 64, g => {
+      g.fillStyle(0x000000, 0.3); g.fillEllipse(32, 59, 60, 8);
+      // chimney
+      g.fillStyle(O, 1); g.fillRect(40, 5, 13, 22); g.fillRect(38, 3, 17, 7);
+      g.fillStyle(0xa8482a, 1); g.fillRect(42, 10, 9, 16);
+      g.fillStyle(0xd8d0c0, 1); g.fillRect(40, 5, 13, 3);
+      // dome of brick on a stone slab
+      const dome = [[6, 52], [6, 32], [11, 22], [20, 16], [32, 14], [44, 16], [53, 22], [58, 32], [58, 52]];
+      poly(g, dome, 0xc8603a);
+      poly(g, [[8, 32], [13, 23], [21, 18], [32, 16], [32, 22], [20, 25], [13, 33]], 0xe8885a);
+      g.lineStyle(1.5, 0x6a2814, 1);
+      [[24, 14, 50], [33, 7, 57], [42, 6, 58]].forEach(r => g.lineBetween(r[1], r[0], r[2], r[0]));
+      [[32, 15, 24], [20, 24, 33], [44, 24, 33], [12, 33, 42], [52, 33, 42], [8, 42, 52], [56, 42, 52]].forEach(j => g.lineBetween(j[0], j[1], j[0], j[2]));
+      rim(g, dome, O, 2.5);
+      // arched mouth, stone voussoirs around it
+      const arch = (r, col) => { g.fillStyle(col, 1); g.fillCircle(32, 39, r); g.fillRect(32 - r, 39, r * 2, 13); };
+      arch(18, O); arch(16.5, 0xd8c8a8);
+      g.lineStyle(1.5, O, 1);
+      for (let k = 0; k <= 4; k++) { const a = Math.PI + k * Math.PI / 4; g.lineBetween(32 + Math.cos(a) * 11, 39 + Math.sin(a) * 11, 32 + Math.cos(a) * 17, 39 + Math.sin(a) * 17); }
+      arch(12, O); arch(10.5, 0x8a1e08);
+      flameTuft(g, 26, 47, 4, 13, -2);
+      flameTuft(g, 38, 47, 4, 13, 2);
+      flameTuft(g, 32, 48, 5.5, 20, 1.5);
+      // hearth slab
+      g.fillStyle(O, 1); g.fillRoundedRect(2, 50, 60, 10, 3);
+      g.fillStyle(0x9a948a, 1); g.fillRoundedRect(4, 52, 56, 6, 2);
+      g.fillStyle(0xd8d0c0, 1); g.fillRect(5, 52, 54, 2);
+    });
+    // v103 Campfire: a tall flame on crossed logs inside a ring of stones, in the open
+    make(scene, 'craft_campfire', 64, 64, g => {
+      g.fillStyle(0xff9f1c, 0.18); g.fillCircle(32, 30, 27);
+      g.fillStyle(0x000000, 0.3); g.fillEllipse(32, 53, 62, 16);
+      const stone = (x, y, r) => {
+        g.fillStyle(O, 1); g.fillEllipse(x, y, r * 2.5 + 3, r * 1.8 + 3);
+        g.fillStyle(0x8c8a82, 1); g.fillEllipse(x, y, r * 2.5, r * 1.8);
+        g.fillStyle(0xd0ccc0, 1); g.fillEllipse(x - r * 0.3, y - r * 0.35, r * 1.2, r * 0.65);
+      };
+      [[12, 44, 4], [23, 41, 4], [41, 41, 4], [52, 44, 4]].forEach(p => stone(p[0], p[1], p[2]));
+      flameTuft(g, 22, 45, 7, 24, -6);
+      flameTuft(g, 42, 45, 7, 26, 6);
+      flameTuft(g, 32, 47, 12, 44, 3);
+      // two logs crossed, pale cut ends
+      [[9, 42, 49, 55], [55, 42, 15, 55]].forEach(l => {
+        g.lineStyle(11, O, 1); g.lineBetween(l[0], l[1], l[2], l[3]);
+        g.lineStyle(8, 0x8a5428, 1); g.lineBetween(l[0], l[1], l[2], l[3]);
+        g.lineStyle(2, 0xb87a40, 1); g.lineBetween(l[0], l[1] - 2, l[2], l[3] - 2);
+        g.fillStyle(O, 1); g.fillCircle(l[0], l[1], 5.5);
+        g.fillStyle(0xe8c080, 1); g.fillCircle(l[0], l[1], 4);
+        g.lineStyle(1, 0x8a5428, 1); g.strokeCircle(l[0], l[1], 2);
+      });
+      [[6, 52, 4], [18, 58, 4.5], [32, 59, 4.5], [46, 58, 4.5], [58, 52, 4]].forEach(p => stone(p[0], p[1], p[2]));
+      g.fillStyle(0xffd060, 1); g.fillRect(17, 12, 2, 2); g.fillRect(46, 8, 2, 2); g.fillRect(49, 20, 1.6, 1.6);
+    });
+    // v103 Wildfire: a flame leaping in an arc from one burning grass tuft to the next, which is catching
+    make(scene, 'craft_wildfire', 64, 64, g => {
+      const grass = (x, y, k) => {
+        g.fillStyle(0x000000, 0.3); g.fillEllipse(x, y + 1, 28 * k, 7 * k);
+        [[-11, -11, -5], [-7, -17, -2], [0, -19, 0], [7, -16, 3], [11, -10, 6]].forEach(b => {
+          const pts = [[x + (b[2] - 3.5) * k, y], [x + b[0] * k, y + b[1] * k], [x + (b[2] + 3.5) * k, y]];
+          poly(g, pts, 0x9cc83c); rim(g, pts, O, 1.5);
+        });
+      };
+      // the fire it comes from, tall
+      flameTuft(g, 14, 55, 10, 36, -4);
+      grass(14, 59, 1);
+      flameTuft(g, 10, 58, 4.5, 14, -2); flameTuft(g, 20, 58, 4, 12, 2);
+      // the next tuft, just catching
+      grass(50, 59, 1);
+      flameTuft(g, 50, 56, 5, 17, 2.5);
+      // the leap: an arc of flame thinning back to its start, its head diving at the new tuft
+      const at = t => [(1 - t) * (1 - t) * 14 + 2 * t * (1 - t) * 34 + t * t * 51, (1 - t) * (1 - t) * 22 + 2 * t * (1 - t) * -1 + t * t * 28];
+      [[0.66, 7, -13], [0.82, 11, -11], [0.95, 11, -6]].forEach(([t, dx, dy]) => {   // licks peeling off its back
+        const [x, y] = at(t);
+        const lickPts = [[x - 5, y], [x - 2 + dx * 0.25, y + dy * 0.6], [x + dx, y + dy], [x + 3 + dx * 0.35, y + dy * 0.45], [x + 6, y + 1]];
+        poly(g, lickPts, 0xe8501a); rim(g, lickPts, 0x5a0a04, 2);
+      });
+      [[3, 0x5a0a04], [0, 0xe8501a], [-2.4, 0xff9f1c], [-4.6, 0xfff0a0]].forEach(([extra, col]) => {
+        g.fillStyle(col, 1);
+        for (let i = 0; i <= 30; i++) {
+          const t = i / 30, r = 1.5 + t * 7 + extra;
+          if (r > 0.4) { const p = at(t); g.fillCircle(p[0], p[1], r); }
+        }
+      });
+      const h = at(1); g.fillStyle(0xff9f1c, 1); g.fillCircle(h[0], h[1], 6); g.fillStyle(0xfff0a0, 1); g.fillCircle(h[0], h[1] + 0.5, 3.6);
+      g.fillStyle(0xffd060, 1); g.fillCircle(32, 28, 1.6); g.fillCircle(39, 35, 1.2); g.fillCircle(60, 39, 1.5);
+    });
+    // v104 Quench: a red-hot blade plunged into a water trough, hissing steam and droplets
+    make(scene, 'craft_quench', 64, 64, g => {
+      g.fillStyle(0x000000, 0.3); g.fillEllipse(32, 59, 60, 8);
+      const puff = (x, y, r) => { g.fillStyle(0x7a90a8, 1); g.fillCircle(x, y, r + 1.4); g.fillStyle(0xf4f8ff, 1); g.fillCircle(x, y, r); };
+      // trough and its water
+      const tub = [[4, 39], [60, 39], [53, 60], [11, 60]];
+      poly(g, tub, 0x8a5428); rim(g, tub, O, 2.5);
+      g.fillStyle(0x4a4f5e, 1); g.fillRect(8, 47, 48, 4);
+      g.fillStyle(O, 1); g.fillEllipse(32, 39, 60, 17);
+      g.fillStyle(0x1e6ab8, 1); g.fillEllipse(32, 39, 54, 13);
+      g.fillStyle(0x6ac8f8, 1); g.fillEllipse(32, 40, 40, 8);
+      // blade, dull at the top and white hot where it meets the water; hilt up and to the right
+      const blade = [[38, 12], [48, 18], [35, 39], [28, 41], [28, 33]];
+      poly(g, blade, 0xd8300c); rim(g, blade, O, 2);
+      poly(g, [[39, 17], [44, 20], [34, 38], [29, 39], [30, 33]], 0xff8a1e);
+      poly(g, [[34, 29], [38, 31], [33, 39], [29, 39], [30, 35]], 0xfff0a0);
+      g.lineStyle(7, O, 1); g.lineBetween(36, 9, 52, 19); g.lineBetween(44, 13, 51, 3);
+      g.lineStyle(4, 0xd8a030, 1); g.lineBetween(37, 9.6, 51, 18.4);
+      g.lineStyle(4, 0x6a3a1a, 1); g.lineBetween(45, 13, 50.5, 4.5);
+      g.fillStyle(O, 1); g.fillCircle(52, 3.5, 3.5); g.fillStyle(0xd8a030, 1); g.fillCircle(52, 3.5, 2);
+      // hiss: ripple, steam to both sides, flung drops
+      g.lineStyle(2, 0xeaffff, 1); g.strokeEllipse(31, 40, 18, 5);
+      puff(18, 33, 5); puff(12, 24, 6); puff(20, 16, 5); puff(14, 8, 3.5);
+      puff(44, 35, 4); puff(52, 30, 3);
+      [[25, 27, 2], [6, 33, 1.8], [56, 42, 1.6], [42, 27, 1.7], [24, 44, 1.5]].forEach(p => {
+        g.fillStyle(O, 1); g.fillCircle(p[0], p[1], p[2] + 0.9); g.fillStyle(0xbfeaff, 1); g.fillCircle(p[0], p[1], p[2]);
+      });
+    });
+    // v104 Eternal Flame: one calm upright flame in a golden brazier, ringed by a violet aether halo
+    make(scene, 'craft_eternalflame', 64, 64, g => {
+      g.fillStyle(0x9a4af0, 0.2); g.fillCircle(32, 24, 27);
+      g.fillStyle(0x000000, 0.3); g.fillEllipse(32, 60, 40, 7);
+      [[6, O], [3.5, 0xa86af0], [1.2, 0xeadcff]].forEach(([w, c]) => { g.lineStyle(w, c, 1); g.strokeCircle(32, 23, 20); });
+      // the flame: a smooth still teardrop
+      const drop = (cy, r, h, col) => { g.fillStyle(col, 1); g.fillCircle(32, cy, r); g.fillTriangle(32 - r * 0.93, cy - r * 0.37, 32 + r * 0.93, cy - r * 0.37, 32, cy - h); };
+      drop(27, 12.5, 27, O); drop(27, 11, 24, 0xe8501a); drop(29, 8, 18, 0xff9f1c); drop(31, 5, 11, 0xfff0a0); drop(32, 2.4, 5, 0xffffff);
+      // golden bowl on a stem and foot
+      const stem = [[28, 44], [36, 44], [34, 53], [43, 59], [21, 59], [30, 53]];
+      poly(g, stem, 0xc8901e); rim(g, stem, O, 2);
+      const bowl = [[13, 36], [51, 36], [44, 45], [36, 48], [28, 48], [20, 45]];
+      poly(g, bowl, 0xe8b030); rim(g, bowl, O, 2.5);
+      g.fillStyle(O, 1); g.fillRoundedRect(10, 32, 44, 7, 3);
+      g.fillStyle(0xffd870, 1); g.fillRoundedRect(12, 33.5, 40, 4, 2);
+      g.fillStyle(O, 1); g.fillCircle(32, 43, 3.8); g.fillStyle(0xc77dff, 1); g.fillCircle(32, 43, 2.6);
+      // the stars of aether on the ring
+      [[12, 23], [52, 23], [32, 3]].forEach(p => glint(g, p[0], p[1], p[1] < 10 ? 3 : 4.5, 0xf0e0ff));
     });
     // v68: white-gold flash when Glare blinds a minion
     make(scene, 'fx_glare', 48, 48, g => {

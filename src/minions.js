@@ -200,7 +200,7 @@ EL.Minions = {
     const d = Object.assign({ flying: false, steal: 0, target: 'any', size: 14, speed: 40, hp: 10, damage: 1, rate: 1000, element: 'water' }, raw);
     hpScale = hpScale || 1;
     const e = {
-      type, def: d, element: d.element, x, y,
+      type, def: d, element: d.element, x, y, hpScale,
       hp: d.hp * hpScale, maxHp: d.hp * hpScale, speed: d.speed,
       flying: !!d.flying, size: d.size, cd: 0, target: null, evade: d.evade || 0,
       slowT: 0, slowAmt: 0, craftSlowT: 0, craftSlowAmt: 0, lazT: 0, burnT: 0, burnDps: 0, bleedT: 0, bleedStacks: 0, bleedDps: 0, bleedMul: 1, flashT: 0,
@@ -673,7 +673,7 @@ EL.Minions = {
     if (e.chkT <= 0) {
       e.chkT = cfg.repathMs;
       // threshold scales with effective speed so slow / slowed walkers aren't counted as stuck
-      const slow = Math.max(e.slowT > 0 ? e.slowAmt || 0 : 0, e.craftSlowT > 0 ? e.craftSlowAmt || 0 : 0);   // v94
+      const slow = Math.max(e.slowT > 0 ? e.slowAmt || 0 : 0, e.craftSlowT > 0 ? e.craftSlowAmt || 0 : 0, this.quench(e));   // v94, v104
       const eff = (e.speed || 0) * (1 - slow) * cfg.repathMs / 1000;
       // river drift is subtracted: only the walker's own progress counts, so a current doesn't look like "stuck"
       if (e.lx != null && Math.hypot(e.x - e.lx - (e.drX || 0), e.y - e.ly - (e.drY || 0)) < Math.min(T * 0.5, 0.4 * eff)) e.path = null;
@@ -1076,6 +1076,101 @@ EL.Minions = {
     }
   },
 
+  // v103 `deathSpawn`: how many minions of that kind m leaves. None for an unknown id, for one left by deathSpawn itself
+  // (`spawned`, no chains) and for a split's small ones.
+  deathSpawnCount(m) {
+    const d = m.def;
+    if (m.spawned || m.small || !d || !d.deathSpawn || !EL.MINIONS[d.deathSpawn]) return 0;
+    return Math.max(1, Math.min(5, Math.round(d.deathSpawnCount || 1)));
+  },
+
+  // v103: splitSpots for the newcomers, who may walk where the dead one flew.
+  deathSpawnSpots(scene, m, n) {
+    const d = EL.MINIONS[m.def.deathSpawn];
+    return this.splitSpots(scene, { x: m.x, y: m.y, flying: !!d.flying, element: d.element || 'water', def: d }, n);
+  },
+
+  // v103: a raider or raid minion died: full-strength minions of its deathSpawn kind join scene.state.minions at once.
+  // A raider's get its wave's hpScale, a raid minion's the usual Crafter multipliers (and the Malt boost it still had).
+  deathSpawn(scene, m) {
+    const n = this.deathSpawnCount(m);
+    if (!n) return;
+    for (const p of this.deathSpawnSpots(scene, m, n)) {
+      const e = this.spawnAt(scene, m.def.deathSpawn, p.x, p.y, m.hpScale);
+      if (!e) return;
+      e.spawned = true;
+      e.born = this._frame || 0;
+      e.spawnX = m.spawnX; e.spawnY = m.spawnY;
+      if (scene.isRaid) {
+        EL.Summoner.raidScale(scene, e);
+        if (m.maltBase != null) EL.Summoner.maltSummon(scene, e);
+      }
+    }
+  },
+
+  // v103 'allyAttackHeal' (Campfire): call once for every attack of a minion of the player's (home ally or raid minion),
+  // hit or miss. Raiders, hypnotised ones included, never heal.
+  attackHeal(scene, m) {
+    if (!(m.ally || scene.isRaid) || m.dead || this.undying(m) || !(m.hp < m.maxHp) || !EL.Crafter) return;
+    const share = EL.Crafter.value(scene, 'allyAttackHeal', 0);
+    if (!(share > 0)) return;
+    m.hp = Math.min(m.maxHp, m.hp + share * m.maxHp);
+    const now = scene.time ? scene.time.now : Date.now();
+    if (m.healPlusAt != null && now - m.healPlusAt < 900) return;
+    m.healPlusAt = now;
+    this.healPlus(scene, m);
+  },
+
+  // The small rising '+' over a healed minion.
+  healPlus(scene, m) {
+    if (!scene.add.text) return;
+    const t = scene.add.text(m.x, m.y - m.size - 6, '+', { fontFamily: 'monospace', fontSize: '14px', color: '#6dff8a', stroke: '#063', strokeThickness: 3 }).setOrigin(0.5).setDepth(m.y + 3500);
+    scene.tweens.add({ targets: t, y: t.y - 16, alpha: 0, duration: 700, onComplete: () => t.destroy() });
+  },
+
+  // v103 'wildfire' (home and Portal base, during a wave): every `every` ms each burning raider may set each raider within
+  // `radius` that is not burning on fire, with its own burnDps and the time it has left. The Crafter is only asked once per
+  // pass. `wildN` marks who caught fire in this pass: they spread from the next one on.
+  wildfire(scene, dt) {
+    const s = scene.state;
+    if (scene.isRaid || s.phase !== 'wave') { s.wildT = 0; return; }
+    s.wildT = (s.wildT || 0) - dt;
+    if (s.wildT > 0) return;
+    const fx = EL.Crafter ? EL.Crafter.value(scene, 'wildfire', null) : null;
+    if (!fx || !(fx.every > 0)) { s.wildT = 500; return; }
+    s.wildT += fx.every;
+    const list = s.minions, pass = s.wildN = (s.wildN || 0) + 1, q = fx.radius * fx.radius;
+    for (let i = 0; i < list.length; i++) {
+      const a = list[i];
+      if (a.dead || a.thrall || !(a.burnT > 0) || a.wildN === pass) continue;
+      for (let j = 0; j < list.length; j++) {
+        const b = list[j];
+        if (b.dead || b.thrall || b.burnT > 0 || this.newborn(b)) continue;
+        const dx = b.x - a.x, dy = b.y - a.y;
+        if (dx * dx + dy * dy > q || Math.random() >= fx.chance) continue;
+        this.tileIgnite(b, a.burnDps, a.burnT);
+        if (!(b.burnT > 0)) continue;
+        b.wildN = pass;
+        this.blip(scene, b, 'fx_wildfire');
+      }
+    }
+  },
+
+  // v104: the Crafter's burn effects on raiders, asked once per update: 'burnSlow' (Quench) and 'burnTimeMult' (Eternal
+  // Flame). Never in a raid (the minions there are the player's); a missing or invalid value does nothing.
+  craftBurn(scene) {
+    const get = key => {
+      const v = !scene.isRaid && EL.Crafter ? EL.Crafter.value(scene, key, 0) : 0;
+      return Number.isFinite(v) && v > 0 ? v : 0;
+    };
+    this._burnSlow = Math.min(0.95, get('burnSlow'));
+    this._burnMult = get('burnTimeMult') || 1;
+    this._burnHurt = get('burnDamageMult') || 1;   // only the burning status, not a hot tile's own damage
+  },
+
+  // v104: the share of speed raider e loses to Quench now: only while burning, never hypnotised ones (thralls included).
+  quench(e) { return e.burnT > 0 && !(e.hypnoT > 0) ? this._burnSlow || 0 : 0; },
+
   // v82: a trap is a terrain tile that hurts (trapDamage), makes bleed (trapBleed, Regolith) or stuns (v90 trapStun)
   // once per wave.
   isTrap(td) { return !!td && (td.trapDamage > 0 || td.trapBleed > 0 || td.trapStun > 0); },
@@ -1278,6 +1373,8 @@ EL.Minions = {
     this.updateMeteors(scene, dt);
     this.updateTraps(scene);
     this.updateSpread(scene, dt);
+    this.wildfire(scene, dt);   // v103
+    this.craftBurn(scene);      // v104
     this._budget = (EL.PATHING && EL.PATHING.maxSearchesPerFrame) || 4;
     for (const e of s.minions) {
       if (e.dead) continue;
@@ -1292,8 +1389,11 @@ EL.Minions = {
       // status effects
       if ((e.burnT > 0 || e.poisonT > 0) && this.proof(scene, e)) { e.burnT = 0; e.poisonT = 0; e.poisonDps = 0; e.poisonMiss = 0; }
       if (e.burnT > 0) {
-        e.burnT -= dt;
-        this.damage(scene, e, e.burnDps * dt / 1000 * EL.matchup('fire', e.element), true);
+        // v104 Eternal Flame: the burn runs down slower; its last frame pays only for what was left
+        const k = e.hypnoT > 0 ? 1 : this._burnMult || 1;
+        const paid = k === 1 ? dt : Math.min(dt, e.burnT * k);
+        e.burnT -= dt / k;
+        this.damage(scene, e, e.burnDps * (e.hypnoT > 0 ? 1 : this._burnHurt || 1) * paid / 1000 * EL.matchup('fire', e.element), true);
         if (e.dead) continue;
       }
       if (e.bleedT > 0) {
@@ -1326,6 +1426,7 @@ EL.Minions = {
       if (steady) e.slowT = e.craftSlowT = 0;
       if (e.slowT > 0) { e.slowT -= dt; mul = 1 - e.slowAmt; } else e.slowAmt = 0;
       if (e.craftSlowT > 0) { e.craftSlowT -= dt; mul = Math.min(mul, 1 - Math.min(e.craftSlowAmt, 0.95)); }   // v94: strongest wins
+      if (!steady) mul = Math.min(mul, 1 - this.quench(e));   // v104
 
       // element tiles under the minion
       let onFire = false;
@@ -1591,6 +1692,7 @@ EL.Minions = {
               }
             }
             if (!missed && t.kind === 'block') this.barrierHeal(scene, e);   // v91
+            this.attackHeal(scene, e);   // v103: raid minions only here
             this.punch(scene, e);
           }
         } else {
@@ -1791,5 +1893,6 @@ EL.Minions = {
     EL.Combat.burst(scene, e.x, e.y - (e.flying ? 18 : 0), EL.ELEMENT_COLORS[e.element], d.boss ? 30 : 8);
     this.cleanup(e);
     this.split(scene, e);   // v77: only here (and killAlly): escaping, retreating or being removed never splits
+    this.deathSpawn(scene, e);   // v103: the same two places
   }
 };

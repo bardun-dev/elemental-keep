@@ -5971,7 +5971,24 @@ EL.CUSTOM_ELEMENTS = [
       "stun": 0,
       "stunChance": 0
     },
-    "minion": null
+    "minion": {
+      "id": "cinderdemon",
+      "name": "Cinder Demon",
+      "target": "defense",
+      "flying": false,
+      "boss": false,
+      "phases": false,
+      "hp": 230,
+      "speed": 32,
+      "damage": 24,
+      "rate": 1100,
+      "size": 20,
+      "score": 36,
+      "steal": 0,
+      "summonCost": 36,
+      "deathSpawn": "imp",
+      "deathSpawnCount": 1
+    }
   },
   {
     "id": "scorchedearth",
