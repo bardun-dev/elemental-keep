@@ -206,8 +206,10 @@ window.EL = window.EL || {};
         dim = false;
         tower = form.inert ? 'unfinished, combine it further' : (form.desc || d.desc || 'fires at raiders').replace(/;[^;]* on the map$/, '');
       }
+      const fire = EL.Hud.fireCard(id);   // v102: these say their numbers
+      if (fire && form) tower = fire.tower;
       this.line(left, y + 39, 'Tower: ' + tower, right - left, 13, dim ? GREY : '#e8ecff');
-      const map = d.tile ? d.tile.desc || 'a map tile' : '';
+      const map = d.tile ? (fire && fire.map) || d.tile.desc || 'a map tile' : '';
       this.line(left, y + 59, 'Map: ' + (map || 'no map tile'), right - left, 13, map ? '#e8ecff' : GREY);
     }
 

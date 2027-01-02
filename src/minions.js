@@ -54,6 +54,18 @@ EL.Minions = {
     m.burnT = Math.max(m.burnT || 0, time);
   },
 
+  // v102: a burning tile's ignite, once per frame with the strongest tile reaching m. ignite() takes the higher dps and the
+  // longer time separately, so here a weaker burn never lengthens a stronger one: a weaker tile does nothing, and a stronger
+  // one starts over with its own time.
+  tileIgnite(m, dps, time) {
+    if (this.undying(m)) return;
+    if (m.burnT > 0) {
+      if (m.burnDps > dps) return;
+      if (m.burnDps < dps) m.burnT = 0;
+    }
+    this.ignite(m, dps, time);
+  },
+
   // v67 Boiling Water: a raider whose hit on a structure of the player's landed (not a block) burns. Never in a raid.
   scald(scene, e, b) {
     if (scene.isRaid || b.kind === 'block' || !EL.Crafter) return;
@@ -1326,6 +1338,7 @@ EL.Minions = {
       if (tcell) {
         const M = this.maxArea();
         let areaBest = 0, poisonBest = null;
+        let burnBest = 0, burnMs = 0;   // v102: the strongest burning tile reaching it
         for (let r = tcell.r - M; r <= tcell.r + M && !dead; r++) {
           for (let c = tcell.c - M; c <= tcell.c + M; c++) {
             if (!EL.Structures.inGrid(c, r)) continue;
@@ -1350,14 +1363,18 @@ EL.Minions = {
             }
             // v43: strongest area source; v83 areaDpsFlyers. Never on top of the same tile's own dps.
             if (hasArea && (!e.flying || td.areaDpsFlyers) && !(cheb === 0 && td.dps > 0 && (!e.flying || td.dpsFlyers))) areaBest = Math.max(areaBest, td.areaDps);
+            // v102 `burn`: whoever this tile's areaDps or dps (below) hurts also catches fire
+            let burns = hasArea && (!e.flying || td.areaDpsFlyers);
             const sl = (td.slow || 0) * this.mult(td.slowMult, e.element);
             if (sl > 0 && !steady && (!e.flying || td.slowFlyers)) mul = Math.min(mul, 1 - Math.min(sl, 0.95));   // stronger slow wins
             const dps = (hasArea && cheb > 0) ? 0 : (td.dps || 0) * this.mult(td.dpsMult, e.element);   // v43: with areaDps, dps is only for the tile itself
             if (dps > 0 && (!e.flying || td.dpsFlyers)) {
               this.damage(scene, e, dps * dt / 1000, true);
+              burns = true;
               if (e.dead) { dead = true; break; }
               onFire = true;
             }
+            if (burns && td.burn > 0 && td.burnTime > 0 && (td.burn > burnBest || (td.burn === burnBest && td.burnTime > burnMs))) { burnBest = td.burn; burnMs = td.burnTime; }
             if (td.bleed > 0 && !e.flying) {
               onBleed = true;
               const every = td.bleedEvery || 1000;
@@ -1417,6 +1434,7 @@ EL.Minions = {
           this.damage(scene, e, areaBest * dt / 1000, true);
           if (e.dead) dead = true; else onFire = true;
         }
+        if (burnBest > 0 && !dead && !e.dead) this.tileIgnite(e, burnBest, burnMs);
       }
       // dust burst: a walker stepping onto a burst tile (off cooldown) hits every walker nearby
       let burstKey = null;

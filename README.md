@@ -26,14 +26,14 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
   Upgrading asks twice and is final. For level 2 the element becomes the Core's **type** (80 Matter). For level 3 (180 Matter, no Power) add a second base
   element: the two combine into its new type, as in a tower. An Earth Core + Aether becomes a Grass Core, + Fire Sand;
   Water + Aether makes Water Spring, Water + Fire Steam; Air + Aether makes Mirage; Air + Fire makes **Flame**. This adds the new type's own recipes, but no other two-element recipes. For **level 4** (320 Matter) add a third base element: the type becomes a tier 3
-  compound. Five level 4 Cores exist so far: **Wheat** (Grass + Aether), **Gravel** (Sand + Earth), **Hot Spring**
-  (Water Spring + Fire, or Steam + Aether), **Shimmerpool** (Mirage + Water, or Water Spring + Air) and **Gas** (Steam + Air, or Flame + Water). A level 4 Core keeps every recipe and minion its level 3 type had, but adds no other tier 2 minions: a Gas Core grown from Flame has the Flicker, one grown from Steam the Steam Phantom. In the same way, a Will-o'-the-wisp Core has the Fire Ghost only if it was a Shimmerpool Core.
+  compound. Six level 4 Cores exist so far: **Wheat** (Grass + Aether), **Gravel** (Sand + Earth), **Hot Spring**
+  (Water Spring + Fire, or Steam + Aether), **Shimmerpool** (Mirage + Water, or Water Spring + Air), **Gas** (Steam + Air, or Flame + Water) and **Blaze** (Flame + Fire; with the Fireball, Firestorm, Mantle Rock, Hellfire and Plasma, but no Crafter recipes, minion or level 5 Core of its own yet). A level 4 Core keeps every recipe and minion its level 3 type had, but adds no other tier 2 minions: a Gas Core grown from Flame has the Flicker, one grown from Steam the Steam Phantom. In the same way, a Will-o'-the-wisp Core has the Fire Ghost only if it was a Shimmerpool Core.
   Six level 5 Cores exist (500 Matter each). They keep everything the level 4 Core had, allow more and higher-level buildings, and each opens its own Portal
   and has four recipes of its own (tier 5): **Farm** (a Wheat Core + Earth), with the Peasant and its own level 2 Crafter recipes,
   **Stone** (a Gravel Core + Earth), with the Stone Golem and its own level 2 Crafter recipes, **Fumarole Lake** (a Hot Spring Core + Fire), with the Fumarole Naiad and its own level 2 Crafter recipes,
   **Will-o'-the-wisp** (a Shimmerpool Core + Fire), with the Phantom and its own level 2 Crafter recipes,
   and **Electricity** (a Gas Core + Earth), with the Spark and its own level 2 Crafter recipes. The sixth is **Helium** (a Gas Core + Air), with the Zeppelin;
-  it uses Gas's level 2 Crafter recipes, plus one of its own: Plasma.
+  it uses Gas's level 2 Crafter recipes, plus one of its own: Plasma Torch.
   The Core's level (1 / 2 / 3 / 4 / 5) sets the limits:
   Mage Towers 1 / 2 / 3 / 4 / 5, Cisterns 1 / 2 / 2 / 3 / 3, Conduits 0 / 2 / 5 / 6 / 8, Generators 1 / 2 / 3 / 4 / 6, Summoner's Lodges 0 / 1 / 2 / 2 / 3,
   Crafter 0 / 0 / 0 / 1 / 1. The Core fires a weak bolt at minions near it.
@@ -128,7 +128,7 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
   - Earth + Water: **Fire Extinguisher**, Firedamp's bonus, and your structures (not the Core) regain 1% of their health every second, even during waves.
   - Fire + Earth: **Overcharge**, Blowtorch's bonus, and your towers attack 15% faster. Electricity Cores only.
   - Fire + Aether: **Ethereal Flame**, Blowtorch's bonus, and enemies your towers hit are 25% slower for 2 s. Will-o'-the-wisp Cores only.
-  - Fire + Air: **Plasma**, your towers deal 25% more damage instead of 10%. Helium Cores only.
+  - Fire + Air: **Plasma Torch**, your towers deal 25% more damage instead of 10%. Helium Cores only.
   - Aether + Earth: **Star Core**, your towers have 20% more range.
 - **Elemental Portal** (3x3, key **O**): needs a level 5 Core, 300 Matter. Each Core type has its own Portal: a Farm Core
   builds a **Farm Portal**, a Stone Core a **Stone Portal**, a Fumarole Lake Core a **Fumarole Portal**, a Will-o'-the-wisp Core a **Wisp Portal**, an Electricity Core an **Electric Portal**, a Helium Core a **Helium Portal**. Press **E** (or "Enter") to go through it to your
@@ -265,7 +265,11 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
 | Shimmerpool + Air, Vertigo + Water, or Splash + Mirage (tier 4, Shimmerpool Core) | Fata Morgana | — | A phantom Cistern (block, 60 HP): raiders treat it as a Cistern; thieves get no Matter from it |
 | Shimmerpool + Fire, Gas + Aether, Hot Spring + Air, Steam + Mirage, Splash + Sunbeam, Flame + Water Spring, or Water + Radiation (tier 4, Shimmerpool, Hot Spring or Gas Core) | Will-o'-the-wisp | Will-o'-the-wisp Mage Tower: 5 damage every 0.3 s, range 130, hits flyers | Shimmerpool elements (and everything made from Shimmerpool) within 1 cell cost 30% less Power |
 | Gas + Air (tier 4, Gas Core) | Helium | — | Helium Mine (80 HP): Gas-family elements (Gas, Helium, Electricity, Fireball, Hydrogen) cost 30% less within 2 cells, towers and tiles |
-| Gas + Fire, Steam + Flame, or Water + Blaze (tier 4, Gas Core) | Fireball | Fireball Mage Tower: a big explosion, 75 damage every 2.4 s in an 80 px area, range 175, burns (4 HP/s, 2 s), hits flyers | — |
+| Gas + Fire, Steam + Flame, or Water + Blaze (tier 4, Gas or Blaze Core) | Fireball | Fireball Mage Tower: a big explosion, 75 damage every 2.4 s in an 80 px area, range 175, burns (4 HP/s, 2 s), hits flyers | — |
+| Blaze + Air (tier 4, Blaze Core) | Firestorm | Firestorm Mage Tower: no shots; burns everything within range 150 for 6 HP/s and sets it on fire (4 HP/s, lasting 2 s after leaving), flyers too | Burns everything on it and 1 cell around it for 6 HP/s and sets it on fire (3 HP/s, 2 s after leaving), flyers too |
+| Blaze + Earth (tier 4, Blaze Core) | Mantle Rock | — | Slows walkers on it by 35%, burns them for 12 HP/s and sets them on fire (5 HP/s, 3 s after leaving) |
+| Blaze + Fire (tier 4, Blaze Core) | Hellfire | Hellfire Mage Tower: 75 damage to one enemy every 2 s, range 170, and a fierce burn (11 HP/s, 4 s), hits flyers | Burns walkers on it for 22 HP/s and sets them on fire (8 HP/s, 3 s after leaving) |
+| Blaze + Aether (tier 4, Blaze Core) | Plasma | — | Burns walkers on it for 18 HP/s. Making Plasma (or anything from it) on the tiles around it costs 50% less. |
 | Gas + Water, Mist + Air, or Steam + Splash (tier 4, Gas Core) | Hydrogen | — | Hydrogen Well (60 HP): a trap; when a walker steps on it, it explodes once per wave for 200 damage to walkers within 2 cells. Flyers don't set it off and aren't hit |
 | Shimmerpool + Aether, Illusion + Water, Spiritual Gateway + Air, or Mirage + Water Spring (tier 4, Shimmerpool Core) | Hypnosis | Hypnosis Mage Tower: 6 damage every 1.1 s, range 150, hits flyers; a hit **hypnotizes** for 2.5 s | Hypnotizes walkers that step on it for 3 s |
 

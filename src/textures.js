@@ -2858,6 +2858,219 @@ window.EL = window.EL || {};
     });
   }
 
+  // --- v102: the Blaze Core's four: Firestorm, Mantle Rock, Hellfire, Plasma ----
+  // A fire whirlwind: stacked bands from the narrow foot (x, y) up by h, half width w at the top.
+  function twister(g, x, y, w, h) {
+    const n = 6;
+    for (let i = 0; i < n; i++) {
+      const t = i / (n - 1), cx = x + Math.sin(t * 5.2) * w * 0.2, cy = y - h * t, rw = w * (0.24 + 0.76 * t), rh = h * 0.1 + rw * 0.18;
+      g.fillStyle(0x6a1604, 1); g.fillEllipse(cx, cy, rw * 2 + 2.4, rh * 2 + 2);
+      g.fillStyle(i % 2 ? 0xe8501a : 0xff8c2e, 1); g.fillEllipse(cx, cy, rw * 2, rh * 2);
+      g.lineStyle(1.5, 0xffe070, 1); g.beginPath(); g.arc(cx, cy - rh * 1.1, rw * 0.78, 0.5 + (i % 3) * 0.45, 1.9 + (i % 3) * 0.45); g.strokePath();
+    }
+    const tx = x + Math.sin(5.2) * w * 0.2, ty = y - h;                            // open mouth of the funnel
+    g.fillStyle(0x8a2208, 1); g.fillEllipse(tx, ty, w * 1.4, w * 0.46);
+    g.fillStyle(0xffd060, 1); g.fillEllipse(tx + 1, ty + 0.8, w * 0.8, w * 0.22);
+    tongue(g, tx, ty, Math.PI + 0.25, w * 0.6, w * 1.4, 0.32, 0.55, 0xff8c2e);
+    tongue(g, tx, ty, -0.3, w * 0.6, w * 1.4, 0.32, 0.55, 0xff8c2e);
+  }
+  // Sparks thrown off a whirl: short streaks, each [x, y, dx, dy].
+  function flung(g, list) {
+    list.forEach(p => {
+      g.lineStyle(2.6, 0x8a2208, 0.9); g.lineBetween(p[0] - p[2], p[1] - p[3], p[0], p[1]);
+      g.lineStyle(1.3, 0xff9f1c, 1); g.lineBetween(p[0] - p[2], p[1] - p[3], p[0], p[1]);
+      g.fillStyle(0xfff0a0, 1); g.fillCircle(p[0], p[1], 1.2);
+    });
+  }
+  function drawFirestormTile(g) {
+    g.fillStyle(0x2a140a, 0.5); g.fillEllipse(24, 38, 42, 18);                    // swept, scorched ground
+    spiral(g, 24, 38, 20, 5, 0.9, 2.4, 0x3a1a0a, 0.9, 0.4);
+    spiral(g, 24, 38, 19, 6, 0.8, 1.4, 0xff8c2e, 0.9, 3.4);
+    twister(g, 23, 40, 14, 30);
+    flung(g, [[3, 15, -4, 2], [45, 20, 4, 1], [5, 31, -3, -2], [43, 35, 4, -2], [44, 4, 4, -3], [4, 4, -3, -2], [10, 45, -4, 0], [39, 44, 4, 1]]);
+  }
+  // Firestorm Mage Tower: a squat keep with a fire whirlwind spinning up off its roof.
+  function drawFirestormTower(g, col) {
+    plinth(g, col);
+    g.fillStyle(col, 0.2); g.fillCircle(24, 12, 21);
+    g.fillStyle(0x3a2018, 1); g.fillRoundedRect(13, 22, 22, 11, 2);                // hearth keep
+    g.fillStyle(0x8a4a34, 1); g.fillRect(14, 23, 20, 8);
+    g.fillStyle(0x3a2018, 1); g.fillRoundedRect(21, 25, 6, 8, 3);
+    g.fillStyle(0xffd060, 1); g.fillRect(23, 27, 2, 4);
+    g.fillStyle(0x3a2018, 1); g.fillRect(10, 20, 28, 4);
+    [10, 17.5, 26.5, 34].forEach(x => g.fillRect(x, 17, 4, 4));
+    twister(g, 24, 20, 13, 15);
+    [1, -1].forEach(d => {                                                         // winds wrapping the keep
+      g.lineStyle(2.4, 0x8a2208, 0.9); g.beginPath(); g.arc(24, 24, 18, d > 0 ? -0.5 : 2.4, d > 0 ? 0.75 : 3.65); g.strokePath();
+      g.lineStyle(1.2, 0xffb02e, 1); g.beginPath(); g.arc(24, 24, 18, d > 0 ? -0.5 : 2.4, d > 0 ? 0.75 : 3.65); g.strokePath();
+    });
+    flung(g, [[4, 12, -2, 3], [45, 13, 2, -3], [6, 4, -3, -1], [43, 3, 3, -1]]);
+  }
+  function drawFirestormIcon(g) {
+    g.fillStyle(0x2a0e04, 1); g.fillCircle(20, 20, 13);
+    twister(g, 20, 31, 9, 18);
+    flung(g, [[8, 23, -2, -3], [32, 25, 2, 3]]);
+  }
+  // Burning winds: spiral arms of flame wheeling round the tower, clear between them.
+  function drawFxFirestorm(g) {
+    g.fillStyle(0xff1e00, 0.1); g.fillCircle(64, 64, 62);
+    const at = (rot, t, r0, r1) => { const a = rot + t * 1.9, r = r0 + (r1 - r0) * Math.sin(t * Math.PI / 2); return [64 + Math.cos(a) * r, 64 + Math.sin(a) * r]; };
+    const arm = (rot, r0, r1, w, col, a) => {                                      // tapers towards its tail
+      for (let i = 0; i < 16; i++) {
+        const p = at(rot, i / 16, r0, r1), q = at(rot, (i + 1) / 16, r0, r1);
+        g.lineStyle(w * (0.2 + 0.8 * i / 16), col, a); g.lineBetween(p[0], p[1], q[0], q[1]);
+      }
+    };
+    for (let k = 0; k < 5; k++) {
+      const rot = k * Math.PI * 2 / 5;
+      [[0.35, 7], [0.55, 10], [0.75, 12], [0.93, 13]].forEach(f => {              // flames licking back off the arm
+        const p = at(rot, f[0], 18, 54), dir = rot + f[0] * 1.9 + 0.45;
+        tongue(g, p[0], p[1], dir - 0.9, 0, f[1], 1.2, -0.7, 0xff1e00, 1);
+        tongue(g, p[0], p[1], dir - 0.9, 0, f[1] * 0.55, 1.1, -0.6, 0xff8a10, 1);
+      });
+      arm(rot, 18, 54, 10, 0xff1e00, 0.9);
+      arm(rot + 0.03, 18.5, 54.5, 4.5, 0xff7a08, 1);
+      arm(rot + 0.08, 30, 55, 1.2, 0xffe070, 1);
+      const h = at(rot, 1, 18, 54);
+      g.fillStyle(0xfff6c8, 1); g.fillCircle(h[0], h[1], 3);
+      const b = rot + 0.75;                                                        // sparks flung off the rim
+      g.lineStyle(1.8, 0xffd060, 1);
+      g.lineBetween(64 + Math.cos(b) * 52, 64 + Math.sin(b) * 52, 64 + Math.cos(b + 0.13) * 60, 64 + Math.sin(b + 0.13) * 60);
+      g.fillStyle(0xfff6c8, 1); g.fillCircle(64 + Math.cos(b + 0.13) * 60, 64 + Math.sin(b + 0.13) * 60, 1.8);
+    }
+  }
+
+  // Mantle Rock: thick slabs of deep rock riding in a bed of tacky, slow molten stone.
+  function drawMantleSlabs(g, slabs) {
+    slabs.forEach(s => {
+      const lift = d => s.map(p => [p[0], p[1] + d]);
+      polyLine(g, lift(2), 0xffb02e, 3);                                           // glow hugging the slab
+      polyFill(g, lift(4), 0x1a0c0a); polyFill(g, s, 0x5c4440); polyLine(g, s, 0x1a0c0a, 1.4);
+      polyFill(g, [s[0], s[1], s[2], [(s[0][0] + s[2][0]) / 2, (s[0][1] + s[2][1]) / 2 - 1]], 0x8a6a60);
+    });
+  }
+  function drawMantleRockTile(g) {
+    const bed = ragged(24, 25, 22, 1.6, 16);
+    polyFill(g, bed, 0x3a100a); polyLine(g, bed, 0x1a0c0a, 2);
+    polyFill(g, ragged(24, 25, 20, 1.4, 16), 0xb5482a);
+    g.fillStyle(0xe8601a, 1); g.fillEllipse(24, 25, 34, 32);
+    g.fillStyle(0xff8a1a, 1); g.fillEllipse(24, 25, 20, 18);
+    drawMantleSlabs(g, [
+      [[7, 12], [15, 5], [25, 7], [26, 15], [18, 22], [8, 21]],                   // one big plate, three smaller
+      [[32, 10], [39, 13], [39, 19], [31, 18]],
+      [[6, 29], [13, 27], [16, 33], [11, 37]],
+      [[24, 27], [34, 24], [42, 29], [37, 38], [27, 39], [22, 34]]]);
+    [[[23, 12], [33, 14]], [[12, 20], [11, 29]], [[36, 17], [35, 26]], [[14, 32], [24, 33]]].forEach(s => {   // sticky strands
+      const mx = (s[0][0] + s[1][0]) / 2, my = (s[0][1] + s[1][1]) / 2 + 2;
+      polyFill(g, [[s[0][0], s[0][1] - 1.5], [mx, my - 1], [s[1][0], s[1][1] - 1.5], [s[1][0], s[1][1] + 1.5], [mx, my + 1], [s[0][0], s[0][1] + 1.5]], 0xffa030);
+    });
+    [[21.5, 25.5, 4], [19, 40.5, 2.4], [29, 7, 1.8]].forEach(b => {                 // heavy bubbles
+      g.fillStyle(0x8a2410, 1); g.fillCircle(b[0], b[1], b[2] + 1);
+      g.fillStyle(0xff8a1a, 1); g.fillCircle(b[0], b[1], b[2]);
+      g.fillStyle(0xffe08a, 1); g.fillCircle(b[0] - b[2] * 0.3, b[1] - b[2] * 0.3, b[2] * 0.4);
+    });
+  }
+  function drawMantleRockIcon(g) {
+    g.fillStyle(0x2a0c08, 1); g.fillCircle(20, 20, 13);
+    g.fillStyle(0xe8601a, 1); g.fillCircle(20, 20, 11);
+    drawMantleSlabs(g, [[[10, 13], [18, 8], [21, 14], [17, 19], [10, 19]], [[23, 11], [30, 13], [31, 20], [24, 20]], [[13, 22], [24, 22], [28, 27], [21, 30], [13, 27]]]);
+  }
+
+  // Hellfire: crimson flame with a black heart, curling like horns.
+  function hellTongue(g, x, y, w, h, s) {
+    lick(g, x, y, w * 1.25, h * 1.1, s, 0x0c0003);
+    lick(g, x, y, w, h, s, 0xd4142e);
+    lick(g, x, y, w * 0.66, h * 0.7, s * 0.7, 0xff4a5a);
+    lick(g, x, y, w * 0.44, h * 0.56, s * 0.5, 0x1a0006);
+  }
+  // A curved horn of black iron or obsidian from (x, y), bowing outwards in direction d.
+  function horn(g, x, y, d, k) {
+    const pts = [[x, y], [x + 7 * d * k, y - 3 * k], [x + 9 * d * k, y - 10 * k], [x + 6 * d * k, y - 17 * k], [x + 5 * d * k, y - 9 * k], [x + 2 * d * k, y - 6 * k], [x - 3 * d * k, y - 5 * k]];
+    polyFill(g, pts, 0x12040a); polyLine(g, pts, 0xff4a5a, 1);
+  }
+  // Two slanted burning eyes round (x, y).
+  function hellEyes(g, x, y, k) {
+    [-1, 1].forEach(d => {
+      polyFill(g, [[x + d * 1.4 * k, y + 1 * k], [x + d * 6.4 * k, y - 2.6 * k], [x + d * 5 * k, y + 1.8 * k]], 0xffe070);
+    });
+  }
+  function drawHellfireTile(g) {
+    const pit = ragged(24, 31, 21, 2.2, 14).map(p => [p[0], 31 + (p[1] - 31) * 0.72]);
+    g.fillStyle(0xd4142e, 0.25); g.fillCircle(24, 25, 23);
+    polyFill(g, pit, 0x0c0003); polyLine(g, pit, 0x8a0a1e, 2);
+    g.fillStyle(0x8a0a1e, 1); g.fillEllipse(24, 35, 34, 16);
+    horn(g, 11, 30, -1, 1.15); horn(g, 37, 30, 1, 1.15);
+    hellTongue(g, 12, 38, 5, 22, -4);
+    hellTongue(g, 36, 38, 5, 22, 4);
+    hellTongue(g, 24, 39, 11.5, 34, 0);
+    hellEyes(g, 24, 30, 1.15);
+    polyFill(g, [[18, 35], [21, 37], [24, 35], [27, 37], [30, 35], [27, 40], [21, 40]], 0xff4a5a);
+    [6, 14, 34, 42].forEach((x, i) => {                                           // obsidian spikes in front
+      polyFill(g, [[x - 3.4, 43], [x + (i < 2 ? -2 : 2), 34 + (i % 3 ? 2 : 0)], [x + 3.4, 43]], 0x12040a);
+      g.lineStyle(1, 0xd4142e, 1); g.lineBetween(x - 3, 43, x + (i < 2 ? -2 : 2), 34 + (i % 3 ? 2 : 0));
+    });
+    g.fillStyle(0xff4a5a, 1); g.fillRect(4, 9, 2, 2); g.fillRect(43, 8, 2, 2); g.fillRect(15, 3, 1.6, 1.6); g.fillRect(34, 2, 1.6, 1.6);
+  }
+  // Hellfire Mage Tower: a black spire whose horns cradle one great ball of infernal fire.
+  function drawHellfireTower(g, col) {
+    plinth(g, col);
+    g.fillStyle(col, 0.22); g.fillCircle(24, 12, 20);
+    polyFill(g, [[13, 33], [17, 19], [31, 19], [35, 33]], 0x12040a);
+    polyFill(g, [[17, 31], [19, 21], [23, 21], [22, 31]], 0x3a1420);
+    g.lineStyle(1.6, col, 1); g.beginPath(); g.moveTo(27, 20); g.lineTo(25, 25); g.lineTo(29, 28); g.lineTo(27, 33); g.strokePath();
+    [1, -1].forEach(d => horn(g, 24 + d * 9, 24, d, 1.25));
+    hellTongue(g, 24, 16, 8.5, 14, 0);
+    g.fillStyle(0x0c0003, 1); g.fillCircle(24, 15, 8.4);
+    g.fillStyle(col, 1); g.fillCircle(24, 15, 7.2);
+    g.fillStyle(0x1a0006, 1); g.fillCircle(24, 15, 4.6);
+    hellEyes(g, 24, 15, 0.72);
+    g.fillStyle(0x12040a, 1); g.fillRect(14, 20, 20, 3.4);
+    g.fillStyle(col, 1); g.fillRect(16, 21, 16, 1.2);
+    [9, 39].forEach(x => { g.fillStyle(0x12040a, 1); g.fillTriangle(x - 3, 34, x, 20, x + 3, 34); g.fillStyle(col, 1); g.fillCircle(x, 20, 2.2); g.fillStyle(0xffb0b8, 1); g.fillCircle(x, 20, 0.9); });
+  }
+  function drawHellfireProj(g) {
+    g.fillStyle(0xd4142e, 0.4); g.fillCircle(7, 7, 7);
+    for (let k = 0; k < 5; k++) tongue(g, 7, 7, k * Math.PI * 2 / 5 - 0.5, 3, 7, 0.55, 0.7, 0x0c0003);
+    g.fillStyle(0x0c0003, 1); g.fillCircle(7, 7, 5.2);
+    g.fillStyle(0xd4142e, 1); g.fillCircle(7, 7, 4.2);
+    g.fillStyle(0xff4a5a, 1); g.fillCircle(6.5, 6.5, 2.8);
+    g.fillStyle(0x1a0006, 1); g.fillCircle(7, 7, 1.5);
+  }
+  function drawHellfireIcon(g) {
+    g.fillStyle(0x12000a, 1); g.fillCircle(20, 20, 13);
+    horn(g, 13, 27, -1, 0.75); horn(g, 27, 27, 1, 0.75);
+    hellTongue(g, 20, 29, 8, 23, 0);
+    hellEyes(g, 20, 23, 0.85);
+  }
+
+  // Plasma: a ball of magenta-violet charged gas, arcs leaping out of it.
+  function plasmaBall(g, x, y, r, ends) {
+    g.fillStyle(0xff4df0, 0.28); g.fillCircle(x, y, r * 1.6);
+    ends.forEach((e, i) => zap(g, x, y, e[0], e[1], 4, i % 2 ? 2.6 : -2.6, 1.3, 0xff4df0, 0xffe8ff));
+    g.fillStyle(0x4a0e7a, 1); g.fillCircle(x, y, r + 1.4);
+    g.fillStyle(0x9a2ae0, 1); g.fillCircle(x, y, r);
+    g.fillStyle(0xff4df0, 1); g.fillEllipse(x - r * 0.1, y, r * 1.5, r * 1.3);
+    spiral(g, x, y, r * 0.85, r * 0.2, 1.1, 1.4, 0xffb8fa, 1, 0.6);
+    g.fillStyle(0xffffff, 1); g.fillCircle(x, y, r * 0.3);
+  }
+  function drawPlasmaTile(g) {
+    g.fillStyle(0x1a0830, 1); g.fillRoundedRect(1, 2, 46, 44, 12);
+    g.fillStyle(0x3a1260, 1); g.fillRoundedRect(3, 4, 42, 40, 10);
+    g.fillStyle(0x9a2ae0, 0.45); g.fillEllipse(24, 24, 38, 36);
+    const ends = [[7, 8], [41, 8], [42, 40], [6, 40]];
+    plasmaBall(g, 24, 24, 11, ends);
+    ends.forEach(e => {                                                           // the electrodes the arcs land on
+      g.fillStyle(0x12041e, 1); g.fillCircle(e[0], e[1], 4);
+      g.fillStyle(0xc8a8e8, 1); g.fillCircle(e[0], e[1], 2.6);
+      g.fillStyle(0xff4df0, 1); g.fillCircle(e[0], e[1], 1.3);
+    });
+    g.fillStyle(0xffe8ff, 1); g.fillRect(23, 6, 1.6, 1.6); g.fillRect(40, 24, 1.6, 1.6); g.fillRect(22, 40, 1.6, 1.6); g.fillRect(7, 23, 1.6, 1.6);
+  }
+  function drawPlasmaIcon(g) {
+    g.fillStyle(0x1a0830, 1); g.fillCircle(20, 20, 13);
+    plasmaBall(g, 20, 20, 7.5, [[9, 13], [31, 12], [29, 31], [10, 29]]);
+  }
+
   // Flicker (Flame minion): a lean, sprinting flame with blade arms and a streaming fire mane, faces right.
   function drawFlickerMinion(g) {
     const O = 0x4a1402;
@@ -2912,6 +3125,46 @@ window.EL = window.EL || {};
     g.fillStyle(0xffd060, 1); [[14, 88], [178, 92], [46, 128], [146, 128], [62, 10], [132, 8]].forEach(p => g.fillCircle(p[0], p[1], 2.4));
   }
 
+  // Blaze Core (level 4): Flame plus Fire, a deep red inferno with burning turrets and split stone.
+  function blazeCoreBack(g) {
+    g.fillStyle(0x3a0804, 0.5); g.fillCircle(96, 84, 74);
+    g.fillStyle(0xd8200c, 0.35); g.fillCircle(96, 84, 68);
+    // heavy upright fire rising behind the crystal, no wind in it
+    [[44, 114, 11, 54, -8], [148, 114, 11, 54, 8], [60, 122, 15, 94, -8], [132, 122, 15, 94, 8],
+      [76, 114, 14, 88, 5], [116, 114, 14, 88, -5], [96, 120, 23, 104, 3]]
+      .forEach(p => blazeTuft(g, p[0], p[1], p[2], p[3], p[4]));
+    g.fillStyle(0x1c0403, 0.9); g.fillCircle(96, 84, 41);                         // black heart, so the crystal stands out
+    g.lineStyle(3, 0xffb02e, 1); g.strokeCircle(96, 84, 42);
+  }
+  function blazeCoreFront(g) {
+    // glowing cracks split the stone at the foot
+    [[[72, 140], [62, 148], [66, 156], [52, 166], [40, 168]], [[62, 148], [46, 146], [34, 152], [22, 148]], [[66, 156], [72, 170]],
+      [[120, 140], [130, 149], [126, 157], [141, 165], [154, 170]], [[130, 149], [146, 145], [158, 153], [170, 149]], [[126, 157], [119, 171]]]
+      .forEach(c => glowSeam(g, c));
+    // burning turrets: black iron furnace braziers, fire roaring out of each
+    const brazier = (x, y, w, h) => {
+      const s = x < 96 ? -1 : 1;
+      g.fillStyle(0xff3d14, 0.28); g.fillCircle(x, y - h * 0.35, w * 1.5);
+      blazeTuft(g, x, y - 5, w * 0.72, h, s * w * 0.3);
+      blazeTuft(g, x - w * 0.62, y - 4, w * 0.4, h * 0.6, -w * 0.35);
+      blazeTuft(g, x + w * 0.62, y - 4, w * 0.4, h * 0.6, w * 0.35);
+      polyFill(g, [[x - w - 3, y - 6], [x + w + 3, y - 6], [x + w * 0.55, y + 10], [x - w * 0.55, y + 10]], 0x140a0a);
+      g.fillStyle(0x6a484a, 1); g.fillRect(x - w - 1, y - 5, w * 2 + 2, 3);
+      [-0.5, 0, 0.5].forEach(d => {
+        g.fillStyle(0xff3d14, 1); g.fillRect(x + d * w - 2, y, 4, 7);
+        g.fillStyle(0xffd060, 1); g.fillRect(x + d * w - 1, y + 2, 2, 4);
+      });
+      [-1, 0, 1].forEach(d => { g.fillStyle(0x140a0a, 1); g.fillTriangle(x + d * w - 3, y - 5, x + d * w + 3, y - 5, x + d * w, y - 12); });
+    };
+    brazier(30, 60, 15, 32); brazier(162, 60, 15, 32);
+    brazier(36, 176, 12, 28); brazier(156, 176, 12, 28);
+    // embers
+    [[11, 92, 2.6], [181, 98, 2.6], [17, 122, 2], [175, 74, 2], [64, 22, 2.6], [128, 20, 2.6], [74, 8, 1.8], [121, 6, 1.8], [10, 66, 1.8], [183, 126, 2], [80, 180, 2.4], [113, 184, 2]]
+      .forEach(p => {
+        g.fillStyle(0xff3d14, 0.7); g.fillCircle(p[0], p[1], p[2] * 1.7);
+        g.fillStyle(0xffd060, 1); g.fillCircle(p[0], p[1], p[2] * 0.8);
+      });
+  }
   EL.makeTextures = function (scene) {
     make(scene, 'tile_helium', T, T, drawHeliumMine);
     make(scene, 'tile_hydrogen', T, T, drawHydrogenWell);
@@ -3062,6 +3315,15 @@ window.EL = window.EL || {};
     make(scene, 'tower_radiation', T, T, g => drawRadiationTower(g, 0xa6ff3d));
     make(scene, 'tile_radiation', T, T, drawRadiationTile);
     make(scene, 'fx_radiation', 128, 128, drawFxRadiation);
+    // v102: Firestorm, Mantle Rock, Hellfire, Plasma
+    make(scene, 'tower_firestorm', T, T, g => drawFirestormTower(g, 0xff8c2e));
+    make(scene, 'tile_firestorm', T, T, drawFirestormTile);
+    make(scene, 'fx_firestorm', 128, 128, drawFxFirestorm);
+    make(scene, 'tile_mantlerock', T, T, drawMantleRockTile);
+    make(scene, 'tower_hellfire', T, T, g => drawHellfireTower(g, 0xd4142e));
+    make(scene, 'tile_hellfire', T, T, drawHellfireTile);
+    make(scene, 'proj_hellfire', 14, 14, drawHellfireProj);
+    make(scene, 'tile_plasma', T, T, drawPlasmaTile);
     make(scene, 'fx_sandstorm', 128, 128, g => {
       for (let r = 0; r < 3; r++) {
         const rad = 54 - r * 8;
@@ -5590,6 +5852,7 @@ window.EL = window.EL || {};
     if (element === 'helium') { g.fillStyle(0xf6d8ff, 0.5); g.fillRoundedRect(14, 20, 164, 154, 14); }
     // v99: Flame: a fan of wind-blown fire behind the crystal
     if (element === 'flame') flameCoreBack(g);
+    if (element === 'blaze') blazeCoreBack(g);
     // crystal recoloured to the type
     g.fillStyle(col, 0.35); g.fillCircle(96, 84, 46);
     g.fillStyle(light, 1);  g.fillTriangle(72, 84, 120, 84, 96, 36); g.fillTriangle(72, 84, 120, 84, 96, 126);
@@ -5649,6 +5912,7 @@ window.EL = window.EL || {};
       g.fillStyle(0xffffff, 0.9); g.fillCircle(94, 12, 2);
     }
     if (element === 'flame') flameCoreFront(g);
+    if (element === 'blaze') blazeCoreFront(g);
     if (element === 'sulfurlake') {
       // v83: steam vents on the upper turrets and at the foot, sulphur crust heaped round the walls
       fumarole(g, 30, 45, 15, 27); fumarole(g, 162, 45, 15, 27);
@@ -5922,6 +6186,8 @@ window.EL = window.EL || {};
     if (id === 'swelter') redo('tower_swelter', T, T, g => drawSwelterTower(g, col));
     if (id === 'blaze') redo('tower_blaze', T, T, g => drawBlazeTower(g, col));
     if (id === 'radiation') redo('tower_radiation', T, T, g => drawRadiationTower(g, col));
+    if (id === 'firestorm') redo('tower_firestorm', T, T, g => drawFirestormTower(g, col));
+    if (id === 'hellfire') redo('tower_hellfire', T, T, g => drawHellfireTower(g, col));
     if (id === 'shimmerpool') redo('tower_shimmerpool', T, T, g => drawShimmerpoolTower(g, col));
     if (id === 'fireball') redo('tower_fireball', T, T, g => drawFireballTower(g, col));
     if (id === 'willowisp') redo('tower_willowisp', T, T, g => drawWillowispTower(g, col));
@@ -5990,7 +6256,7 @@ window.EL = window.EL || {};
       g.fillStyle(0x7ad4ff, 1); g.fillTriangle(24, 28, 21.5, 33, 26.5, 33); g.fillCircle(24, 33, 2.5);   // drip
       g.fillStyle(0xffffff, 0.9); g.fillCircle(23, 32.5, 0.8);
     });
-    if (id !== 'sand' && id !== 'mirage' && id !== 'vertigo' && id !== 'cactus' && id !== 'purifier' && id !== 'coal' && id !== 'stone' && id !== 'regolith' && id !== 'moss' && id !== 'gas' && id !== 'willowisp' && id !== 'hypnosis' && id !== 'shimmerpool' && id !== 'fireball' && id !== 'carnivorous' && id !== 'limestone' && id !== 'lava' && id !== 'symbiont' && id !== 'ghostfield' && id !== 'phantomfire' && id !== 'thunder' && id !== 'lightning' && id !== 'liquidhelium' && id !== 'solarflare' && id !== 'swelter' && id !== 'blaze' && id !== 'radiation') redo('tower_' + id, T, T, g => {
+    if (id !== 'sand' && id !== 'mirage' && id !== 'vertigo' && id !== 'cactus' && id !== 'purifier' && id !== 'coal' && id !== 'stone' && id !== 'regolith' && id !== 'moss' && id !== 'gas' && id !== 'willowisp' && id !== 'hypnosis' && id !== 'shimmerpool' && id !== 'fireball' && id !== 'carnivorous' && id !== 'limestone' && id !== 'lava' && id !== 'symbiont' && id !== 'ghostfield' && id !== 'phantomfire' && id !== 'thunder' && id !== 'lightning' && id !== 'liquidhelium' && id !== 'solarflare' && id !== 'swelter' && id !== 'blaze' && id !== 'radiation' && id !== 'firestorm' && id !== 'hellfire') redo('tower_' + id, T, T, g => {
       plinth(g, col);
       g.fillStyle(0x6d7284, 1); g.fillRoundedRect(14, 12, 20, 16, 3);
       g.fillStyle(0x8a90a3, 1); g.fillRect(16, 12, 6, 16);
@@ -6015,6 +6281,7 @@ window.EL = window.EL || {};
       if (id === 'liquidhelium') { drawLiquidHeliumProj(g); return; }
       if (id === 'solarflare') { drawSolarFlareProj(g); return; }
       if (id === 'blaze') { drawBlazeProj(g); return; }
+      if (id === 'hellfire') { drawHellfireProj(g); return; }
       if (id === 'moss') { drawMossProj(g); return; }
       if (id === 'fireball') { drawFireballProj(g); return; }
       if (id === 'limestone') { drawLimestoneProj(g); return; }
@@ -6119,6 +6386,10 @@ window.EL = window.EL || {};
       if (id === 'solarflare') { drawSolarFlareIcon(g); return; }
       if (id === 'swelter') { drawSwelterIcon(g); return; }
       if (id === 'blaze') { drawBlazeIcon(g); return; }
+      if (id === 'firestorm') { drawFirestormIcon(g); return; }
+      if (id === 'mantlerock') { drawMantleRockIcon(g); return; }
+      if (id === 'hellfire') { drawHellfireIcon(g); return; }
+      if (id === 'plasma') { drawPlasmaIcon(g); return; }
       if (id === 'scorchedearth') { drawScorchedIcon(g); return; }
       if (id === 'radiation') { drawRadiationIcon(g); return; }
       if (id === 'hauntedswamp') { drawHauntedSwampIcon(g); return; }
@@ -6397,6 +6668,10 @@ window.EL = window.EL || {};
     if (id === 'solarflare') { redo(tkey, T, T, drawSolarFlareTile); return; }
     if (id === 'flame') { redo(tkey, T, T, drawFlameTile); return; }
     if (id === 'blaze') { redo(tkey, T, T, drawBlazeTile); return; }
+    if (id === 'firestorm') { redo(tkey, T, T, drawFirestormTile); return; }
+    if (id === 'mantlerock') { redo(tkey, T, T, drawMantleRockTile); return; }
+    if (id === 'hellfire') { redo(tkey, T, T, drawHellfireTile); return; }
+    if (id === 'plasma') { redo(tkey, T, T, drawPlasmaTile); return; }
     if (id === 'scorchedearth') { redo(tkey, T, T, drawScorchedTile); return; }
     if (id === 'radiation') { redo(tkey, T, T, drawRadiationTile); return; }
     if (id === 'hauntedswamp') { redo(tkey, T, T, drawHauntedSwampTile); return; }

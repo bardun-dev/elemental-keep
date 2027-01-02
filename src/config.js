@@ -171,6 +171,8 @@ EL.TECH_TILE_LIMITS = {
   stun:          { min: 0,   max: 4000, step: 250, default: 0 },    // ms a walker is stunned
   stunChance:    { min: 0,   max: 1,    step: 0.05, default: 0 },   // chance per step onto the tile (0 = always)
   // v99 Flame: dps on one random neighbouring cell (0 = off), and ms until it moves on to another
+  burn:          { min: 0,   max: 20,   step: 1,   default: 0 },    // v102 HP/s left burning on whoever the tile's dps / areaDps hurts
+  burnTime:      { min: 0,   max: 6000, step: 250, default: 0 },    // v102 ms it lasts after leaving
   spreadDps:     { min: 0,   max: 40,   step: 1,   default: 0 },
   spreadEvery:   { min: 500, max: 20000, step: 500, default: 3000 },
   trapStun:      { min: 0,   max: 4000, step: 250, default: 0 },    // v90: ms a trap stuns everything in trapRadius (Thunder); makes the tile a trap, like trapDamage
@@ -195,7 +197,7 @@ EL.CORE_TYPES_L3 = ['grass', 'spring', 'sand', 'steam', 'mirage', 'flame'];   //
 // v34: tier 3 compounds a level 3 Core may take to become level 4 (Core type + a base element, EL.Tech.combine; matter only).
 // Only ids that exist in custom-elements.js count; unknown ids are ignored by the logic.
 // v48: only finished level 4 Cores can be made (user's choice); add a type here when it gets its content.
-EL.CORE_TYPES_L4 = ['wheat', 'gravel', 'hotspring', 'shimmerpool', 'gas'];   // v49: shimmerpool finished; v52: gas finished
+EL.CORE_TYPES_L4 = ['wheat', 'gravel', 'hotspring', 'shimmerpool', 'gas', 'blaze'];   // v101: blaze = Flame Core + Fire (no Crafter recipes, minion or level 5 yet); v49: shimmerpool finished; v52: gas finished
 // v48: types that used to be possible; base codes holding one still load (like legacy Dust Cores), they just can't be made.
 EL.CORE_TYPES_L4_OLD = ['pollen', 'moss', 'cactus', 'river', 'gateway', 'glass', 'clay',
   'electricity', 'mist', 'illusion', 'vertigo'];   // v90: Electricity is a level 5 type now; its old level 4 Cores still load   // v49: shimmerpool moved to CORE_TYPES_L4; v52: gas too
@@ -501,7 +503,7 @@ EL.CRAFTS = {
         desc: 'Your towers deal 10% more damage and attack 15% faster' },
       { with: 'aether', only: 'willowisp', id: 'etherealflame', name: 'Ethereal Flame', icon: 'craft_etherealflame', effect: { towerDamageMult: 1.1, towerSlow: { amount: 0.25, time: 2000 } },
         desc: 'Your towers deal 10% more damage, and enemies they hit are 25% slower for 2 s' },
-      { with: 'air', only: 'helium', id: 'plasma', name: 'Plasma', icon: 'craft_plasma', effect: { towerDamageMult: 1.25 },   // v97
+      { with: 'air', only: 'helium', id: 'plasma', name: 'Plasma Torch', icon: 'craft_plasma', effect: { towerDamageMult: 1.25 },   // v97
         desc: 'Your towers deal 25% more damage' } ] },
     { with: 'aether', id: 'nebula', name: 'Stardust', icon: 'craft_nebula', effect: { towerRangeMult: 1.1 },
       desc: 'Your towers have 10% more range',

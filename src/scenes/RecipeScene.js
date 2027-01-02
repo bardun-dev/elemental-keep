@@ -184,7 +184,9 @@ window.EL = window.EL || {};
         const d = EL.ELEMENT_DEFS[C], tile = d.tile, tower = !!(EL.MAGE_FORMS && EL.MAGE_FORMS[C]);
         const kind = tower && tile ? 'Tower and map' : tower ? 'Tower' : tile ? 'Map' : '-';
         const mn = (EL.MINIONS || {})[(d.minion && d.minion.id) || C];
-        const desc = on ? (d.desc || '') + (mn && mn.element === C ? '  |  Minion: ' + (mn.name || C) : '') : r.reason;
+        const fire = EL.Hud.fireCard(C);   // v102: numbers instead of the description
+        const about = fire ? [fire.tower && 'Tower: ' + fire.tower, fire.map && 'Map: ' + fire.map].filter(Boolean).join('  |  ') : d.desc || '';
+        const desc = on ? about + (mn && mn.element === C ? '  |  Minion: ' + (mn.name || C) : '') : r.reason;
         const dt = this.dynText(236, y + 13, desc, 12, on ? '#c9d0ee' : '#ffb347', false, 0);
         dt.setWordWrapWidth(on ? 470 : 460); dt.setFontSize(dt.height > (on ? 32 : 18) ? 11 : 12);   // reasons: one line
 

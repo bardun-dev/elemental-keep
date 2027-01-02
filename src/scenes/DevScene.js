@@ -1804,12 +1804,13 @@ window.EL = window.EL || {};
         if (i === 0 || i === 3 || i === 5) { row87 = mk('div', { className: 'row' }); box.appendChild(row87); }
         row87.appendChild(field(d[1], tf[k]));
       });
-      // v99: Flame tile
-      [['spreadDps', 'Also burns one random neighbouring tile (HP/s, 0 = off)', 40, 1, 0, 0], ['spreadEvery', 'Neighbouring tile changes every (ms)', 20000, 500, 500, 3000]].forEach((d, i) => {
+      // v99: Flame tile; v102: tiles that set foes on fire
+      [['burn', 'Also sets them on fire (HP/s, 0 = off)', 20, 1, 0, 0], ['burnTime', 'Fire lasts after leaving (ms)', 6000, 250, 0, 0],
+        ['spreadDps', 'Also burns one random neighbouring tile (HP/s, 0 = off)', 40, 1, 0, 0], ['spreadEvery', 'Neighbouring tile changes every (ms)', 20000, 500, 500, 3000]].forEach((d, i) => {
         const k = d[0], l99 = tf.v87lim[k] = lm(k, { min: d[4], max: d[2], step: d[3], default: d[5] });
         tf.v87[k] = t[k];
         tf[k] = num(nv(t[k], l99.default), l99.min, l99.max, l99.step);
-        if (i === 0) { row87 = mk('div', { className: 'row' }); box.appendChild(row87); }
+        if (i === 0 || i === 2) { row87 = mk('div', { className: 'row' }); box.appendChild(row87); }
         row87.appendChild(field(d[1], tf[k]));
       });
       const bfl = cbox('Blocks flyers (they cannot fly over it)', t.blocksFlyers); tf.blocksFlyers = bfl.cb; tf.blocksFlyersOrig = t.blocksFlyers;

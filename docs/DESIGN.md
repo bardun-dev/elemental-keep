@@ -747,6 +747,53 @@ All tile-only (`tower: null`), all unlock 0.
   (balance-designer). Added to the defence energy (home) **and** to the raid attack energy (lead, RaidScene).
 - Lodge screen shows the bonus ("Energy 100 + 6 from Grass/Wheat").
 
+## v102: The Blaze Core's four recipes (user, 2027-01-01)
+
+Tier 4, all from a level 4 Blaze Core. No two elements share a base mix (checked). `alt` [] until the user picks. strongVs, weakVs and `dpsMult` empty for all four. Prices are derived.
+
+| Recipe | id, name, colour | Tower | Tile (terrain, hp 80) |
+|---|---|---|---|
+| Blaze + Air | `firestorm` Firestorm #ff8c2e | "Firestorm Mage Tower": `aura` 6, range 150, `burn` 4, `burnTime` 2000, hitsAir, hp 260 | `area` 1, `areaDps` 6, `areaDpsFlyers`, `burn` 3, `burnTime` 2000 (its own cell and the 8 around it) |
+| Blaze + Earth | `mantlerock` Mantle Rock #b5482a | none | walkers: `dps` 12, `slow` 0.35, `burn` 5, `burnTime` 3000 |
+| Blaze + Fire | `hellfire` Hellfire #d4142e | "Hellfire Mage Tower": damage 75, rate 2000, range 170, `burn` 11, `burnTime` 4000, projSpeed 480, hitsAir, no splash, hp 270 | walkers: `dps` 22, `burn` 8, `burnTime` 3000 |
+| Blaze + Aether | `plasma` Plasma #ff4df0 | none | walkers: `dps` 18; `discount` 0.5, `discountRadius` 1, `discountFor` 'plasma', `discountTiles` true (Plasma and everything made from it, tiles only) |
+
+The Crafter result `plasma` (Helium) is another namespace: textures `craft_plasma` versus `tile_plasma` / the element icon. Neither may overwrite the other.
+
+**New rules**
+- **Tile `burn` / `burnTime`** (`EL.TECH_TILE_LIMITS`): whoever the tile's `dps` or `areaDps` hurts also catches fire (`EL.Minions.ignite`, the same burning as from towers: strongest wins, Fire's matchup, immunities respected), and goes on burning `burnTime` ms after leaving. Same reach and same flyer rule as the damage itself. Works in raids. On the tile, both count.
+- **Aura towers burn** when they have `burn`: every foe in range is ignited with `burn` / `burnTime`.
+
+**Art** (art-director): tiles of all four, towers of Firestorm and Hellfire, Hellfire's projectile, icons of all four, `fx_firestorm` (aura image like `fx_swelter`, used by `auraRing`).
+
+**As built**: tiles and aura towers use `EL.Minions.tileIgnite`: a weaker burn never prolongs a stronger one; a stronger one replaces a weaker one.
+No `burnTime`, no burn. The Plasma discount, like all others, covers the step that makes Plasma (Aether on a Blaze tile: 10 -> 5 EP), not the Blaze below it.
+
+**Measured** (random level 4 Blaze bases, w4a at HP x1.3 / w4d at x1; Core health left. Nearly all won, so health is the measure)
+
+| Extra | w4a | w4d |
+|---|---|---|
+| nothing (4 battles) | 61% (3/4 won) | 49% (3/4) |
+| tower, 4 battles: Blaze / Fireball / Electricity | 99 / 100 / 99% | 80 / 74 / 78% |
+| tower, 4 battles: **Firestorm** / **Hellfire** | 90 / 98% | 79 / 79% |
+| 3 tiles, 6 battles: Radiation / **Firestorm** / Caldera | 70 / 85 / 89% | 88 / 90 / 91% |
+| 6 tiles, 3-4 battles: Blaze / **Mantle Rock** / **Hellfire** / **Plasma** | 42 / 59 / 63 / 34% | 84 / 83 / 86 / 86% |
+
+Firestorm's tile started at 8 + 4 HP/s and matched Caldera (tier 5, dearer); lowered to 6 + 3.
+
+**Free alternates offered to the user** (none added): Firestorm = Fire + Swelter (tower), Flame + Flame; Mantle Rock = Fire + Scorched Earth, Flame + Sand;
+Plasma = Fire + Radiation, Flame + Sunbeam; Hellfire none. Existing elements with the new ones fit, but no Core can make them:
+Solar Flare = Water + Firestorm, Lightning = Water + Mantle Rock, Phantom Fire = Water + Plasma.
+
+## v101: Blaze Core (user, 2027-01-01)
+
+The user asked for a "Level 3 Core: Blaze". Blaze is a tier 3 element (Flame + Fire), so its Core is **level 4**: a level 3 Flame Core + Fire
+(`EL.CORE_TYPES_L4` gains `blaze`). It keeps the Flame Core's recipes and Flicker, and opens Fireball (Water + Blaze).
+No Crafter recipes (so no Crafter: "Your Core has nothing to craft"), no minion and no level 5 Core until the user picks them.
+Recipes with Blaze: Fireball = Water + Blaze; Solar Flare = Splash + Blaze (Helium Core). Free and fitting, but no Core can make them:
+Lightning = Mud + Blaze, Phantom Fire = Water Spring + Blaze. Blaze + Air / Earth / Fire / Aether match no element: free for new ones.
+**Art** (art-director): `core_blaze_4`.
+
 ## v100: Minions follow the Core's line (user, 2027-01-01)
 
 From level 4 on, a Core keeps only the tier 2 minion of its own line (its level 3 type). Before, every ingredient of the type's main
@@ -813,8 +860,8 @@ Not added, because no Core can make them: see `node tools/recipes.mjs`.
 - Mouse and keyboard for everything: arrows move the choice, a key each for sorting and for reversing; B goes back.
 - **Owner**: ui-engineer (`DevScene.js`, `hud.js` if an ability has no text yet).
 
-## v97: Plasma (user, 2027-01-01)
-- Level 2 Crafter: Blowtorch + Air = **Plasma** (`plasma`, `only: 'helium'`): `towerDamageMult` 1.25 (replaces Blowtorch's 1.1; not burns, bleeding or poison). Close to Overcharge (1.1 x 1.15 speed = 1.265). Icon `craft_plasma`. Owner: lead (small change).
+## v97: Plasma Torch (user, 2027-01-01; called Plasma until v102)
+- Level 2 Crafter: Blowtorch + Air = **Plasma Torch** (id still `plasma`, `only: 'helium'`): `towerDamageMult` 1.25 (replaces Blowtorch's 1.1; not burns, bleeding or poison). Close to Overcharge (1.1 x 1.15 speed = 1.265). Icon `craft_plasma`. Owner: lead (small change).
 
 ## v96: Liquid Helium, Neon, Solar Flare and the Zeppelin (user, 2027-01-01)
 **Recipes** (tier 5, need a Helium Core; `custom-elements.js`, strongVs/weakVs empty, unlock 0, `alt` [], prices derived as always: `power` 10, tile `power` 20)

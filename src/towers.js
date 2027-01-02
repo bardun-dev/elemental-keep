@@ -64,7 +64,7 @@ EL.Towers = {
     if (fx && typeof EL.Minions.craftSlow === 'function') EL.Minions.craftSlow(scene, e, fx);
   },
 
-  // Sandstorm-style aura: constant dot + blind on everything in range; faint swirling ring while active.
+  // Sandstorm-style aura: constant dot + blind + burn on everything in range; faint swirling ring while active.
   auraTick(scene, b, st, dt) {
     let any = false;
     const s = scene.state;
@@ -78,6 +78,7 @@ EL.Towers = {
       if (st.aura > 0) EL.Minions.damage(scene, e, st.aura * dt / 1000 * m, true);
       if (e.dead || this.undying(e)) continue;   // v94: nothing more takes hold
       if (st.auraBlind > 0 && EL.Minions.blind) EL.Minions.blind(scene, e, st.auraBlind);
+      if (st.burn > 0 && st.burnTime > 0) EL.Minions.tileIgnite(e, st.burn, st.burnTime);   // v102 Firestorm: strongest burn wins; proof minions shed it in their update
       if (b.form.slow > 0) this.craftSlow(scene, e, { amount: b.form.slow, time: b.form.slowTime || 500 });   // v99 Swelter: apart from a hit's slow, so it doesn't prolong that one
       if (b.craftSlow) this.craftSlow(scene, e, b.craftSlow);   // v94
     }
@@ -89,7 +90,7 @@ EL.Towers = {
     if (r && !r.active) r = b.auraFx = null;
     if (!(range > 0)) { if (r) r.setVisible(false); return; }
     const el = b.form && b.form.element;
-    const own = (el === 'swelter' || el === 'radiation') && scene.textures.exists('fx_' + el) ? 'fx_' + el : null;   // v99
+    const own = (el === 'swelter' || el === 'radiation' || el === 'firestorm') && scene.textures.exists('fx_' + el) ? 'fx_' + el : null;   // v99, v102
     const texKey = own || ((b.form && b.form.cloud && scene.textures.exists('fx_gas')) ? 'fx_gas' : 'fx_sandstorm');
     if (r && r.setTexture && r.texture && r.texture.key !== texKey && scene.textures.exists(texKey)) r.setTexture(texKey);
     if (!r) {
