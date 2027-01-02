@@ -747,6 +747,13 @@ All tile-only (`tower: null`), all unlock 0.
   (balance-designer). Added to the defence energy (home) **and** to the raid attack energy (lead, RaidScene).
 - Lodge screen shows the bonus ("Energy 100 + 6 from Grass/Wheat").
 
+## v105: Mantle Rock Core (level 5), empty (user, 2027-01-02)
+
+A level 5 Core grown from a level 4 **Blaze** Core + Earth (`EL.CORE_TYPES_L5` gains `mantlerock`), in the game as a reminder: **no recipes, minion or Crafter recipes of its own until the user picks them**.
+It keeps everything of the Blaze Core. Portal: `EL.PORTAL_KINDS.mantlerock` (Mantle Portal, Mantle Portal Base, Mantle Portal Core); its base can place the Mantle Rock tile.
+**Art** (art-director): level 5 Mantle Rock Core look (on map, build and Core screens), `portal_mantlerock`, `portalcore_mantlerock`, in the way the Helium Core has them (HELIUM_STYLE and its places):
+dark cracked basalt with glowing magma seams and molten orange-red #b5482a light. Clearly different from the Blaze, Stone and Fumarole Lake Cores.
+
 ## v104: Quench, Eternal Flame (user, 2027-01-02)
 
 The last two level 1 Crafter recipes of a Blaze Core; it now has all five. Home and Portal base only (raids have no enemy minions; the player's own raid minions are never touched). Not hypnotised/thrall raiders.

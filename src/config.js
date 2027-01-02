@@ -204,7 +204,7 @@ EL.CORE_TYPES_L4_OLD = ['pollen', 'moss', 'cactus', 'river', 'gateway', 'glass',
 // v56: compounds a level 4 Core may take to become level 5 (v61: Farm = Wheat Core + Earth). Empty = level 4 is the top.
 // To add one: create a tier 4 compound whose recipe contains a level 4 type, then put its id in this list.
 // Optional: a minion, waves with core: 5.
-EL.CORE_TYPES_L5 = ['farm', 'stone', 'sulfurlake', 'willowisp', 'electricity', 'helium'];   // v95: helium = Gas Core + Air   // v90: electricity = Gas Core + Earth   // v87: willowisp = Shimmerpool Core + Fire   // v77: stone = Gravel Core + Earth; v83: sulfurlake = Hot Spring Core + Fire
+EL.CORE_TYPES_L5 = ['farm', 'stone', 'sulfurlake', 'willowisp', 'electricity', 'helium', 'mantlerock'];   // v105: mantlerock = Blaze Core + Earth   // v95: helium = Gas Core + Air   // v90: electricity = Gas Core + Earth   // v87: willowisp = Shimmerpool Core + Fire   // v77: stone = Gravel Core + Earth; v83: sulfurlake = Hot Spring Core + Fire
 // v8 Blindness: blinded minions wander in random directions.
 EL.BLIND = {
   turn: 500,     // ms between random heading changes while blind
@@ -382,6 +382,10 @@ EL.PORTAL_KINDS = {
   helium: {   // v95: the Helium tile (Helium Mine)
     name: 'Helium Portal', baseName: 'Helium Portal Base', coreName: 'Helium Portal Core', texture: 'portal_helium', coreTexture: 'portalcore_helium',
     elements: ['helium']
+  },
+  mantlerock: {   // v105: the Mantle Rock tile
+    name: 'Mantle Portal', baseName: 'Mantle Portal Base', coreName: 'Mantle Portal Core', texture: 'portal_mantlerock', coreTexture: 'portalcore_mantlerock',
+    elements: ['mantlerock']
   }
 };
 // v70: `plus` = what a level 2 Crafter makes when a third element (`with`) joins that result; others make nothing.

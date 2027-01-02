@@ -27,13 +27,13 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
   element: the two combine into its new type, as in a tower. An Earth Core + Aether becomes a Grass Core, + Fire Sand;
   Water + Aether makes Water Spring, Water + Fire Steam; Air + Aether makes Mirage; Air + Fire makes **Flame**. This adds the new type's own recipes, but no other two-element recipes. For **level 4** (320 Matter) add a third base element: the type becomes a tier 3
   compound. Six level 4 Cores exist so far: **Wheat** (Grass + Aether), **Gravel** (Sand + Earth), **Hot Spring**
-  (Water Spring + Fire, or Steam + Aether), **Shimmerpool** (Mirage + Water, or Water Spring + Air), **Gas** (Steam + Air, or Flame + Water) and **Blaze** (Flame + Fire; with the Fireball, Firestorm, Mantle Rock, Hellfire and Plasma, the Cinder Demon and its own Crafter recipes, but no level 5 Core of its own yet). A level 4 Core keeps every recipe and minion its level 3 type had, but adds no other tier 2 minions: a Gas Core grown from Flame has the Flicker, one grown from Steam the Steam Phantom. In the same way, a Will-o'-the-wisp Core has the Fire Ghost only if it was a Shimmerpool Core.
-  Six level 5 Cores exist (500 Matter each). They keep everything the level 4 Core had, allow more and higher-level buildings, and each opens its own Portal
-  and has four recipes of its own (tier 5): **Farm** (a Wheat Core + Earth), with the Peasant and its own level 2 Crafter recipes,
+  (Water Spring + Fire, or Steam + Aether), **Shimmerpool** (Mirage + Water, or Water Spring + Air), **Gas** (Steam + Air, or Flame + Water) and **Blaze** (Flame + Fire; with the Fireball, Firestorm, Mantle Rock, Hellfire and Plasma, the Cinder Demon and its own Crafter recipes, and the empty Mantle Rock Core at level 5). A level 4 Core keeps every recipe and minion its level 3 type had, but adds no other tier 2 minions: a Gas Core grown from Flame has the Flicker, one grown from Steam the Steam Phantom. In the same way, a Will-o'-the-wisp Core has the Fire Ghost only if it was a Shimmerpool Core.
+  Seven level 5 Cores exist (500 Matter each). They keep everything the level 4 Core had, allow more and higher-level buildings, and each opens its own Portal
+  and, except Mantle Rock, has recipes of its own (tier 5): **Farm** (a Wheat Core + Earth), with the Peasant and its own level 2 Crafter recipes,
   **Stone** (a Gravel Core + Earth), with the Stone Golem and its own level 2 Crafter recipes, **Fumarole Lake** (a Hot Spring Core + Fire), with the Fumarole Naiad and its own level 2 Crafter recipes,
   **Will-o'-the-wisp** (a Shimmerpool Core + Fire), with the Phantom and its own level 2 Crafter recipes,
   and **Electricity** (a Gas Core + Earth), with the Spark and its own level 2 Crafter recipes. The sixth is **Helium** (a Gas Core + Air), with the Zeppelin;
-  it uses Gas's level 2 Crafter recipes, plus one of its own: Plasma Torch.
+  it uses Gas's level 2 Crafter recipes, plus one of its own: Plasma Torch. The seventh is **Mantle Rock** (a Blaze Core + Earth): still empty, with no recipes, minion or level 2 Crafter recipes of its own yet.
   The Core's level (1 / 2 / 3 / 4 / 5) sets the limits:
   Mage Towers 1 / 2 / 3 / 4 / 5, Cisterns 1 / 2 / 2 / 3 / 3, Conduits 0 / 2 / 5 / 6 / 8, Generators 1 / 2 / 3 / 4 / 6, Summoner's Lodges 0 / 1 / 2 / 2 / 3,
   Crafter 0 / 0 / 0 / 1 / 1. The Core fires a weak bolt at minions near it.
@@ -49,7 +49,7 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
   way to grow your income (all Generators built at level 1: 6 / 7 / 8.5 per second; 11.5 with all three at level 2).
 - **Elemental Conduit** gives a fixed lump of Power when built (+30) and on its level 2 upgrade (+25), which needs a level 4 Core. Selling one
   takes that Power back; minions can destroy it.
-- **Crafter** (2x2, key **K**, 120 Matter, from a level 4 Core, one per base), for every Core from level 4 (a Farm Core uses the Wheat recipes, a Stone Core the Gravel ones, a Fumarole Lake Core the Hot Spring ones, a Will-o'-the-wisp Core the Shimmerpool ones, an Electricity or Helium Core the Gas ones).
+- **Crafter** (2x2, key **K**, 120 Matter, from a level 4 Core, one per base), for every Core from level 4 (a Farm Core uses the Wheat recipes, a Stone Core the Gravel ones, a Fumarole Lake Core the Hot Spring ones, a Will-o'-the-wisp Core the Shimmerpool ones, an Electricity or Helium Core the Gas ones, a Mantle Rock Core the Blaze ones).
   Select it and press **C**: it starts with your Core's element; add one base element to see what it makes, change it as you like, then lock it between waves.
   Only a locked result works, in your bases and in raids. It can't be changed, only lost by selling the Crafter.
   Wheat +
@@ -138,15 +138,15 @@ hold the Core against waves of elemental minions. Every graphic is drawn in code
   - Fire: **Wildfire**, fire spreads: every half second a burning enemy has a 30% chance to set each enemy within 1.5 cells on fire, for as long as it still burns itself.
   - Aether: **Eternal Flame**, enemies you set on fire burn 50% longer and take 50% more damage from it.
 - **Elemental Portal** (3x3, key **O**): needs a level 5 Core, 300 Matter. Each Core type has its own Portal: a Farm Core
-  builds a **Farm Portal**, a Stone Core a **Stone Portal**, a Fumarole Lake Core a **Fumarole Portal**, a Will-o'-the-wisp Core a **Wisp Portal**, an Electricity Core an **Electric Portal**, a Helium Core a **Helium Portal**. Press **E** (or "Enter") to go through it to your
+  builds a **Farm Portal**, a Stone Core a **Stone Portal**, a Fumarole Lake Core a **Fumarole Portal**, a Will-o'-the-wisp Core a **Wisp Portal**, an Electricity Core an **Electric Portal**, a Helium Core a **Helium Portal**, a Mantle Rock Core a **Mantle Portal**. Press **E** (or "Enter") to go through it to your
   **secondary base**. Its **Portal Core** is also the way back: press **E** there too.
   - It starts with its own 120 Matter and 100 Power, separate from the main base. Both bases keep producing Matter while you are in the other one.
   - It stays at level 1 for now and has its own limits: 2 Mage Towers, 2 Cisterns, 2 Generators, 1 Summoner's Lodge and 3 Conduits,
     all at level 1. You can use the five base elements there.
   - **Give the Portal Core an element** (80 of that base's Matter, final): select it, press **Upgrade** and choose on its screen. It must be part of your main Core's full recipe
-    (Earth or Aether for a Farm Core, Earth or Fire for a Stone Core, the base elements of its own recipe for a Fumarole Lake, Will-o'-the-wisp, Electricity or Helium Core). The two-element (tier 2) recipes with that element can then be made in **both** bases, and that element's own minion can join your army, also if you later sell the Portal.
+    (Earth or Aether for a Farm Core, Earth or Fire for a Stone Core, the base elements of its own recipe for a Fumarole Lake, Will-o'-the-wisp, Electricity, Helium or Mantle Rock Core). The two-element (tier 2) recipes with that element can then be made in **both** bases, and that element's own minion can join your army, also if you later sell the Portal.
     No tier 3 or higher elements can be made in the secondary base.
-  - A Farm Portal's base can also place **Wheat** on the map, a Stone Portal's base **Stone**, a Fumarole Portal's base **Fumarole Lake**, a Wisp Portal's base **Will-o'-the-wisp**, an Electric Portal's base **Electricity** and a Helium Portal's base **Helium** (key **K**); they can't be combined there.
+  - A Farm Portal's base can also place **Wheat** on the map, a Stone Portal's base **Stone**, a Fumarole Portal's base **Fumarole Lake**, a Wisp Portal's base **Will-o'-the-wisp**, an Electric Portal's base **Electricity**, a Helium Portal's base **Helium** and a Mantle Portal's base **Mantle Rock** (key **K**); they can't be combined there.
   - No waves or raids there for now. If you sell the Portal, the base is kept: build a new Portal to go back to it.
 - Every structure, and every block tile (Earth Block, Gravel Block, Shimmerpool...), repairs itself between waves.
 - **Summoner's Lodge** (2x2, from a level 2 Core). Its Summoner calls the minions of your **army**, a list you

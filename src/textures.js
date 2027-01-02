@@ -113,6 +113,15 @@ window.EL = window.EL || {};
     balloons: true
   };
 
+  // v105: Mantle Portal: black cracked basalt split by magma, jagged crags in place of obelisks, lava at the foot
+  const MANTLE_STYLE = {
+    base: [0x0e090b, 0x2a2023, 0x43333a, 0x6a5258], wall: [0x120c0e, 0x342a2e, 0x1a1214, 0x54424a],
+    spire: [0x241a1e, 0x58464e], rune: 0xff8a1e, arm: [0xfff0b0, 0xff9a2a, 0xe0582e],
+    vortex: [0x1a0503, 0x4a0e08, 0x8a2614, 0xb5482a, 0xff8a1e], crystal: [0xffd090, 0xb5482a],
+    ring: [0x0e090b, 0x2a2023, 0x46363c, 0x6e565c],
+    magma: true
+  };
+
   // Filled or outlined polygon from [x, y] pairs.
   const polyFill = (g, pts, col, a) => { g.fillStyle(col, a === undefined ? 1 : a); g.fillPoints(pts.map(p => ({ x: p[0], y: p[1] })), true); };
   const polyLine = (g, pts, col, w, a) => { g.lineStyle(w, col, a === undefined ? 1 : a); g.strokePoints(pts.map(p => ({ x: p[0], y: p[1] })), true, true); };
@@ -3197,6 +3206,68 @@ window.EL = window.EL || {};
     g.fillStyle(0xffd060, 1); g.fillRect(2, 9, 2, 2); g.fillRect(14, 22, 2, 2); g.fillRect(5, 4, 1.6, 1.6);
   }
 
+  // --- v105: Mantle Rock Core and Portal ---------------------------------------
+  // A jagged crown of basalt standing on (x, y), half width w, height h, a magma seam up its middle.
+  function crag(g, x, y, w, h) {
+    const pts = [[x - w, y], [x - w * 1.05, y - h * 0.5], [x - w * 0.72, y - h * 0.78], [x - w * 0.42, y - h * 0.46],
+      [x - w * 0.08, y - h], [x + w * 0.26, y - h * 0.54], [x + w * 0.66, y - h * 0.86], [x + w * 1.05, y - h * 0.42], [x + w, y]];
+    polyFill(g, pts, 0x241a1e);
+    polyFill(g, [pts[0], pts[1], pts[2], pts[3], [x - w * 0.35, y]], 0x58464e);
+    polyFill(g, [pts[3], pts[4], [x - w * 0.05, y - h * 0.42]], 0x58464e);
+    polyFill(g, [pts[5], pts[6], [x + w * 0.52, y - h * 0.4]], 0x58464e);
+    polyLine(g, pts, 0x080405, 2);
+    glowSeam(g, [[x + w * 0.1, y - 1], [x - w * 0.14, y - h * 0.26], [x + w * 0.2, y - h * 0.42], [x - w * 0.04, y - h * 0.68]]);
+  }
+  // A run of lava down the stone from (x, y), ending in a fat drop.
+  function lavaDrip(g, x, y, len, r) {
+    const by = y + len, run = (k, col) => {                          // a wet streak, thin at the source, swelling into the drop
+      polyFill(g, [[x - r * 1.3 * k, y], [x + r * 1.5 * k, y], [x + r * 0.45 * k, y + len * 0.35], [x + r * 0.3 * k, y + len * 0.65], [x + r * k, by],
+        [x - r * k, by], [x - r * 0.35 * k, y + len * 0.6], [x - r * 0.4 * k, y + len * 0.3]], col);
+      g.fillStyle(col, 1); g.fillCircle(x, by, r * k);
+    };
+    run(1.32, 0x8a2408); run(1, 0xff6a14);
+    g.fillStyle(0xffe08a, 1); g.fillCircle(x - r * 0.2, by - r * 0.1, r * 0.45);
+  }
+  // A molten pool on the ground, half width rx, with a rim of broken basalt.
+  function lavaPool(g, x, y, rx) {
+    g.fillStyle(0xff6a14, 0.22); g.fillEllipse(x, y, rx * 2.9, rx * 1.15);
+    g.fillStyle(0x0e090b, 1); g.fillEllipse(x, y, rx * 2.3, rx * 0.86);
+    g.fillStyle(0xc03a10, 1); g.fillEllipse(x, y, rx * 2, rx * 0.68);
+    g.fillStyle(0xff8a1e, 1); g.fillEllipse(x, y, rx * 1.45, rx * 0.46);
+    g.fillStyle(0xffe08a, 1); g.fillEllipse(x - rx * 0.2, y, rx * 0.62, rx * 0.2);
+    rock(g, x - rx * 1.08, y + rx * 0.06, rx * 0.28, 0x080405, 0x342a2e, 0x6a5258);
+    rock(g, x + rx * 1.08, y + rx * 0.06, rx * 0.24, 0x080405, 0x342a2e, 0x6a5258);
+  }
+  // The keep's grey stone turned to basalt (on the 192 Core, after coreDraw): wash and magma seams.
+  function mantleCoreBack(g) {
+    g.fillStyle(0x140a0c, 0.76); g.fillRoundedRect(14, 20, 164, 154, 14);
+    [[[34, 52], [44, 66], [36, 78], [46, 92]], [[158, 50], [150, 68], [160, 82], [148, 96]],
+      [[20, 96], [36, 104], [32, 118], [50, 128], [46, 146], [62, 156]], [[172, 98], [158, 108], [162, 122], [142, 130], [148, 148], [130, 158]],
+      [[50, 128], [68, 122]], [[142, 130], [126, 120]], [[62, 156], [58, 172]], [[130, 158], [136, 172]]]
+      .forEach(c => glowSeam(g, c));
+  }
+  // Jagged rock crown, crags on the four turrets and lava running down to pools at the foot.
+  function mantleCoreFront(g) {
+    g.lineStyle(7, 0x0e090b, 1); g.strokeCircle(96, 84, 49);                        // basalt collar round the crystal
+    g.lineStyle(2.5, 0xff8a1e, 1); g.strokeCircle(96, 84, 49);
+    polyFill(g, [[96, 33], [123, 84], [96, 129], [69, 84]], 0x0e090b);            // the crystal, molten under a black outline
+    polyFill(g, [[96, 38], [96, 84], [73, 84]], 0xff9a4a);
+    polyFill(g, [[96, 38], [119, 84], [96, 84]], 0xd0582e);
+    polyFill(g, [[73, 84], [96, 84], [96, 124]], 0xb5482a);
+    polyFill(g, [[96, 84], [119, 84], [96, 124]], 0x7a2814);
+    glowSeam(g, [[96, 50], [91, 68], [100, 82], [93, 96], [96, 114]]);
+    glowSeam(g, [[100, 82], [110, 86]]); glowSeam(g, [[91, 68], [83, 76]]);
+    g.fillStyle(0xffffff, 0.85); g.fillTriangle(86, 72, 92, 52, 91, 72);
+    [[50, 12, 20], [73, 10, 14], [119, 10, 14], [142, 12, 20]].forEach(p => crag(g, p[0], 40, p[1], p[2]));
+    crag(g, 30, 50, 19, 42); crag(g, 162, 50, 19, 42);
+    lavaDrip(g, 22, 50, 20, 4); lavaDrip(g, 170, 50, 26, 4); lavaDrip(g, 40, 49, 9, 3); lavaDrip(g, 152, 49, 12, 3);
+    lavaDrip(g, 76, 40, 13, 3); lavaDrip(g, 118, 40, 8, 2.6);
+    crag(g, 30, 162, 19, 34); crag(g, 162, 162, 19, 34);
+    lavaDrip(g, 25, 160, 14, 3.5); lavaDrip(g, 167, 160, 16, 3.5);
+    lavaPool(g, 44, 178, 22); lavaPool(g, 148, 178, 22);
+    [[[84, 177], [92, 184], [104, 183], [112, 188]]].forEach(c => glowSeam(g, c));
+  }
+
   // Flame Core (level 3): gold-orange fire fanned by winds, behind and around the keep's crystal.
   function flameCoreBack(g) {
     g.fillStyle(0xff9f1c, 0.25); g.fillCircle(96, 84, 56);
@@ -3846,6 +3917,7 @@ window.EL = window.EL || {};
         else if (st.wisps) wispPost(g, x, 57, 11, 30);
         else if (st.coils) teslaPost(g, x, 57, 11, 32);
         else if (st.balloons) balloonBunch(g, x < cx ? 15 : 129, 57, 14);
+        else if (st.magma) crag(g, x, 58, 12, 32);
         else {
           g.fillStyle(st.spire[0], 1); g.fillTriangle(x - 8, 56, x + 8, 56, x, 32);
           g.fillStyle(st.spire[1], 1); g.fillTriangle(x - 8, 56, x, 56, x, 32);
@@ -3895,6 +3967,7 @@ window.EL = window.EL || {};
       if (st.wisps) gemList.push(['willowisp', 0x9ff0d0]);
       if (st.coils) gemList.push(['electricity', 0x7df9ff]);
       if (st.balloons) gemList.push(['helium', 0xf6d8ff]);
+      if (st.magma) gemList.push(['mantlerock', 0xb5482a]);
       gemList.forEach((e, k) => {
         const a = -Math.PI / 2 + k * Math.PI * 2 / gemList.length;
         const x = cx + Math.cos(a) * 50, y = cy + Math.sin(a) * 50;
@@ -3945,6 +4018,16 @@ window.EL = window.EL || {};
         balloonBunch(g, 30, 138, 11); balloonBunch(g, 114, 138, 11);
         [[36, 16, 5.5, 1], [108, 14, 6, 0]].forEach(b => drifter(g, b));
       }
+      if (st.magma) {
+        // crags crowning the ring, magma in its seams, lava running off it to pools at the foot
+        g.lineStyle(2, 0xff8a1e, 1); g.strokeCircle(cx, cy, 42);
+        [[[34, 44], [40, 54], [32, 66], [38, 76]], [[110, 44], [104, 54], [112, 66], [106, 76]],
+          [[40, 92], [30, 98], [34, 106]], [[104, 92], [114, 98], [110, 106]],
+          [[14, 127], [34, 131], [46, 126]], [[98, 126], [112, 132], [132, 128]]].forEach(c => glowSeam(g, c));
+        [[-2.62, 9, 17], [-2.05, 8, 13], [-1.09, 8, 13], [-0.52, 9, 17]].forEach(([a, w, h]) => crag(g, cx + Math.cos(a) * 56, cy + Math.sin(a) * 56 + h * 0.35, w, h));
+        lavaDrip(g, 40, 103, 13, 3.5); lavaDrip(g, 104, 104, 15, 3.5); lavaDrip(g, 7, 61, 12, 3); lavaDrip(g, 137, 61, 16, 3);
+        lavaPool(g, 30, 136, 17); lavaPool(g, 114, 136, 17);
+      }
     });
     portalGate('portal', PORTAL_STYLE);
     portalGate('portal_farm', FARM_STYLE);
@@ -3953,6 +4036,7 @@ window.EL = window.EL || {};
     portalGate('portal_willowisp', WISP_STYLE);
     portalGate('portal_electricity', ELECTRIC_STYLE);
     portalGate('portal_helium', HELIUM_STYLE);
+    portalGate('portal_mantlerock', MANTLE_STYLE);
     // v63: Crafter (2x2): open forge under a copper roof, big crucible, five element basins
     make(scene, 'crafter', T * 2, T * 2, g => {
       const ec = EL.ELEMENT_COLORS || {};
@@ -4192,6 +4276,7 @@ window.EL = window.EL || {};
       if (st.wisps) gems.push(colorNum(EL.ELEMENT_COLORS.willowisp || 0x9ff0d0));
       if (st.coils) gems.push(colorNum(EL.ELEMENT_COLORS.electricity || 0x7df9ff));
       if (st.balloons) gems.push(colorNum(EL.ELEMENT_COLORS.helium || 0xf6d8ff));
+      if (st.magma) gems.push(colorNum(EL.ELEMENT_COLORS.mantlerock || 0xb5482a));
       if (st.vents) [-2.75, -2.2, -0.94, -0.39, 0.39, 2.75].forEach((a, i) => crust(g, cx + Math.cos(a) * 61, cy + Math.sin(a) * 61, 7 + (i % 2) * 2));
       gems.forEach((col, i) => {
         const a = -Math.PI / 2 + i * Math.PI * 2 / gems.length;
@@ -4220,12 +4305,13 @@ window.EL = window.EL || {};
         else if (st.wisps) wispPost(g, x, y + 3, 13, 36);
         else if (st.coils) teslaPost(g, x, y + 3, 13, 37);
         else if (st.balloons) balloonBunch(g, x, y + 2, y < cy ? 14.5 : 17);
+        else if (st.magma) crag(g, x, y + 5, 17, 38);
         else {
           g.fillStyle(st.spire[0], 1); g.fillTriangle(x - 13, y + 2, x + 13, y + 2, x, y - 34);
           g.fillStyle(st.spire[1], 1); g.fillTriangle(x - 13, y + 2, x, y + 2, x, y - 34);
         }
         g.fillStyle(st.rune, 1); g.fillRect(x - 13, y + 1, 26, 3);
-        if (!st.stones && !st.vents && !st.wisps && !st.coils && !st.balloons) { g.fillStyle(st.arm[0], 1); g.fillCircle(x, y - 34, 3); }
+        if (!st.stones && !st.vents && !st.wisps && !st.coils && !st.balloons && !st.magma) { g.fillStyle(st.arm[0], 1); g.fillCircle(x, y - 34, 3); }
         g.fillStyle(0x1c1e26, 1); g.fillRect(x - 2, y + 8, 4, 8);
       });
       if (st.wheat) [[55, 182], [72, 184], [120, 184], [137, 182]].forEach(p => wheatSheaf(g, p[0], p[1], 1));
@@ -4249,6 +4335,15 @@ window.EL = window.EL || {};
         balloonBunch(g, 54, 182, 13); balloonBunch(g, 138, 182, 13);
         [[60, 15, 7, 1], [132, 13, 7.5, 0], [14, 92, 7, 0], [178, 92, 7, 0]].forEach(b => drifter(g, b));
       }
+      if (st.magma) {
+        g.lineStyle(2.5, 0xff8a1e, 1); g.strokeCircle(cx, cy, 45);
+        [[[30, 56], [42, 68], [32, 80], [40, 92]], [[162, 56], [150, 70], [160, 82], [152, 94]],
+          [[24, 112], [40, 118], [36, 130], [52, 140], [50, 152]], [[168, 112], [152, 120], [156, 130], [140, 140], [142, 152]]].forEach(c => glowSeam(g, c));
+        [[54, 11, 18], [77, 10, 13], [115, 10, 13], [138, 11, 18]].forEach(p => crag(g, p[0], 38, p[1], p[2]));
+        lavaDrip(g, 68, 36, 10, 3); lavaDrip(g, 124, 36, 14, 3); lavaDrip(g, 15, 44, 20, 4); lavaDrip(g, 177, 44, 26, 4);
+        lavaDrip(g, 16, 147, 20, 3.5); lavaDrip(g, 176, 147, 18, 3.5);
+        lavaPool(g, 48, 179, 20); lavaPool(g, 144, 179, 20);
+      }
     };
     make(scene, 'portalcore', 192, 192, g => portalKeepDraw(g, PORTAL_STYLE));
     make(scene, 'portalcore_farm', 192, 192, g => portalKeepDraw(g, FARM_STYLE));
@@ -4257,6 +4352,7 @@ window.EL = window.EL || {};
     make(scene, 'portalcore_willowisp', 192, 192, g => portalKeepDraw(g, WISP_STYLE));
     make(scene, 'portalcore_electricity', 192, 192, g => portalKeepDraw(g, ELECTRIC_STYLE));
     make(scene, 'portalcore_helium', 192, 192, g => portalKeepDraw(g, HELIUM_STYLE));
+    make(scene, 'portalcore_mantlerock', 192, 192, g => portalKeepDraw(g, MANTLE_STYLE));
     // v64: Crafter results (64x64). Free-standing objects with a dark outline, no round emblem.
     const O = 0x2a1c10;
     make(scene, 'craft_flour', 64, 64, g => {
@@ -6007,7 +6103,7 @@ window.EL = window.EL || {};
   // v73: the Portal Core with its chosen base element. baseKey is 'portalcore', 'portalcore_farm' or 'portalcore_stone';
   // returns '<baseKey>_<el>' (built once, with the element colour of that moment), else baseKey.
   EL.makePortalCoreTexture = function (scene, baseKey, el) {
-    const st = baseKey === 'portalcore' ? PORTAL_STYLE : baseKey === 'portalcore_farm' ? FARM_STYLE : baseKey === 'portalcore_stone' ? STONE_STYLE : baseKey === 'portalcore_sulfurlake' ? SULFUR_STYLE : baseKey === 'portalcore_willowisp' ? WISP_STYLE : baseKey === 'portalcore_electricity' ? ELECTRIC_STYLE : baseKey === 'portalcore_helium' ? HELIUM_STYLE : null;
+    const st = baseKey === 'portalcore' ? PORTAL_STYLE : baseKey === 'portalcore_farm' ? FARM_STYLE : baseKey === 'portalcore_stone' ? STONE_STYLE : baseKey === 'portalcore_sulfurlake' ? SULFUR_STYLE : baseKey === 'portalcore_willowisp' ? WISP_STYLE : baseKey === 'portalcore_electricity' ? ELECTRIC_STYLE : baseKey === 'portalcore_helium' ? HELIUM_STYLE : baseKey === 'portalcore_mantlerock' ? MANTLE_STYLE : null;
     if (!st || !portalKeepDraw || !Object.prototype.hasOwnProperty.call(ELEMENT_MOTIFS, el)) return baseKey;
     const key = baseKey + '_' + el;
     make(scene, key, 192, 192, g => portalKeepDraw(g, st, el));
@@ -6091,6 +6187,8 @@ window.EL = window.EL || {};
     // v99: Flame: a fan of wind-blown fire behind the crystal
     if (element === 'flame') flameCoreBack(g);
     if (element === 'blaze') blazeCoreBack(g);
+    // v105: Mantle Rock: the grey keep turned to cracked basalt
+    if (element === 'mantlerock') mantleCoreBack(g);
     // crystal recoloured to the type
     g.fillStyle(col, 0.35); g.fillCircle(96, 84, 46);
     g.fillStyle(light, 1);  g.fillTriangle(72, 84, 120, 84, 96, 36); g.fillTriangle(72, 84, 120, 84, 96, 126);
@@ -6151,6 +6249,7 @@ window.EL = window.EL || {};
     }
     if (element === 'flame') flameCoreFront(g);
     if (element === 'blaze') blazeCoreFront(g);
+    if (element === 'mantlerock') mantleCoreFront(g);
     if (element === 'sulfurlake') {
       // v83: steam vents on the upper turrets and at the foot, sulphur crust heaped round the walls
       fumarole(g, 30, 45, 15, 27); fumarole(g, 162, 45, 15, 27);
